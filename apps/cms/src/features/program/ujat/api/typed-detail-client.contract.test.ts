@@ -142,6 +142,40 @@ describe('UJAT Typed detail HTTP contract', () => {
     })
   })
 
+  it('recovers an unchanged dated row with no schedule IDs without rewriting linked rows or another half', async () => {
+    const pending = {
+      rowId: 'pending', regionCode: 'INCHEON', displayOrder: 2,
+      educationName: '발대식', startDate: '2027-03-01', endDate: '2027-03-01',
+      dates: ['2027-03-01'], scheduleIds: [],
+    }
+    const linked = { ...pending, rowId: 'linked', regionCode: 'SEOUL', scheduleIds: [101] }
+    const empty = { ...pending, rowId: 'empty', startDate: null, endDate: null, dates: [] }
+    const otherHalf = { ...pending, rowId: 'other-half', startDate: '2027-09-01',
+      endDate: '2027-09-01', dates: ['2027-09-01'] }
+    const baseline = { revision: 7, schemaVersion: 1, halfPlans: [
+      { semesterType: 'FIRST_HALF' as const, stages: [
+        { stage: 'PRE_EDUCATION' as const, rows: [linked, pending, empty] },
+      ] },
+      { semesterType: 'SECOND_HALF' as const, stages: [
+        { stage: 'PRE_EDUCATION' as const, rows: [otherHalf] },
+      ] },
+    ] }
+    const saved = { ...baseline, revision: 8, halfPlans: [
+      { ...baseline.halfPlans[0]!, stages: [
+        { stage: 'PRE_EDUCATION' as const, rows: [linked, { ...pending, scheduleIds: [102] }, empty] },
+      ] },
+      baseline.halfPlans[1]!,
+    ] }
+    request.mockResolvedValueOnce(saved)
+    const result = await syncUjatTypedDetailPhysicalSchedulesRemote('186264', baseline, ['FIRST_HALF'], baseline)
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(request.mock.calls[0]?.[0]).toMatchObject({
+      url: '/api/admin/programs/186264/ujat/typed-detail/halves/FIRST_HALF/stages/PRE_EDUCATION/rows/pending/schedules',
+      data: { expectedRevision: 7, schedules: [expect.objectContaining({ id: null, scheduleRole: 'PRE_EDUCATION' })] },
+    })
+    expect(result).toEqual(saved)
+  })
+
   it('updates one semester with the server revision and typed half plan', async () => {
     const halfPlan = { semesterType: 'FIRST_HALF' as const, stages: [] }
     await updateUjatTypedDetailHalfRemote('186264', 'FIRST_HALF', 7, halfPlan)

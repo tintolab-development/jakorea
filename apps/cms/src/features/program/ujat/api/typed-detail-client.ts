@@ -324,8 +324,12 @@ export async function syncUjatTypedDetailPhysicalSchedulesRemote(
             ?.rows?.find(item => item.rowId === row.rowId)
           // A region-only addition must not rewrite existing physical schedules:
           // the server update also touches address, time, capacity and schedule version.
+          // A dated row with no physical links is not synchronized yet. Retry that row
+          // in the edited half, including when the plan itself did not change.
+          const hasPhysicalLinks = (row.scheduleIds?.length ?? 0) > 0
           if (previousRow &&
-              JSON.stringify(typedScheduleRequestsForRow(previousRow, stage)) === JSON.stringify(schedules)) {
+              JSON.stringify(typedScheduleRequestsForRow(previousRow, stage)) === JSON.stringify(schedules) &&
+              (hasPhysicalLinks || schedules.length === 0)) {
             continue
           }
           if (!previousRow && schedules.length === 0 && !(row.scheduleIds?.length)) continue
