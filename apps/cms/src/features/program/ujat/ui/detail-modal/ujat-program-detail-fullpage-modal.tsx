@@ -106,8 +106,7 @@ import { queryKeys as ujatProgramQueryKeys } from '@/features/program/ujat/api/q
 import { detail as fetchUjatProgramRemoteById } from '@/features/program/ujat/api/service'
 import {
   EMPTY_UJAT_TYPED_DETAIL,
-  syncUjatTypedDetailPhysicalSchedulesRemote,
-  updateUjatTypedDetailHalfRemote,
+  saveUjatTypedEducationHalvesRemote,
   type UjatTypedDetail,
 } from '@/features/program/ujat/api/typed-detail-client'
 import { normalizeUjatTypedDetailForWrite } from '@/features/program/ujat/lib/ujat-typed-detail'
@@ -621,22 +620,7 @@ function UjatProgramDetailFullPageModalContent({
       if (changedHalves.length === 0) {
         return snapshot
       }
-      let current = snapshot
-      let expectedRevision = snapshot.revision ?? 0
-      for (const semesterType of changedHalves) {
-        const halfPlan = current.halfPlans?.find(item => item.semesterType === semesterType) ?? {
-          semesterType,
-          stages: [],
-        }
-        current = await updateUjatTypedDetailHalfRemote(
-          id,
-          semesterType,
-          expectedRevision,
-          halfPlan
-        )
-        expectedRevision = current.revision ?? expectedRevision
-      }
-      current = await syncUjatTypedDetailPhysicalSchedulesRemote(id, current, changedHalves)
+      const current = await saveUjatTypedEducationHalvesRemote(id, snapshot, changedHalves)
       educationScheduleBaselineRef.current = current
       educationScheduleForm.reset(current)
       return current

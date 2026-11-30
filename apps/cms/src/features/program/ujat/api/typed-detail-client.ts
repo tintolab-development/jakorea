@@ -280,6 +280,24 @@ export function typedScheduleRequestsForRow(
   }))
 }
 
+/** Each request must use the original editor snapshot, not a prior response with the other half's old values. */
+export async function saveUjatTypedEducationHalvesRemote(
+  programId: string,
+  snapshot: UjatTypedDetail,
+  changedHalves: readonly UjatTypedSemesterType[],
+): Promise<UjatTypedDetail> {
+  let current = snapshot
+  let revision = snapshot.revision ?? 0
+  for (const semesterType of changedHalves) {
+    const halfPlan = snapshot.halfPlans?.find(item => item.semesterType === semesterType) ?? {
+      semesterType, stages: [],
+    }
+    current = await updateUjatTypedDetailHalfRemote(programId, semesterType, revision, halfPlan)
+    revision = current.revision ?? revision
+  }
+  return syncUjatTypedDetailPhysicalSchedulesRemote(programId, current, changedHalves)
+}
+
 /** Create/update only the physical schedules represented by Typed rows. */
 export async function syncUjatTypedDetailPhysicalSchedulesRemote(
   programId: string,

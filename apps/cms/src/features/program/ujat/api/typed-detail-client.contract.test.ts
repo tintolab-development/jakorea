@@ -8,6 +8,7 @@ vi.mock('@/shared/api/orval-mutator', () => ({
 
 import {
   fetchUjatTypedDetailRemote,
+  saveUjatTypedEducationHalvesRemote,
   patchUjatTypedDetailRemote,
   replaceUjatTypedDetailRemote,
   syncUjatTypedDetailPhysicalSchedulesRemote,
@@ -89,6 +90,22 @@ describe('UJAT Typed detail HTTP contract', () => {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/merge-patch+json' },
       data: patch,
+    })
+  })
+
+  it('saves both original edited halves even when the first response contains the old second half', async () => {
+    const first = { semesterType: 'FIRST_HALF' as const, stages: [{ stage: 'PRE_EDUCATION' as const, rows: [{ rowId: 'a', regionCode: 'SEOUL' }] }] }
+    const second = { semesterType: 'SECOND_HALF' as const, stages: [{ stage: 'POST_EDUCATION' as const, rows: [{ rowId: 'b', regionCode: 'INCHEON' }] }] }
+    const oldSecond = { ...second, stages: [] }
+    const snapshot = { revision: 7, schemaVersion: 1, halfPlans: [first, second] }
+    request.mockResolvedValueOnce({ ...snapshot, revision: 8, halfPlans: [first, oldSecond] })
+      .mockResolvedValueOnce({ ...snapshot, revision: 9 })
+      .mockResolvedValueOnce({ ...snapshot, revision: 10 })
+      .mockResolvedValueOnce({ ...snapshot, revision: 11 })
+    await saveUjatTypedEducationHalvesRemote('186264', snapshot, ['FIRST_HALF', 'SECOND_HALF'])
+    expect(request.mock.calls[1]?.[0]).toMatchObject({
+      url: '/api/admin/programs/186264/ujat/typed-detail/halves/SECOND_HALF',
+      data: { expectedRevision: 8, halfPlan: second },
     })
   })
 
