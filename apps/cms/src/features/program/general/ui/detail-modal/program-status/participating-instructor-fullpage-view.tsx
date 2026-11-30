@@ -148,6 +148,11 @@ import './participating-institutions-section.css'
 import './school-detail-fullpage-view.css'
 import './participating-instructor-fullpage-view.css'
 import { NO_SELECTION_ALERT } from '@/shared/constants/no-selection-alert'
+import {
+  companySchoolAssignmentCandidates,
+  companySchoolAssignmentSessionId,
+  resolveCompanySchoolAssignmentSelection,
+} from '@/features/program/general/lib/company-school-selected-assignment'
 
 function sessionOptionId(session: ParticipatingSchoolSession): string {
   return `session-${session.round}-${session.date}-${session.timeRange}`
@@ -1142,7 +1147,7 @@ export function ParticipatingInstructorFullpageView({
       return false
     }
 
-    const rowsToAssign = waitingSchools.filter(w => {
+    let rowsToAssign = waitingSchools.filter(w => {
       if (w.assignmentStatus !== 'waiting') return false
       const matchesInstitution =
         w.schoolId === assignGuideSchoolId || w.id === assignGuideSchoolId
@@ -1152,6 +1157,21 @@ export function ParticipatingInstructorFullpageView({
       return matchesInstitution
     })
     if (rowsToAssign.length === 0) return false
+    const companySchoolSelection = isCompanySchool
+      ? resolveCompanySchoolAssignmentSelection(
+          companySchoolAssignmentCandidates(
+            rowsToAssign, assignGuideSchoolId,
+            assignGuideMode === 'select' ? selectedWaitingSchoolKeys : undefined
+          ),
+          assignGuideSessionIds,
+          assignGuideMode === 'select'
+        )
+      : undefined
+    if (isCompanySchool && !companySchoolSelection) {
+      showAlert(NO_SELECTION_ALERT)
+      return false
+    }
+    if (companySchoolSelection) rowsToAssign = [companySchoolSelection.row]
 
     if (!institutionAssignment.remoteEnabled) {
       notifyProgramApiUnavailable(
@@ -1201,10 +1221,9 @@ export function ParticipatingInstructorFullpageView({
           return false
         }
 
-        const targetSessions = listAssignableSessionsForWaitingRow(
-          waitingRow,
-          selectedSessionKeys
-        )
+        const targetSessions = companySchoolSelection
+          ? [companySchoolSelection.session]
+          : listAssignableSessionsForWaitingRow(waitingRow, selectedSessionKeys)
 
         if (targetSessions.length === 0) {
           showAlert(NO_SELECTION_ALERT)
@@ -1337,9 +1356,21 @@ export function ParticipatingInstructorFullpageView({
     return map
   }, [waitingSchools])
 
+  const companySchoolCandidates = useMemo(
+    () => isCompanySchool
+      ? companySchoolAssignmentCandidates(
+          waitingSchools,
+          assignGuideSchoolId,
+          assignGuideMode === 'select' ? selectedWaitingSchoolKeys : undefined
+        )
+      : [],
+    [isCompanySchool, waitingSchools, assignGuideSchoolId, assignGuideMode, selectedWaitingSchoolKeys]
+  )
+
   const assignGuideSessionOptions = useMemo(
     () =>
-      mapParticipatingSessionsToInstructorAssignOptions(assignGuideSchool?.sessions, {
+      mapParticipatingSessionsToInstructorAssignOptions(
+        isCompanySchool ? companySchoolCandidates.map(item => item.session) : assignGuideSchool?.sessions, {
         isSessionDisabled: session =>
           assignGuideSchool != null &&
           !isCompanySchool &&
@@ -1347,10 +1378,10 @@ export function ParticipatingInstructorFullpageView({
             true,
         // 1사1교는 회차가 없다 — 배정일 칩에 「N회차」 대신 지망 순위(없으면 생략)
         ...(isCompanySchool
-          ? { resolveSessionRoundLabel: resolveCompanySchoolAssignSessionRoundLabel }
+          ? { resolveSessionRoundLabel: resolveCompanySchoolAssignSessionRoundLabel, resolveSessionId: companySchoolAssignmentSessionId }
           : {}),
       }),
-    [assignGuideSchool, isCompanySchool, waitingSessionOptionIdsBySchool]
+    [assignGuideSchool, isCompanySchool, waitingSessionOptionIdsBySchool, companySchoolCandidates]
   )
 
   const assignGuideInstitutionName =
@@ -1956,12 +1987,17 @@ export function ParticipatingInstructorFullpageView({
                 selectedInstitutionId={assignGuideSchoolId}
                 role={assignGuideRole}
                 sessionOptions={assignGuideSessionOptions}
-                selectedSessionIds={assignGuideSessionIds}
+                selectedSessionIds={isCompanySchool && assignGuideMode === 'select' && companySchoolCandidates.length === 1
+                  ? [companySchoolCandidates[0]!.id]
+                  : assignGuideSessionIds}
                 currentCount={assignGuideCurrentCount}
                 requiredCount={assignGuideRequiredCount}
                 onInstitutionChange={setAssignGuideSchoolId}
                 onRoleChange={setAssignGuideRole}
-                onSessionIdsChange={setAssignGuideSessionIds}
+                onSessionIdsChange={ids => {
+                  if (isCompanySchool && assignGuideMode === 'select' && companySchoolCandidates.length === 1) return
+                  setAssignGuideSessionIds(ids)
+                }}
                 onCancel={closeAssignGuideModal}
                 onConfirm={handleAssignGuideConfirm}
                 onComplete={closeAssignGuideModal}

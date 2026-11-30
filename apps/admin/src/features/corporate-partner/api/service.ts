@@ -3,7 +3,7 @@ import type { CorporatePartner, CorporatePartnerCreateInput, CorporatePartnerLis
 import { getJAKoreaHomepageAdminAPISponsorshipSubset } from '@/shared/api/generated/sponsorship/sponsorship-api';
 import { isOptimisticLockConflictError } from '@/shared/lib/api-error-message';
 import { toAdminListPage, type AdminListPage } from '@/shared/lib/admin-infinite-list';
-import { LIST_PAGE_SIZE, mapSponsorListItemToDomain, mapSponsorResponseToDomain, toBulkDeleteRequest, toPublishedToggleRequest, toSponsorCreateRequest, toSponsorListParams, toSponsorUpdateRequest, } from './mappers';
+import { mapSponsorListItemToDomain, mapSponsorResponseToDomain, toBulkDeleteRequest, toPublishedToggleRequest, toSponsorCreateRequest, toSponsorListParams, toSponsorUpdateRequest, } from './mappers';
 import { uploadSponsorLogoAsset } from './upload-logo';
 function sponsorshipApi() {
     return getJAKoreaHomepageAdminAPISponsorshipSubset();

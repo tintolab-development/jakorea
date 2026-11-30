@@ -183,9 +183,7 @@ export function useReorderCorporatePartners(_filter?: CorporatePartnerListFilter
     mutationFn: (move: { movedId: string; overId: string }) =>
       reorderCorporatePartnersService(move),
     retry: false,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: corporatePartnerQueryKeys.lists() })
-    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: corporatePartnerQueryKeys.lists() }),
   })
 }
 
