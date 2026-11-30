@@ -109,6 +109,39 @@ describe('UJAT Typed detail HTTP contract', () => {
     })
   })
 
+  it('does not rewrite unchanged linked physical schedules when another region is added', async () => {
+    const existing = {
+      rowId: 'seoul', regionCode: 'SEOUL', displayOrder: 1,
+      educationName: '발대식', educationMethod: 'online',
+      startDate: '2027-03-01', endDate: '2027-03-01', dates: ['2027-03-01'], scheduleIds: [101],
+    }
+    const newRegion = { ...existing, rowId: 'incheon', regionCode: 'INCHEON', displayOrder: 2, scheduleIds: [] }
+    const untouchedMain = {
+      rowId: 'main', displayOrder: 1, educationName: '본교육',
+      startDate: '2027-04-01', endDate: '2027-04-02', dates: ['2027-04-01'], scheduleIds: [102],
+    }
+    const baseline = { revision: 7, schemaVersion: 1, halfPlans: [{
+      semesterType: 'FIRST_HALF' as const, stages: [
+        { stage: 'PRE_EDUCATION' as const, rows: [existing] },
+        { stage: 'MAIN_EDUCATION' as const, rows: [untouchedMain] },
+      ],
+    }] }
+    const snapshot = { ...baseline, halfPlans: [{
+      ...baseline.halfPlans[0]!, stages: [
+        { stage: 'PRE_EDUCATION' as const, rows: [existing, newRegion] },
+        { stage: 'MAIN_EDUCATION' as const, rows: [untouchedMain] },
+      ],
+    }] }
+    request.mockResolvedValueOnce({ ...snapshot, revision: 8 })
+      .mockResolvedValueOnce({ ...snapshot, revision: 9 })
+    await saveUjatTypedEducationHalvesRemote('186264', snapshot, ['FIRST_HALF'], baseline)
+    expect(request).toHaveBeenCalledTimes(2)
+    expect(request.mock.calls[1]?.[0]).toMatchObject({
+      url: '/api/admin/programs/186264/ujat/typed-detail/halves/FIRST_HALF/stages/PRE_EDUCATION/rows/incheon/schedules',
+      data: { expectedRevision: 8, schedules: [expect.objectContaining({ id: null, scheduleRole: 'PRE_EDUCATION' })] },
+    })
+  })
+
   it('updates one semester with the server revision and typed half plan', async () => {
     const halfPlan = { semesterType: 'FIRST_HALF' as const, stages: [] }
     await updateUjatTypedDetailHalfRemote('186264', 'FIRST_HALF', 7, halfPlan)

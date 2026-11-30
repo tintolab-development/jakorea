@@ -620,7 +620,7 @@ function UjatProgramDetailFullPageModalContent({
       if (changedHalves.length === 0) {
         return snapshot
       }
-      const current = await saveUjatTypedEducationHalvesRemote(id, snapshot, changedHalves)
+      const current = await saveUjatTypedEducationHalvesRemote(id, snapshot, changedHalves, baseline)
       educationScheduleBaselineRef.current = current
       educationScheduleForm.reset(current)
       return current

@@ -285,6 +285,7 @@ export async function saveUjatTypedEducationHalvesRemote(
   programId: string,
   snapshot: UjatTypedDetail,
   changedHalves: readonly UjatTypedSemesterType[],
+  baseline?: UjatTypedDetail,
 ): Promise<UjatTypedDetail> {
   let current = snapshot
   let revision = snapshot.revision ?? 0
@@ -295,14 +296,15 @@ export async function saveUjatTypedEducationHalvesRemote(
     current = await updateUjatTypedDetailHalfRemote(programId, semesterType, revision, halfPlan)
     revision = current.revision ?? revision
   }
-  return syncUjatTypedDetailPhysicalSchedulesRemote(programId, current, changedHalves)
+  return syncUjatTypedDetailPhysicalSchedulesRemote(programId, current, changedHalves, baseline)
 }
 
 /** Create/update only the physical schedules represented by Typed rows. */
 export async function syncUjatTypedDetailPhysicalSchedulesRemote(
   programId: string,
   detail: UjatTypedDetail,
-  semesterTypes?: readonly UjatTypedSemesterType[]
+  semesterTypes?: readonly UjatTypedSemesterType[],
+  baseline?: UjatTypedDetail,
 ): Promise<UjatTypedDetail> {
   let current = detail
   for (const halfPlan of current.halfPlans ?? []) {
@@ -315,6 +317,19 @@ export async function syncUjatTypedDetailPhysicalSchedulesRemote(
       for (const row of stagePlan.rows ?? []) {
         if (!row.rowId) continue
         const schedules = typedScheduleRequestsForRow(row, stage)
+        if (baseline) {
+          const previousRow = baseline.halfPlans
+            ?.find(half => half.semesterType === semesterType)
+            ?.stages?.find(item => item.stage === stage)
+            ?.rows?.find(item => item.rowId === row.rowId)
+          // A region-only addition must not rewrite existing physical schedules:
+          // the server update also touches address, time, capacity and schedule version.
+          if (previousRow &&
+              JSON.stringify(typedScheduleRequestsForRow(previousRow, stage)) === JSON.stringify(schedules)) {
+            continue
+          }
+          if (!previousRow && schedules.length === 0 && !(row.scheduleIds?.length)) continue
+        }
         current = await syncUjatTypedDetailRowSchedulesRemote(
           programId,
           semesterType,

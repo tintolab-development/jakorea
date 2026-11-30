@@ -54,6 +54,11 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           if ($LASTEXITCODE -ne 0) { throw 'Install failed' }
+      - name: Build required workspace packages before tests
+        run: |
+          pnpm --filter cms build:workspace-deps
+          if ($LASTEXITCODE -ne 0) { throw 'Workspace build failed' }
+          if (-not (Test-Path -LiteralPath 'packages/domain/dist/session/index.js')) { throw 'Missing domain/session export' }
       - name: Targeted sponsor ordering, whitespace, assignment and date alert tests
         run: |
           pnpm --filter admin exec vitest run src/features/corporate-partner/api/reorder.test.ts
@@ -62,10 +67,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Metric whitespace tests failed' }
           pnpm --filter cms exec vitest run src/features/program/general/lib/company-school-selected-assignment.test.ts src/features/program/shared/lib/program-date-outside-open-period-alert.test.ts src/features/program/ujat/lib/ujat-region-date-rows.test.ts src/features/program/ujat/lib/ujat-typed-schedule-display.test.ts src/features/program/ujat/lib/ujat-typed-detail.write-dates.test.ts src/features/program/ujat/api/typed-detail-client.contract.test.ts
           if ($LASTEXITCODE -ne 0) { throw 'CMS targeted tests failed' }
-      - name: Typecheck changed applications (no build or deployment)
+      - name: Typecheck changed applications (no app build or deployment)
         run: |
-          pnpm --filter cms build:workspace-deps
-          if ($LASTEXITCODE -ne 0) { throw 'Workspace build failed' }
           pnpm --filter admin typecheck
           if ($LASTEXITCODE -ne 0) { throw 'Admin typecheck failed' }
           pnpm --filter cms typecheck
