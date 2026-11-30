@@ -25,6 +25,7 @@ import {
   putProgramAttachments,
 } from '@/features/program/shared/api/program-attachments'
 import { putProgramThumbnail } from '@/features/program/shared/api/program-thumbnail'
+import { assertRecruitmentThumbnailReady } from '@/features/program/shared/lib/recruitment-thumbnail-selection'
 import {
   pickProgramInlineImageHtmlPatch,
   putProgramInlineImages,
@@ -296,17 +297,21 @@ export async function createGeminiRecruitment(
   snapshot: GeminiRecruitmentAddFormSnapshot
 ): Promise<{ id: string; detail: GeminiRecruitmentDetail | null }> {
   assertRemoteReady()
+  assertRecruitmentThumbnailReady(snapshot.thumbnailFileName, snapshot.thumbnailFileObjectId)
   const request = mapGeminiRecruitmentSnapshotToCreateRequest(snapshot)
   const created = await createGeminiRecruitmentRemote(request)
   const id = String(created.id ?? '')
+  const numericId = Number(id)
+  if (!Number.isSafeInteger(numericId) || numericId <= 0) {
+    throw new Error('등록된 모집 공고 번호를 확인할 수 없습니다.')
+  }
   if (id) {
     await syncProgramInlineImagesKeepProgram(id, request, rewritten =>
       persistGeminiRecruitmentInlineHtml(id, rewritten)
     )
   }
   const thumbnailFileObjectId = snapshot.thumbnailFileObjectId
-  const numericId = Number(id)
-  if (thumbnailFileObjectId != null && Number.isFinite(numericId) && numericId > 0) {
+  if (thumbnailFileObjectId != null) {
     try {
       await putProgramThumbnail(numericId, thumbnailFileObjectId)
     } catch (error) {

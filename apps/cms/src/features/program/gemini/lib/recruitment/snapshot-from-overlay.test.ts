@@ -45,4 +45,20 @@ describe('gemini recruitment snapshot from overlay', () => {
     expect(restored.recruitmentGuide).toBe('모집 안내')
     expect(isGeminiRecruitmentInstitutionComplete(restored)).toBe(true)
   })
+
+  it('preserves a confirmed thumbnail or an unconfirmed named selection across draft snapshots', () => {
+    const base = createDefaultGeminiRecruitmentAddFormSnapshot()
+    seedGeminiRecruitmentOverlaysFromSnapshot({
+      ...base, thumbnailFileName: 'confirmed.png', thumbnailFileObjectId: 321,
+    }, GEMINI_RECRUITMENT_DEFAULT_TEMPLATE_CODE)
+    expect(buildGeminiRecruitmentSnapshotFromOverlay()).toMatchObject({
+      thumbnailFileName: 'confirmed.png', thumbnailFileObjectId: 321,
+    })
+    seedGeminiRecruitmentOverlaysFromSnapshot({
+      ...base, thumbnailFileName: 'failed.png',
+    }, GEMINI_RECRUITMENT_DEFAULT_TEMPLATE_CODE)
+    const failed = buildGeminiRecruitmentSnapshotFromOverlay()
+    expect(failed.thumbnailFileName).toBe('failed.png')
+    expect(failed.thumbnailFileObjectId).toBeUndefined()
+  })
 })
