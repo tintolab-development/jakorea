@@ -12,6 +12,11 @@ concurrency:
   cancel-in-progress: true
 env:
   HUSKY: '0'
+  # Per-job Git config: do not change the Windows account's global/system settings.
+  GIT_CONFIG_COUNT: '1'
+  GIT_CONFIG_KEY_0: core.longpaths
+  GIT_CONFIG_VALUE_0: 'true'
+  npm_config_virtual_store_dir_max_length: '40'
   NODE_OPTIONS: --max-old-space-size=5120
   VITE_API_BASE_URL: https://example.invalid
   VITE_HOMEPAGE_API_BASE_URL: https://example.invalid
@@ -28,11 +33,15 @@ jobs:
     defaults:
       run:
         shell: 'powershell -NoProfile -ExecutionPolicy Bypass -Command ". ''{0}''"'
+        working-directory: ci
     steps:
-      - name: Checkout exact commit
+      - name: Checkout exact commit in dedicated short-path directory
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
+          path: ci
+          clean: true
+          fetch-depth: 1
           persist-credentials: false
       - name: Guard isolated test environment
         run: |
@@ -42,17 +51,22 @@ jobs:
             if ([Environment]::GetEnvironmentVariable($key)) { throw "Unsafe AWS environment: $key" }
           }
           if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'Commit mismatch' }
+          if ((git config --get core.longpaths).Trim() -ne 'true') { throw 'Long path guard failed' }
+          if (git status --porcelain --untracked-files=normal) { throw 'Unexpected source tree changes' }
+          Write-Host 'CHECKOUT_ISOLATION=PASS|LONG_PATHS=ENABLED'
       - uses: pnpm/action-setup@v4
         with:
           version: 9.12.3
           run_install: false
+          package_json_file: ci/package.json
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: pnpm
+          cache-dependency-path: ci/pnpm-lock.yaml
       - name: Install lockfile dependencies
         run: |
-          pnpm install --frozen-lockfile
+          pnpm install --frozen-lockfile --config.virtual-store-dir-max-length=40
           if ($LASTEXITCODE -ne 0) { throw 'Install failed' }
       - name: Build required workspace packages before tests
         run: |
