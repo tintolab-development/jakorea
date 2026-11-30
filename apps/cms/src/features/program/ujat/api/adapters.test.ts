@@ -146,6 +146,22 @@ describe('UJAT program adapters', () => {
     expect(update.recruitments?.some(row => 'attachmentFileObjectIds' in row)).toBe(false)
   })
 
+  it('typed RHF 모집 행의 썸네일을 overlay 없이 CREATE에 전달하고 PATCH에는 넣지 않는다', () => {
+    const pending: Program = {
+      ...program,
+      programRecruitments: [
+        { recruitmentType: 'PARTICIPANT', applicationType: 'ORGANIZATION', thumbnailFileObjectId: 901 },
+        { recruitmentType: 'VOLUNTEER', recruitTerm: 'FIRST_HALF', thumbnailFileObjectId: 902 },
+        { recruitmentType: 'VOLUNTEER', recruitTerm: 'SECOND_HALF', thumbnailFileObjectId: 903 },
+      ],
+    }
+    const request = toCreateRequest(pending, { draft, overlay: {} })
+    expect(request.recruitments?.find(row => row.recruitmentType === 'PARTICIPANT')?.thumbnailFileObjectId).toBe(901)
+    expect(request.recruitments?.find(row => row.recruitTerm === 'FIRST_HALF')?.thumbnailFileObjectId).toBe(902)
+    expect(request.recruitments?.find(row => row.recruitTerm === 'SECOND_HALF')?.thumbnailFileObjectId).toBe(903)
+    expect(toUpdateRequest(pending).recruitments?.some(row => 'thumbnailFileObjectId' in row)).toBe(false)
+  })
+
   it('create 요청은 programType·serviceDetailJson을 body 앞쪽에 둔다', () => {
     const request = toCreateRequest(program, { draft, overlay: {} })
     const keys = Object.keys(request)
