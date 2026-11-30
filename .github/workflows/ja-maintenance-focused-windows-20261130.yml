@@ -1,0 +1,75 @@
+name: JA maintenance focused Windows validation
+on:
+  push:
+    branches: [fix/ja-maintenance-20261130-fe]
+    paths:
+      - 'apps/**'
+      - '.github/workflows/ja-maintenance-focused-windows-20261130.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ja-maintenance-focused-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  HUSKY: '0'
+  NODE_OPTIONS: --max-old-space-size=5120
+  VITE_API_BASE_URL: https://example.invalid
+  VITE_HOMEPAGE_API_BASE_URL: https://example.invalid
+  VITE_OAUTH_BACKEND_ORIGIN: https://example.invalid
+  VITE_PLATFORM_PUBLIC_ORIGIN: https://example.invalid
+  VITE_ADDRESS_API_KEY: ci-placeholder
+  VITE_NEIS_API_KEY: ci-placeholder
+  VITE_CAREER_NET_API_KEY: ci-placeholder
+jobs:
+  focused:
+    if: github.repository == 'tintolab-development/jakorea' && github.ref == 'refs/heads/fix/ja-maintenance-20261130-fe' && github.event_name == 'push'
+    runs-on: [self-hosted, windows, x64]
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: 'powershell -NoProfile -ExecutionPolicy Bypass -Command ". ''{0}''"'
+    steps:
+      - name: Checkout exact commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Guard isolated test environment
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:GITHUB_REPOSITORY -ne 'tintolab-development/jakorea' -or $env:GITHUB_REF -ne 'refs/heads/fix/ja-maintenance-20261130-fe' -or $env:GITHUB_EVENT_NAME -ne 'push') { throw 'Unexpected repository, branch or event' }
+          foreach ($key in @('AWS_ACCESS_KEY_ID','AWS_SECRET_ACCESS_KEY','AWS_SESSION_TOKEN','AWS_PROFILE')) {
+            if ([Environment]::GetEnvironmentVariable($key)) { throw "Unsafe AWS environment: $key" }
+          }
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'Commit mismatch' }
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.3
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - name: Install lockfile dependencies
+        run: |
+          pnpm install --frozen-lockfile
+          if ($LASTEXITCODE -ne 0) { throw 'Install failed' }
+      - name: Targeted sponsor ordering, whitespace, assignment and date alert tests
+        run: |
+          pnpm --filter admin exec vitest run src/features/corporate-partner/api/reorder.test.ts
+          if ($LASTEXITCODE -ne 0) { throw 'Sponsor reorder tests failed' }
+          node --experimental-strip-types --experimental-transform-types apps/platform/src/shared/lib/public-text-authoritative.selfcheck.ts
+          if ($LASTEXITCODE -ne 0) { throw 'Metric whitespace tests failed' }
+          pnpm --filter cms exec vitest run src/features/program/general/lib/company-school-selected-assignment.test.ts src/features/program/shared/lib/program-date-outside-open-period-alert.test.ts
+          if ($LASTEXITCODE -ne 0) { throw 'CMS targeted tests failed' }
+      - name: Typecheck changed applications (no build or deployment)
+        run: |
+          pnpm --filter cms build:workspace-deps
+          if ($LASTEXITCODE -ne 0) { throw 'Workspace build failed' }
+          pnpm --filter admin typecheck
+          if ($LASTEXITCODE -ne 0) { throw 'Admin typecheck failed' }
+          pnpm --filter cms typecheck
+          if ($LASTEXITCODE -ne 0) { throw 'CMS typecheck failed' }
+          pnpm --filter platform typecheck
+          if ($LASTEXITCODE -ne 0) { throw 'Platform typecheck failed' }
+          Write-Host 'FOCUSED_VALIDATION=PASS|DEPLOYMENT=NONE'
