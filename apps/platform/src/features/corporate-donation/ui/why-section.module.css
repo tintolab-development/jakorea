@@ -85,6 +85,10 @@
   padding-left: var(--spacing-4);
 }
 
+.cardTitle {
+  white-space: pre-wrap;
+}
+
 .cardTitle,
 .cardDescription {
   margin: 0;

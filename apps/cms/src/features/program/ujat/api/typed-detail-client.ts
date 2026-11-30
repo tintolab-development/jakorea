@@ -280,11 +280,31 @@ export function typedScheduleRequestsForRow(
   }))
 }
 
+/** Each request must use the original editor snapshot, not a prior response with the other half's old values. */
+export async function saveUjatTypedEducationHalvesRemote(
+  programId: string,
+  snapshot: UjatTypedDetail,
+  changedHalves: readonly UjatTypedSemesterType[],
+  baseline?: UjatTypedDetail,
+): Promise<UjatTypedDetail> {
+  let current = snapshot
+  let revision = snapshot.revision ?? 0
+  for (const semesterType of changedHalves) {
+    const halfPlan = snapshot.halfPlans?.find(item => item.semesterType === semesterType) ?? {
+      semesterType, stages: [],
+    }
+    current = await updateUjatTypedDetailHalfRemote(programId, semesterType, revision, halfPlan)
+    revision = current.revision ?? revision
+  }
+  return syncUjatTypedDetailPhysicalSchedulesRemote(programId, current, changedHalves, baseline)
+}
+
 /** Create/update only the physical schedules represented by Typed rows. */
 export async function syncUjatTypedDetailPhysicalSchedulesRemote(
   programId: string,
   detail: UjatTypedDetail,
-  semesterTypes?: readonly UjatTypedSemesterType[]
+  semesterTypes?: readonly UjatTypedSemesterType[],
+  baseline?: UjatTypedDetail,
 ): Promise<UjatTypedDetail> {
   let current = detail
   for (const halfPlan of current.halfPlans ?? []) {
@@ -297,6 +317,23 @@ export async function syncUjatTypedDetailPhysicalSchedulesRemote(
       for (const row of stagePlan.rows ?? []) {
         if (!row.rowId) continue
         const schedules = typedScheduleRequestsForRow(row, stage)
+        if (baseline) {
+          const previousRow = baseline.halfPlans
+            ?.find(half => half.semesterType === semesterType)
+            ?.stages?.find(item => item.stage === stage)
+            ?.rows?.find(item => item.rowId === row.rowId)
+          // A region-only addition must not rewrite existing physical schedules:
+          // the server update also touches address, time, capacity and schedule version.
+          // A dated row with no physical links is not synchronized yet. Retry that row
+          // in the edited half, including when the plan itself did not change.
+          const hasPhysicalLinks = (row.scheduleIds?.length ?? 0) > 0
+          if (previousRow &&
+              JSON.stringify(typedScheduleRequestsForRow(previousRow, stage)) === JSON.stringify(schedules) &&
+              (hasPhysicalLinks || schedules.length === 0)) {
+            continue
+          }
+          if (!previousRow && schedules.length === 0 && !(row.scheduleIds?.length)) continue
+        }
         current = await syncUjatTypedDetailRowSchedulesRemote(
           programId,
           semesterType,

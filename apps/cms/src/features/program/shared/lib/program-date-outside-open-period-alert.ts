@@ -16,6 +16,22 @@ const RECRUITMENT_LABELS: Record<string, string> = {
   VOLUNTEER: '봉사자',
 }
 
+function otherDateFieldLabel(field: string | undefined): string | null {
+  if (!field) return null
+  if (field === 'applicationStartDate') return '신청 시작일'
+  if (field === 'applicationEndDate') return '신청 종료일'
+  if (field === 'trainingRequestStartDate') return '연수 요청 시작일'
+  if (field === 'trainingRequestEndDate') return '연수 요청 종료일'
+  if (field.startsWith('educationScheduleLines')) return '상세 교육 일정'
+  const schedule = /^schedules\[(\d+)\]\.(startAt|endAt)$/.exec(field)
+  if (schedule) return `교육 일정 ${Number(schedule[1]) + 1}번의 ${schedule[2] === 'startAt' ? '시작일' : '종료일'}`
+  const labels: Record<string, string> = {
+    startAt: '모집 시작일', endAt: '모집 종료일',
+    interviewStartAt: '면접 시작일', interviewEndAt: '면접 종료일',
+  }
+  return labels[field.split('.').at(-1) ?? ''] ?? null
+}
+
 const DATE_EDGE_LABELS: Record<string, string> = {
   operationStartDate: '시작일',
   operationEndDate: '종료일',
@@ -130,6 +146,8 @@ export function resolveProgramDateOutsideOpenPeriodAlert(
     lines.push(
       `${audience}의 운영 ${parsed.edgeLabel}이 프로그램 전체 운영 기간을 벗어났습니다.`
     )
+  } else if (otherDateFieldLabel(field)) {
+    lines.push(`${audience ? audience + '의 ' : ''}${otherDateFieldLabel(field)}이(가) 프로그램 전체 운영 기간을 벗어났습니다.`)
   } else if (audience) {
     lines.push(`${audience}의 운영 기간이 프로그램 전체 운영 기간을 벗어났습니다.`)
   } else {
