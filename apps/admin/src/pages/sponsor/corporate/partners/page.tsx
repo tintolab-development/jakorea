@@ -242,8 +242,8 @@ export function CorporatePartnersPage() {
   }, [applySearch, setListPage])
 
   const handleRowsReorder = useCallback(
-    (reorderedRows: CorporatePartner[]) => {
-      void reorderMutation.mutateAsync(reorderedRows.map(row => row.id)).catch(error => {
+    (_reorderedRows: CorporatePartner[], move: { movedId: string; overId: string }) => {
+      void reorderMutation.mutateAsync(move).catch(error => {
         const alert = corporatePartnerMutationFailureAlert(
           error,
           '후원사 순서 저장에 실패했습니다. 목록을 다시 불러옵니다.'

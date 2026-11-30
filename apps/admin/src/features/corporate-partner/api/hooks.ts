@@ -180,16 +180,8 @@ export function useRemoveCorporatePartners(filter?: CorporatePartnerListFilter) 
 export function useReorderCorporatePartners(_filter?: CorporatePartnerListFilter) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (orderedIds: string[]) => {
-      // 필터 없는 전체 캐시 우선 (reorder는 전역 순서 기준) — 캐시가 전체를 덮을 때만 GET 생략
-      const unfiltered = cachedRowsFor(queryClient, undefined)
-      const unfilteredComplete =
-        unfiltered != null && unfiltered.rows.length >= unfiltered.totalCount
-      return reorderCorporatePartnersService(
-        orderedIds,
-        unfilteredComplete ? unfiltered.rows : undefined,
-      )
-    },
+    mutationFn: (move: { movedId: string; overId: string }) =>
+      reorderCorporatePartnersService(move),
     retry: false,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: corporatePartnerQueryKeys.lists() })

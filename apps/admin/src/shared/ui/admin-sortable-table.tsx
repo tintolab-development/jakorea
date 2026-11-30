@@ -156,7 +156,7 @@ export function useAdminTableDndReorder<T extends AdminSortableRowId>({
   disabled = false,
 }: {
   rows: T[]
-  onRowsReorder: (reorderedRows: T[]) => void
+  onRowsReorder: (reorderedRows: T[], move: { movedId: string; overId: string }) => void
   disabled?: boolean
 }) {
   const rowsRef = useRef(rows)
@@ -222,7 +222,7 @@ export function useAdminTableDndReorder<T extends AdminSortableRowId>({
 
       const next = arrayMove(currentRows, activeIndex, overIndex)
       setPendingOrder({ base: baseRows, rows: next, at: Date.now() })
-      onRowsReorder(next)
+      onRowsReorder(next, { movedId: activeId, overId })
     },
     [disabled, onRowsReorder]
   )

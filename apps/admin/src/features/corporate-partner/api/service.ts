@@ -33,23 +33,6 @@ async function listRemotePartners(filter?: CorporatePartnerListFilter): Promise<
         totalCount: response.totalCount ?? response.items?.length ?? 0,
     };
 }
-async function listAllRemotePartners(): Promise<CorporatePartner[]> {
-    const acc: CorporatePartner[] = [];
-    let page = 0;
-    let totalCount = Number.POSITIVE_INFINITY;
-    while (acc.length < totalCount) {
-        const response = await sponsorshipApi().list2({ page, size: LIST_PAGE_SIZE });
-        const chunk = (response.items ?? []).map(mapSponsorListItemToDomain);
-        totalCount = response.totalCount ?? acc.length + chunk.length;
-        if (chunk.length === 0)
-            break;
-        acc.push(...chunk);
-        page += 1;
-        if (page > 200)
-            break;
-    }
-    return sortPartnersByOrder(acc);
-}
 export async function getCorporatePartnerById(id: string): Promise<CorporatePartner> {
     return getRemotePartner(id);
 }
@@ -150,119 +133,31 @@ export async function removeCorporatePartnersService(ids: string[], cachedRows?:
     return;
 }
 /**
- * BE update의 displayOrder shift와 동일하게 로컬 목록을 맞춘다.
- * 밀린 행 version은 JPA @Version +1 가정 — list 재조회 없이 다음 mutation에 사용.
+ * DnD의 실제 이동 행과 drop 대상 행을 사용한다. 페이지/필터에서 표시되는
+ * 인덱스가 아니라 서버의 전역 displayOrder가 목표 순서다.
+ * 순서 충돌 시 재시도하지 않고 목록을 새로 조회한다.
  */
-function applyLocalReorderAfterMove(rows: CorporatePartner[], movedId: string, newOrder: number, movedAfter: CorporatePartner): CorporatePartner[] {
-    const sorted = sortPartnersByOrder(rows);
-    const moving = sorted.find(row => row.id === movedId);
-    if (!moving) {
-        return sorted.map(row => (row.id === movedId ? movedAfter : row));
+export async function reorderCorporatePartnersService(move: { movedId: string; overId: string }): Promise<CorporatePartner> {
+    if (move.movedId === move.overId) {
+        return getRemotePartner(move.movedId);
     }
-    const oldOrder = moving.sortOrder;
-    if (oldOrder === newOrder) {
-        return sorted.map(row => row.id === movedId ? { ...movedAfter, sortOrder: newOrder } : row);
-    }
-    return sortPartnersByOrder(sorted.map(row => {
-        if (row.id === movedId) {
-            return { ...movedAfter, sortOrder: newOrder };
-        }
-        let order = row.sortOrder;
-        let shifted = false;
-        if (newOrder < oldOrder && order >= newOrder && order < oldOrder) {
-            order += 1;
-            shifted = true;
-        }
-        else if (newOrder > oldOrder && order > oldOrder && order <= newOrder) {
-            order -= 1;
-            shifted = true;
-        }
-        if (!shifted)
-            return row;
-        return { ...row, sortOrder: order, version: row.version + 1 };
-    }));
-}
-async function ensurePartnerForUpdate(row: CorporatePartner): Promise<CorporatePartner> {
-    const cachedLogoId = row.logoAssetId ?? logoAssetIdFromCache(row.id);
-    if (cachedLogoId != null) {
-        return row.logoAssetId == null ? { ...row, logoAssetId: cachedLogoId } : row;
-    }
-    const detail = await getRemotePartner(row.id);
-    rememberLogoAssetId(detail);
-    return {
-        ...row,
-        logoAssetId: detail.logoAssetId,
-        logoFileName: detail.logoFileName ?? row.logoFileName,
-        logoUrl: detail.logoUrl || row.logoUrl,
-        // detail이 더 최신 version일 수 있음
-        version: detail.version,
-    };
-}
-/**
- * BE `update`는 displayOrder 변경 시 인접 행 order·version을 함께 밀어 올린다.
- * 여러 건 연속 PUT → 409 이므로 이동 1건만 PUT하고, 나머지는 로컬 shift로 맞춘다.
- * (캐시 우선 — 불필요한 list GET 금지)
- */
-export async function reorderCorporatePartnersService(orderedIds: string[], cachedRows?: CorporatePartner[]): Promise<CorporatePartner[]> {
-    const cacheSorted = cachedRows?.length ? sortPartnersByOrder(cachedRows) : null;
-    const cacheCoversOrdered = cacheSorted != null &&
-        orderedIds.every(id => cacheSorted.some(row => row.id === id));
-    // 전체 목록이 캐시에 있으면 GET 생략. 필터 부분 목록만 있으면 1회 GET.
-    let fullSorted: CorporatePartner[];
-    if (cacheSorted &&
-        cacheCoversOrdered &&
-        (cacheSorted.length === orderedIds.length || cacheSorted.length > orderedIds.length)) {
-        fullSorted = cacheSorted;
-    }
-    else {
-        fullSorted = await listAllRemotePartners();
-    }
-    const fullIds = fullSorted.map(row => row.id);
-    const orderedSet = new Set(orderedIds);
-    let targetIds: string[];
-    if (orderedIds.length === fullIds.length &&
-        orderedIds.every(id => orderedSet.has(id)) &&
-        fullIds.every(id => orderedSet.has(id))) {
-        targetIds = orderedIds;
-    }
-    else {
-        let cursor = 0;
-        targetIds = fullIds.map(id => {
-            if (orderedSet.has(id)) {
-                return orderedIds[cursor++] ?? id;
-            }
-            return id;
-        });
-    }
-    const currentIds = fullSorted.map(row => row.id);
-    if (currentIds.length === targetIds.length &&
-        currentIds.every((id, index) => id === targetIds[index])) {
-        return fullSorted.map((row, index) => row.sortOrder === index + 1 ? row : { ...row, sortOrder: index + 1 });
-    }
-    let movedId: string | null = null;
-    let targetOrder = 0;
-    for (let index = 0; index < targetIds.length; index += 1) {
-        if (currentIds[index] !== targetIds[index]) {
-            movedId = targetIds[index]!;
-            targetOrder = index + 1;
-            break;
-        }
-    }
-    if (!movedId)
-        return fullSorted;
-    const moving = fullSorted.find(row => row.id === movedId);
-    if (!moving) {
-        throw new Error(`Corporate partner not found: ${movedId}`);
-    }
-    if (moving.sortOrder === targetOrder) {
-        return fullSorted;
-    }
-    const prepared = await ensurePartnerForUpdate(moving);
-    if (prepared.logoAssetId == null) {
+    const [moving, target] = await Promise.all([
+        getRemotePartner(move.movedId),
+        getRemotePartner(move.overId),
+    ]);
+    if (moving.logoAssetId == null) {
         throw new Error('LOGO_REQUIRED');
     }
-    const mapped = await putSponsorUpdate(movedId, prepared, { sortOrder: targetOrder }, prepared.logoAssetId);
-    return applyLocalReorderAfterMove(fullSorted, movedId, targetOrder, mapped);
+    if (!Number.isSafeInteger(target.sortOrder) || target.sortOrder < 1) {
+        throw new Error('SPONSORSHIP_ORDER_CONFLICT');
+    }
+    const updated = await sponsorshipApi().update(
+        Number(moving.id),
+        toSponsorUpdateRequest(moving, { sortOrder: target.sortOrder }, moving.logoAssetId),
+    );
+    const mapped = mapSponsorResponseToDomain(updated);
+    rememberLogoAssetId(mapped);
+    return mapped;
 }
 export async function setCorporatePartnerPublicService(id: string, isPublic: boolean, cachedRows?: CorporatePartner[]): Promise<CorporatePartner> {
     const current = resolveCurrentRow(id, cachedRows) ?? (await getRemotePartner(id));

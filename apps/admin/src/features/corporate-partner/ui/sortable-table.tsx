@@ -29,7 +29,7 @@ export function CorporatePartnersSortableTable({
   columns: ColumnsType<CorporatePartner>
   loading?: boolean
   rowSelection?: TableProps<CorporatePartner>['rowSelection']
-  onRowsReorder: (reorderedRows: CorporatePartner[]) => void
+  onRowsReorder: (reorderedRows: CorporatePartner[], move: { movedId: string; overId: string }) => void
   locale?: TableProps<CorporatePartner>['locale']
   disabled?: boolean
   pagination?: TablePaginationConfig | false
