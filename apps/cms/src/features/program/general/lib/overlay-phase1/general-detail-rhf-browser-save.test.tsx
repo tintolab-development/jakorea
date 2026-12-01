@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useForm } from 'react-hook-form'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Program } from '@/types/domain'
@@ -281,12 +281,22 @@ describe('GENERAL_DETAIL_RHF 브라우저 입력 Mock 저장', () => {
     expect(form.formState.dirtyFields).not.toHaveProperty('kpiInstructorCount')
     expect(form.formState.dirtyFields).not.toHaveProperty('kpiVolunteerCount')
     expect(hasUnchangedGeneralCommonInfoValues(form, program)).toBe(true)
+    // Restrict the accessibility query to the real header, not the entire
+    // large common-info form with its many Ant Design controls.
+    const header = document.querySelector<HTMLElement>('.detail-common-info-view__header')
+    if (!header) throw new Error('common-info header not mounted')
+    const saveButton = within(header).getByLabelText('저장', { selector: 'button', exact: true })
+    expect(saveButton).toBeInstanceOf(HTMLButtonElement)
+    expect((saveButton as HTMLButtonElement).disabled).toBe(false)
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: '저장', exact: true }))
+      fireEvent.click(saveButton)
     })
-    expect(onSaveResult).toHaveBeenCalledWith({ ok: true, unchanged: true })
+    await waitFor(() => {
+      expect(onSaveResult).toHaveBeenCalledTimes(1)
+      expect(onSaveResult).toHaveBeenCalledWith({ ok: true, unchanged: true })
+    }, { timeout: 1500 })
     expect(onSaveEdit).not.toHaveBeenCalled()
-  })
+  }, 15000)
 
   it('화면 입력이 RHF getValues 와 최종 PATCH 에 남고 overlay 미변경 값을 보존한다', async () => {
     const program = getProgram186307()

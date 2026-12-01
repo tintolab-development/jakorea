@@ -68,13 +68,15 @@ jobs:
           pnpm --filter cms build:workspace-deps
           if ($LASTEXITCODE -ne 0) { throw 'Workspace build failed' }
       - name: General common-info payload and curriculum contract regressions
+        id: focused_tests
         run: |
           pnpm --filter cms exec vitest run src/features/program/general/hooks/use-common-info-save.test.ts src/features/program/general/lib/overlay-phase1/general-detail-rhf-browser-save.test.tsx src/features/program/general/lib/overlay-phase1/common-info-independent-save.test.ts src/features/program/general/lib/overlay-phase1/common-info-save-interaction.test.tsx src/features/program/shared/lib/program-edit-window.test.ts src/features/program/general/lib/overlay-phase1/common-info-data-integrity.test.ts
           if ($LASTEXITCODE -ne 0) { throw 'Common-info payload regression failed' }
       - name: CMS typecheck and changed-file lint
+        if: ${{ !cancelled() && steps.focused_tests.outcome != 'skipped' }}
         run: |
           pnpm --filter cms typecheck
           if ($LASTEXITCODE -ne 0) { throw 'CMS typecheck failed' }
           pnpm --filter cms exec eslint src/features/program/general/hooks/use-common-info-save.ts src/features/program/general/hooks/use-common-info-save.test.ts src/features/program/general/ui/detail-modal/detail-fullpage-modal.tsx src/features/program/general/lib/overlay-phase1/general-detail-rhf-browser-save.test.tsx src/features/program/general/ui/detail-modal/info/common-info-view.tsx src/features/program/general/lib/schedule-detail-form.ts src/features/program/general/lib/overlay-phase1/build-independent-detail-common-info.ts src/features/program/general/lib/overlay-phase1/common-info-independent-save.test.ts
           if ($LASTEXITCODE -ne 0) { throw 'Changed-file lint failed' }
-          Write-Host 'JA41_UNCHANGED_SAVE=PASS|DEPLOYMENT=NONE'
+          Write-Host 'JA41_TYPECHECK_LINT=PASS|DEPLOYMENT=NONE'
