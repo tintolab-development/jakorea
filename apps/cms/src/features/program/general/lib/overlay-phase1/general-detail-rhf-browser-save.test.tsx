@@ -6,7 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Program } from '@/types/domain'
 import type { ProgramUpdateRequestBody } from '@/features/program/general/api/adapters/general-program-adapters'
 import { mapGeneralProgramToUpdateRequest } from '@/features/program/general/api/adapters/general-program-adapters'
-import { useGeneralProgramCommonInfoSave } from '@/features/program/general/hooks/use-common-info-save'
+import {
+  hasUnchangedGeneralCommonInfoValues,
+  useGeneralProgramCommonInfoSave,
+  type GeneralProgramCommonInfoSaveResult,
+} from '@/features/program/general/hooks/use-common-info-save'
 import {
   programToGeneralCommonInfoEditValues,
   type GeneralProgramCommonInfoEditFormValues,
@@ -162,6 +166,7 @@ function Harness({
   program,
   onSaveEdit,
   formRef,
+  onSaveResult,
 }: {
   program: Program
   onSaveEdit: (
@@ -171,12 +176,14 @@ function Harness({
     serializeOptions?: { overlayMerge?: 'legacy-merge' | 'nested-ssot' }
   ) => Promise<void>
   formRef: { current: ReturnType<typeof useForm<GeneralProgramCommonInfoEditFormValues>> | null }
+  onSaveResult?: (result: GeneralProgramCommonInfoSaveResult) => void
 }) {
   const form = useForm<GeneralProgramCommonInfoEditFormValues>({
     defaultValues: programToGeneralCommonInfoEditValues(program),
   })
   formRef.current = form
-  const { triggerSave } = useGeneralProgramCommonInfoSave({ form, program, onSaveEdit })
+  const { triggerSave } = useGeneralProgramCommonInfoSave({ form, program, onSaveEdit, isEditMode: true })
+  const handleSave = () => { void triggerSave().then(onSaveResult) }
   return (
     <>
       <GeneralProgramDetailCommonInfoView
@@ -184,11 +191,9 @@ function Harness({
         isEditMode
         form={form}
         canWrite
-        onSave={() => {
-          void triggerSave()
-        }}
+        onSave={handleSave}
       />
-      <button type="button" onClick={() => void triggerSave()}>
+      <button type="button" onClick={handleSave}>
         mock-save
       </button>
     </>
@@ -240,6 +245,30 @@ describe('GENERAL_DETAIL_RHF 브라우저 입력 Mock 저장', () => {
 
   it('판정 상수는 FIXED 이다', () => {
     expect(GENERAL_DETAIL_RHF_BROWSER_SAVE_STATUS).toBe('GENERAL_DETAIL_RHF_BROWSER_SAVE_FIXED')
+  })
+
+  it('JA-41 actual edit view with unchanged values does not issue PATCH', async () => {
+    const program = getProgram186307()
+    const formRef: {
+      current: ReturnType<typeof useForm<GeneralProgramCommonInfoEditFormValues>> | null
+    } = { current: null }
+    const onSaveEdit = vi.fn().mockResolvedValue(undefined)
+    const onSaveResult = vi.fn()
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={queryClient}>
+        <Harness program={program} onSaveEdit={onSaveEdit} formRef={formRef} onSaveResult={onSaveResult} />
+      </QueryClientProvider>
+    )
+    const form = formRef.current
+    if (!form) throw new Error('form not ready')
+    expect(form.getValues()).toEqual(form.formState.defaultValues)
+    expect(hasUnchangedGeneralCommonInfoValues(form)).toBe(true)
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: '저장', exact: true }))
+    })
+    expect(onSaveResult).toHaveBeenCalledWith({ ok: true, unchanged: true })
+    expect(onSaveEdit).not.toHaveBeenCalled()
   })
 
   it('화면 입력이 RHF getValues 와 최종 PATCH 에 남고 overlay 미변경 값을 보존한다', async () => {
