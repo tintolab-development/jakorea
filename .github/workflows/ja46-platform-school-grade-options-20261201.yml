@@ -73,15 +73,21 @@ jobs:
           pnpm --filter platform build:workspace-deps
           if ($LASTEXITCODE -ne 0) { throw 'Workspace build failed' }
       - name: School-grade and school-search mapping regressions
+        id: focused_tests
         run: |
           pnpm --filter cms exec vitest run --environment node --root ../platform tests/school-grade-options.test.ts tests/sign-up-qa-261114-followup.test.ts
           if ($LASTEXITCODE -ne 0) { throw 'School grade regression failed' }
           node --experimental-strip-types --experimental-transform-types apps/platform/src/features/auth/sign-up/ui/school-search-modal/map-selected-school.selfcheck.ts
           if ($LASTEXITCODE -ne 0) { throw 'School selection mapper regression failed' }
+          node --experimental-strip-types --experimental-transform-types apps/platform/src/features/auth/admin-registered/lib/map-profile-update.selfcheck.ts
+          if ($LASTEXITCODE -ne 0) { throw 'Profile API mapper regression failed' }
+          node --experimental-strip-types --experimental-transform-types apps/platform/src/features/mypage/settings/lib/map-edit.selfcheck.ts
+          if ($LASTEXITCODE -ne 0) { throw 'Settings grade roundtrip failed' }
       - name: Platform typecheck and changed-file lint
+        if: ${{ !cancelled() && steps.focused_tests.outcome != 'skipped' }}
         run: |
           pnpm --filter platform typecheck
           if ($LASTEXITCODE -ne 0) { throw 'Platform typecheck failed' }
-          pnpm --filter platform exec eslint src/features/auth/sign-up/lib/constants.ts src/features/auth/sign-up/lib/school-grade.ts src/features/auth/sign-up/ui/school-search-modal/map-selected-school.ts src/features/auth/sign-up/ui/school-search-modal/map-selected-school.selfcheck.ts src/features/auth/sign-up/index.ts src/pages/auth/admin-registered/edit.tsx src/features/mypage/settings/ui/edit-form.tsx src/features/auth/admin-registered/model/wizard-state.ts src/features/auth/admin-registered/lib/map-portal-profile-to-wizard.ts tests/school-grade-options.test.ts
+          pnpm --filter platform exec eslint src/features/auth/sign-up/lib/constants.ts src/features/auth/sign-up/lib/school-grade.ts src/features/auth/sign-up/ui/school-search-modal/map-selected-school.ts src/features/auth/sign-up/ui/school-search-modal/map-selected-school.selfcheck.ts src/features/auth/sign-up/index.ts src/pages/auth/admin-registered/edit.tsx src/features/mypage/settings/ui/edit-form.tsx src/features/auth/admin-registered/model/wizard-state.ts src/features/auth/admin-registered/lib/map-portal-profile-to-wizard.ts tests/school-grade-options.test.ts tests/sign-up-qa-261114-followup.test.ts src/features/auth/admin-registered/lib/map-profile-update.selfcheck.ts src/features/mypage/settings/lib/map-edit.selfcheck.ts
           if ($LASTEXITCODE -ne 0) { throw 'Changed-file lint failed' }
-          Write-Host 'JA46_SCHOOL_GRADE=PASS|DEPLOYMENT=NONE'
+          Write-Host 'JA46_TYPECHECK_LINT=PASS|DEPLOYMENT=NONE'
