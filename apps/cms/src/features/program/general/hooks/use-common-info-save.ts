@@ -124,6 +124,7 @@ export function hasUnchangedGeneralCommonInfoValues(
 
   const expected = { ...baseline }
   const dirty = form.formState.dirtyFields
+  if (!dirty || typeof dirty !== 'object' || Array.isArray(dirty)) return false
   // KpiSection zeroes only counters which have no editable input for this audience.
   if (isGeneralIndividualParticipantSelection(
     Boolean(baseline.participantIndividual), Boolean(baseline.participantOrganization)
@@ -140,7 +141,9 @@ export function hasUnchangedGeneralCommonInfoValues(
   // Only labels can differ here: length, order, titles, dates and content must match.
   if (baseline.educationStructure === 'curriculum' &&
       (baseline.sessionRound === 'single' || baseline.sessionRound === 'multi') &&
-      baseline.curriculumSessions && baseline.curriculumSessions.length === current.curriculumSessions.length) {
+      Array.isArray(baseline.curriculumSessions) &&
+      Array.isArray(current.curriculumSessions) &&
+      baseline.curriculumSessions.length === current.curriculumSessions.length) {
     const round = baseline.sessionRound
     let regularIndex = 0
     expected.curriculumSessions = baseline.curriculumSessions.map((row, index) => {
@@ -161,18 +164,25 @@ export function hasUnchangedGeneralCommonInfoValues(
       baseline.sponsorManagerContactIds.every(id => typeof id === 'string')) {
     const sponsorIds = baseline.sponsorManagementIds as string[]
     const contactIds = baseline.sponsorManagerContactIds as string[]
-    let retained = retainSponsorManagerContactIdsForSponsors(sponsorIds, contactIds)
+    const retained = retainSponsorManagerContactIdsForSponsors(sponsorIds, contactIds)
     const common = resolveGeneralProgramCommonInfo(program)
     const storedLine = common.sponsorManagerLine?.trim() || program.managerName?.trim() || ''
-    if (sponsorIds.length > 0 && retained.length === 0 &&
-        (!storedLine || isSponsorContactUnselectedLabel(storedLine))) {
-      retained = [SPONSOR_CONTACT_UNSELECTED_VALUE]
-    }
-    if (!equalCommonInfoFormValue(retained, contactIds) &&
-        equalCommonInfoFormValue(current.sponsorManagerContactIds, retained) &&
-        current.sponsorManagerContactId === (retained[0] ?? '')) {
-      expected.sponsorManagerContactIds = retained
-      expected.sponsorManagerContactId = retained[0] ?? ''
+    // Filtering invalid refs may leave an empty list for one render before
+    // the unselected option is inserted. Both are deterministic view states.
+    const filtered =
+      !equalCommonInfoFormValue(retained, contactIds) &&
+      equalCommonInfoFormValue(current.sponsorManagerContactIds, retained)
+    const unselected =
+      sponsorIds.length > 0 &&
+      retained.length === 0 &&
+      (!storedLine || isSponsorContactUnselectedLabel(storedLine)) &&
+      equalCommonInfoFormValue(current.sponsorManagerContactIds, [SPONSOR_CONTACT_UNSELECTED_VALUE])
+    if (
+      (filtered || unselected) &&
+      current.sponsorManagerContactId === (current.sponsorManagerContactIds[0] ?? '')
+    ) {
+      expected.sponsorManagerContactIds = current.sponsorManagerContactIds
+      expected.sponsorManagerContactId = current.sponsorManagerContactId
     }
   }
   return equalCommonInfoFormValue(current, expected)

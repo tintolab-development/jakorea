@@ -16,6 +16,7 @@ import {
   type GeneralProgramCommonInfoEditFormValues,
 } from '@/features/program/general/model/common-info-edit-schema'
 import { parseWageGradeAmount } from '@/features/program/general/lib/wage-display'
+import { SPONSOR_CONTACT_UNSELECTED_VALUE } from '@/features/program/shared/lib/sponsor-contact-unselected-option'
 import { GeneralProgramDetailCommonInfoView } from '@/features/program/general/ui/detail-modal/info/common-info-view'
 import { GENERAL_DETAIL_RHF_BROWSER_SAVE_STATUS } from './general-detail-rhf-save-path'
 
@@ -262,8 +263,20 @@ describe('GENERAL_DETAIL_RHF 브라우저 입력 Mock 저장', () => {
     )
     const form = formRef.current
     if (!form) throw new Error('form not ready')
-    expect(form.getValues()).toEqual(form.formState.defaultValues)
-    expect(hasUnchangedGeneralCommonInfoValues(form)).toBe(true)
+    const defaults = form.formState.defaultValues
+    expect(defaults?.curriculumSessions?.map(row => row?.sessionLabel)).toEqual(['1회차', '2회차'])
+    expect(form.getValues()).toEqual({
+      ...defaults,
+      curriculumSessions: defaults?.curriculumSessions?.map((row, index) => ({
+        ...row,
+        sessionLabel: `${index + 1}차시`,
+      })),
+      kpiInstructorCount: 0,
+      kpiVolunteerCount: 0,
+      sponsorManagerContactId: SPONSOR_CONTACT_UNSELECTED_VALUE,
+      sponsorManagerContactIds: [SPONSOR_CONTACT_UNSELECTED_VALUE],
+    })
+    expect(hasUnchangedGeneralCommonInfoValues(form, program)).toBe(true)
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: '저장', exact: true }))
     })

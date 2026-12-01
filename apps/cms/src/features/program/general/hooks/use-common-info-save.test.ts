@@ -8,6 +8,7 @@ import { programToGeneralCommonInfoEditValues } from '@/features/program/general
 import * as overlayToProgram from '@/features/program/general/lib/registration-overlay-to-program'
 import { writeGeneralRegistrationOverlayFromCommonInfoFormValues } from '@/features/program/general/lib/registration-overlay-sync'
 import { showCommonInfoChangeCompletedAlert } from '@/features/program/general/lib/show-common-info-change-completed-alert'
+import { SPONSOR_CONTACT_UNSELECTED_VALUE } from '@/features/program/shared/lib/sponsor-contact-unselected-option'
 import { isTrainedTeachersDetailProgram } from '@/features/program/trained-teachers/lib/is-trained-teachers-detail-program'
 import {
   TRAINED_TEACHERS_DEDICATED_DETAIL_SAVE_KIND,
@@ -243,6 +244,92 @@ describe('useGeneralProgramCommonInfoSave', () => {
         expect(await result.current.triggerSave()).toEqual({ ok: true, unchanged: true })
       })
       expect(onSaveEdit).not.toHaveBeenCalled()
+    })
+
+    function compareValues(
+      program: Program,
+      baseline: GeneralProgramCommonInfoEditFormValues,
+      current: GeneralProgramCommonInfoEditFormValues,
+      dirtyFields: UseFormReturn<GeneralProgramCommonInfoEditFormValues>['formState']['dirtyFields'] = {}
+    ) {
+      const form = {
+        getValues: () => current,
+        formState: { defaultValues: baseline, dirtyFields },
+      } as unknown as UseFormReturn<GeneralProgramCommonInfoEditFormValues>
+      return hasUnchangedGeneralCommonInfoValues(form, program)
+    }
+
+    it.each([
+      { contactIds: [] as string[] },
+      { contactIds: [SPONSOR_CONTACT_UNSELECTED_VALUE] },
+    ])(
+      'accepts only automatic filtering or unselected normalization of invalid contact refs: $contactIds',
+      ({ contactIds }) => {
+        const program = baseProgram()
+        const baseline = completeValues(program, {
+          sponsorManagementIds: ['163302'],
+          sponsorManagerContactIds: ['legacy-contact'],
+          sponsorManagerContactId: 'legacy-contact',
+        })
+        const current = {
+          ...baseline,
+          sponsorManagerContactIds: contactIds,
+          sponsorManagerContactId: contactIds[0] ?? '',
+        }
+        expect(compareValues(program, baseline, current)).toBe(true)
+        expect(compareValues(program, baseline, current, { sponsorManagerContactId: true })).toBe(false)
+        expect(compareValues(program, baseline, { ...current, mainTitle: 'changed' })).toBe(false)
+      }
+    )
+
+    it('does not treat an explicit contact replacement as a no-op', () => {
+      const program = baseProgram()
+      const baseline = completeValues(program, {
+        sponsorManagementIds: ['163302'],
+        sponsorManagerContactIds: ['163302::163322'],
+        sponsorManagerContactId: '163302::163322',
+      })
+      const current = {
+        ...baseline,
+        sponsorManagerContactIds: [SPONSOR_CONTACT_UNSELECTED_VALUE],
+        sponsorManagerContactId: SPONSOR_CONTACT_UNSELECTED_VALUE,
+      }
+      expect(compareValues(program, baseline, current)).toBe(false)
+    })
+
+    it('permits only deterministic curriculum labels and hidden KPI resets', () => {
+      const program = baseProgram()
+      const baseline = completeValues(program, {
+        educationStructure: 'curriculum',
+        sessionRound: 'single',
+        participantTeacherInstructor: false,
+        kpiInstructorCount: 2,
+      })
+      const current = {
+        ...baseline,
+        curriculumSessions: baseline.curriculumSessions.map((row, index) => ({
+          ...row,
+          sessionLabel: `${index + 1}차시`,
+        })),
+        kpiInstructorCount: 0,
+      }
+      expect(compareValues(program, baseline, current)).toBe(true)
+      expect(compareValues(program, baseline, {
+        ...current,
+        curriculumSessions: current.curriculumSessions.map(row => ({ ...row, description: 'changed' })),
+      })).toBe(false)
+      expect(compareValues(program, baseline, {
+        ...current,
+        curriculumSessions: [],
+      })).toBe(false)
+      expect(compareValues(program, baseline, current, { kpiInstructorCount: true })).toBe(false)
+      expect(compareValues(program, {
+        ...baseline,
+        participantTeacherInstructor: true,
+      }, {
+        ...current,
+        participantTeacherInstructor: true,
+      })).toBe(false)
     })
 
     it('fails closed when the reset baseline is unavailable', () => {
