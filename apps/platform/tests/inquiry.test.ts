@@ -12,7 +12,7 @@ vi.mock('../src/shared/api/axios-instance', () => ({
 
 import { createMyInquiry, deleteMyInquiry } from '../src/features/inquiry/api/client'
 import { mapInquiryDetail, mapInquiryListItem } from '../src/features/inquiry/api/mappers'
-import { getInquiryApiErrorCode, getInquiryApiErrorMessage } from '../src/features/inquiry/lib/inquiry-errors'
+import { getInquiryApiErrorCode, readInquiryServerErrorMessage } from '../src/features/inquiry/lib/inquiry-errors'
 import { createInquiryIdempotencyKey } from '../src/features/inquiry/lib/idempotency'
 
 describe('platform inquiry', () => {
@@ -103,7 +103,7 @@ describe('platform inquiry', () => {
       data: { error: { code: 'PORTAL_INQUIRY_DELETE_CONFLICT' } },
     } as never
     expect(getInquiryApiErrorCode(error)).toBe('PORTAL_INQUIRY_DELETE_CONFLICT')
-    expect(getInquiryApiErrorMessage(error, 'fallback')).toContain('문의 상태가 변경')
+    expect(readInquiryServerErrorMessage(error)).toContain('문의 상태가 변경')
   })
 
   it('maps the portal idempotency and delete error codes from ApiResponse', () => {
@@ -111,6 +111,7 @@ describe('platform inquiry', () => {
       ['IDEMPOTENCY_KEY_CONFLICT', '등록 키와 충돌'],
       ['IDEMPOTENCY_KEY_INVALID', '올바르지 않습니다'],
       ['INQUIRY_ALREADY_ANSWERED', '삭제할 수 없습니다'],
+      ['PORTAL_INQUIRY_CATEGORY_NOT_FOUND', '카테고리를 다시 선택'],
       ['PORTAL_INQUIRY_NOT_FOUND', '찾을 수 없습니다'],
       ['PORTAL_INQUIRY_DELETE_CONFLICT', '문의 상태가 변경'],
     ] as const
@@ -122,7 +123,7 @@ describe('platform inquiry', () => {
         data: { success: false, data: null, error: { code } },
       } as never
       expect(getInquiryApiErrorCode(error)).toBe(code)
-      expect(getInquiryApiErrorMessage(error, 'fallback')).toContain(expectedMessage)
+      expect(readInquiryServerErrorMessage(error)).toContain(expectedMessage)
     }
   })
 })
