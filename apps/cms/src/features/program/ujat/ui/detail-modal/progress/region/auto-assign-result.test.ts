@@ -31,11 +31,13 @@ describe('hasExistingRegionAssignments', () => {
 })
 
 describe('AUTO_ASSIGN_RERUN_CONFIRM_MESSAGE', () => {
-  it('확정 2인조는 유지하고 빈 학급의 1인 우선 분배는 허용한다고 알린다', () => {
-    expect(AUTO_ASSIGN_RERUN_CONFIRM_MESSAGE).toContain('기존 확정 배정은 유지됩니다')
+  it('재실행 전 현재 백엔드 배정 정책과 동일한 범위를 알린다', () => {
     expect(AUTO_ASSIGN_RERUN_CONFIRM_MESSAGE).toContain('2인 또는 1인으로 배정')
     expect(AUTO_ASSIGN_RERUN_CONFIRM_MESSAGE).toContain('기존 1인 학급에는 봉사자가 추가 배정될 수 있습니다')
-    expect(AUTO_ASSIGN_RERUN_CONFIRM_MESSAGE).not.toContain('1인씩 나누는 재분배는 하지 않습니다')
+    expect(AUTO_ASSIGN_RERUN_CONFIRM_MESSAGE).toContain('같은 교육일·같은 지역의 미래 미진행 2인조')
+    expect(AUTO_ASSIGN_RERUN_CONFIRM_MESSAGE).toContain('한 명을 다른 학급으로 이동할 수 있습니다')
+    expect(AUTO_ASSIGN_RERUN_CONFIRM_MESSAGE).toContain('완료된 교육의 배정은 변경하지 않습니다')
+    expect(AUTO_ASSIGN_RERUN_CONFIRM_MESSAGE).not.toContain('기존 확정 배정은 유지됩니다')
   })
 })
 
@@ -143,6 +145,44 @@ describe('buildAutoAssignResultAlert', () => {
     expect(summary.warnings).toContain(
       '기존 2인조에서 한 명을 옮겨 1인 학급을 커버했습니다. (1건)'
     )
+  })
+})
+
+describe('actual PAIR_SPLIT response contract', () => {
+  it('AUTO48 source and target rows represent one moved volunteer, not two', () => {
+    const summary = summarizeAutoAssignResult({
+      results: [
+        { educationSlotId: 11, sourceEducationSlotId: 7, reason: 'PAIR_SPLIT', result: 'ASSIGNED_SINGLE' },
+        { educationSlotId: 7, sourceEducationSlotId: null, reason: 'PAIR_SPLIT', result: 'ASSIGNED_SINGLE' },
+      ],
+    })
+    expect(summary.warnings).toEqual(['기존 2인조에서 한 명을 옮겨 1인 학급을 커버했습니다. (1건)'])
+  })
+
+  it('AUTO48 two distinct moves count twice, repeated receipt rows do not inflate counts', () => {
+    const first = { educationSlotId: 11, sourceEducationSlotId: 7, reason: 'PAIR_SPLIT' }
+    const summary = summarizeAutoAssignResult({
+      results: [
+        first, first,
+        { educationSlotId: 7, sourceEducationSlotId: null, reason: 'PAIR_SPLIT' },
+        { educationSlotId: 21, sourceEducationSlotId: 17, reason: ' pair_split ' },
+        { educationSlotId: 17, sourceEducationSlotId: null, reason: 'PAIR_SPLIT' },
+      ],
+    })
+    expect(summary.warnings).toEqual(['기존 2인조에서 한 명을 옮겨 1인 학급을 커버했습니다. (2건)'])
+  })
+
+  it('AUTO48 malformed and source-only rows cannot invent moves', () => {
+    const summary = summarizeAutoAssignResult({
+      results: [
+        { educationSlotId: 7, sourceEducationSlotId: null, reason: 'PAIR_SPLIT' },
+        { educationSlotId: 7, sourceEducationSlotId: 7, reason: 'PAIR_SPLIT' },
+        { educationSlotId: 7, sourceEducationSlotId: -1, reason: 'PAIR_SPLIT' },
+        { educationSlotId: 7, sourceEducationSlotId: 1.5, reason: 'PAIR_SPLIT' },
+        { educationSlotId: 7, sourceEducationSlotId: 9, reason: 'ASSIGNED_SINGLE' },
+      ],
+    })
+    expect(summary.warnings).toEqual([])
   })
 })
 

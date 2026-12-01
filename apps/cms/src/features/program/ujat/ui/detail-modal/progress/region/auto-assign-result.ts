@@ -6,7 +6,7 @@ import type { UjatCapacityWarning } from '@/features/program/ujat/api/temporary-
 import type { RegionAssignmentTableData } from './types'
 
 export const AUTO_ASSIGN_RERUN_CONFIRM_MESSAGE =
-  '기존 확정 배정은 유지됩니다.\n미배정 학급은 가용 봉사자 수에 따라 2인 또는 1인으로 배정되며, 기존 1인 학급에는 봉사자가 추가 배정될 수 있습니다.\n자동배정을 실행할까요?'
+  '미배정 학급은 가용 봉사자 수에 따라 2인 또는 1인으로 배정되며, 기존 1인 학급에는 봉사자가 추가 배정될 수 있습니다.\n미배정 학급을 채우기 위해 필요한 경우 같은 교육일·같은 지역의 미래 미진행 2인조에서 한 명을 다른 학급으로 이동할 수 있습니다. 완료된 교육의 배정은 변경하지 않습니다.\n자동배정을 실행할까요?'
 
 /** 배정된 셀이 하나라도 있으면 재실행으로 보고 확인 모달을 띄운다. */
 export function hasExistingRegionAssignments(data: RegionAssignmentTableData): boolean {
@@ -73,9 +73,21 @@ export function summarizeAutoAssignResult(
     if (text) warnings.push(text)
   }
 
-  const pairSplitCount = (response?.results ?? []).filter(
-    row => row.reason?.trim().toUpperCase() === 'PAIR_SPLIT'
-  ).length
+  // The API emits both the target and original class for one split. Only the
+  // target carries sourceEducationSlotId; count that move once, even on replay.
+  const pairSplitMoves = new Set<string>()
+  for (const row of response?.results ?? []) {
+    if (row.reason?.trim().toUpperCase() !== 'PAIR_SPLIT') continue
+    const sourceId = row.sourceEducationSlotId
+    const targetId = row.educationSlotId
+    if (
+      typeof sourceId !== 'number' || !Number.isSafeInteger(sourceId) || sourceId <= 0 ||
+      typeof targetId !== 'number' || !Number.isSafeInteger(targetId) || targetId <= 0 ||
+      sourceId === targetId
+    ) continue
+    pairSplitMoves.add(`${sourceId}:${targetId}`)
+  }
+  const pairSplitCount = pairSplitMoves.size
   if (pairSplitCount > 0) {
     warnings.push(
       `기존 2인조에서 한 명을 옮겨 1인 학급을 커버했습니다. (${pairSplitCount}건)`
