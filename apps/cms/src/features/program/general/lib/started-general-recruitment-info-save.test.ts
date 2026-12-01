@@ -1,0 +1,66 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { Program } from '@/types/domain'
+import { patchProgramRecruitment } from '@/features/program/shared/api/program-recruitment-rows'
+import { updateAdminProgramRemote } from '@/features/program/general/api/programs-api-client'
+import { buildStartedGeneralRecruitmentInfoSavePlan, persistStartedGeneralRecruitmentInfoSave } from './started-general-recruitment-info-save'
+
+vi.mock('@/features/program/shared/api/program-recruitment-rows', () => ({ patchProgramRecruitment: vi.fn() }))
+vi.mock('@/features/program/general/api/programs-api-client', () => ({ updateAdminProgramRemote: vi.fn() }))
+
+const now = new Date('2026-06-01T12:00:00+09:00')
+const program = {
+  id: '101', title: '테스트', backendProgramType: 'GENERAL_ORGANIZATION', endDate: '2026-12-31',
+  programRecruitments: [
+    { id: 11, recruitmentType: 'PARTICIPANT', startAt: '2026-05-01T00:00:00Z', contentRevision: 5 },
+    { id: 12, recruitmentType: 'INSTRUCTOR', startAt: '2026-05-01T00:00:00Z', contentRevision: 6 },
+    { id: 13, recruitmentType: 'VOLUNTEER', startAt: '2026-05-01T00:00:00Z', contentRevision: 7 },
+  ],
+} as Program
+
+describe('JA-45 started general recruitment ordinary information', () => {
+  it('sends only changed participant copy, publish and end date, retaining revision and row identity', () => {
+    const defaults = { description: 'old', applicationStartDate: 'old-start', applicationEndDate: '2026-06-02',
+      participantRecruitmentAnnouncementPublished: 'published', targetLevels: ['HIGH'], recruitmentGuide: 'unchanged' }
+    const result = buildStartedGeneralRecruitmentInfoSavePlan({ program, audience: 'participant', defaults, now,
+      values: { ...defaults, description: 'new', applicationEndDate: '2026-06-03', participantRecruitmentAnnouncementPublished: 'unpublished' } })
+    expect(result.ok).toBe(true)
+    if (!result.ok || !result.plan) throw new Error('missing plan')
+    expect(result.plan.rowId).toBe(11)
+    expect(result.plan.body).toEqual({ programDescription: 'new', endAt: '2026-06-03', announcementPublished: false, expectedRevision: 5 })
+    expect(JSON.parse(result.plan.serviceDetailJson!)).toEqual({ schemaVersion: 1,
+      generalCommonInfo: { participantRecruitmentInfo: { programDescription: 'new', announcementPublished: false, announcementPublishedLabel: '미게시' } } })
+  })
+
+  it('does not silently discard a protected field change', () => {
+    const defaults = { volunteerApplicationStartDate: 'old', volunteerRecruitmentInterviewEnabled: 'yes' }
+    for (const values of [{ ...defaults, volunteerApplicationStartDate: 'new' }, { ...defaults, volunteerRecruitmentInterviewEnabled: 'no' }]) {
+      expect(buildStartedGeneralRecruitmentInfoSavePlan({ program, audience: 'volunteer', defaults, values, now }).ok).toBe(false)
+    }
+  })
+
+  it('does not write on an unchanged form, after business end, or to a non-general program', () => {
+    const defaults = { description: 'same' }
+    expect(buildStartedGeneralRecruitmentInfoSavePlan({ program, audience: 'instructor', defaults, values: defaults, now })).toEqual({ ok: true, plan: null })
+    expect(buildStartedGeneralRecruitmentInfoSavePlan({ program, audience: 'instructor', defaults, values: { description: 'changed' }, now: new Date('2027-01-01T00:00:00+09:00') }).ok).toBe(false)
+    expect(buildStartedGeneralRecruitmentInfoSavePlan({ program: { ...program, backendProgramType: 'UJAT' }, audience: 'instructor', defaults, values: { description: 'changed' }, now }).ok).toBe(false)
+  })
+
+  it('clears changed remarks only for the addressed instructor row and mirrors the same audience', () => {
+    const defaults = { instructorRecruitmentRemarks: 'old', instructorRecruitmentNotesNotApplicable: 'applicable' }
+    const result = buildStartedGeneralRecruitmentInfoSavePlan({ program, audience: 'instructor', defaults, now, values: { ...defaults, instructorRecruitmentNotesNotApplicable: 'not_applicable' } })
+    if (!result.ok || !result.plan) throw new Error('missing plan')
+    expect(result.plan.rowId).toBe(12)
+    expect(result.plan.body).toEqual({ remarksNotApplicable: true, clearFields: ['remarks'], expectedRevision: 6 })
+    expect(JSON.parse(result.plan.serviceDetailJson!)).toEqual({ schemaVersion: 1, generalCommonInfo: { instructorRecruitmentInfo: { remarks: '', notesNotApplicable: true } } })
+  })
+
+  it('reports mirror failure instead of claiming a successful full save', async () => {
+    vi.mocked(updateAdminProgramRemote).mockRejectedValueOnce(new Error('failure'))
+    const refetchProgram = vi.fn(async () => program)
+    await expect(persistStartedGeneralRecruitmentInfoSave({
+      program, plan: { rowId: 13, body: { contactName: 'new' }, serviceDetailJson: '{}' }, refetchProgram,
+    })).rejects.toThrow('동기화에 실패')
+    expect(patchProgramRecruitment).toHaveBeenCalledWith(101, 13, { contactName: 'new' })
+    expect(refetchProgram).not.toHaveBeenCalled()
+  })
+})

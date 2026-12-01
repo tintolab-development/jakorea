@@ -3,6 +3,8 @@
  */
 
 import { Controller } from 'react-hook-form'
+import { isStartedGeneralRecruitmentInfoOnly } from '@/features/program/general/lib/common-info-edit-policy'
+import { StartedRecruitmentEndDateField } from './started-recruitment-end-date-field'
 import type { UseFormReturn } from 'react-hook-form'
 import type { Program } from '@/types/domain'
 import type { ProgramDetailEditFormValues } from '@/features/program/shared/model/program-detail-edit-schema'
@@ -66,6 +68,7 @@ export function GeneralProgramVolunteerRecruitmentInfoView({
 }) {
   const display = resolveGeneralProgramVolunteerRecruitmentDisplay(program)
 
+  const infoOnly = isStartedGeneralRecruitmentInfoOnly(program, 'VOLUNTEER')
   const formMode = isEdit && form ? 'edit' : 'view'
   const lifecycle = display.recruitmentStatusLifecycle
   const statusView = lifecycle ? (
@@ -88,7 +91,9 @@ export function GeneralProgramVolunteerRecruitmentInfoView({
       fullRow={!interviewEnabled}
       view={display.recruitmentPeriodLabel}
       edit={
-        isEdit && form ? (
+        isEdit && form && infoOnly ? (
+          <StartedRecruitmentEndDateField form={form} name="volunteerApplicationEndDate" periodLabel={display.recruitmentPeriodLabel} />
+        ) : isEdit && form ? (
           <Controller
             name="volunteerApplicationStartDate"
             control={form.control}
@@ -127,7 +132,59 @@ export function GeneralProgramVolunteerRecruitmentInfoView({
         />
       }
       edit={
-        isEdit && form ? (
+        isEdit && form && !infoOnly ? (
+          <div className="program-detail-info-tab__result-row">
+            <Controller
+              name="documentPassAnnouncementDate"
+              control={form.control}
+              render={({ field }) => (
+                <ParagraphDatePicker
+                  inputSize="small"
+                  mode="single"
+                  presetMode="date"
+                  customizable={false}
+                  suppressAutoTodayWhenEmpty
+                  value={toDayjs(field.value)}
+                  appliedSurfaceWithTime={optionalDateUsesClockTime(toDayjs(field.value))}
+                  onChange={d => field.onChange(d ? d.toISOString() : undefined)}
+                  placeholder="합격자 발표일"
+                  width={190}
+                />
+              )}
+            />
+            <DetailInfoForm.InputsSeparator />
+            <Controller
+              name="documentPassAnnouncementMethod"
+              control={form.control}
+              render={({ field }) => (
+                <CmsInput
+                  {...field}
+                  value={field.value ?? ''}
+                  placeholder="발표 방법 안내"
+                  inputSize="small"
+                  width="100%"
+                  className="program-detail-info-tab__result-method-input"
+                />
+              )}
+            />
+          </div>
+        ) : undefined
+      }
+    />
+  )
+
+  const interviewPeriodField = (
+    <DetailInfoForm.Field
+      readOnlyDisplay={infoOnly}
+      validationKey={['recruit.volunteer.docDeadlineIso', 'recruit.volunteer.docAnnounceMethod']}
+      view={
+        <ProgramDetailDateMethodReadRow
+          dateIso={display.documentPassAnnouncementDate}
+          method={display.documentPassAnnouncementMethod}
+        />
+      }
+      edit={
+        isEdit && form && !infoOnly ? (
           <div className="program-detail-info-tab__result-row">
             <Controller
               name="documentPassAnnouncementDate"
@@ -180,7 +237,70 @@ export function GeneralProgramVolunteerRecruitmentInfoView({
         />
       }
       edit={
-        isEdit && form ? (
+        isEdit && form && !infoOnly ? (
+          <div className="program-detail-info-tab__result-row">
+            <Controller
+              name="interviewStartDate"
+              control={form.control}
+              render={({ field }) => (
+                <ParagraphDatePicker
+                  inputSize="small"
+                  mode="range"
+                  value={[
+                    toDayjs(field.value as string | Date | undefined),
+                    toDayjs(form.watch('interviewEndDate') as string | Date | undefined),
+                  ]}
+                  appliedSurfaceWithTime={optionalDateRangeUsesClockTime(
+                    toDayjs(field.value as string | Date | undefined),
+                    toDayjs(form.watch('interviewEndDate') as string | Date | undefined)
+                  )}
+                  onChange={([start, end]) => {
+                    field.onChange(start ? start.toISOString() : undefined)
+                    form.setValue('interviewEndDate', end ? end.toISOString() : undefined)
+                    if (start && end) {
+                      syncVolunteerInterviewRangeSealOverlay(start.toISOString(), end.toISOString())
+                    }
+                  }}
+                  placeholder={['면접 시작일', '면접 종료일']}
+                  width="100%"
+                  style={{ width: '100%', flex: '1 1 0', minWidth: 0 }}
+                />
+              )}
+            />
+            <DetailInfoForm.InputsSeparator />
+            <Controller
+              name="interviewMethod"
+              control={form.control}
+              render={({ field }) => (
+                <CmsSelect
+                  inputSize="small"
+                  width={140}
+                  value={field.value ?? undefined}
+                  options={INTERVIEW_METHOD_OPTIONS}
+                  onChange={v => field.onChange(v ?? undefined)}
+                  placeholder="면접 유형"
+                />
+              )}
+            />
+          </div>
+        ) : undefined
+      }
+    />
+  )
+
+  const finalPassField = (
+    <DetailInfoForm.Field
+      readOnlyDisplay={infoOnly}
+      validationKey={['recruit.volunteer.interviewRangeSeal', 'recruit.volunteer.interviewMethod']}
+      view={
+        <ProgramDetailInterviewReadRow
+          start={display.interviewStartDate}
+          end={display.interviewEndDate}
+          method={display.interviewMethod}
+        />
+      }
+      edit={
+        isEdit && form && !infoOnly ? (
           <div className="program-detail-info-tab__result-row">
             <Controller
               name="interviewStartDate"
@@ -246,7 +366,62 @@ export function GeneralProgramVolunteerRecruitmentInfoView({
         />
       }
       edit={
-        isEdit && form ? (
+        isEdit && form && !infoOnly ? (
+          <div className="program-detail-info-tab__result-row">
+            <Controller
+              name="finalPassAnnouncementDate"
+              control={form.control}
+              render={({ field }) => (
+                <ParagraphDatePicker
+                  inputSize="small"
+                  mode="single"
+                  presetMode="date"
+                  customizable={false}
+                  suppressAutoTodayWhenEmpty
+                  value={toDayjs(field.value)}
+                  appliedSurfaceWithTime={optionalDateUsesClockTime(toDayjs(field.value))}
+                  onChange={d => field.onChange(d ? d.toISOString() : undefined)}
+                  placeholder="합격자 발표일"
+                  width={190}
+                />
+              )}
+            />
+            <DetailInfoForm.InputsSeparator />
+            <Controller
+              name="finalPassAnnouncementMethod"
+              control={form.control}
+              render={({ field }) => (
+                <CmsInput
+                  {...field}
+                  value={field.value ?? ''}
+                  placeholder="발표 방법 안내"
+                  inputSize="small"
+                  width="100%"
+                  className="program-detail-info-tab__result-method-input"
+                />
+              )}
+            />
+          </div>
+        ) : undefined
+      }
+    />
+  )
+
+  return (
+    <section className="volunteer-recruitment-info-view" aria-readOnlyDisplay={infoOnly}
+      validationKey={[
+        'recruit.volunteer.finalAnnounceIso',
+        'recruit.volunteer.finalAnnounceMethod',
+      ]}
+      fullRow={!interviewEnabled}
+      view={
+        <ProgramDetailDateMethodReadRow
+          dateIso={display.finalPassAnnouncementDate}
+          method={display.finalPassAnnouncementMethod}
+        />
+      }
+      edit={
+        isEdit && form && !infoOnly ? (
           <div className="program-detail-info-tab__result-row">
             <Controller
               name="finalPassAnnouncementDate"
@@ -328,7 +503,39 @@ export function GeneralProgramVolunteerRecruitmentInfoView({
               validationKey="recruit.volunteer.interviewRequired"
               view={display.interviewEnabledLabel}
               edit={
-                isEdit && form ? (
+                isEdit && form && !infoOnly ? (
+                  <Controller
+                    name="volunteerRecruitmentInterviewEnabled"
+                    control={form.control}
+                    render={({ field }) => (
+                      <CmsRadioGroup
+                        size="medium"
+                        value={field.value ?? undefined}
+                        onChange={e => field.onChange(e.target.value)}
+                        className={RECRUITMENT_RADIO_CLASS}
+                      >
+                        {VOLUNTEER_INTERVIEW_OPTIONS.map(option => (
+                          <CmsRadio key={option.value} value={option.value} size="medium">
+                            {option.label}
+                          </CmsRadio>
+                        ))}
+                      </CmsRadioGroup>
+                    )}
+                  />
+                ) : undefined
+              }
+            />
+          </DetailInfoForm.Row>
+        </DetailInfoForm>
+
+        <DetailInfoForm title="봉사자 모집 정보" hideHeader mode={formMode} className={FORM_CLASS}>
+          <DetailInfoForm.Row type="double">
+            <DetailInfoForm.Field
+              readOnlyDisplay={infoOnly}
+              validationKey="recruit.volunteer.interviewRequired"
+              view={display.interviewEnabledLabel}
+              edit={
+                isEdit && form && !infoOnly ? (
                   <Controller
                     name="volunteerRecruitmentInterviewEnabled"
                     control={form.control}
@@ -360,7 +567,47 @@ export function GeneralProgramVolunteerRecruitmentInfoView({
               validationKey="recruit.volunteer.programRangeSeal"
               view={display.operationPeriodLabel}
               edit={
-                isEdit && form ? (
+                isEdit && form && !infoOnly ? (
+                  <Controller
+                    name="volunteerProgramOperationStartDate"
+                    control={form.control}
+                    render={({ field }) => (
+                      <ParagraphDatePicker
+                        inputSize="small"
+                        mode="range"
+                        showTimeToggle={false}
+                        value={[
+                          toDayjs(field.value as string | Date | undefined),
+                          toDayjs(
+                            form.watch('volunteerProgramOperationEndDate') as
+                              | string
+                              | Date
+                              | undefined
+                          ),
+                        ]}
+                        appliedSurfaceWithTime={false}
+                        onChange={([start, end]) => {
+                          field.onChange(start ? start.toISOString() : '')
+                          form.setValue(
+                            'volunteerProgramOperationEndDate',
+                            end ? end.toISOString() : ''
+                          )
+                        }}
+                        placeholder={['운영 시작일', '운영 종료일']}
+                        width="100%"
+                        style={{ width: '100%' }}
+                      />
+                    )}
+                  />
+                ) : undefined
+              }
+            />
+            <DetailInfoForm.Field
+              readOnlyDisplay={infoOnly}
+              validationKey="recruit.volunteer.programRangeSeal"
+              view={display.operationPeriodLabel}
+              edit={
+                isEdit && form && !infoOnly ? (
                   <Controller
                     name="volunteerProgramOperationStartDate"
                     control={form.control}
@@ -415,7 +662,33 @@ export function GeneralProgramVolunteerRecruitmentInfoView({
               validationKey="recruit.volunteer.volunteerTargets"
               view={display.volunteerTargetLabel}
               edit={
-                isEdit && form ? (
+                isEdit && form && !infoOnly ? (
+                  <Controller
+                    name="volunteerTargets"
+                    control={form.control}
+                    render={({ field }) => (
+                      <CmsSelect
+                        mode="multiple"
+                        inputSize="small"
+                        width={240}
+                        withAllOption={false}
+                        value={field.value ?? []}
+                        options={[...VOLUNTEER_TARGET_OPTIONS]}
+                        onChange={v => field.onChange(parseVolunteerTargetsSelectValue(v))}
+                        placeholder="모집 대상을 선택해 주세요"
+                        className="program-detail-info-tab__target-select"
+                      />
+                    )}
+                  />
+                ) : undefined
+              }
+            />
+            <DetailInfoForm.Field
+              readOnlyDisplay={infoOnly}
+              validationKey="recruit.volunteer.volunteerTargets"
+              view={display.volunteerTargetLabel}
+              edit={
+                isEdit && form && !infoOnly ? (
                   <Controller
                     name="volunteerTargets"
                     control={form.control}
@@ -441,7 +714,51 @@ export function GeneralProgramVolunteerRecruitmentInfoView({
               validationKey="recruit.volunteer.volunteerTargetDetail"
               view={display.volunteerTargetDetailLabel}
               edit={
-                isEdit && form ? (
+                isEdit && form && !infoOnly ? (
+                  <Controller
+                    name="volunteerTargetDetail"
+                    control={form.control}
+                    render={({ field }) => (
+                      <CmsInput
+                        {...field}
+                        value={field.value ?? ''}
+                        placeholder="상세 모집 대상을 입력해 주세요"
+                        inputSize="small"
+                        width="100%"
+                        className="program-detail-info-tab__district-input"
+                      />
+                    )}
+                  />
+                ) : undefined
+              }
+            />
+          </DetailInfoForm.Row>
+
+          {interviewEnabled ? (
+            <>
+              <DetailInfoForm.Row type="double">
+                {recruitmentPeriodField}
+                {documentPassField}
+              </DetailInfoForm.Row>
+              <DetailInfoForm.Row type="double">
+                {interviewPeriodField}
+                {finalPassField}
+              </DetailInfoForm.Row>
+            </>
+          ) : (
+            <DetailInfoForm.Row type="double">
+              {recruitmentPeriodField}
+              {finalPassField}
+            </DetailInfoForm.Row>
+          )}
+
+          <DetailInfoForm.Row type="single">
+            <DetailInfoForm.Field
+              readOnlyDisplay={infoOnly}
+              validationKey="recruit.volunteer.volunteerTargetDetail"
+              view={display.volunteerTargetDetailLabel}
+              edit={
+                isEdit && form && !infoOnly ? (
                   <Controller
                     name="volunteerTargetDetail"
                     control={form.control}

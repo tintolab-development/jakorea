@@ -18,7 +18,7 @@ import { clearSponsorDetailQueryStack } from '@/features/sponsor/lib/sponsor-det
 import { tryNavigateMemberDetailReturn } from '@/features/user/detail/lib/member-detail-program-navigation-return'
 import { Spin, Typography } from 'antd'
 import { DetailFullPageModal } from '@/shared/ui/detail-fullpage-modal'
-import { useCmsAlert } from '@/shared/ui'
+import { useCmsAlert, showUpdateCompletedAlert } from '@/shared/ui'
 import { beginBlockingOverlay } from '@/shared/ui/blocking-overlay-store'
 import { DetailFullpageBreadcrumb } from '@/shared/ui/detail-fullpage-breadcrumb'
 import type { DetailFullpageBreadcrumbItem } from '@/shared/ui/detail-fullpage-breadcrumb'
@@ -32,6 +32,7 @@ import { fetchGeneralProgramRemoteById } from '@/features/program/general/api/ad
 import { getTrainedTeacherProgram } from '@/features/program/trained-teachers/api/service'
 import { reflectTrainedTeacherProgramSave } from '@/features/program/trained-teachers/api/detail-cache'
 import { persistGeneralRecruitmentNestedSnapshot } from '@/features/program/general/lib/persist-recruitment-nested-snapshot'
+import { buildStartedGeneralRecruitmentInfoSavePlan, persistStartedGeneralRecruitmentInfoSave, type StartedGeneralRecruitmentInfoSavePlan } from '@/features/program/general/lib/started-general-recruitment-info-save'
 import { generalProgramQueryKeys } from '@/features/program/general/api/general-program-query-keys'
 import {
   omitRecruitmentTabScheduleFields,
@@ -158,6 +159,7 @@ import {
 import {
   canGeneralProgramCommonInfoEdit,
   canGeneralProgramRecruitmentInfoEdit,
+  isStartedGeneralRecruitmentInfoOnly,
   getGeneralProgramCommonInfoEditBlockedAlertMessage,
   getGeneralProgramRecruitmentInfoEditBlockedAlertMessage,
   getGeneralProgramRecruitmentInfoEditBlockedAlertTitle,
@@ -748,9 +750,15 @@ function GeneralProgramDetailFullPageModalContent({
 
   const persistRecruitmentTab = useCallback(
     (audience: ProgramDetailRecruitmentAudience) =>
-      async (draft: Program, patch: Partial<Program>, baseline: Program) => {
+      async (draft: Program, patch: Partial<Program>, baseline: Program, startedInfo?: StartedGeneralRecruitmentInfoSavePlan) => {
         if (remoteEnabled) {
-          const result = await persistRecruitmentTabSave({
+          const result = startedInfo
+            ? await persistStartedGeneralRecruitmentInfoSave({
+                program: baseline,
+                plan: startedInfo,
+                refetchProgram: fetchGeneralProgramRemoteById,
+              })
+            : await persistRecruitmentTabSave({
             baseline: baseline ?? displayProgram ?? draft,
             draft,
             patch,
@@ -1484,6 +1492,7 @@ function GeneralProgramDetailFullPageModalContent({
     strictRemote: strictRemoteRecruitment,
   })
 
+  const recruitmentInfoOnlyAtOpen = useRef(false)
   const handleRecruitmentEdit = useCallback(() => {
     if (activeLnb !== 'info' || activeTab !== 'recruitment' || !displayProgram) return
     const recruitmentType =
@@ -1499,6 +1508,7 @@ function GeneralProgramDetailFullPageModalContent({
       })
       return
     }
+    recruitmentInfoOnlyAtOpen.current = isStartedGeneralRecruitmentInfoOnly(displayProgram, recruitmentType)
     if (recruitSubTab === 'institutions') {
       prepareRecruitOperationalEditFromProgram(displayProgram, 'participant', {
         strictRemote: strictRemoteRecruitment,
@@ -1543,7 +1553,7 @@ function GeneralProgramDetailFullPageModalContent({
           : recruitSubTab === 'volunteers'
             ? 'VOLUNTEER'
             : 'PARTICIPANT'
-      // Recheck the persisted start time at save, even if the editor opened before recruitment began.
+      // Recheck the information window and the protected-field mode at save.
       if (!canGeneralProgramRecruitmentInfoEdit(displayProgram, recruitmentType)) {
         void showAlert({
           title: getGeneralProgramRecruitmentInfoEditBlockedAlertTitle(),
@@ -1563,6 +1573,44 @@ function GeneralProgramDetailFullPageModalContent({
           : audience === 'volunteer'
             ? volunteersForm
             : institutionsForm
+      if (remoteEnabled && isStartedGeneralRecruitmentInfoOnly(displayProgram, recruitmentType)) {
+        if (!recruitmentInfoOnlyAtOpen.current) {
+          void showAlert({ title: '정보 수정 안내', content: '모집이 시작되었습니다. 수정 취소 후 다시 정보 수정을 열어 주세요.' })
+          return
+        }
+        const schema = audience === 'participant'
+          ? programParticipantRecruitmentSaveSchema
+          : audience === 'instructor'
+            ? programInstructorRecruitmentSaveSchema
+            : programVolunteerRecruitmentSaveSchema
+        if (!schema.safeParse(form.getValues()).success) {
+          void showAlert({ title: '입력 확인', content: '입력값을 확인해 주세요.' })
+          return
+        }
+        const result = buildStartedGeneralRecruitmentInfoSavePlan({
+          program: displayProgram,
+          audience,
+          values: form.getValues(),
+          defaults: form.formState.defaultValues,
+        })
+        if (!result.ok) {
+          void showAlert({ title: '정보 수정 안내', content: result.message })
+          return
+        }
+        const endOverlay = beginBlockingOverlay()
+        try {
+          if (result.plan) await persistRecruitmentTab(audience)(displayProgram, {}, displayProgram, result.plan)
+          detailRequiredHighlight.clear()
+          setEditMode(null)
+          showUpdateCompletedAlert()
+        } catch (error) {
+          void queryClient.invalidateQueries({ queryKey: generalProgramQueryKeys.detail(displayProgram.id) })
+          void showAlert({ title: '모집 정보 저장 확인', content: error instanceof Error ? error.message : '모집 정보를 다시 조회해 주세요.' })
+        } finally {
+          endOverlay()
+        }
+        return
+      }
       const incompleteKeys = listIncompleteDetailRecruitmentHighlightKeys({
         program: displayProgram,
         audience,
@@ -1609,6 +1657,9 @@ function GeneralProgramDetailFullPageModalContent({
     instructorsForm,
     volunteersForm,
     recruitSubTab,
+    remoteEnabled,
+    persistRecruitmentTab,
+    queryClient,
     institutionsTriggerSave,
     instructorsTriggerSave,
     volunteersTriggerSave,

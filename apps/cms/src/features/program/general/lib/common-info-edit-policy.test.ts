@@ -3,6 +3,7 @@ import {
   canGeneralProgramApplicationFormEdit,
   canGeneralProgramCommonInfoEdit,
   canGeneralProgramRecruitmentInfoEdit,
+  isStartedGeneralRecruitmentInfoOnly,
   getGeneralProgramCommonInfoEditBlockedAlertMessage,
   getGeneralProgramRecruitmentInfoEditBlockedAlertMessage,
   getGeneralProgramRecruitmentInfoEditBlockedAlertTitle,
@@ -68,7 +69,7 @@ describe('getGeneralProgramCommonInfoEditBlockedAlertMessage', () => {
 })
 
 describe('canGeneralProgramRecruitmentInfoEdit', () => {
-  it('모집이 시작됐으면 운영 시작일 전이어도 모집 정보만 잠근다', () => {
+  it('모집이 시작됐어도 일반 정보 수정은 허용하고 보호 필드만 잠근다', () => {
     const program = baseProgram({
       lifecycleStatus: 'education_in_progress',
       programRecruitments: [
@@ -80,14 +81,15 @@ describe('canGeneralProgramRecruitmentInfoEdit', () => {
         },
       ],
     })
-    expect(canGeneralProgramRecruitmentInfoEdit(program, 'PARTICIPANT', duringBusiness)).toBe(false)
+    expect(canGeneralProgramRecruitmentInfoEdit(program, 'PARTICIPANT', duringBusiness)).toBe(true)
+    expect(isStartedGeneralRecruitmentInfoOnly(program, 'PARTICIPANT', duringBusiness)).toBe(true)
     expect(canGeneralProgramCommonInfoEdit(program, duringBusiness)).toBe(true)
     expect(
       canGeneralProgramApplicationFormEdit(program, 'PARTICIPANT', { applicationCount: 0 })
     ).toBe(true)
   })
 
-  it('모집 시작 시각부터 해당 유형만 닫고 운영 시작일은 잠금 기준이 아니다', () => {
+  it('모집 시작 시각부터 해당 행의 보호 필드만 잠근다', () => {
     const program = baseProgram({
       programRecruitments: [
         {
@@ -105,7 +107,8 @@ describe('canGeneralProgramRecruitmentInfoEdit', () => {
         { id: 13, recruitmentType: 'VOLUNTEER', operationStartDate: '2020-01-01' },
       ],
     })
-    expect(canGeneralProgramRecruitmentInfoEdit(program, 'PARTICIPANT', duringBusiness)).toBe(false)
+    expect(canGeneralProgramRecruitmentInfoEdit(program, 'PARTICIPANT', duringBusiness)).toBe(true)
+    expect(isStartedGeneralRecruitmentInfoOnly(program, 'PARTICIPANT', duringBusiness)).toBe(true)
     expect(canGeneralProgramRecruitmentInfoEdit(program, 'INSTRUCTOR', duringBusiness)).toBe(true)
     expect(canGeneralProgramRecruitmentInfoEdit(program, 'VOLUNTEER', duringBusiness)).toBe(true)
     expect(
@@ -156,17 +159,18 @@ describe('canGeneralProgramRecruitmentInfoEdit', () => {
     ).toBe(true)
   })
 
-  it('운영 시작일이 없어도 모집 시작일이 지났으면 모집 일반 정보를 닫는다', () => {
+  it('운영 시작일이 없어도 모집 시작 이후 일반 정보 수정이 가능하다', () => {
     const program = baseProgram({
       programRecruitments: [
         { id: 11, recruitmentType: 'PARTICIPANT', startAt: '2020-01-01T00:00:00+09:00' },
       ],
     })
-    expect(canGeneralProgramRecruitmentInfoEdit(program, 'PARTICIPANT', duringBusiness)).toBe(false)
+    expect(canGeneralProgramRecruitmentInfoEdit(program, 'PARTICIPANT', duringBusiness)).toBe(true)
+    expect(isStartedGeneralRecruitmentInfoOnly(program, 'PARTICIPANT', duringBusiness)).toBe(true)
   })
 
   it.each(['GENERAL', 'GENERAL_ORGANIZATION', 'GENERAL_INDIVIDUAL'])(
-    '%s uses the exact stored start instant rather than the beginning of that minute',
+    '%s locks protected fields at the exact stored start instant',
     backendProgramType => {
       const program = baseProgram({
         backendProgramType,
@@ -175,15 +179,16 @@ describe('canGeneralProgramRecruitmentInfoEdit', () => {
         ],
       })
       expect(
-        canGeneralProgramRecruitmentInfoEdit(
+        isStartedGeneralRecruitmentInfoOnly(
           program, 'PARTICIPANT', new Date('2026-06-01T12:00:39.999+09:00')
         )
-      ).toBe(true)
+      ).toBe(false)
       expect(
-        canGeneralProgramRecruitmentInfoEdit(
+        isStartedGeneralRecruitmentInfoOnly(
           program, 'PARTICIPANT', new Date('2026-06-01T12:00:40+09:00')
         )
-      ).toBe(false)
+      ).toBe(true)
+      expect(canGeneralProgramRecruitmentInfoEdit(program, 'PARTICIPANT', duringBusiness)).toBe(true)
     }
   )
 
@@ -196,9 +201,24 @@ describe('canGeneralProgramRecruitmentInfoEdit', () => {
       ],
     })
     expect(canGeneralProgramRecruitmentInfoEdit(program, 'PARTICIPANT', duringBusiness)).toBe(true)
+    expect(isStartedGeneralRecruitmentInfoOnly(program, 'PARTICIPANT', duringBusiness)).toBe(false)
+    expect(isStartedGeneralRecruitmentInfoOnly(
+      { ...program, activeRecruitmentId: 11 }, 'PARTICIPANT', duringBusiness
+    )).toBe(true)
     expect(canGeneralProgramRecruitmentInfoEdit(
       { ...program, activeRecruitmentId: 11 }, 'PARTICIPANT', duringBusiness
-    )).toBe(false)
+    )).toBe(true)
+  })
+
+  it('사업 종료일 다음 날과 시작 후 행 ID 미확인 시에는 일반 정보 저장을 열지 않는다', () => {
+    const program = baseProgram({ programRecruitments: [
+      { id: 11, recruitmentType: 'PARTICIPANT', startAt: '2026-01-01T00:00:00Z' },
+    ] })
+    expect(canGeneralProgramRecruitmentInfoEdit(program, 'PARTICIPANT', afterBusinessEnd)).toBe(false)
+    expect(canGeneralProgramRecruitmentInfoEdit(program, 'PARTICIPANT', new Date('2026-12-31T23:59:59+09:00'))).toBe(true)
+    expect(canGeneralProgramRecruitmentInfoEdit({
+      ...program, programRecruitments: [{ recruitmentType: 'PARTICIPANT', startAt: '2026-01-01T00:00:00Z' }],
+    }, 'PARTICIPANT', duringBusiness)).toBe(false)
   })
 
   it('does not invent a lock from a missing or invalid startAt', () => {
@@ -235,10 +255,10 @@ describe('canGeneralProgramRecruitmentInfoEdit', () => {
 })
 
 describe('getGeneralProgramRecruitmentInfoEditBlockedAlertMessage', () => {
-  it('일반 프로그램에는 서버 모집 시작 기준 안내를 반환한다', () => {
+  it('일반 프로그램에는 서버 사업 종료 기준 안내를 반환한다', () => {
     expect(getGeneralProgramRecruitmentInfoEditBlockedAlertTitle()).toBe('정보 수정 불가 안내')
     expect(getGeneralProgramRecruitmentInfoEditBlockedAlertMessage(baseProgram())).toBe(
-      '모집 시작 이후에는 모집 정보를 수정할 수 없습니다.'
+      '사업 종료일 이후에는 모집 정보를 수정할 수 없습니다.'
     )
     expect(getGeneralProgramRecruitmentInfoEditBlockedAlertMessage(
       baseProgram({ backendProgramType: 'TRAINED_TEACHER' })
