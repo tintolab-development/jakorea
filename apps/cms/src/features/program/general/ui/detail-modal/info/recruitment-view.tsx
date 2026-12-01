@@ -22,7 +22,7 @@ import {
 import { resolveGeneralRecruitDetailDisplayProgram } from '@/features/program/general/lib/general-recruit-overlay-to-program'
 import { isGeneralIndividualProgram } from '@/features/program/general/lib/survey-audience'
 import { isTrainedTeachersDetailProgram } from '@/features/program/trained-teachers/lib/is-trained-teachers-detail-program'
-import { canGeneralProgramRecruitmentInfoEdit } from '@/features/program/general/lib/common-info-edit-policy'
+import { canGeneralProgramRecruitmentInfoEdit, isStartedGeneralRecruitmentInfoOnly } from '@/features/program/general/lib/common-info-edit-policy'
 import { recruitmentEditTypeForDetailTab } from '@/features/program/shared/lib/program-edit-window'
 import { GeneralProgramParticipantRecruitmentInfoView } from './participant-recruitment-info-view'
 import { GeneralProgramInstructorRecruitmentInfoView } from './instructor-recruitment-info-view'
@@ -114,6 +114,7 @@ export function GeneralProgramRecruitmentView({
     program,
     recruitmentEditTypeForDetailTab(activeRecruitTab)
   )
+  const infoOnly = isStartedGeneralRecruitmentInfoOnly(program, recruitmentEditTypeForDetailTab(activeRecruitTab))
   const isEditMode =
     recruitmentEditable &&
     ((activeRecruitTab === 'institutions' && isEditModeInstitutions) ||
@@ -142,8 +143,8 @@ export function GeneralProgramRecruitmentView({
       participantInterviewSchedule = (
         <GeneralProgramParticipantInterviewScheduleSection
           program={program}
-          isEdit={isEditModeInstitutions && recruitmentEditable}
-          form={isEditModeInstitutions && recruitmentEditable ? institutionsForm : undefined}
+          isEdit={isEditModeInstitutions && recruitmentEditable && !infoOnly}
+          form={isEditModeInstitutions && recruitmentEditable && !infoOnly ? institutionsForm : undefined}
         />
       )
       detail = (
@@ -209,8 +210,8 @@ export function GeneralProgramRecruitmentView({
             <GeneralProgramVolunteerInterviewScheduleSection
               variant={variant}
               program={program}
-              isEdit={isEditModeVolunteers && recruitmentEditable}
-              form={isEditModeVolunteers && recruitmentEditable ? volunteersForm : undefined}
+              isEdit={isEditModeVolunteers && recruitmentEditable && !infoOnly}
+              form={isEditModeVolunteers && recruitmentEditable && !infoOnly ? volunteersForm : undefined}
             />
           </div>
         </>
@@ -261,6 +262,12 @@ export function GeneralProgramRecruitmentView({
           }
         />
         <div className="recruitment-view__body">
+          {isEditMode && infoOnly && (
+            <p role="note" className="form-editor-template-field-hint-text">
+              모집 시작 이후에는 공고 게시 여부, 모집 종료일, 문의처, 비고 및 공고 상세 정보만 수정할 수 있습니다.
+              기존 신청과 면접에 영향을 주는 항목은 조회 전용입니다.
+            </p>
+          )}
           {recruitment}
           {participantInterviewSchedule}
           <div className="detail-info-form--gap">{detail}</div>
