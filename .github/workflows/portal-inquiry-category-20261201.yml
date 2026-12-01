@@ -1,0 +1,89 @@
+name: Portal inquiry category focused validation
+
+on:
+  push:
+    branches: [fix/portal-inquiry-category-20261201]
+    paths:
+      - 'apps/platform/**'
+      - '.github/workflows/portal-inquiry-category-20261201.yml'
+
+permissions:
+  contents: read
+concurrency:
+  group: portal-inquiry-category-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HUSKY: '0'
+  GIT_CONFIG_COUNT: '1'
+  GIT_CONFIG_KEY_0: core.longpaths
+  GIT_CONFIG_VALUE_0: 'true'
+  npm_config_virtual_store_dir_max_length: '40'
+  NODE_OPTIONS: --max-old-space-size=5120
+  VITE_API_BASE_URL: https://example.invalid
+  VITE_HOMEPAGE_API_BASE_URL: https://example.invalid
+  VITE_OAUTH_BACKEND_ORIGIN: https://example.invalid
+  VITE_PLATFORM_PUBLIC_ORIGIN: https://example.invalid
+  VITE_ADDRESS_API_KEY: ci-placeholder
+  VITE_NEIS_API_KEY: ci-placeholder
+  VITE_CAREER_NET_API_KEY: ci-placeholder
+
+jobs:
+  focused:
+    if: github.repository == 'tintolab-development/jakorea' && github.ref == 'refs/heads/fix/portal-inquiry-category-20261201' && github.event_name == 'push'
+    runs-on: [self-hosted, windows, x64]
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: 'powershell -NoProfile -ExecutionPolicy Bypass -Command ". ''{0}''"'
+        working-directory: ci
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: ci
+          fetch-depth: 0
+          clean: true
+          persist-credentials: false
+      - name: Guard exact branch and isolated environment
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:GITHUB_REPOSITORY -ne 'tintolab-development/jakorea' -or $env:GITHUB_REF -ne 'refs/heads/fix/portal-inquiry-category-20261201' -or $env:GITHUB_EVENT_NAME -ne 'push') { throw 'Unexpected repository, branch or event' }
+          foreach ($key in @('AWS_ACCESS_KEY_ID','AWS_SECRET_ACCESS_KEY','AWS_SESSION_TOKEN','AWS_PROFILE')) {
+            if ([Environment]::GetEnvironmentVariable($key)) { throw "Unsafe AWS environment: $key" }
+          }
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'Commit mismatch' }
+          if (git status --porcelain --untracked-files=normal) { throw 'Unexpected source tree changes' }
+          git diff --check 88c99a0ab72e776985607223437cc97b9892dc39 HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Invalid diff' }
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.3
+          run_install: false
+          package_json_file: ci/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: ci/pnpm-lock.yaml
+      - name: Inquiry category selfcheck
+        run: |
+          node --experimental-strip-types --experimental-transform-types apps/platform/src/features/inquiry/api/mappers.selfcheck.ts
+          if ($LASTEXITCODE -ne 0) { throw 'Inquiry mapper and category selfcheck failed' }
+      - name: Install locked dependencies and build workspace packages
+        run: |
+          pnpm install --frozen-lockfile --config.virtual-store-dir-max-length=40
+          if ($LASTEXITCODE -ne 0) { throw 'Install failed' }
+          pnpm --filter platform build:workspace-deps
+          if ($LASTEXITCODE -ne 0) { throw 'Workspace build failed' }
+      - name: Inquiry API and error regression tests
+        run: |
+          pnpm --filter cms exec vitest run --environment node --root ../platform tests/inquiry.test.ts
+          if ($LASTEXITCODE -ne 0) { throw 'Inquiry API regression failed' }
+      - name: Platform typecheck and changed-file lint
+        run: |
+          pnpm --filter platform typecheck
+          if ($LASTEXITCODE -ne 0) { throw 'Platform typecheck failed' }
+          pnpm --filter platform exec eslint src/features/inquiry/api/hooks.ts src/features/inquiry/api/mappers.selfcheck.ts src/features/inquiry/lib/category-options.ts src/features/inquiry/lib/inquiry-errors.ts src/features/inquiry/ui/inquiry-tab-content.tsx src/features/inquiry/ui/one-to-one-inquiry-write-modal.tsx tests/inquiry.test.ts
+          if ($LASTEXITCODE -ne 0) { throw 'Changed-file lint failed' }
+          Write-Host 'INQUIRY_FOCUSED_VALIDATION=PASS|DEPLOYMENT=NONE'

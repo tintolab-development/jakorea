@@ -36,6 +36,7 @@ const INQUIRY_ERROR_MESSAGES: Record<string, string> = {
   IDEMPOTENCY_KEY_CONFLICT: '변경된 요청이 이미 사용한 등록 키와 충돌했습니다. 내용을 확인한 후 다시 제출해 주세요.',
   IDEMPOTENCY_KEY_INVALID: '문의 등록 요청이 만료되었거나 올바르지 않습니다. 다시 제출해 주세요.',
   INQUIRY_ALREADY_ANSWERED: '답변이 완료된 문의는 삭제할 수 없습니다.',
+  PORTAL_INQUIRY_CATEGORY_NOT_FOUND: '사용 가능한 문의 카테고리를 다시 선택해 주세요.',
   PORTAL_INQUIRY_NOT_FOUND: '문의 내역을 찾을 수 없습니다. 최신 목록을 확인해 주세요.',
   PORTAL_INQUIRY_DELETE_CONFLICT: '문의 상태가 변경되었습니다. 최신 목록을 확인해 주세요.',
 }

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { mapInquiryDetail, mapInquiryListItem } from './mappers.ts'
+import { resolveInquiryCategoryOptions, isInquiryCategorySelectable, inquiryCategoryOptionsStatus } from '../lib/category-options.ts'
 
 const listed = mapInquiryListItem(
   {
@@ -40,5 +41,19 @@ const missingInquiryDate = mapInquiryListItem(
 assert(missingInquiryDate)
 assert.equal(missingInquiryDate.createdAt, '')
 assert.equal(missingInquiryDate.answeredAt, '2026년 10월 26일(월) 02:45')
+
+// Remote category options may be empty or fail. Never replace them with preview/FAQ labels.
+const serverOptions = [{ value: '고객 문의', label: '고객 문의' }]
+assert.deepEqual(resolveInquiryCategoryOptions(true, []), [])
+assert.deepEqual(resolveInquiryCategoryOptions(true, serverOptions), serverOptions)
+assert.equal(resolveInquiryCategoryOptions(false, []), undefined)
+assert.equal(isInquiryCategorySelectable('프로그램', serverOptions), false)
+assert.equal(isInquiryCategorySelectable('고객 문의', serverOptions), true)
+assert.equal(isInquiryCategorySelectable('', serverOptions), false)
+assert.equal(inquiryCategoryOptionsStatus(true, false, false, serverOptions), 'loading')
+assert.equal(inquiryCategoryOptionsStatus(false, true, false, []), 'loading')
+assert.equal(inquiryCategoryOptionsStatus(false, false, true, serverOptions), 'error')
+assert.equal(inquiryCategoryOptionsStatus(false, false, false, []), 'empty')
+assert.equal(inquiryCategoryOptionsStatus(false, false, false, serverOptions), 'ready')
 
 console.log('inquiry mappers selfcheck: ok')
