@@ -12,6 +12,7 @@ import {
 } from '@/features/program/general/lib/schedule-detail-form'
 import { useUjatEducationRegions } from '@/features/program/ujat/hooks/use-ujat-education-regions'
 import { useCmsAlert } from '@/shared/ui'
+import { ujatScheduleDatePatch, ujatSchedulePickerRange } from '@/features/program/ujat/lib/ujat-schedule-clock'
 import {
   groupUjatRegionDateRows, hasLinkedUjatSchedule, nextUjatRegionRowOrder,
   replaceUjatRegionGroupRegions, isConcreteUjatRegionCode, resolveUjatRegionSelectChange,
@@ -191,6 +192,30 @@ function TypedRegionDateMultiScheduleRows({
         const row = group.rows[0]!
         const ids = group.rows.map(item => String(item.rowId))
         const linked = group.rows.some(hasLinkedUjatSchedule)
+        const clockRange = ujatSchedulePickerRange(row)
+        const writeDate = (range: [Dayjs, Dayjs] | null) => {
+          const patch = ujatScheduleDatePatch(range)
+          if (!patch) {
+            showAlert({ title: '일정을 확인해 주세요', content: '같은 날짜의 시작·종료 시간을 올바르게 선택해 주세요.' })
+            return
+          }
+          const source = typedRowsFor(form.getValues(), half, section)
+          const currentRows = source.length ? source : visibleRows
+          const members = currentRows.filter(item => ids.includes(String(item.rowId)))
+          if (members.length !== ids.length) return
+          if (members.some(hasLinkedUjatSchedule)) {
+            if (members.some(item => (item.startDate ?? null) !== patch.startDate ||
+              (item.endDate ?? null) !== patch.endDate ||
+              (item.startTime ?? null) !== patch.startTime ||
+              (item.endTime ?? null) !== patch.endTime)) showLinkedScheduleAlert()
+            return
+          }
+          updateTypedRows(form, half, section, current =>
+            (current.length ? current : visibleRows).map(item =>
+              ids.includes(String(item.rowId)) ? { ...item, ...patch } : item
+            )
+          )
+        }
         return (
           <div key={row.rowId ?? index} className="detail-info-form-inputs-wrapper half-education-schedule__schedule-row">
             <CmsSelect
@@ -245,20 +270,13 @@ function TypedRegionDateMultiScheduleRows({
               customizable={false}
               suppressAutoTodayWhenEmpty
               placeholder="일정을 선택해 주세요"
-              value={row.startDate ? dayjs(row.startDate) : null}
+              showPeriodToggle={false}
+              value={clockRange?.[0] ?? (row.startDate ? dayjs(row.startDate) : null)}
+              appliedSurfaceRange={clockRange}
+              appliedSurfaceWithTime={clockRange != null}
+              onRangeChange={writeDate}
               onChange={next => {
-                const iso = next?.format('YYYY-MM-DD') ?? null
-                if (linked) {
-                  if (iso !== row.startDate) showLinkedScheduleAlert()
-                  return
-                }
-                updateTypedRows(form, half, section, current =>
-                  (current.length ? current : visibleRows).map(item =>
-                    ids.includes(String(item.rowId))
-                      ? { ...item, startDate: iso, endDate: iso, dates: iso ? [iso] : [] }
-                      : item
-                  )
-                )
+                if (next == null) writeDate(null)
               }}
               width={datePickerWidth}
             />

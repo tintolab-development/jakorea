@@ -75,6 +75,7 @@ export function hasLinkedUjatSchedule(row: UjatTypedScheduleRow): boolean {
 function groupSignature(row: UjatTypedScheduleRow): string {
   return JSON.stringify([
     row.startDate ?? null, row.endDate ?? null, row.dates ?? [],
+    row.startTime ?? null, row.endTime ?? null,
     row.educationName ?? null, row.educationMethod ?? null, row.textbook ?? null,
     row.excludedDates ?? [], row.exclusion ?? null,
   ])

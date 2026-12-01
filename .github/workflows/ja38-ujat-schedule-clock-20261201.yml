@@ -1,0 +1,80 @@
+name: JA-38 UJAT schedule clock validation
+on:
+  push:
+    branches: [fix/ja38-ujat-schedule-time-20261201]
+    paths:
+      - 'apps/cms/**'
+      - '.github/workflows/ja38-ujat-schedule-clock-20261201.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ja38-ujat-schedule-clock-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  HUSKY: '0'
+  GIT_CONFIG_COUNT: '1'
+  GIT_CONFIG_KEY_0: core.longpaths
+  GIT_CONFIG_VALUE_0: 'true'
+  npm_config_virtual_store_dir_max_length: '40'
+  NODE_OPTIONS: --max-old-space-size=5120
+  VITE_API_BASE_URL: https://example.invalid
+  VITE_HOMEPAGE_API_BASE_URL: https://example.invalid
+  VITE_OAUTH_BACKEND_ORIGIN: https://example.invalid
+  VITE_PLATFORM_PUBLIC_ORIGIN: https://example.invalid
+  VITE_ADDRESS_API_KEY: ci-placeholder
+  VITE_NEIS_API_KEY: ci-placeholder
+  VITE_CAREER_NET_API_KEY: ci-placeholder
+jobs:
+  focused:
+    if: github.repository == 'tintolab-development/jakorea' && github.ref == 'refs/heads/fix/ja38-ujat-schedule-time-20261201' && github.event_name == 'push'
+    runs-on: [self-hosted, windows, x64]
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: 'powershell -NoProfile -ExecutionPolicy Bypass -Command ". ''{0}''"'
+        working-directory: ja38-ci
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: ja38-ci
+          fetch-depth: 0
+          clean: true
+          persist-credentials: false
+      - name: Guard exact branch and isolated environment
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:GITHUB_REPOSITORY -ne 'tintolab-development/jakorea' -or $env:GITHUB_REF -ne 'refs/heads/fix/ja38-ujat-schedule-time-20261201' -or $env:GITHUB_EVENT_NAME -ne 'push') { throw 'Unexpected repository, branch or event' }
+          foreach ($key in @('AWS_ACCESS_KEY_ID','AWS_SECRET_ACCESS_KEY','AWS_SESSION_TOKEN','AWS_PROFILE')) {
+            if ([Environment]::GetEnvironmentVariable($key)) { throw "Unsafe AWS environment: $key" }
+          }
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'Commit mismatch' }
+          git diff --check 61772bd222adff9c9c6f26386a0b4c74809166fc HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Invalid diff' }
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.3
+          run_install: false
+          package_json_file: ja38-ci/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: ja38-ci/pnpm-lock.yaml
+      - name: Install locked dependencies and build workspace packages
+        run: |
+          pnpm install --frozen-lockfile --config.virtual-store-dir-max-length=40
+          if ($LASTEXITCODE -ne 0) { throw 'Install failed' }
+          pnpm --filter cms build:workspace-deps
+          if ($LASTEXITCODE -ne 0) { throw 'Workspace build failed' }
+      - name: UJAT clock, region grouping and physical schedule regressions
+        run: |
+          pnpm --filter cms exec vitest run src/features/program/ujat/lib/ujat-schedule-clock.test.ts src/features/program/ujat/lib/ujat-region-date-rows.test.ts src/features/program/ujat/api/typed-detail-client.contract.test.ts src/features/program/ujat/lib/ujat-typed-schedule-display.test.ts src/features/program/ujat/lib/ujat-typed-detail.test.ts src/features/template/ui/shared/paragraph-date-picker.test.tsx
+          if ($LASTEXITCODE -ne 0) { throw 'UJAT regression failed' }
+      - name: CMS typecheck and changed-file lint
+        run: |
+          pnpm --filter cms typecheck
+          if ($LASTEXITCODE -ne 0) { throw 'CMS typecheck failed' }
+          pnpm --filter cms exec eslint src/features/program/ujat/api/typed-detail-client.ts src/features/program/ujat/lib/ujat-half-education-schedule-display.ts src/features/program/ujat/lib/ujat-region-date-rows.ts src/features/program/ujat/lib/ujat-schedule-clock.test.ts src/features/program/ujat/lib/ujat-schedule-clock.ts src/features/program/ujat/lib/ujat-typed-detail.ts src/features/program/shared/ui/half-education-schedule-section.tsx src/features/template/ui/shared/paragraph-date-picker.tsx src/features/template/ui/shared/paragraph-date-picker.test.tsx
+          if ($LASTEXITCODE -ne 0) { throw 'Changed-file lint failed' }
+          Write-Host 'JA38_UJAT_SCHEDULE_CLOCK=PASS|DEPLOYMENT=NONE'
