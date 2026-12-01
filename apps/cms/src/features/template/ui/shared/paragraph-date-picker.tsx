@@ -487,7 +487,7 @@ function ParagraphDatePickerSingleInner({
           ? prev
           : [a, b]
       )
-      const withTime = dateRangeUsesClockTime(a, b)
+      const withTime = appliedSurfaceWithTime || dateRangeUsesClockTime(a, b)
       setSurfaceAppliedWithTime(prev => (prev === withTime ? prev : withTime))
       const nextPeriodOn = resolveSchedulePeriodOnFromStoredRange([a, b], withTime, {
         presetMode,
@@ -516,6 +516,7 @@ function ParagraphDatePickerSingleInner({
     open,
     hasExternalSurfaceControl,
     appliedSurfaceSyncKey,
+    appliedSurfaceWithTime,
     lockPeriodToggleOn,
     lockTimeToggleOn,
     presetMode,
@@ -553,7 +554,8 @@ function ParagraphDatePickerSingleInner({
       surfaceRange &&
       allowSurfaceRestore &&
       !surfaceHasDisabledDate &&
-      (showPeriodToggle || presetMode === 'period' || lockPeriodToggleOn)
+      (showPeriodToggle || presetMode === 'period' || lockPeriodToggleOn ||
+        (presetMode === 'schedule' && appliedSurfaceWithTime && surfaceAppliedWithTime))
     )
 
     if (presetMode === 'date' && !customizable) {
@@ -591,7 +593,8 @@ function ParagraphDatePickerSingleInner({
       setRangeEnd(surfaceRange![1])
       setRangeFocus('start')
       const restoredWithTime =
-        surfaceAppliedWithTime && dateRangeUsesClockTime(surfaceRange![0], surfaceRange![1])
+        surfaceAppliedWithTime &&
+        (appliedSurfaceWithTime || dateRangeUsesClockTime(surfaceRange![0], surfaceRange![1]))
       if (restoredWithTime) {
         const ta = dayjsTimeParts(surfaceRange![0])
         const tb = dayjsTimeParts(surfaceRange![1])
