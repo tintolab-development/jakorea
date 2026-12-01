@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 
 type DraftExitPhase = 'idle' | 'overwrite' | 'saving' | 'saved' | 'closing'
+type DraftSaveIntent = 'stay' | 'leave'
 
 type GeneralRegistrationDraftExitOptions = {
   enabled: boolean
@@ -14,8 +15,8 @@ type GeneralRegistrationDraftExitOptions = {
 }
 
 /**
- * General-program registration only. Never leave until persistence resolves and
- * the user acknowledges the success notice. The ref also guards same-tick clicks.
+ * General-program registration only. Header save closes only the success
+ * popup. Explicit save from the leave dialog can exit after acknowledgment.
  */
 export function useGeneralRegistrationDraftExit(options: GeneralRegistrationDraftExitOptions) {
   const {
@@ -25,6 +26,7 @@ export function useGeneralRegistrationDraftExit(options: GeneralRegistrationDraf
   const [phase, setPhase] = useState<DraftExitPhase>('idle')
   const [overwriteTitle, setOverwriteTitle] = useState('')
   const phaseRef = useRef<DraftExitPhase>('idle')
+  const intentRef = useRef<DraftSaveIntent>('stay')
 
   const transition = useCallback((next: DraftExitPhase) => {
     phaseRef.current = next
@@ -40,13 +42,15 @@ export function useGeneralRegistrationDraftExit(options: GeneralRegistrationDraf
       markSaved()
       transition('saved')
     } catch (error) {
+      intentRef.current = 'stay'
       transition('idle')
       reportFailure(error)
     }
   }, [markSaved, persist, reportFailure, transition])
 
-  const requestSave = useCallback(async () => {
+  const requestSave = useCallback(async (intent: DraftSaveIntent) => {
     if (!enabled || !canSave || isBlocking()) return
+    intentRef.current = intent
     try {
       const existing = peekExisting()
       dismissLeave()
@@ -56,6 +60,7 @@ export function useGeneralRegistrationDraftExit(options: GeneralRegistrationDraf
         return
       }
     } catch (error) {
+      intentRef.current = 'stay'
       reportFailure(error)
       return
     }
@@ -68,13 +73,21 @@ export function useGeneralRegistrationDraftExit(options: GeneralRegistrationDraf
   }, [canSave, enabled, runSave])
 
   const cancelOverwrite = useCallback(() => {
-    if (phaseRef.current === 'overwrite') transition('idle')
+    if (phaseRef.current !== 'overwrite') return
+    intentRef.current = 'stay'
+    transition('idle')
   }, [transition])
 
   const confirmSaved = useCallback(() => {
     if (phaseRef.current !== 'saved') return
-    transition('closing')
-    closeRegistration()
+    const intent = intentRef.current
+    intentRef.current = 'stay'
+    if (intent === 'leave') {
+      transition('closing')
+      closeRegistration()
+      return
+    }
+    transition('idle')
   }, [closeRegistration, transition])
 
   return {

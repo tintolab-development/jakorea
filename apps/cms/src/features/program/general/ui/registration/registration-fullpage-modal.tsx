@@ -58,10 +58,7 @@ import {
 } from '@/features/program/general/lib/registration-create-form-bindings-capabilities'
 import { hasPendingRegistrationFormApplyFailures } from '@/features/program/general/lib/apply-registration-forms-after-create'
 import { RegistrationDraftOverwriteConfirmModal } from '@/features/program/shared/ui/registration/draft-overwrite-confirm-modal'
-import {
-  RegistrationDraftSaveSuccessModal,
-  REGISTRATION_DRAFT_SAVE_SUCCESS_BODY,
-} from '@/features/program/shared/ui/registration/draft-save-success-modal'
+import { RegistrationDraftSaveSuccessModal } from '@/features/program/shared/ui/registration/draft-save-success-modal'
 import { invalidateProgramListCachesAfterRegistration } from '@/features/program/shared/lib/invalidate-program-list-caches-after-registration'
 import { RegistrationCompleteSuccessModal } from '@/features/program/shared/ui/registration/registration-complete-success-modal'
 import { RegistrationGeneralDevAutofillToolbar } from '@/features/program/general/ui/registration/registration-general-dev-autofill-toolbar'
@@ -69,8 +66,8 @@ import { RegistrationDevAutofillButton } from '@/features/program/shared/ui/regi
 import type { GeneralRegistrationDevAutofillCaseId } from '@/features/program/general/lib/registration-dev-autofill-cases'
 import { TrainedTeachersDevAutofillToolbar } from '@/features/program/trained-teachers/ui/registration/trained-teachers-dev-autofill-toolbar'
 import type { TrainedTeachersRegistrationDevAutofillCaseId } from '@/features/program/trained-teachers/lib/registration-dev-autofill-cases'
-import { CmsButton, ContentModal, useCmsAlert } from '@/shared/ui'
-import { CMS_ALERT_MODAL_Z_INDEX } from '@/shared/constants/modal-z-index'
+import { useCmsAlert } from '@/shared/ui'
+import { beginBlockingOverlay } from '@/shared/ui/blocking-overlay-store'
 import {
   buildGeneralRegistrationIncompleteItems,
   countGeneralRegistrationIncompleteByStep,
@@ -431,7 +428,14 @@ function GeneralProgramRegistrationFullpageModalInner({
     peekExisting: () => peekRegistrationDraftNotice(
       flow.registrationTemplateId as ProgramRegistrationDraftTemplateCode
     ),
-    persist: flow.persistDraftSilent,
+    persist: async () => {
+      const endOverlay = beginBlockingOverlay()
+      try {
+        await flow.persistDraftSilent()
+      } finally {
+        endOverlay()
+      }
+    },
     markSaved: () => {
       peekGeneralRegistrationWizardRhf()?.markBaseline()
       markLeaveBaseline()
@@ -643,7 +647,7 @@ function GeneralProgramRegistrationFullpageModalInner({
         showCloseButton
         onPreview={handlePreview}
         showPreview={showPreview}
-        onSave={isGeneralVariant ? () => void generalDraftExit.requestSave() : handleSaveClick}
+        onSave={isGeneralVariant ? () => void generalDraftExit.requestSave('stay') : handleSaveClick}
         bodyHeaderLeading={
           <GeneralProgramRegistrationBodyHeader
             activeStep={flow.activeStep}
@@ -723,7 +727,7 @@ function GeneralProgramRegistrationFullpageModalInner({
           confirmLeave()
         }}
         onCancel={cancelLeave}
-        onSaveDraft={isGeneralVariant ? () => void generalDraftExit.requestSave() : undefined}
+        onSaveDraft={isGeneralVariant ? () => void generalDraftExit.requestSave('leave') : undefined}
         saveDisabled={flow.isDraftLoading}
       />
       <RegistrationDraftOverwriteConfirmModal
@@ -736,22 +740,8 @@ function GeneralProgramRegistrationFullpageModalInner({
         }}
         onConfirm={isGeneralVariant ? () => void generalDraftExit.confirmOverwrite() : handleOverwriteConfirm}
       />
-      {isGeneralVariant && generalDraftExit.phase === 'saving' ? (
-        <ContentModal
-          open
-          title="임시 저장 중"
-          description="작성 내용을 임시 저장하고 있습니다."
-          width={600}
-          zIndex={CMS_ALERT_MODAL_Z_INDEX}
-          onCancel={() => {}}
-          footer={<CmsButton type="button" loading disabled>임시 저장 중</CmsButton>}
-        >
-          {null}
-        </ContentModal>
-      ) : null}
       <RegistrationDraftSaveSuccessModal
         open={isGeneralVariant ? generalDraftExit.phase === 'saved' : draftSaveSuccessOpen}
-        body={isGeneralVariant ? REGISTRATION_DRAFT_SAVE_SUCCESS_BODY + '\n확인하면 등록 화면이 닫힙니다.' : undefined}
         onConfirm={isGeneralVariant ? generalDraftExit.confirmSaved : () => setDraftSaveSuccessOpen(false)}
       />
       <RegistrationCompleteSuccessModal
