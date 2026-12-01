@@ -55,6 +55,7 @@ import {
 import { peekGeneralRecruitOverlayRecord } from '@/features/template/ui/form-set/recruit-form/shared/general-recruit-overlay-sync'
 import { getSelectedOperationalTemplateCode } from '@/features/program/shared/lib/step-template-selection'
 import type { DefaultValues } from 'react-hook-form'
+import { isConcreteUjatRegionCode } from './ujat-region-date-rows'
 import type { UjatBasicInfoFormValues } from './ujat-basic-info-form'
 import type {
   UjatTypedDetail,
@@ -122,7 +123,7 @@ function typedRowDate(row: UjatTypedScheduleRow): string | null {
 
 function isTypedScheduleRowsIncomplete(rows: readonly UjatTypedScheduleRow[]): boolean {
   if (rows.length === 0) return true
-  return rows.some(row => isEmptyText(row.regionCode) || isEmptyText(typedRowDate(row)))
+  return rows.some(row => !isConcreteUjatRegionCode(row.regionCode) || isEmptyText(typedRowDate(row)))
 }
 
 function isTypedEducationMethodIncomplete(rows: readonly UjatTypedScheduleRow[]): boolean {
