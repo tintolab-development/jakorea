@@ -178,7 +178,7 @@ describe('UJAT program adapters', () => {
       volunteerH1: { ...values, announcementTitle: '상반기', recruitmentThumbnailFileObjectId: undefined },
       volunteerH2: { ...values, announcementTitle: '하반기', recruitmentThumbnailFileObjectId: 913 },
     })
-    const request = toCreateRequest(pending, { draft, overlay: base.ujatRegistrationOverlay })
+    const request = toCreateRequest(pending, { draft, overlay: base.ujatRegistrationOverlay ?? {} })
     expect(request.recruitments?.find(row => row.recruitmentType === 'PARTICIPANT')?.thumbnailFileObjectId).toBe(911)
     expect(request.recruitments?.find(row => row.recruitTerm === 'FIRST_HALF')?.thumbnailFileObjectId).toBeNull()
     expect(request.recruitments?.find(row => row.recruitTerm === 'SECOND_HALF')?.thumbnailFileObjectId).toBe(913)

@@ -953,7 +953,7 @@ export function useUjatProgramRegistrationFlow(
           )
         }
         const registrationOverlayForLog: Record<string, unknown> = {}
-        const programForLog =
+        const programForTransitionLog =
           buildRegistrationWizardLinkedProgram() ??
           buildUjatProgramListRowFromRegistrationSnapshot({
             id: 'debug',
@@ -961,9 +961,9 @@ export function useUjatProgramRegistrationFlow(
             basicInfo: registrationVm.basicInfoValues,
           })
         logRegistrationStepTransitionPayload({
-          program: programForLog,
+          program: programForTransitionLog,
           variant: 'ujat',
-          ujatBaseRequest: toCreateRequest(programForLog, {
+          ujatBaseRequest: toCreateRequest(programForTransitionLog, {
             draft: registrationVm.draft,
             overlay: registrationOverlayForLog,
           }),
