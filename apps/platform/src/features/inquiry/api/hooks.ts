@@ -5,6 +5,7 @@ import { getAccessToken } from '@/shared/lib/auth-token'
 import { queryRetryDelay, shouldRetryQuery } from '@/shared/lib/query-retry'
 import type { FaqItem, OneToOneInquiryWritePayload } from '../model/types'
 import { mapInquiryDetail, mapInquiryListItem } from './mappers'
+import { inquiryCategoryOptionsStatus } from '../lib/category-options'
 import {
   createMyInquiry,
   deleteMyInquiry,
@@ -115,13 +116,13 @@ export function useMyInquiryDetailQuery(inquiryId: string | null) {
   }
 }
 
-export function useInquiryWriteOptionsQuery(enabled: boolean) {
+export function useInquiryWriteOptionsQuery(enabled: boolean, open = true) {
   const active = enabled && remoteSession()
   const categories = useQuery({
     queryKey: platformQueryKeys.mypage.inquiries.categoryOptions(),
     queryFn: ({ signal }) => fetchInquiryCategoryOptions(signal),
-    enabled: active,
-    ...queryOptions(OPTIONS_STALE_MS),
+    enabled: active && open,
+    ...queryOptions(0),
   })
   const programs = useQuery({
     queryKey: platformQueryKeys.mypage.inquiries.programOptions(),
@@ -147,6 +148,10 @@ export function useInquiryWriteOptionsQuery(enabled: boolean) {
   return {
     enabled: active,
     categoryOptions,
+    categoryOptionsStatus: inquiryCategoryOptionsStatus(
+      categories.isFetching, categories.isPending, categories.isError, categoryOptions,
+    ),
+    refreshCategories: () => { void categories.refetch() },
     programOptions,
   }
 }

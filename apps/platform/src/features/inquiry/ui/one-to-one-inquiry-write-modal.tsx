@@ -1,7 +1,8 @@
 import { useCallback, useId, useState } from 'react'
 import { INQUIRY_CATEGORY_OPTIONS, INQUIRY_PROGRAM_OPTIONS } from '../lib/constants'
 import { createInquiryIdempotencyKey } from '../lib/idempotency'
-import { readInquiryServerErrorMessage } from '../lib/inquiry-errors'
+import { getInquiryApiErrorCode, readInquiryServerErrorMessage } from '../lib/inquiry-errors'
+import { isInquiryCategorySelectable, type InquiryCategoryOptionsStatus } from '../lib/category-options'
 import type { OneToOneInquiryWritePayload } from '../model/types'
 import type { PlatformAlertCopy } from '@/shared/lib/platform-alert-copy'
 import { resolvePlatformErrorAlert } from '@/shared/lib/platform-error-alert'
@@ -31,6 +32,8 @@ export type OneToOneInquiryWriteModalProps = {
   onSubmit: (payload: OneToOneInquiryWritePayload, idempotencyKey: string) => Promise<void>
   programOptions?: readonly InquirySelectOption[]
   categoryOptions?: readonly InquirySelectOption[]
+  categoryOptionsStatus?: InquiryCategoryOptionsStatus
+  onRefreshCategories?: () => void
 }
 
 const EMPTY_FORM = {
@@ -65,6 +68,8 @@ export function OneToOneInquiryWriteModal({
   onSubmit,
   programOptions = INQUIRY_PROGRAM_OPTIONS,
   categoryOptions = INQUIRY_CATEGORY_OPTIONS,
+  categoryOptionsStatus = 'ready',
+  onRefreshCategories,
 }: OneToOneInquiryWriteModalProps) {
   const contentFieldId = useId()
   const [programValue, setProgramValue] = useState(EMPTY_FORM.programValue)
@@ -95,8 +100,16 @@ export function OneToOneInquiryWriteModal({
     onClose()
   }, [isSubmitting, onClose, resetForm])
 
+  const categoryOptionsMessage = categoryOptionsStatus === 'loading'
+    ? '문의 카테고리를 불러오는 중입니다.'
+    : categoryOptionsStatus === 'error'
+      ? '문의 카테고리를 불러오지 못했습니다. 다시 조회해 주세요.'
+      : categoryOptionsStatus === 'empty'
+        ? '사용 가능한 문의 카테고리가 없습니다. 다시 조회해 주세요.'
+        : undefined
+
   const handleSubmit = async () => {
-    if (isSubmitting) return
+    if (isSubmitting || categoryOptionsStatus !== 'ready') return
     const nextErrors: FieldErrors = {}
     const trimmedTitle = title.trim()
     const trimmedContent = content.trim()
@@ -104,8 +117,8 @@ export function OneToOneInquiryWriteModal({
     if (!programValue) {
       nextErrors.program = '문의 프로그램명을 선택해 주세요.'
     }
-    if (!category) {
-      nextErrors.category = '카테고리를 선택해 주세요.'
+    if (!isInquiryCategorySelectable(category, categoryOptions)) {
+      nextErrors.category = '사용 가능한 카테고리를 선택해 주세요.'
     }
     if (!trimmedTitle) {
       nextErrors.title = '제목을 입력해 주세요.'
@@ -143,6 +156,12 @@ export function OneToOneInquiryWriteModal({
       resetForm()
       onClose()
     } catch (error) {
+      if (getInquiryApiErrorCode(error) === 'PORTAL_INQUIRY_CATEGORY_NOT_FOUND') {
+        setCategory('')
+        setIdempotencyKey(null)
+        setErrors(previous => ({ ...previous, category: '사용 가능한 카테고리를 다시 선택해 주세요.' }))
+        onRefreshCategories?.()
+      }
       setSubmitErrorAlert(
         resolvePlatformErrorAlert(error, { serverMessage: readInquiryServerErrorMessage }),
       )
@@ -195,15 +214,20 @@ export function OneToOneInquiryWriteModal({
             value={category}
             required
             error={Boolean(errors.category)}
-            message={errors.category}
-            messageStatus={errors.category ? 'error' : 'neutral'}
-            disabled={isSubmitting}
+            message={categoryOptionsMessage ?? errors.category}
+            messageStatus={errors.category || categoryOptionsStatus === 'error' || categoryOptionsStatus === 'empty' ? 'error' : 'neutral'}
+            disabled={isSubmitting || categoryOptionsStatus !== 'ready'}
             onValueChange={value => {
               setCategory(value)
               setIdempotencyKey(null)
               setErrors(previous => ({ ...previous, category: undefined }))
             }}
           />
+          {onRefreshCategories && (categoryOptionsStatus === 'error' || categoryOptionsStatus === 'empty') ? (
+            <PFButton type="button" variant="secondary" onClick={onRefreshCategories} disabled={isSubmitting}>
+              카테고리 다시 조회
+            </PFButton>
+          ) : null}
         </div>
 
         <div className={styles.fieldTitle}>
@@ -263,7 +287,7 @@ export function OneToOneInquiryWriteModal({
             type="button"
             size="xlarge"
             onClick={() => void handleSubmit()}
-            disabled={isSubmitting}
+            disabled={isSubmitting || categoryOptionsStatus !== 'ready'}
           >
             {isSubmitting ? '등록 중…' : '등록'}
           </PFButton>
