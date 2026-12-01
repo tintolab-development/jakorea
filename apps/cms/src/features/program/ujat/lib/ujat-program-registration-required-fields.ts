@@ -16,7 +16,6 @@ export class UjatRegistrationRequiredFieldsIncompleteError extends Error {
 import { UJAT_FORM_IPS_FIELD_LABELS } from '@/features/template/lib/template-form-select-options'
 import { listVolunteerInterviewExceptionBlockIds } from '@/features/template/ui/form-set/application-form/volunteer/lib/interview-schedule-overlay-sync'
 import {
-  interviewConfigHasSelectedSlots,
   parseRecruitmentInterviewConfig,
 } from '@/features/program/ujat/lib/recruitment-typed-contract'
 import {
@@ -737,10 +736,10 @@ function hasIncompleteTypedVolunteerInterviewSchedule(
   const config = parseRecruitmentInterviewConfig(values.volunteerInterviewConfig)
   if (config == null) return true
   if (isInterviewTimeRangeIncomplete(config.interviewTimeRange)) return true
-  if (!interviewConfigHasSelectedSlots(config)) return true
+  if (isEmptyStringList(config.selectedSlotKeys)) return true
   for (const exception of config.exceptions ?? []) {
     if (isEmptyText(exception.exceptionDate)) return true
-    if (!Array.isArray(exception.selectedSlotKeys) || exception.selectedSlotKeys.length === 0) {
+    if (isEmptyStringList(exception.selectedSlotKeys)) {
       return true
     }
   }
