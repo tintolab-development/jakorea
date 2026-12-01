@@ -3,7 +3,7 @@ import type { Program } from '@/types/domain'
 import {
   applyGeneralParticipantAudienceSelection,
   applyGeneralParticipantAudienceSelectToEditForm,
-  createEmptyGeneralRegistrationParticipantFlags,
+  resolveProgramRegistrationParticipantDefaults,
   generalParticipantTypesFromFlags,
   participantFlagsFromGeneralProgram,
   resolveGeneralParticipantAudienceSelectValue,
@@ -12,9 +12,9 @@ import {
   shouldResetParticipationScheduleDetailForAudience,
 } from './participant-audience-selection'
 
-describe('createEmptyGeneralRegistrationParticipantFlags', () => {
-  it('신규 등록은 네 참여자 유형을 모두 미선택으로 시작하고 상태를 공유하지 않는다', () => {
-    const first = createEmptyGeneralRegistrationParticipantFlags()
+describe('resolveProgramRegistrationParticipantDefaults', () => {
+  it('신규 일반 등록에서 모든 참여자 유형은 미선택이고 객체를 공유하지 않는다', () => {
+    const first = resolveProgramRegistrationParticipantDefaults('general', true)
     expect(first).toEqual({
       individual: false,
       organization: false,
@@ -22,46 +22,58 @@ describe('createEmptyGeneralRegistrationParticipantFlags', () => {
       volunteer: false,
     })
     first.individual = true
-    expect(createEmptyGeneralRegistrationParticipantFlags().individual).toBe(false)
+    expect(resolveProgramRegistrationParticipantDefaults('general', true).individual).toBe(false)
+  })
+
+  it('템플릿 관리 및 다른 프로그램 유형의 기존 기본값은 유지한다', () => {
+    expect(resolveProgramRegistrationParticipantDefaults('general', false)).toEqual({
+      individual: true,
+      organization: false,
+      teacherInstructor: false,
+      volunteer: false,
+    })
+    expect(resolveProgramRegistrationParticipantDefaults('economy', true)).toEqual({
+      individual: false,
+      organization: true,
+      teacherInstructor: true,
+      volunteer: false,
+    })
+    expect(resolveProgramRegistrationParticipantDefaults('trainedTeachers', true)).toEqual({
+      individual: false,
+      organization: true,
+      teacherInstructor: false,
+      volunteer: false,
+    })
   })
 })
 
 describe('applyGeneralParticipantAudienceSelection', () => {
-  it('개인 선택 시 기관을 해제한다', () => {
+  it('기존 상세/템플릿 호출의 선택·해제 정책을 유지한다', () => {
     expect(applyGeneralParticipantAudienceSelection('individual', true)).toEqual({
+      individual: true,
+      organization: false,
+    })
+    expect(applyGeneralParticipantAudienceSelection('individual', false)).toEqual({
+      individual: false,
+      organization: true,
+    })
+    expect(applyGeneralParticipantAudienceSelection('organization', true)).toEqual({
+      individual: false,
+      organization: true,
+    })
+    expect(applyGeneralParticipantAudienceSelection('organization', false)).toEqual({
       individual: true,
       organization: false,
     })
   })
 
-  it('개인 해제 시 기관을 자동 선택하지 않고 둘 다 해제한다', () => {
-    expect(applyGeneralParticipantAudienceSelection('individual', false)).toEqual({
-      individual: false,
-      organization: false,
-    })
-  })
-
-  it('기관 선택 시 개인을 해제한다', () => {
-    expect(applyGeneralParticipantAudienceSelection('organization', true)).toEqual({
-      individual: false,
-      organization: true,
-    })
-  })
-
-  it('기관 해제 시 개인을 자동 선택하지 않고 둘 다 해제한다', () => {
-    expect(applyGeneralParticipantAudienceSelection('organization', false)).toEqual({
-      individual: false,
-      organization: false,
-    })
-  })
-
-  it('개인 해제 후 기관 선택 및 기관 해제 후 개인 선택이 가능하다', () => {
+  it('신규 일반 등록에서 개인과 기관을 해제 후 다시 선택할 수 있다', () => {
     expect([
-      applyGeneralParticipantAudienceSelection('individual', true),
-      applyGeneralParticipantAudienceSelection('individual', false),
-      applyGeneralParticipantAudienceSelection('organization', true),
-      applyGeneralParticipantAudienceSelection('organization', false),
-      applyGeneralParticipantAudienceSelection('individual', true),
+      applyGeneralParticipantAudienceSelection('individual', true, true),
+      applyGeneralParticipantAudienceSelection('individual', false, true),
+      applyGeneralParticipantAudienceSelection('organization', true, true),
+      applyGeneralParticipantAudienceSelection('organization', false, true),
+      applyGeneralParticipantAudienceSelection('individual', true, true),
     ]).toEqual([
       { individual: true, organization: false },
       { individual: false, organization: false },
