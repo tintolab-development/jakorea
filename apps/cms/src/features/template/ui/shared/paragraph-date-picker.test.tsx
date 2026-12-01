@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { act, cleanup, render, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import dayjs from 'dayjs'
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -101,6 +101,46 @@ describe('ParagraphDatePicker surface sync', () => {
       )
     })
   })
+
+  it.each([['09:30', '11:45'], ['00:00', '23:59']])(
+    'restores explicitly saved same-day clock %s ~ %s with period hidden',
+    async (start, end) => {
+      const range: [dayjs.Dayjs, dayjs.Dayjs] = [
+        dayjs(`2027-03-01T${start}:00`),
+        dayjs(`2027-03-01T${end}:00`),
+      ]
+      const onRangeChange = vi.fn()
+      render(
+        <ParagraphDatePicker
+          mode="single"
+          presetMode="schedule"
+          customizable={false}
+          showPeriodToggle={false}
+          suppressAutoTodayWhenEmpty
+          value={range[0]}
+          appliedSurfaceRange={range}
+          appliedSurfaceWithTime
+          onChange={() => undefined}
+          onRangeChange={onRangeChange}
+        />
+      )
+      await waitFor(() => {
+        expect(document.querySelector('.paragraph-date-picker__trigger-text')?.textContent)
+          .toContain(`${start} ~ ${end}`)
+      })
+      const trigger = document.querySelector('.paragraph-date-picker__trigger')
+      if (!trigger) throw new Error('missing trigger')
+      fireEvent.click(trigger)
+      expect(screen.getByText('시작 시간')).toBeTruthy()
+      expect(screen.getByText('종료 시간')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: '설정' }))
+      expect(onRangeChange).toHaveBeenCalledTimes(1)
+      const applied = onRangeChange.mock.calls[0]?.[0] as [dayjs.Dayjs, dayjs.Dayjs]
+      expect(applied.map(value => value.format('YYYY-MM-DD HH:mm'))).toEqual([
+        `2027-03-01 ${start}`, `2027-03-01 ${end}`,
+      ])
+    }
+  )
 
   it('range 피커는 showTimeToggle=false를 받아도 렌더된다', () => {
     render(
