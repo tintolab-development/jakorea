@@ -3,6 +3,7 @@ import type {
   GenderType,
   MemberType,
   SchoolStatus,
+  SchoolLevel,
 } from '@/features/auth/sign-up'
 import type { PortalProfileResponse } from '@/features/auth/sign-in'
 import { isRemoteApiConfigured } from '@/shared/lib/api-remote-env'
@@ -35,6 +36,8 @@ export type AdminRegisteredWizardState = {
   /** NEIS 교육청 코드 — schoolSelection.educationOfficeCode */
   schoolEducationOfficeCode?: string | null
   schoolSource?: 'neis' | 'careerNet'
+  /** 학교 검색에서 확인된 학교급; 서버 프로필 필드가 아님. */
+  schoolLevel?: SchoolLevel
   grade?: string
   address?: string
   addressDetail?: string

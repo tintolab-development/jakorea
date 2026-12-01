@@ -91,6 +91,12 @@ export function mapPortalProfileToAdminRegisteredWizardPartial(
     schoolName: notEnrolled ? '' : profileSchoolName || current.schoolName || '',
     grade: notEnrolled ? '' : (profile.grade?.trim() ?? current.grade ?? ''),
     schoolStatus,
+    schoolLevel:
+      !notEnrolled &&
+      profile.schoolOrganizationId != null &&
+      profile.schoolOrganizationId === current.schoolOrganizationId
+        ? current.schoolLevel
+        : undefined,
     employmentStatus: employmentStatus ?? current.employmentStatus,
     schoolAddress: notEnrolled ? '' : (schoolAddress ?? current.schoolAddress),
     schoolOrganizationId: notEnrolled
