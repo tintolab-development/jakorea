@@ -247,6 +247,18 @@ describe('hasIncompleteUjatProgramRegistrationRequiredFields', () => {
     ).toBe(true)
   })
 
+  it('전체 지역 센티널은 실제 교육 지역으로 인정하지 않는다', () => {
+    const overlay = filledRegistration()
+    const typed = typedFromOverlay(overlay)
+    const firstHalf = typed.typedDetail.halfPlans?.find(plan => plan.semesterType === 'FIRST_HALF')
+    const preRow = firstHalf?.stages?.find(stage => stage.stage === 'PRE_EDUCATION')?.rows?.[0]
+    if (!preRow) throw new Error('missing pre-education fixture')
+    preRow.regionCode = 'ALL'
+    expect(describeIncompleteUjatProgramRegistrationRequiredFields(
+      overlay, typed.basicInfo, typed.typedDetail
+    )).toBe('h1.pre.schedule')
+  })
+
   it('교육 형태를 고르지 않은 일정 행이 있으면 미완료이다(등록 양식 시안 미선택 기본값)', () => {
     const overlay = filledRegistration()
     const typed = typedFromOverlay(overlay)
