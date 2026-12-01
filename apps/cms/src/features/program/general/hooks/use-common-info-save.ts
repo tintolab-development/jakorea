@@ -40,7 +40,7 @@ export const TRAINED_TEACHERS_DEDICATED_DETAIL_SAVE_KIND =
   'trained-teachers-dedicated-path' as const
 
 export type GeneralProgramCommonInfoSaveResult =
-  | { ok: true }
+  | { ok: true; unchanged?: true }
   | {
       ok: false
       kind: 'validation'
@@ -77,6 +77,35 @@ function collectDirtyFormKeys(dirtyFields: unknown): ReadonlySet<string> | undef
   return new Set(Object.keys(dirtyFields as Record<string, unknown>))
 }
 
+// RHF dirty metadata alone is insufficient: some programmatic writes omit shouldDirty.
+function equalCommonInfoFormValue(left: unknown, right: unknown): boolean {
+  if (Object.is(left, right)) return true
+  if (left == null || right == null || typeof left !== 'object' || typeof right !== 'object') {
+    return false
+  }
+  if (Array.isArray(left) || Array.isArray(right)) {
+    if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false
+  } else if (Object.getPrototypeOf(left) !== Object.prototype ||
+    Object.getPrototypeOf(right) !== Object.prototype) {
+    return false
+  }
+  const a = left as Record<string, unknown>
+  const b = right as Record<string, unknown>
+  const keys = Object.keys(a)
+  return keys.length === Object.keys(b).length &&
+    keys.every(key => Object.prototype.hasOwnProperty.call(b, key) &&
+      equalCommonInfoFormValue(a[key], b[key]))
+}
+
+/** Only an exact match against RHF's reset baseline can be treated as a no-op. */
+export function hasUnchangedGeneralCommonInfoValues(
+  form: Pick<UseFormReturn<GeneralProgramCommonInfoEditFormValues>, 'getValues' | 'formState'>
+): boolean {
+  const baseline = form.formState.defaultValues
+  return baseline != null && Object.keys(baseline).length > 0 &&
+    equalCommonInfoFormValue(form.getValues(), baseline)
+}
+
 const EMPTY_SPONSOR_ROWS: SponsorManagementRow[] = []
 
 export function useGeneralProgramCommonInfoSave({
@@ -109,6 +138,11 @@ export function useGeneralProgramCommonInfoSave({
     try {
       if (isTrainedTeachersDetailProgram(program)) {
         return { ok: false, kind: TRAINED_TEACHERS_DEDICATED_DETAIL_SAVE_KIND }
+      }
+      // Existing incomplete legacy records must not be rewritten on an unchanged save.
+      // Actual changes still follow every existing validation and persistence guard.
+      if (isEditMode && hasUnchangedGeneralCommonInfoValues(form)) {
+        return { ok: true, unchanged: true }
       }
       const values = form.getValues()
       const changedFormKeys = collectDirtyFormKeys(dirtyFields)
@@ -182,6 +216,7 @@ export function useGeneralProgramCommonInfoSave({
     detailedProgramCatalog,
     paymentItemOptions,
     dirtyFields,
+    isEditMode,
   ])
 
   /** `catalogOverride`: 수정 진입 직전에 받아 둔 세부 프로그램 목록 (hook 상태가 아직 갱신 전일 때) */
