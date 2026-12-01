@@ -9,6 +9,7 @@ import {
 } from 'react'
 import {
   applyGeneralParticipantAudienceSelection,
+  createEmptyGeneralRegistrationParticipantFlags,
   shouldResetParticipationScheduleDetailForAudience,
 } from '@/features/program/general/lib/participant-audience-selection'
 import { useTemplateWritingPreview } from '@/features/template/context/template-writing-preview-context'
@@ -228,6 +229,7 @@ function getDefaultProgramRegistrationParticipant(
   if (variant === 'trainedTeachers') {
     return { individual: false, organization: true, teacherInstructor: false, volunteer: false }
   }
+  if (variant === 'general') return createEmptyGeneralRegistrationParticipantFlags()
   return { individual: true, organization: false, teacherInstructor: false, volunteer: false }
 }
 
@@ -507,12 +509,9 @@ export function useProgramRegistrationEditor(
   const [activeParagraphId, setActiveParagraphId] = useState<string | null>(null)
   const [isDraftLoading, setIsDraftLoading] = useState(() => active)
   const [singleItemListActiveItemId, setSingleItemListActiveItemId] = useState<string | null>(null)
-  const [participant, setParticipant] = useState<ProgramRegistrationParticipantSelection>({
-    individual: true,
-    organization: false,
-    teacherInstructor: false,
-    volunteer: false,
-  })
+  const [participant, setParticipant] = useState<ProgramRegistrationParticipantSelection>(() =>
+    getDefaultProgramRegistrationParticipant(programRegistrationFormVariant)
+  )
   const [programType, setProgramType] = useState<ProgramRegistrationType>('curriculum')
   const [sessionRoundType, setSessionRoundType] =
     useState<ProgramRegistrationSessionRoundType>('single')
