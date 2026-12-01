@@ -12,7 +12,7 @@ import {
   buildConfirmationRows,
   resolveSubmittedSchoolStatus,
 } from '../src/features/auth/sign-up/lib/utils'
-import { NETWORK_ERROR_INLINE_MESSAGE } from '../src/shared/lib/network-error-message'
+import { resolveLoginApiFailureAlert } from '../src/features/auth/sign-in/lib/login-api-failure-alert'
 
 const generalInput = {
   selectedType: 'general' as const,
@@ -60,6 +60,11 @@ describe('14세 이상 일반회원 입력 정보 확인 — 재학 여부별 �
     expect(rows.some(row => row.startsWith('소속/학교명') || row.startsWith('학년'))).toBe(false)
   })
 
+  it.each(['5학년', '6학년', '졸업예정', '졸업유예'])('대학 학년 %s를 확인 화면에 보존한다', grade => {
+    const rows = buildConfirmationRows({ ...generalInput, schoolStatus: 'enrolled', grade })
+    expect(rows).toContainEqual({ label: '학년', value: grade })
+  })
+
   it('미선택은 확인 화면에 닿지 않지만, 닿으면 해당 없음과 같은 행을 쓴다', () => {
     expect(resolveSubmittedSchoolStatus(null)).toBe('none')
     expect(labels(null)).toEqual(labels('none'))
@@ -86,9 +91,10 @@ describe('비밀번호 재설정 — 응답 본문 없는 오류 문구', () => 
       headers: {},
       config: {} as never,
     })
-    expect(
-      getLoginApiErrorMessage(error, NETWORK_ERROR_INLINE_MESSAGE, { overrideApprovalPending: false }),
-    ).toBe('일시적인 네트워크 오류가 발생했어요.\n잠시 후 다시 시도해 주세요.')
+    expect(resolveLoginApiFailureAlert(error, { overrideApprovalPending: false })).toEqual({
+      title: '일시적인 네트워크 오류가 발생했어요.',
+      description: '잠시 후 다시 시도해 주세요.',
+    })
   })
 
   it('서버 메시지가 있으면 서버 메시지를 쓴다', () => {
@@ -99,8 +105,9 @@ describe('비밀번호 재설정 — 응답 본문 없는 오류 문구', () => 
       headers: {},
       config: {} as never,
     })
+    expect(resolveLoginApiFailureAlert(error, { overrideApprovalPending: false })).toBeNull()
     expect(
-      getLoginApiErrorMessage(error, NETWORK_ERROR_INLINE_MESSAGE, { overrideApprovalPending: false }),
+      getLoginApiErrorMessage(error, '', { overrideApprovalPending: false }),
     ).toBe('최근에 사용한 비밀번호는 다시 사용할 수 없습니다.')
   })
 })
