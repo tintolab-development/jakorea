@@ -30,6 +30,23 @@ const defaults: ProgramRegistrationEditorState = {
 }
 
 describe('applyProgramRegistrationEditorState', () => {
+  it('신규 기본값이 미선택이어도 기존 임시저장의 선택값을 그대로 복원한다', () => {
+    const empty = { ...defaults, participant: { ...defaults.participant, organization: false } }
+    const saved = { ...defaults.participant, teacherInstructor: true }
+    expect(applyProgramRegistrationEditorState({ participant: saved }, empty).participant).toEqual(saved)
+    expect(applyProgramRegistrationEditorState({}, empty).participant).toEqual(empty.participant)
+  })
+
+  it('임시저장 시 모두 해제한 참여자 상태를 기관으로 강제하지 않는다', () => {
+    const participant = {
+      individual: false,
+      organization: false,
+      teacherInstructor: false,
+      volunteer: false,
+    }
+    expect(applyProgramRegistrationEditorState({ participant }, defaults).participant).toEqual(participant)
+  })
+
   it('string sponsorId를 복원한다', () => {
     const restored = applyProgramRegistrationEditorState(
       { sponsorId: 'sponsor-42', sponsorContactId: 'contact-1' },
