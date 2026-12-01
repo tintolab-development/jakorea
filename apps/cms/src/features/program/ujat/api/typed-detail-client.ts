@@ -1,3 +1,4 @@
+import { ujatScheduleClock } from '@/features/program/ujat/lib/ujat-schedule-clock'
 import { unwrapApiBody } from '@/features/data-management/api/unwrap-api-body'
 import customInstance from '@/shared/api/orval-mutator'
 import { getApiErrorCode } from '@/shared/lib/extract-api-error-message'
@@ -32,6 +33,8 @@ export type UjatTypedScheduleRow = {
   regionCode?: string | null
   startDate?: string | null
   endDate?: string | null
+  startTime?: string | null
+  endTime?: string | null
   dates?: string[] | null
   scheduleIds?: number[] | null
   textbook?: UjatTypedTextbookPlan | null
@@ -269,13 +272,14 @@ export function typedScheduleRequestsForRow(
       : stage === 'POST_EDUCATION'
         ? 'CLOSING'
         : 'EDUCATION'
+  const clock = stage !== 'MAIN_EDUCATION' ? ujatScheduleClock(row) : null
   return rowDates.map((date, index) => ({
     id: row.scheduleIds?.[index] ?? null,
     sessionNo: row.displayOrder ?? index + 1,
     scheduleName: row.educationName ?? null,
-    startAt: dateAtSeoul(date, false),
-    endAt: dateAtSeoul(stage === 'MAIN_EDUCATION' ? row.endDate ?? date : date, true),
-    allDay: true,
+    startAt: clock ? `${date}T${clock.startTime}:00+09:00` : dateAtSeoul(date, false),
+    endAt: clock ? `${date}T${clock.endTime}:00+09:00` : dateAtSeoul(stage === 'MAIN_EDUCATION' ? row.endDate ?? date : date, true),
+    allDay: !clock,
     scheduleRole: role,
   }))
 }
@@ -480,6 +484,8 @@ function overlayStageToRows(
             : stringValue(regionByRow?.[rowId])),
         startDate: stage === 'event' ? ujatTypedDate(dateByRow) ?? range.startDate : ujatTypedDate(dateByRow),
         endDate: stage === 'event' ? ujatTypedDate(dateByRow) ?? range.endDate : ujatTypedDate(dateByRow),
+        startTime: existing.startTime ?? null,
+        endTime: existing.endTime ?? null,
         dates: existing.dates ?? null,
         scheduleIds: existing.scheduleIds ?? scheduleIds,
         textbook: existing.textbook ?? textbook,
