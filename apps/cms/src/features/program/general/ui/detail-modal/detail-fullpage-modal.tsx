@@ -1112,7 +1112,12 @@ function GeneralProgramDetailFullPageModalContent({
   }, [open, editTab, displayProgram, activeLnb, activeTab, setEditMode])
 
   const runInfoSave = useCallback(async () => {
-    if (isEditModeInfo && hasUnchangedGeneralCommonInfoValues(infoForm)) {
+    if (
+      isEditModeInfo &&
+      displayProgram &&
+      !isTrainedTeachersDetailProgram(displayProgram) &&
+      hasUnchangedGeneralCommonInfoValues(infoForm, displayProgram)
+    ) {
       detailRequiredHighlight.clear()
       setEditMode(null)
       return
@@ -1209,7 +1214,12 @@ function GeneralProgramDetailFullPageModalContent({
   ])
 
   const handleInfoSave = useCallback(async () => {
-    if (isEditModeInfo && hasUnchangedGeneralCommonInfoValues(infoForm)) {
+    if (
+      isEditModeInfo &&
+      displayProgram &&
+      !isTrainedTeachersDetailProgram(displayProgram) &&
+      hasUnchangedGeneralCommonInfoValues(infoForm, displayProgram)
+    ) {
       await runInfoSave()
       return
     }
