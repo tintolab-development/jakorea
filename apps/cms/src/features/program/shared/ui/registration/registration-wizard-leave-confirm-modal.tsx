@@ -30,10 +30,7 @@ export function RegistrationWizardLeaveConfirmModal({
       <ContentModal
         open={open}
         title={LEAVE_CONFIRM_TITLE}
-        description={[
-          '작성을 취소하면 임시 저장하지 않은 내용은 저장되지 않습니다.',
-          '내용을 유지하려면 [임시 저장]을 선택해 주세요.',
-        ].join('\n')}
+        description={LEAVE_CONFIRM_CONTENT}
         width={600}
         zIndex={CMS_ALERT_MODAL_Z_INDEX}
         onCancel={onCancel}

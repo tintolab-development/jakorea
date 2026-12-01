@@ -9,7 +9,7 @@ vi.mock('@/shared/ui/confirm-modal', () => ({
   }) => open ? <div><button onClick={onCancel}>{cancelText}</button><button onClick={onConfirm}>{confirmText}</button></div> : null,
 }))
 vi.mock('@/shared/ui/content-modal', () => ({
-  ContentModal: ({ open, footer }: { open: boolean; footer: ReactNode }) => open ? <div>{footer}</div> : null,
+  ContentModal: ({ open, footer, description }: { open: boolean; footer: ReactNode; description?: string }) => open ? <div><p>{description}</p>{footer}</div> : null,
 }))
 vi.mock('@jakorea/admin-ui/button', () => ({
   AdminButton: ({ children, onClick, disabled }: { children: ReactNode; onClick: () => void; disabled?: boolean }) =>
@@ -37,9 +37,9 @@ function setup(overrides: Partial<Parameters<typeof useGeneralRegistrationDraftE
 afterEach(cleanup)
 
 describe('JA57 general registration draft exit', () => {
-  it('JA57 fresh save exits only after successful persistence and acknowledgment', async () => {
+  it('JA57 explicit leave-dialog save exits only after successful persistence and acknowledgment', async () => {
     const { result, options } = setup()
-    await act(async () => result.current.requestSave())
+    await act(async () => result.current.requestSave('leave'))
     expect(options.dismissLeave).toHaveBeenCalledOnce()
     expect(options.persist).toHaveBeenCalledOnce()
     expect(options.markSaved).toHaveBeenCalledOnce()
@@ -55,7 +55,7 @@ describe('JA57 general registration draft exit', () => {
 
   it('JA57 overwrite requires explicit confirmation and then uses the same save-exit flow', async () => {
     const { result, options } = setup({ peekExisting: () => ({ title: '기존 작성본' }) })
-    await act(async () => result.current.requestSave())
+    await act(async () => result.current.requestSave('leave'))
     expect(result.current.phase).toBe('overwrite')
     expect(result.current.overwriteTitle).toBe('기존 작성본')
     expect(options.persist).not.toHaveBeenCalled()
@@ -68,7 +68,7 @@ describe('JA57 general registration draft exit', () => {
 
   it('JA57 canceling overwrite preserves the existing draft and keeps the wizard open', async () => {
     const { result, options } = setup({ peekExisting: () => ({ title: '기존 작성본' }) })
-    await act(async () => result.current.requestSave())
+    await act(async () => result.current.requestSave('leave'))
     act(() => result.current.cancelOverwrite())
     await act(async () => result.current.confirmOverwrite())
     expect(result.current.phase).toBe('idle')
@@ -79,7 +79,7 @@ describe('JA57 general registration draft exit', () => {
   it('JA57 failed fresh save keeps the wizard open and never marks the baseline', async () => {
     const failure = new Error('storage quota')
     const { result, options } = setup({ persist: vi.fn().mockRejectedValue(failure) })
-    await act(async () => result.current.requestSave())
+    await act(async () => result.current.requestSave('leave'))
     expect(options.reportFailure).toHaveBeenCalledWith(failure)
     expect(options.markSaved).not.toHaveBeenCalled()
     expect(result.current.phase).toBe('idle')
@@ -91,12 +91,12 @@ describe('JA57 general registration draft exit', () => {
     const persist = vi.fn<() => Promise<void>>()
       .mockRejectedValueOnce(new Error('write failed')).mockResolvedValueOnce(undefined)
     const { result, options } = setup({ persist, peekExisting: () => ({ title: '기존' }) })
-    await act(async () => result.current.requestSave())
+    await act(async () => result.current.requestSave('leave'))
     await act(async () => result.current.confirmOverwrite())
     expect(result.current.phase).toBe('idle')
     expect(options.closeRegistration).not.toHaveBeenCalled()
     expect(options.markSaved).not.toHaveBeenCalled()
-    await act(async () => result.current.requestSave())
+    await act(async () => result.current.requestSave('leave'))
     await act(async () => result.current.confirmOverwrite())
     expect(persist).toHaveBeenCalledTimes(2)
     expect(result.current.phase).toBe('saved')
@@ -109,8 +109,8 @@ describe('JA57 general registration draft exit', () => {
     const { result, options } = setup({ persist })
     let request!: Promise<void>
     act(() => {
-      request = result.current.requestSave()
-      void result.current.requestSave()
+      request = result.current.requestSave('leave')
+      void result.current.requestSave('leave')
       result.current.confirmSaved()
     })
     expect(persist).toHaveBeenCalledOnce()
@@ -125,8 +125,8 @@ describe('JA57 general registration draft exit', () => {
     const disabled = setup({ enabled: false })
     const loading = setup({ canSave: false })
     await act(async () => {
-      await disabled.result.current.requestSave()
-      await loading.result.current.requestSave()
+      await disabled.result.current.requestSave('leave')
+      await loading.result.current.requestSave('leave')
     })
     expect(disabled.options.persist).not.toHaveBeenCalled()
     expect(loading.options.persist).not.toHaveBeenCalled()
@@ -136,6 +136,7 @@ describe('JA57 general registration draft exit', () => {
     const save = vi.fn(), back = vi.fn(), discard = vi.fn()
     render(<RegistrationWizardLeaveConfirmModal open onSaveDraft={save} onCancel={back} onConfirm={discard} />)
     expect(screen.getAllByRole('button').map(button => button.textContent)).toEqual(['임시 저장', '돌아가기', '저장 안 함'])
+    expect(screen.getByText(/내용을 유지하려면 작성 화면으로 돌아가/)).toBeDefined()
     fireEvent.click(screen.getByRole('button', { name: '임시 저장' }))
     fireEvent.click(screen.getByRole('button', { name: '돌아가기' }))
     fireEvent.click(screen.getByRole('button', { name: '저장 안 함' }))
@@ -156,5 +157,50 @@ describe('JA57 general registration draft exit', () => {
     expect(button.disabled).toBe(true)
     fireEvent.click(button)
     expect(save).not.toHaveBeenCalled()
+  })
+
+  it('JA57_SCOPE header save success closes only the notice, not the wizard', async () => {
+    const { result, options } = setup()
+    await act(async () => result.current.requestSave('stay'))
+    expect(options.persist).toHaveBeenCalledOnce()
+    expect(options.markSaved).toHaveBeenCalledOnce()
+    expect(result.current.phase).toBe('saved')
+    act(() => {
+      result.current.confirmSaved()
+      result.current.confirmSaved()
+    })
+    expect(result.current.phase).toBe('idle')
+    expect(result.current.isBlocking()).toBe(false)
+    expect(options.closeRegistration).not.toHaveBeenCalled()
+  })
+
+  it('JA57_SCOPE header overwrite keeps the notice-only acknowledgment', async () => {
+    const { result, options } = setup({ peekExisting: () => ({ title: '기존 작성본' }) })
+    await act(async () => result.current.requestSave('stay'))
+    expect(result.current.phase).toBe('overwrite')
+    expect(options.persist).not.toHaveBeenCalled()
+    await act(async () => result.current.confirmOverwrite())
+    act(() => result.current.confirmSaved())
+    expect(options.persist).toHaveBeenCalledOnce()
+    expect(options.markSaved).toHaveBeenCalledOnce()
+    expect(options.closeRegistration).not.toHaveBeenCalled()
+    expect(result.current.phase).toBe('idle')
+  })
+
+  it('JA57_SCOPE canceled leave overwrite cannot make a later header save exit', async () => {
+    const { result, options } = setup({ peekExisting: () => ({ title: '기존 작성본' }) })
+    await act(async () => result.current.requestSave('leave'))
+    act(() => result.current.cancelOverwrite())
+    await act(async () => result.current.requestSave('stay'))
+    await act(async () => result.current.confirmOverwrite())
+    act(() => result.current.confirmSaved())
+    expect(options.persist).toHaveBeenCalledOnce()
+    expect(options.closeRegistration).not.toHaveBeenCalled()
+    expect(result.current.phase).toBe('idle')
+    await act(async () => result.current.requestSave('leave'))
+    await act(async () => result.current.confirmOverwrite())
+    act(() => result.current.confirmSaved())
+    expect(options.persist).toHaveBeenCalledTimes(2)
+    expect(options.closeRegistration).toHaveBeenCalledOnce()
   })
 })
