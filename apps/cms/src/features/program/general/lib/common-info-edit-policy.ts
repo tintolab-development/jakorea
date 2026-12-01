@@ -1,14 +1,18 @@
 /**
  * 일반 프로그램 상세 — 공통·모집·신청 양식 「정보 수정」 가능 여부
  * 공통 정보: 사업 종료일(`endDate` = businessEndDate) 당일까지. 한국 시간 다음 날부터 불가.
- * 모집 정보: 그 모집 유형의 프로그램 운영 시작일(`operationStartDate`) 전까지. 운영 시작 후 불가
- *   (신청 양식의 모집 시작 전 수정 제한과 구분한다).
+ * 일반 프로그램 모집 정보: 실제 저장 대상 모집 행의 startAt 전까지.
+ * 1사1교·교육받은 교사 등 재사용 경로는 기존 운영 시작일 기준을 유지한다.
  * 신청 양식: 모집별 신청 건수가 0건일 때만 클라이언트에서 수정 가능 상태로 본다.
  * 실제 저장 가능 여부는 서버가 최종 판단한다.
  */
 
 import type { Program } from '@/types/domain'
-import { PROGRAM_COMMON_INFO_EDIT_PERIOD_ENDED_MESSAGE } from '@/shared/lib/program-edit-window-error-message'
+import {
+  PROGRAM_COMMON_INFO_EDIT_PERIOD_ENDED_MESSAGE,
+  PROGRAM_RECRUITMENT_ROW_EDIT_PERIOD_ENDED_MESSAGE,
+} from '@/shared/lib/program-edit-window-error-message'
+import { pickRecruitmentCopyRow } from '@/features/program/shared/lib/recruitment-row-copy'
 import {
   isCommonInfoEditPeriodOpen,
   isProgramOperationStartLocked,
@@ -49,22 +53,41 @@ export function getGeneralProgramCommonInfoEditBlockedAlertMessage(_program: Pro
   return PROGRAM_COMMON_INFO_EDIT_PERIOD_ENDED_MESSAGE
 }
 
-/** 모집 정보 — 그 모집 유형의 프로그램 운영 시작일(서울 달력) 당일부터 닫는다. 모집 시작과 무관. */
+function usesCanonicalGeneralRecruitmentWindow(program: Program): boolean {
+  const type = program.backendProgramType?.trim().toUpperCase()
+  return type === 'GENERAL' || type === 'GENERAL_ORGANIZATION' || type === 'GENERAL_INDIVIDUAL'
+}
+
+/** 일반 프로그램은 저장과 동일한 모집 행의 시작 시각을 기준으로 판단한다. */
 export function canGeneralProgramRecruitmentInfoEdit(
   program: Program | null | undefined,
   recruitmentType: ProgramRecruitmentEditType,
   now: Date = new Date()
 ): boolean {
   if (!program) return false
-  return !isProgramOperationStartLocked(program, recruitmentType, now)
+  if (!usesCanonicalGeneralRecruitmentWindow(program)) {
+    return !isProgramOperationStartLocked(program, recruitmentType, now)
+  }
+  const audience =
+    recruitmentType === 'INSTRUCTOR'
+      ? 'instructor'
+      : recruitmentType === 'VOLUNTEER'
+        ? 'volunteer'
+        : 'participant'
+  const row = pickRecruitmentCopyRow(program, audience)
+  const start = Date.parse(row?.startAt ?? '')
+  // Missing or invalid data is not a new policy lock. The server remains authoritative.
+  return !Number.isFinite(start) || now.getTime() < start
 }
 
 export function getGeneralProgramRecruitmentInfoEditBlockedAlertTitle(): string {
   return GENERAL_RECRUITMENT_INFO_EDIT_BLOCKED_ALERT_TITLE
 }
 
-export function getGeneralProgramRecruitmentInfoEditBlockedAlertMessage(_program: Program): string {
-  return GENERAL_RECRUITMENT_INFO_EDIT_BLOCKED_ALERT_MESSAGE
+export function getGeneralProgramRecruitmentInfoEditBlockedAlertMessage(program: Program): string {
+  return usesCanonicalGeneralRecruitmentWindow(program)
+    ? PROGRAM_RECRUITMENT_ROW_EDIT_PERIOD_ENDED_MESSAGE
+    : GENERAL_RECRUITMENT_INFO_EDIT_BLOCKED_ALERT_MESSAGE
 }
 
 /**
