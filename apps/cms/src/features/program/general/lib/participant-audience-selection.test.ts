@@ -3,6 +3,7 @@ import type { Program } from '@/types/domain'
 import {
   applyGeneralParticipantAudienceSelection,
   applyGeneralParticipantAudienceSelectToEditForm,
+  createEmptyGeneralRegistrationParticipantFlags,
   generalParticipantTypesFromFlags,
   participantFlagsFromGeneralProgram,
   resolveGeneralParticipantAudienceSelectValue,
@@ -10,6 +11,20 @@ import {
   savedGeneralParticipantTypeLocks,
   shouldResetParticipationScheduleDetailForAudience,
 } from './participant-audience-selection'
+
+describe('createEmptyGeneralRegistrationParticipantFlags', () => {
+  it('신규 등록은 네 참여자 유형을 모두 미선택으로 시작하고 상태를 공유하지 않는다', () => {
+    const first = createEmptyGeneralRegistrationParticipantFlags()
+    expect(first).toEqual({
+      individual: false,
+      organization: false,
+      teacherInstructor: false,
+      volunteer: false,
+    })
+    first.individual = true
+    expect(createEmptyGeneralRegistrationParticipantFlags().individual).toBe(false)
+  })
+})
 
 describe('applyGeneralParticipantAudienceSelection', () => {
   it('개인 선택 시 기관을 해제한다', () => {
@@ -19,10 +34,10 @@ describe('applyGeneralParticipantAudienceSelection', () => {
     })
   })
 
-  it('개인 해제 시 기관을 자동 선택한다', () => {
+  it('개인 해제 시 기관을 자동 선택하지 않고 둘 다 해제한다', () => {
     expect(applyGeneralParticipantAudienceSelection('individual', false)).toEqual({
       individual: false,
-      organization: true,
+      organization: false,
     })
   })
 
@@ -33,11 +48,27 @@ describe('applyGeneralParticipantAudienceSelection', () => {
     })
   })
 
-  it('기관 해제 시 개인을 자동 선택한다', () => {
+  it('기관 해제 시 개인을 자동 선택하지 않고 둘 다 해제한다', () => {
     expect(applyGeneralParticipantAudienceSelection('organization', false)).toEqual({
-      individual: true,
+      individual: false,
       organization: false,
     })
+  })
+
+  it('개인 해제 후 기관 선택 및 기관 해제 후 개인 선택이 가능하다', () => {
+    expect([
+      applyGeneralParticipantAudienceSelection('individual', true),
+      applyGeneralParticipantAudienceSelection('individual', false),
+      applyGeneralParticipantAudienceSelection('organization', true),
+      applyGeneralParticipantAudienceSelection('organization', false),
+      applyGeneralParticipantAudienceSelection('individual', true),
+    ]).toEqual([
+      { individual: true, organization: false },
+      { individual: false, organization: false },
+      { individual: false, organization: true },
+      { individual: false, organization: false },
+      { individual: true, organization: false },
+    ])
   })
 })
 
