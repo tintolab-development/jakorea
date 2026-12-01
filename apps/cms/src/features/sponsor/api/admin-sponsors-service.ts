@@ -123,10 +123,14 @@ export async function getSponsorYearlyBusinesses(
 
 /** The create request succeeded; only the owner-dependent logo work remains unconfirmed. */
 export class SponsorLogoRegistrationError extends Error {
+  readonly sponsorId: string | undefined
+  readonly stage: 'owner' | 'upload' | 'link'
+  readonly originalError: unknown
+
   constructor(
-    public readonly sponsorId: string | undefined,
-    public readonly stage: 'owner' | 'upload' | 'link',
-    public readonly originalError?: unknown
+    sponsorId: string | undefined,
+    stage: 'owner' | 'upload' | 'link',
+    originalError?: unknown
   ) {
     super(
       stage === 'owner'
@@ -136,6 +140,9 @@ export class SponsorLogoRegistrationError extends Error {
           : '후원사 기본 정보는 등록되었으나 로고 연결 완료 여부를 확인하지 못했습니다.'
     )
     this.name = 'SponsorLogoRegistrationError'
+    this.sponsorId = sponsorId
+    this.stage = stage
+    this.originalError = originalError
   }
 }
 
