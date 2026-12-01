@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type Key } from 'react'
+import { useCallback, useMemo, useRef, useState, type Key } from 'react'
 import type { CSSProperties, MouseEvent } from 'react'
 import { Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
@@ -11,6 +11,7 @@ import { serializeSponsorListFilters } from '@/features/sponsor/api/sponsor-filt
 import { useSponsorListQuery } from '@/features/sponsor/hooks/use-sponsor-list-query'
 import { useGatedInfiniteScroll } from '@/shared/hooks/use-gated-infinite-scroll'
 import { useSponsorMutations } from '@/features/sponsor/hooks/use-sponsor-mutations'
+import { SponsorLogoRegistrationError } from '@/features/sponsor/api/admin-sponsors-service'
 import { CmsDataTable } from '@/shared/ui/cms-data-table'
 import {
   donationAmountColumnWidth,
@@ -116,6 +117,7 @@ export default function SponsorPage() {
   const [bulkSponsorDeleteModalOpen, setBulkSponsorDeleteModalOpen] = useState(false)
   const [bulkSponsorDeleteBlockedOpen, setBulkSponsorDeleteBlockedOpen] = useState(false)
   const [registerModalOpen, setRegisterModalOpen] = useState(false)
+  const registerInFlight = useRef(false)
   const [actionResultModalOpen, setActionResultModalOpen] = useState(false)
   const [actionResultTitle, setActionResultTitle] = useState('')
   const [actionResultMessage, setActionResultMessage] = useState('')
@@ -269,22 +271,50 @@ export default function SponsorPage() {
 
   const handleRegisterSubmit = useCallback(
     async (payload: SponsorRegisterPayload) => {
+      // The pending state is rendered asynchronously; guard same-tick duplicate clicks too.
+      if (!canWrite || registerInFlight.current) return
+      registerInFlight.current = true
       try {
         await createMutation.mutateAsync(payload)
         setRegisterModalOpen(false)
         showRegisterCompletedAlert()
       } catch (error) {
-        setActionResultTitle('후원사 등록 실패')
-        setActionResultMessage(
-          getDataManagementApiErrorMessage(error, '등록에 실패했습니다.')
-        )
+        if (error instanceof SponsorLogoRegistrationError) {
+          // Never offer a second POST after the first create has already committed.
+          setRegisterModalOpen(false)
+          setActionResultTitle('후원사 등록 완료 / 로고 확인 필요')
+          if (error.sponsorId) {
+            const existingSponsorId = error.sponsorId
+            setSearchParams(prev => {
+              const next = new URLSearchParams(prev)
+              next.set('sponsorId', existingSponsorId)
+              next.set('sponsorLnb', 'sponsor-detail')
+              return next
+            })
+            setActionResultMessage(
+              error.message + ' 신규 등록을 다시 하지 말고 해당 후원사 상세에서 로고를 확인해 주세요.'
+            )
+          } else {
+            setActionResultMessage(
+              error.message + ' 신규 등록을 다시 하기 전에 목록에서 기존 후원사를 확인해 주세요.'
+            )
+          }
+        } else {
+          setActionResultTitle('후원사 등록 실패')
+          setActionResultMessage(
+            getDataManagementApiErrorMessage(error, '등록에 실패했습니다.')
+          )
+        }
         setActionResultModalOpen(true)
+      } finally {
+        registerInFlight.current = false
       }
     },
-    [createMutation]
+    [canWrite, createMutation, setSearchParams]
   )
 
   const handleRegisterModalClose = useCallback(() => {
+    if (registerInFlight.current) return
     setRegisterModalOpen(false)
   }, [])
 
