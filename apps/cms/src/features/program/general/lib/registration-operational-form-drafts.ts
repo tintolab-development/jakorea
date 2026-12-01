@@ -359,9 +359,13 @@ export function mergeOperationalOverlayForPersist(
 
 function applySidecarMediaToPersistOverlay(
   overlay: Record<string, unknown>,
-  catalogId: string
+  catalogId: string,
+  includeUnconfirmedThumbnail = false
 ): Record<string, unknown> {
-  const prefix = recruitDetailInfoOverlayPrefixForCatalogId(catalogId)
+  const code = resolveOperationalCatalogId(catalogId)
+  const prefix = recruitDetailInfoOverlayPrefixForCatalogId(catalogId) ??
+    (code === 'recruitment-instructor' ? 'recruitInstructor.detailInfo'
+      : code === 'recruitment-volunteer' ? 'recruitVolunteer.detailInfo' : null)
   if (prefix == null) return overlay
   const sidecar = peekRecruitDetailDraftMedia(catalogId, prefix)
   if (sidecar == null) return overlay
@@ -373,6 +377,17 @@ function applySidecarMediaToPersistOverlay(
     next[thumbKey] = sidecar.thumbFileObjectId
     next[contentKey] = contentUrlForFileObjectId(sidecar.thumbFileObjectId)
     if (sidecar.thumbFileName?.trim()) next[nameKey] = sidecar.thumbFileName.trim()
+  } else if (includeUnconfirmedThumbnail && sidecar.thumbFileName?.trim()) {
+    next[thumbKey] = null
+    next[contentKey] = null
+    next[nameKey] = sidecar.thumbFileName.trim()
+  }
+  // Company-school serializes both aliases from the same typed form. Keep them coherent.
+  if (prefix === 'economyRecruit.detailInfo') {
+    for (const suffix of ['thumbFileObjectId', 'thumbContentUrl', 'thumbFileName']) {
+      const key = `${prefix}.${suffix}`
+      if (Object.prototype.hasOwnProperty.call(next, key)) next[`recruit.detailInfo.${suffix}`] = next[key]
+    }
   }
   const liveAttachmentIds = overlay[recruitDetailAttachmentFileObjectIdsKey(prefix)]
   const hasLiveAttachments =
@@ -601,14 +616,17 @@ export function collectOperationalOverlayForCatalogId(
  * 활성 스코프(`getRecord`)는 신청 단계로 넘어가면 비므로 persist에 쓰지 않는다.
  */
 export function collectSelectedRecruitOverlaysForProgram(
-  program: Program
+  program: Program,
+  includeDraftMedia = false
 ): Record<string, unknown> {
   const merged: Record<string, unknown> = {}
   for (const spec of listVisibleOperationalFormSpecs(program)) {
     if (spec.formType !== 'RECRUITMENT') continue
     const overlay = collectOperationalOverlayForCatalogId(spec.templateCode)
     if (overlay == null) continue
-    Object.assign(merged, overlay)
+    Object.assign(merged, includeDraftMedia
+      ? applySidecarMediaToPersistOverlay(overlay, spec.templateCode, true)
+      : overlay)
   }
   return merged
 }
@@ -943,7 +961,8 @@ export async function persistRegistrationOperationalOverlaysToLocal(
         liveOverlay ?? {},
         operationalOverlayKeyPrefixesForCatalogId(catalogId)
       ),
-      catalogId
+      catalogId,
+      true
     )
     await persistRegistrationWizardFormDraft({
       programType,

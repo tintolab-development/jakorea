@@ -738,6 +738,12 @@ function withUjatCreateRowCopy(
           ? 'volunteer_h2'
           : 'volunteer_h1'
     const display = resolveUjatRecruitDisplayProgram(program, kind)
+    // Typed registration RHF stores media on the canonical recruitment row, not in overlay.
+    // Copy only during CREATE: the backend rejects media fields on the existing-row PATCH.
+    const typedRow = program.programRecruitments?.find(candidate =>
+      candidate.recruitmentType === row.recruitmentType &&
+      (kind === 'institution' || candidate.recruitTerm === row.recruitTerm)
+    )
     const publicTitle = resolveUjatRecruitAnnouncementTitle(display, kind)
     const { interviewStartAt: _start, interviewEndAt: _end, ...rowWithoutInterview } = row
     const programRangeKey =
@@ -752,6 +758,9 @@ function withUjatCreateRowCopy(
       row.operationEndDate ?? dateOnlyValue(programRange?.end as string | undefined)
     return {
       ...(kind === 'institution' ? row : rowWithoutInterview),
+      ...(typedRow?.thumbnailFileObjectId !== undefined
+        ? { thumbnailFileObjectId: typedRow.thumbnailFileObjectId }
+        : {}),
       announcementTitle: publicTitle !== '-' ? publicTitle : undefined,
       programDescription: display.description || undefined,
       recruitmentGuide: display.recruitmentGuide || undefined,

@@ -101,6 +101,18 @@ describe('resolveProgramDateOutsideOpenPeriodAlert', () => {
     expect(alert?.content).not.toContain('입력값을 확인해 주세요.')
   })
 
+  it.each([
+    ['applicationEndDate', '신청 종료일'],
+    ['recruitments.INSTRUCTOR.endAt', '강사의 모집 종료일'],
+    ['schedules[2].endAt', '교육 일정 3번의 종료일'],
+    ['educationScheduleLines', '상세 교육 일정'],
+  ])('날짜 오류 필드 %s를 정확히 표시한다', (field, label) => {
+    const alert = resolveProgramDateOutsideOpenPeriodAlert(axiosError({
+      error: { code: 'PROGRAM_DATE_OUTSIDE_OPEN_PERIOD', field, details: { date: '2027-09-01' } },
+    }))
+    expect(alert?.content).toContain(label)
+  })
+
   it('다른 오류 코드는 다루지 않는다', () => {
     expect(
       resolveProgramDateOutsideOpenPeriodAlert(

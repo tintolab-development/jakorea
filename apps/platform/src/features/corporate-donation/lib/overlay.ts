@@ -4,6 +4,7 @@ import {
   readOptionalText,
   normalizePublicCopy,
   splitPublicTextLines,
+  splitAuthoritativePublicTextLines,
   splitStepDescriptions,
   stripStepNumberPrefix,
 } from '@/shared/lib/public-text'
@@ -91,7 +92,7 @@ export function overlayCorporateWhyCards(
     byId.set(id, {
       ...seed,
       badge: resolveLegacyText(item.name, seed.badge, LEGACY_METRIC_LABELS[id]),
-      titleLines: splitPublicTextLines(item.title, seed.titleLines),
+      titleLines: splitAuthoritativePublicTextLines(item.title, seed.titleLines),
       description: resolveLegacyText(
         item.description,
         seed.description,

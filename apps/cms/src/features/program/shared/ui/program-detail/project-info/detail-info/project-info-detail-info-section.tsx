@@ -22,6 +22,10 @@ import {
   uploadAdminFileMaybeMock,
 } from '@/shared/lib/admin-file-upload'
 import {
+  captureProgramThumbnailPreviewSession,
+  createProgramThumbnailPreviewUrl,
+  isProgramThumbnailPreviewSessionCurrent,
+  releaseProgramThumbnailPreviewUrl,
   loadProgramThumbnailPreviewUrl,
   rememberProgramThumbnailPreviewBlob,
 } from '@/features/program/shared/api/program-thumbnail'
@@ -133,7 +137,7 @@ function axiosErrorData(error: unknown): unknown {
 }
 
 function revokeBlobUrl(url: string | null | undefined) {
-  if (url?.startsWith('blob:')) URL.revokeObjectURL(url)
+  if (url?.startsWith('blob:')) releaseProgramThumbnailPreviewUrl(url)
 }
 
 /** `/content` 경로는 대표 이미지를 열지 못한다. http(s)·blob 만 미리보기로 쓴다. */
@@ -247,11 +251,13 @@ function DetailInfoRichTextFieldEditor({
   program,
   placeholder,
   error,
+  resizeInScrollableContainer,
 }: {
   field: ControllerRenderProps<ProgramDetailEditFormValues, FieldPath<ProgramDetailEditFormValues>>
   program: Program
   placeholder: string
   error?: unknown
+  resizeInScrollableContainer: boolean
 }) {
   const value = typeof field.value === 'string' ? field.value : String(field.value ?? '')
   const owner = programInlineImageOwner(parseFileObjectId(program.id))
@@ -300,8 +306,11 @@ function DetailInfoRichTextFieldEditor({
       <div className="program-detail-info-tab__editor-host program-detail-info-tab__editor-host--field">
         <RichTextEditor
           editor={editor}
-          className="program-detail-info-tab__rich-text-editor"
+          className={resizeInScrollableContainer
+            ? 'program-detail-info-tab__rich-text-editor program-detail-info-tab__rich-text-editor--scrollable'
+            : 'program-detail-info-tab__rich-text-editor'}
           minHeight={editorMinHeight}
+          resizeInScrollableContainer={resizeInScrollableContainer}
           fileUploadOwner={owner}
         />
       </div>
@@ -405,6 +414,7 @@ function RichTextDetailField({
   name,
   placeholder,
   readContent,
+  resizeInScrollableContainer,
 }: {
   label: string
   showRequiredStar: boolean
@@ -414,6 +424,7 @@ function RichTextDetailField({
   name: FieldPath<ProgramDetailEditFormValues>
   placeholder: string
   readContent: ReactNode
+  resizeInScrollableContainer: boolean
 }) {
   return (
     <DetailInfoForm.Row type="single">
@@ -440,6 +451,7 @@ function RichTextDetailField({
                       program={program}
                       placeholder={placeholder}
                       error={fieldState.error}
+                      resizeInScrollableContainer={resizeInScrollableContainer}
                     />
                   )}
                 />
@@ -486,7 +498,7 @@ function useDetailInfoEditorBlock(
   useEffect(() => {
     if (isEditMode) return
     setThumbnailPreviewBlobUrl(prev => {
-      if (prev) URL.revokeObjectURL(prev)
+      if (prev) releaseProgramThumbnailPreviewUrl(prev)
       return null
     })
   }, [isEditMode])
@@ -559,6 +571,7 @@ function useDetailInfoEditorBlock(
     let cancelled = false
     let createdUrl: string | null = null
     void (async () => {
+      const previewSession = captureProgramThumbnailPreviewSession()
       let fileObjectId: number | null = null
       let fileName = ''
       if (hasProgramMediaTarget(program)) {
@@ -572,6 +585,7 @@ function useDetailInfoEditorBlock(
       } else {
         return
       }
+      if (!isProgramThumbnailPreviewSessionCurrent(previewSession)) return
       if (cancelled || fileObjectId == null) {
         if (!cancelled) {
           setLinkedThumbnail(prev => {
@@ -581,7 +595,7 @@ function useDetailInfoEditorBlock(
         }
         return
       }
-      const nextUrl = await loadProgramThumbnailPreviewUrl(fileObjectId)
+      const nextUrl = await loadProgramThumbnailPreviewUrl(fileObjectId, { allowLocalUpload: typedDraftMedia })
       if (cancelled) {
         revokeBlobUrl(nextUrl)
         return
@@ -631,6 +645,7 @@ function useDetailInfoEditorBlock(
     ? undefined
     : readRecruitDetailMediaFromOverlay(program.registrationOverlay ?? {}).thumbFileName
   const thumbnailFilename =
+    (typedDraftMedia ? draftThumbName?.trim() : undefined) ||
     linkedThumbnail?.fileName ||
     overlayThumbnailName ||
     (rowMedia
@@ -709,12 +724,22 @@ function ThumbnailImageField({
             ? async file => {
                   if (!form) return
                   setThumbnailPreviewBlobUrl(prev => {
-                    if (prev) URL.revokeObjectURL(prev)
+                    if (prev) releaseProgramThumbnailPreviewUrl(prev)
                     return null
                   })
-                  const blobUrl = URL.createObjectURL(file)
+                  const previewSession = captureProgramThumbnailPreviewSession()
+                  const blobUrl = createProgramThumbnailPreviewUrl(file, previewSession)
                   setThumbnailPreviewBlobUrl(blobUrl)
                   setUploadingThumbnail(true)
+                  if (isUjatTypedRecruitmentDraftProgram(program)) {
+                    // Keep the user's selection visible on failure. Never reuse an older ID.
+                    form.setValue('recruitmentThumbnailFileObjectId', undefined, { shouldDirty: true })
+                    form.setValue('recruitmentThumbnailFileName', file.name, { shouldDirty: true })
+                    setLinkedThumbnail(prev => {
+                      revokeBlobUrl(prev?.url)
+                      return null
+                    })
+                  }
                   const task = (async () => {
                     try {
                       const owner = resolveProgramMediaThumbnailUploadOwner(program)
@@ -723,10 +748,12 @@ function ThumbnailImageField({
                         owner,
                         waitUntilAvailable: true,
                       })
-                      rememberProgramThumbnailPreviewBlob(uploaded.fileObjectId, file)
+                      if (!isProgramThumbnailPreviewSessionCurrent(previewSession)) return
+                      if (!hasProgramMediaTarget(program)) rememberProgramThumbnailPreviewBlob(uploaded.fileObjectId, file, previewSession)
                       if (hasProgramMediaTarget(program)) {
                         await putProgramMediaThumbnail(program, uploaded.fileObjectId)
                       }
+                      if (!isProgramThumbnailPreviewSessionCurrent(previewSession)) return
                       if (isUjatTypedRecruitmentDraftProgram(program) && form) {
                         form.setValue('recruitmentThumbnailFileObjectId', uploaded.fileObjectId, {
                           shouldDirty: true,
@@ -743,10 +770,14 @@ function ThumbnailImageField({
                       }
                       let previewUrl = blobUrl
                       try {
-                        previewUrl = await loadProgramThumbnailPreviewUrl(uploaded.fileObjectId)
-                        if (previewUrl !== blobUrl) URL.revokeObjectURL(blobUrl)
+                        previewUrl = await loadProgramThumbnailPreviewUrl(uploaded.fileObjectId, { allowLocalUpload: !hasProgramMediaTarget(program) })
+                        if (previewUrl !== blobUrl) releaseProgramThumbnailPreviewUrl(blobUrl)
                       } catch {
                         previewUrl = blobUrl
+                      }
+                      if (!isProgramThumbnailPreviewSessionCurrent(previewSession)) {
+                        releaseProgramThumbnailPreviewUrl(previewUrl)
+                        return
                       }
                       setLinkedThumbnail(prev => {
                         if (prev?.url !== previewUrl) revokeBlobUrl(prev?.url)
@@ -754,7 +785,8 @@ function ThumbnailImageField({
                       })
                       setThumbnailPreviewBlobUrl(null)
                     } catch (error) {
-                      URL.revokeObjectURL(blobUrl)
+                      releaseProgramThumbnailPreviewUrl(blobUrl)
+                      if (!isProgramThumbnailPreviewSessionCurrent(previewSession)) return
                       setThumbnailPreviewBlobUrl(null)
                       showAlert({
                         title: '안내',
@@ -775,7 +807,7 @@ function ThumbnailImageField({
           !disabled && isFormEdit
             ? () => {
                   setThumbnailPreviewBlobUrl(prev => {
-                    if (prev) URL.revokeObjectURL(prev)
+                    if (prev) releaseProgramThumbnailPreviewUrl(prev)
                     return null
                   })
                   if (form) {
@@ -1136,6 +1168,7 @@ export function DetailInfoSection({
           )}
         />
         <RichTextDetailField
+          resizeInScrollableContainer={variant === 'general'}
           label="모집 안내"
           showRequiredStar={false}
           isFormEdit={isFormEdit}
@@ -1151,6 +1184,7 @@ export function DetailInfoSection({
         />
         {showRecruitmentMethod ? (
           <RichTextDetailField
+            resizeInScrollableContainer={variant === 'general'}
             label={recruitmentMethodLabel}
             showRequiredStar={false}
             isFormEdit={isFormEdit}
@@ -1166,6 +1200,7 @@ export function DetailInfoSection({
           />
         ) : null}
         <RichTextDetailField
+          resizeInScrollableContainer={variant === 'general'}
           label="학습 지원 내용"
           showRequiredStar={false}
           isFormEdit={isFormEdit}
@@ -1184,6 +1219,7 @@ export function DetailInfoSection({
           )}
         />
         <RichTextDetailField
+          resizeInScrollableContainer={variant === 'general'}
           label="추가 내용"
           showRequiredStar={false}
           isFormEdit={isFormEdit}
@@ -1299,6 +1335,7 @@ export function InstructorDetailInfoSection({
           )}
         />
         <RichTextDetailField
+          resizeInScrollableContainer={variant === 'general'}
           label="모집 안내"
           showRequiredStar={false}
           isFormEdit={isFormEdit}
@@ -1313,6 +1350,7 @@ export function InstructorDetailInfoSection({
           )}
         />
         <RichTextDetailField
+          resizeInScrollableContainer={variant === 'general'}
           label="지원 방법"
           showRequiredStar={false}
           isFormEdit={isFormEdit}
@@ -1323,6 +1361,7 @@ export function InstructorDetailInfoSection({
           readContent={applicationMethod}
         />
         <RichTextDetailField
+          resizeInScrollableContainer={variant === 'general'}
           label="추가 내용"
           showRequiredStar={false}
           isFormEdit={isFormEdit}
@@ -1333,6 +1372,7 @@ export function InstructorDetailInfoSection({
           readContent={additionalContentReadContent(program, emptyReadDisplay)}
         />
         <RichTextDetailField
+          resizeInScrollableContainer={variant === 'general'}
           label="기타사항"
           showRequiredStar={false}
           isFormEdit={isFormEdit}
@@ -1468,6 +1508,7 @@ export function VolunteerDetailInfoSection({
           )}
         />
         <RichTextDetailField
+          resizeInScrollableContainer={variant === 'general'}
           label="모집 안내"
           showRequiredStar={false}
           isFormEdit={isFormEdit}
@@ -1482,6 +1523,7 @@ export function VolunteerDetailInfoSection({
           )}
         />
         <RichTextDetailField
+          resizeInScrollableContainer={variant === 'general'}
           label="지원 방법"
           showRequiredStar={false}
           isFormEdit={isFormEdit}
@@ -1496,6 +1538,7 @@ export function VolunteerDetailInfoSection({
           readContent={applicationMethod}
         />
         <RichTextDetailField
+          resizeInScrollableContainer={variant === 'general'}
           label="추가 내용"
           showRequiredStar={false}
           isFormEdit={isFormEdit}
@@ -1506,6 +1549,7 @@ export function VolunteerDetailInfoSection({
           readContent={additionalContentReadContent(program, emptyReadDisplay)}
         />
         <RichTextDetailField
+          resizeInScrollableContainer={variant === 'general'}
           label="기타사항"
           showRequiredStar={false}
           isFormEdit={isFormEdit}

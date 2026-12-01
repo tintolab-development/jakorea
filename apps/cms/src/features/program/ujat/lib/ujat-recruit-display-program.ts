@@ -571,8 +571,10 @@ export function applyUjatRecruitFormValuesToProgram(
           interviewEndAt: values.interviewEndDate?.trim() || null,
           ...typedFieldsFromRecruitmentFormValues(values, 'volunteer'),
         }),
-    ...(values.recruitmentThumbnailFileObjectId !== undefined
-      ? { thumbnailFileObjectId: values.recruitmentThumbnailFileObjectId || null }
+    // Registration uses typed RHF as the source of truth, even after explicit removal.
+    // Existing-program edits still preserve the row when the media field is untouched.
+    ...(options?.createMissing || values.recruitmentThumbnailFileObjectId !== undefined
+      ? { thumbnailFileObjectId: values.recruitmentThumbnailFileObjectId ?? null }
       : {}),
     ...(values.recruitmentAttachmentFileObjectIds !== undefined
       ? {

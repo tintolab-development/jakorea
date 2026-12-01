@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {
-  getValueStepScrollY, isWheelInertia, resolveIntroductionScrollState, resolveWorldwideRevealProgress,
+  getValueStepScrollY, isWheelInertia, resolveWorldwideStopProgress, DEFAULT_WORLDWIDE_STOP_PROGRESS, resolveIntroductionScrollState, resolveWorldwideRevealProgress,
   INTRODUCTION_HERO_VH, INTRODUCTION_PUSH_VH, INTRODUCTION_VALUE_VH, INTRODUCTION_TRACK_VH,
 } from './introduction-scroll-phase.ts'
 
@@ -51,9 +51,25 @@ assert.deepEqual(upStates, ['P5:exit', 'P4:exit', 'P3:exit', 'P2:exit', 'P1:exit
 // 네이티브 스크롤로 index0 구간에 있어도 아래 한 번이면 01 접힘
 assert.equal(resolveIntroductionScrollState(getValueStepScrollY(start + 1, range, 6, 1)!, range, 6).activeValueIndex, 1)
 
-// 관성: 같은 제스처에서 감소하는 delta만 무시, 마우스 고정 delta·새 제스처는 통과
+// 스텝 직후 같은 손짓 꼬리: 간격 150ms 미만 + |delta| 커지지 않음. 새 손짓·다시 미는 동작은 통과
 assert.equal(isWheelInertia(16, 40, 60), true)
-assert.equal(isWheelInertia(16, 100, 100), false)
+assert.equal(isWheelInertia(16, 14, 14), true) // 관성 끝부분 같은 값 반복
+assert.equal(isWheelInertia(16, 100, 100), true) // 스텝 직후 이어지는 고정 delta도 같은 손짓
 assert.equal(isWheelInertia(400, 10, 60), false)
 assert.equal(isWheelInertia(16, 80, 40), false)
+
+// 06 다음 정지점: Worldwide 프레임 상단이 화면 맨 위에 오는 진행도에서 멈춘다
+// (1920×1080 실측: Worldwide 상단 1176px, 최대 이동량 1472px)
+const wwStop = resolveWorldwideStopProgress(1176, 1472)
+assert.ok(Math.abs(wwStop - 1176 / 1472) < 1e-9)
+assert.equal(Math.round(1176 - 1472 * wwStop), 0)
+assert.ok(Math.abs(resolveWorldwideStopProgress(1176, 1472, 62) - (1176 - 62) / 1472) < 1e-9)
+assert.equal(resolveWorldwideStopProgress(1600, 1472), DEFAULT_WORLDWIDE_STOP_PROGRESS) // 짧으면 기존 95%
+assert.equal(resolveWorldwideStopProgress(0, 0), DEFAULT_WORLDWIDE_STOP_PROGRESS) // 측정 전
+const stop06 = at(5)
+const toWorldwide = getValueStepScrollY(stop06, range, 6, 1, wwStop)!
+assert.ok(Math.abs(resolveWorldwideRevealProgress(toWorldwide, range) - wwStop) < 1e-6)
+assert.equal(resolveIntroductionScrollState(toWorldwide, range, 6).activeValueIndex, 5)
+assert.equal(getValueStepScrollY(toWorldwide, range, 6, 1, wwStop), null) // 이후 일반 스크롤
+assert.equal(resolveIntroductionScrollState(getValueStepScrollY(toWorldwide, range, 6, -1, wwStop)!, range, 6).activeValueIndex, 5)
 console.log('introduction-scroll-phase.selfcheck: ok')

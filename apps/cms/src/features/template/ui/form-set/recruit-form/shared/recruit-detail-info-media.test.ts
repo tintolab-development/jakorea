@@ -31,6 +31,7 @@ import {
 } from '@/features/program/shared/api/program-recruitment-rows'
 import { putProgramThumbnail } from '@/features/program/shared/api/program-thumbnail'
 import {
+  assertRecruitDetailThumbnailOverlayReady,
   bindGeneralRecruitDetailMediaToRows,
   bindRecruitDetailMediaAfterProgramCreate,
   bindUjatRecruitDetailMediaToRows,
@@ -207,6 +208,54 @@ describe('recruitmentCreateMediaFieldsFromOverlay', () => {
     })
   })
 
+  it('일반 모집에서 선택한 썸네일이 confirm되지 않으면 생성 요청을 차단한다', () => {
+    const rows = [{ recruitmentType: 'PARTICIPANT', targetType: 'ORGANIZATION' }]
+    const overlay = { 'recruit.detailInfo.thumbFileName': 'failed.png' }
+    expect(() => withRecruitmentCreateMedia(rows, overlay, 'general')).toThrow('썸네일 업로드가 완료되지 않았습니다')
+    expect(withRecruitmentCreateMedia(rows, { ...overlay, 'recruit.detailInfo.thumbFileObjectId': 22 }, 'general'))
+      .toEqual([{ ...rows[0], thumbnailFileObjectId: 22 }])
+    expect(withRecruitmentCreateMedia(rows, { 'recruit.detailInfo.thumbFileName': null }, 'general'))
+      .toEqual([{ ...rows[0], thumbnailFileObjectId: null }])
+    expect(() => withRecruitmentCreateMedia([{ ...rows[0], thumbnailFileObjectId: 23 }], overlay, 'general'))
+      .toThrow('썸네일 업로드가 완료되지 않았습니다')
+    expect(withRecruitmentCreateMedia([{ ...rows[0], thumbnailFileObjectId: 23 }], {
+      'recruit.detailInfo.thumbFileObjectId': null,
+      'recruit.detailInfo.thumbFileName': null,
+      'recruit.detailInfo.thumbContentUrl': null,
+    }, 'general')).toEqual([{ ...rows[0], thumbnailFileObjectId: null }])
+    expect(withRecruitmentCreateMedia([{ ...rows[0], thumbnailFileObjectId: 23 }], {
+      'recruit.detailInfo.thumbFileObjectId': 24,
+    }, 'general')).toEqual([{ ...rows[0], thumbnailFileObjectId: 24 }])
+  })
+
+  it('실패한 강사 썸네일은 참여자 행에 영향을 주지 않는다', () => {
+    const rows = [{ recruitmentType: 'PARTICIPANT', targetType: 'ORGANIZATION' }]
+    expect(withRecruitmentCreateMedia(rows, { 'recruitInstructor.detailInfo.thumbFileName': 'failed.png' }, 'general')).toEqual(rows)
+  })
+
+  it('UJAT legacy 실패 선택은 차단하고 typed 행 ID 또는 명시적 제거를 우선한다', () => {
+    const row = { recruitmentType: 'VOLUNTEER', recruitTerm: 'SECOND_HALF' }
+    const pending = { 'recruitVolunteer.h2.detailInfo.thumbFileName': 'failed.png' }
+    expect(() => withRecruitmentCreateMedia([row], pending, 'ujat')).toThrow('썸네일 업로드가 완료되지 않았습니다')
+    expect(withRecruitmentCreateMedia([{ ...row, thumbnailFileObjectId: 23 }], pending, 'ujat')?.[0].thumbnailFileObjectId).toBe(23)
+    expect(withRecruitmentCreateMedia([{ ...row, thumbnailFileObjectId: null }], {
+      'recruitVolunteer.h2.detailInfo.thumbFileObjectId': 24,
+    }, 'ujat')?.[0].thumbnailFileObjectId).toBeNull()
+  })
+
+  it('1사1교·교육받은 교사·Gemini의 실패 선택은 다른 탭의 ID로 통과하지 않는다', () => {
+    for (const prefix of ['economyRecruit.detailInfo', 'trainedTeachersRecruit.detailInfo', 'geminiRecruit.detailInfo']) {
+      expect(() => assertRecruitDetailThumbnailOverlayReady({
+        [`${prefix}.thumbFileName`]: 'failed.png',
+        'recruitInstructor.detailInfo.thumbFileObjectId': 24,
+      })).toThrow('썸네일 업로드가 완료되지 않았습니다')
+      expect(() => assertRecruitDetailThumbnailOverlayReady({
+        [`${prefix}.thumbFileName`]: 'confirmed.png',
+        [`${prefix}.thumbFileObjectId`]: 25,
+      })).not.toThrow()
+    }
+  })
+
   it('미완료 blob만 있으면 생성 요청 미디어 필드를 생략한다', () => {
     expect(
       recruitmentCreateMediaFieldsFromOverlay(
@@ -238,6 +287,14 @@ describe('bindRecruitDetailMediaAfterProgramCreate', () => {
   beforeEach(() => {
     vi.mocked(putProgramThumbnail).mockClear()
     vi.mocked(putProgramAttachments).mockClear()
+  })
+
+  it('does not call PUT for an unconfirmed named selection', async () => {
+    await expect(bindRecruitDetailMediaAfterProgramCreate('186005', {
+      'economyRecruit.detailInfo.thumbFileName': 'failed.png',
+    })).rejects.toThrow('썸네일 업로드가 완료되지 않았습니다')
+    expect(putProgramThumbnail).not.toHaveBeenCalled()
+    expect(putProgramAttachments).not.toHaveBeenCalled()
   })
 
   it('puts thumbnail and replaces program attachments', async () => {

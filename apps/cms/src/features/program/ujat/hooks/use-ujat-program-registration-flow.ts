@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useCmsAlert } from '@/shared/ui'
 import { beginBlockingOverlay } from '@/shared/ui/blocking-overlay-store'
+import { awaitRecruitDetailMediaUploads } from '@/features/template/ui/form-set/recruit-form/shared/recruit-detail-info-media'
+import { assertRecruitmentThumbnailReady } from '@/features/program/shared/lib/recruitment-thumbnail-selection'
 import {
   buildRequiredFieldsIncompleteAlertContent,
   REQUIRED_FIELDS_INCOMPLETE_ALERT_TITLE,
@@ -938,27 +940,36 @@ export function useUjatProgramRegistrationFlow(
       return Promise.reject(new UjatRegistrationRequiredFieldsIncompleteError())
     }
 
-    const registrationOverlayForLog: Record<string, unknown> = {}
-    const programForLog =
-      buildRegistrationWizardLinkedProgram() ??
-      buildUjatProgramListRowFromRegistrationSnapshot({
-        id: 'debug',
-        overlay: registrationOverlayForLog,
-        basicInfo: registrationVm.basicInfoValues,
-      })
-    logRegistrationStepTransitionPayload({
-      program: programForLog,
-      variant: 'ujat',
-      ujatBaseRequest: toCreateRequest(programForLog, {
-        draft: registrationVm.draft,
-        overlay: registrationOverlayForLog,
-      }),
-      stepLabel: '등록 완료',
-    })
-
     const completion = (async () => {
       const endOverlay = beginBlockingOverlay()
       try {
+        // The service-level wait is too late if the caller has already captured a Program.
+        await awaitRecruitDetailMediaUploads()
+        for (const form of [institutionRecruitmentForm, volunteerH1RecruitmentForm, volunteerH2RecruitmentForm]) {
+          const values = form.getValues()
+          assertRecruitmentThumbnailReady(
+            values.recruitmentThumbnailFileName,
+            values.recruitmentThumbnailFileObjectId
+          )
+        }
+        const registrationOverlayForLog: Record<string, unknown> = {}
+        const programForTransitionLog =
+          buildRegistrationWizardLinkedProgram() ??
+          buildUjatProgramListRowFromRegistrationSnapshot({
+            id: 'debug',
+            overlay: registrationOverlayForLog,
+            basicInfo: registrationVm.basicInfoValues,
+          })
+        logRegistrationStepTransitionPayload({
+          program: programForTransitionLog,
+          variant: 'ujat',
+          ujatBaseRequest: toCreateRequest(programForTransitionLog, {
+            draft: registrationVm.draft,
+            overlay: registrationOverlayForLog,
+          }),
+          stepLabel: '등록 완료',
+        })
+
         const wagePaymentItemIds =
           registrationVm.basicInfoForm.getValues('wagePaymentItemIds') ?? []
         const paymentItems = await normalizeOverlayPaymentItemsBeforeSubmit(

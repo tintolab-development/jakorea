@@ -8,6 +8,7 @@ vi.mock('@/shared/api/orval-mutator', () => ({
 
 import {
   fetchUjatTypedDetailRemote,
+  saveUjatTypedEducationHalvesRemote,
   patchUjatTypedDetailRemote,
   replaceUjatTypedDetailRemote,
   syncUjatTypedDetailPhysicalSchedulesRemote,
@@ -90,6 +91,89 @@ describe('UJAT Typed detail HTTP contract', () => {
       headers: { 'Content-Type': 'application/merge-patch+json' },
       data: patch,
     })
+  })
+
+  it('saves both original edited halves even when the first response contains the old second half', async () => {
+    const first = { semesterType: 'FIRST_HALF' as const, stages: [{ stage: 'PRE_EDUCATION' as const, rows: [{ rowId: 'a', regionCode: 'SEOUL' }] }] }
+    const second = { semesterType: 'SECOND_HALF' as const, stages: [{ stage: 'POST_EDUCATION' as const, rows: [{ rowId: 'b', regionCode: 'INCHEON' }] }] }
+    const oldSecond = { ...second, stages: [] }
+    const snapshot = { revision: 7, schemaVersion: 1, halfPlans: [first, second] }
+    request.mockResolvedValueOnce({ ...snapshot, revision: 8, halfPlans: [first, oldSecond] })
+      .mockResolvedValueOnce({ ...snapshot, revision: 9 })
+      .mockResolvedValueOnce({ ...snapshot, revision: 10 })
+      .mockResolvedValueOnce({ ...snapshot, revision: 11 })
+    await saveUjatTypedEducationHalvesRemote('186264', snapshot, ['FIRST_HALF', 'SECOND_HALF'])
+    expect(request.mock.calls[1]?.[0]).toMatchObject({
+      url: '/api/admin/programs/186264/ujat/typed-detail/halves/SECOND_HALF',
+      data: { expectedRevision: 8, halfPlan: second },
+    })
+  })
+
+  it('does not rewrite unchanged linked physical schedules when another region is added', async () => {
+    const existing = {
+      rowId: 'seoul', regionCode: 'SEOUL', displayOrder: 1,
+      educationName: '발대식', educationMethod: 'online',
+      startDate: '2027-03-01', endDate: '2027-03-01', dates: ['2027-03-01'], scheduleIds: [101],
+    }
+    const newRegion = { ...existing, rowId: 'incheon', regionCode: 'INCHEON', displayOrder: 2, scheduleIds: [] }
+    const untouchedMain = {
+      rowId: 'main', displayOrder: 1, educationName: '본교육',
+      startDate: '2027-04-01', endDate: '2027-04-02', dates: ['2027-04-01'], scheduleIds: [102],
+    }
+    const baseline = { revision: 7, schemaVersion: 1, halfPlans: [{
+      semesterType: 'FIRST_HALF' as const, stages: [
+        { stage: 'PRE_EDUCATION' as const, rows: [existing] },
+        { stage: 'MAIN_EDUCATION' as const, rows: [untouchedMain] },
+      ],
+    }] }
+    const snapshot = { ...baseline, halfPlans: [{
+      ...baseline.halfPlans[0]!, stages: [
+        { stage: 'PRE_EDUCATION' as const, rows: [existing, newRegion] },
+        { stage: 'MAIN_EDUCATION' as const, rows: [untouchedMain] },
+      ],
+    }] }
+    request.mockResolvedValueOnce({ ...snapshot, revision: 8 })
+      .mockResolvedValueOnce({ ...snapshot, revision: 9 })
+    await saveUjatTypedEducationHalvesRemote('186264', snapshot, ['FIRST_HALF'], baseline)
+    expect(request).toHaveBeenCalledTimes(2)
+    expect(request.mock.calls[1]?.[0]).toMatchObject({
+      url: '/api/admin/programs/186264/ujat/typed-detail/halves/FIRST_HALF/stages/PRE_EDUCATION/rows/incheon/schedules',
+      data: { expectedRevision: 8, schedules: [expect.objectContaining({ id: null, scheduleRole: 'PRE_EDUCATION' })] },
+    })
+  })
+
+  it('recovers an unchanged dated row with no schedule IDs without rewriting linked rows or another half', async () => {
+    const pending = {
+      rowId: 'pending', regionCode: 'INCHEON', displayOrder: 2,
+      educationName: '발대식', startDate: '2027-03-01', endDate: '2027-03-01',
+      dates: ['2027-03-01'], scheduleIds: [],
+    }
+    const linked = { ...pending, rowId: 'linked', regionCode: 'SEOUL', scheduleIds: [101] }
+    const empty = { ...pending, rowId: 'empty', startDate: null, endDate: null, dates: [] }
+    const otherHalf = { ...pending, rowId: 'other-half', startDate: '2027-09-01',
+      endDate: '2027-09-01', dates: ['2027-09-01'] }
+    const baseline = { revision: 7, schemaVersion: 1, halfPlans: [
+      { semesterType: 'FIRST_HALF' as const, stages: [
+        { stage: 'PRE_EDUCATION' as const, rows: [linked, pending, empty] },
+      ] },
+      { semesterType: 'SECOND_HALF' as const, stages: [
+        { stage: 'PRE_EDUCATION' as const, rows: [otherHalf] },
+      ] },
+    ] }
+    const saved = { ...baseline, revision: 8, halfPlans: [
+      { ...baseline.halfPlans[0]!, stages: [
+        { stage: 'PRE_EDUCATION' as const, rows: [linked, { ...pending, scheduleIds: [102] }, empty] },
+      ] },
+      baseline.halfPlans[1]!,
+    ] }
+    request.mockResolvedValueOnce(saved)
+    const result = await syncUjatTypedDetailPhysicalSchedulesRemote('186264', baseline, ['FIRST_HALF'], baseline)
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(request.mock.calls[0]?.[0]).toMatchObject({
+      url: '/api/admin/programs/186264/ujat/typed-detail/halves/FIRST_HALF/stages/PRE_EDUCATION/rows/pending/schedules',
+      data: { expectedRevision: 7, schedules: [expect.objectContaining({ id: null, scheduleRole: 'PRE_EDUCATION' })] },
+    })
+    expect(result).toEqual(saved)
   })
 
   it('updates one semester with the server revision and typed half plan', async () => {
