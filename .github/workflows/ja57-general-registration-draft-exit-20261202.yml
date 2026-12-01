@@ -61,6 +61,7 @@ jobs:
             'apps/cms/src/features/program/shared/ui/registration/registration-wizard-leave-confirm-modal.tsx',
             'apps/cms/src/features/program/general/hooks/use-general-registration-draft-exit.ts',
             'apps/cms/src/features/program/general/hooks/use-general-registration-draft-exit.test.tsx',
+            'apps/cms/src/features/program/general/hooks/use-registration-flow.step-url-sync.test.tsx',
             '.github/workflows/ja57-general-registration-draft-exit-20261202.yml'
           )
           $changed = @(git diff --name-only 5ae93db1deb21d5d9390b8d02322214abb0f49c3 HEAD)
@@ -123,6 +124,7 @@ jobs:
           assert.ok(assertions.every(a => a.status === 'passed'));
           assert.equal(assertions.length, report.numTotalTests);
           assert.equal(assertions.length, report.numPassedTests);
+          assert.equal(assertions.length, 37, 'Do not drop existing regression cases');
           const draftExit = report.testResults.find(r => r.name.replaceAll('\\', '/').endsWith('/apps/cms/' + expected[0]));
           assert.equal(draftExit.assertionResults.filter(a => a.title.startsWith('JA57 ') && a.status === 'passed').length, 10);
           console.log('JA57_FOCUSED_TESTS=PASS|FILES=3|TESTS=' + assertions.length + '|NEW=10|DEPLOYMENT=NONE');
@@ -133,6 +135,6 @@ jobs:
         run: |
           pnpm --filter cms typecheck
           if ($LASTEXITCODE -ne 0) { throw 'CMS typecheck failed' }
-          pnpm --filter cms exec eslint src/features/program/general/ui/registration/registration-fullpage-modal.tsx src/features/program/shared/ui/registration/registration-wizard-leave-confirm-modal.tsx src/features/program/general/hooks/use-general-registration-draft-exit.ts src/features/program/general/hooks/use-general-registration-draft-exit.test.tsx
+          pnpm --filter cms exec eslint src/features/program/general/ui/registration/registration-fullpage-modal.tsx src/features/program/shared/ui/registration/registration-wizard-leave-confirm-modal.tsx src/features/program/general/hooks/use-general-registration-draft-exit.ts src/features/program/general/hooks/use-general-registration-draft-exit.test.tsx src/features/program/general/hooks/use-registration-flow.step-url-sync.test.tsx
           if ($LASTEXITCODE -ne 0) { throw 'Changed-file lint failed' }
           Write-Host 'JA57_TYPECHECK_LINT=PASS|DEPLOYMENT=NONE'
