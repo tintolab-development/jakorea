@@ -133,7 +133,8 @@ describe('ParagraphDatePicker surface sync', () => {
       fireEvent.click(trigger)
       expect(screen.getByText('시작 시간')).toBeTruthy()
       expect(screen.getByText('종료 시간')).toBeTruthy()
-      fireEvent.click(screen.getByRole('button', { name: '설정' }))
+      // The popover is hidden until its two animation-frame positioning callbacks finish.
+      fireEvent.click(await screen.findByRole('button', { name: '설정' }))
       expect(onRangeChange).toHaveBeenCalledTimes(1)
       const applied = onRangeChange.mock.calls[0]?.[0] as [dayjs.Dayjs, dayjs.Dayjs]
       expect(applied.map(value => value.format('YYYY-MM-DD HH:mm'))).toEqual([
