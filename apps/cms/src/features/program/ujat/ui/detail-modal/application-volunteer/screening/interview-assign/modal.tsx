@@ -102,7 +102,8 @@ export function UjatVolunteerInterviewAssignModal({
         startIso: program.interviewStartDate,
         endIso: program.interviewEndDate,
       },
-      publicHolidayDateKeys
+      publicHolidayDateKeys,
+      { enforceUjatUnavailableDays: true }
     )
   }, [applicant.half, programDetail.data, publicHolidayDateKeys])
   const schedule = scheduleOverride ?? scheduleFromProgram
