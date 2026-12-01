@@ -76,6 +76,7 @@ jobs:
           cache: pnpm
           cache-dependency-path: ja57-ci/pnpm-lock.yaml
       - name: Install locked dependencies and build workspace packages
+        id: install
         run: |
           pnpm install --frozen-lockfile --config.virtual-store-dir-max-length=40
           if ($LASTEXITCODE -ne 0) { throw 'Install failed' }
@@ -83,13 +84,32 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Workspace build failed' }
       - name: Focused general registration draft exit and existing wizard regressions
         run: |
-          pnpm --filter cms exec vitest run src/features/program/general/hooks/use-general-registration-draft-exit.test.tsx src/features/program/general/hooks/use-registration-flow.step-url-sync.test.tsx src/features/program/general/lib/overlay-phase1/registration-wizard-rhf-ssot.scenarios.test.tsx --reporter=json --outputFile=ja57-results.json
-          if ($LASTEXITCODE -ne 0) { throw 'Focused regressions failed' }
+          $reportPath = 'apps/cms/ja57-results.json'
+          if (Test-Path -LiteralPath $reportPath) { Remove-Item -LiteralPath $reportPath -Force }
+          Push-Location apps/cms
+          try {
+            if (-not (Test-Path -LiteralPath 'node_modules/vitest/vitest.mjs')) { throw 'Locked Vitest entrypoint missing' }
+            node node_modules/vitest/vitest.mjs run src/features/program/general/hooks/use-general-registration-draft-exit.test.tsx src/features/program/general/hooks/use-registration-flow.step-url-sync.test.tsx src/features/program/general/lib/overlay-phase1/registration-wizard-rhf-ssot.scenarios.test.tsx --reporter=json --outputFile=ja57-results.json
+            $vitestExit = $LASTEXITCODE
+          } finally {
+            Pop-Location
+          }
+          Write-Host "JA57_VITEST_EXIT=$vitestExit"
+          if (-not (Test-Path -LiteralPath $reportPath)) { throw 'Vitest did not produce a fresh report' }
           @'
           const fs = require('node:fs');
           const assert = require('node:assert/strict');
           const report = JSON.parse(fs.readFileSync('apps/cms/ja57-results.json', 'utf8'));
           const expected = ["src/features/program/general/hooks/use-general-registration-draft-exit.test.tsx","src/features/program/general/hooks/use-registration-flow.step-url-sync.test.tsx","src/features/program/general/lib/overlay-phase1/registration-wizard-rhf-ssot.scenarios.test.tsx"];
+          // Emit evidence even if Vitest exited nonzero, without relaxing the gate.
+          console.log('JA57_RECEIPT|' + JSON.stringify({success:report.success,total:report.numTotalTests,passed:report.numPassedTests,failed:report.numFailedTests,pending:report.numPendingTests,todo:report.numTodoTests}));
+          for (const file of report.testResults ?? []) {
+            console.log('JA57_FILE|' + JSON.stringify({name:file.name.replaceAll('\\', '/').split('/apps/cms/').pop(),status:file.status,tests:file.assertionResults?.length ?? 0}));
+            if (file.status !== 'passed' && file.message) console.error(String(file.message).slice(0,4000));
+            for (const test of file.assertionResults ?? []) {
+              if (test.status !== 'passed') console.error('JA57_NONPASS|' + JSON.stringify({title:test.fullName ?? test.title,status:test.status,messages:(test.failureMessages ?? []).map(m=>String(m).slice(0,4000))}));
+            }
+          }
           assert.equal(report.success, true);
           for (const key of ['numFailedTests', 'numPendingTests', 'numTodoTests', 'numFailedTestSuites', 'numPendingTestSuites']) assert.equal(report[key], 0, key);
           assert.equal(report.testResults.length, expected.length);
@@ -107,8 +127,9 @@ jobs:
           assert.equal(draftExit.assertionResults.filter(a => a.title.startsWith('JA57 ') && a.status === 'passed').length, 10);
           console.log('JA57_FOCUSED_TESTS=PASS|FILES=3|TESTS=' + assertions.length + '|NEW=10|DEPLOYMENT=NONE');
           '@ | node
-          if ($LASTEXITCODE -ne 0) { throw 'Incomplete test evidence' }
+          if ($LASTEXITCODE -ne 0 -or $vitestExit -ne 0) { throw 'Focused regressions or receipt validation failed' }
       - name: CMS typecheck and changed-file lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           pnpm --filter cms typecheck
           if ($LASTEXITCODE -ne 0) { throw 'CMS typecheck failed' }
