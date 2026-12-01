@@ -124,6 +124,46 @@ describe('createGeneralProgramCommonInfoIndependentSave', () => {
     expect(parseJson(body.serviceDetailJson).generalCommonInfo?.announcementTitle).toBe('변경 공고명')
   })
 
+  it('JA-41 preserves sparse server rows after display-only label normalization', () => {
+    const existing = baseProgram()
+    const originalRows = [
+      { sessionNo: 1, sessionLabel: '1회차', title: '단원1', description: '본문1' },
+      { sessionNo: 3, sessionLabel: '3회차', title: '단원3', description: '본문3' },
+    ]
+    existing.generalCommonInfo = { ...existing.generalCommonInfo, curriculumSessions: originalRows }
+    const baseline = programToGeneralCommonInfoEditValues(existing)
+    const values = {
+      ...baseline,
+      announcementTitle: '변경 공고명',
+      curriculumSessions: baseline.curriculumSessions.map((row, index) => ({
+        ...row,
+        sessionLabel: `${index + 1}회차`,
+      })),
+    }
+    const save = createGeneralProgramCommonInfoIndependentSave({
+      values,
+      program: existing,
+      changedFormKeys: new Set(['announcementTitle']),
+    })
+    expect(save.programDraft.generalCommonInfo?.curriculumSessions).toEqual(originalRows)
+    expect(save.patch.generalCommonInfo).not.toHaveProperty('curriculumSessions')
+    const body = mapGeneralProgramToUpdateRequest(
+      save.programDraft, save.patch, existing, save.serializeOptions
+    )
+    expect(parseJson(body.serviceDetailJson).generalCommonInfo).not.toHaveProperty('curriculumSessions')
+    const changed = createGeneralProgramCommonInfoIndependentSave({
+      values: {
+        ...values,
+        curriculumSessions: values.curriculumSessions.map((row, index) =>
+          index === 1 ? { ...row, description: '실제 수정' } : row
+        ),
+      },
+      program: existing,
+      changedFormKeys: new Set(['announcementTitle']),
+    })
+    expect(changed.patch.generalCommonInfo?.curriculumSessions?.[1]?.description).toBe('실제 수정')
+  })
+
   it('JA-41 does not turn a stored blank legacy row into an implicit delete', () => {
     const existing = baseProgram()
     const originalRows = [{ sessionNo: 7, sessionLabel: '7회차', title: '', description: '' }]

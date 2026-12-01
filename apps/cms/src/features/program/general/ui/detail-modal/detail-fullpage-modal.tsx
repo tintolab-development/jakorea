@@ -106,6 +106,7 @@ import { canonicalizeParticipantApplicationListViewParams } from '@/features/pro
 import { useGeneralProgramCommonInfoEditForm } from '@/features/program/general/hooks/use-common-info-edit-form'
 import {
   TRAINED_TEACHERS_DEDICATED_DETAIL_SAVE_KIND,
+  hasUnchangedGeneralCommonInfoValues,
   useGeneralProgramCommonInfoSave,
 } from '@/features/program/general/hooks/use-common-info-save'
 import {
@@ -1111,6 +1112,16 @@ function GeneralProgramDetailFullPageModalContent({
   }, [open, editTab, displayProgram, activeLnb, activeTab, setEditMode])
 
   const runInfoSave = useCallback(async () => {
+    if (
+      isEditModeInfo &&
+      displayProgram &&
+      !isTrainedTeachersDetailProgram(displayProgram) &&
+      hasUnchangedGeneralCommonInfoValues(infoForm, displayProgram)
+    ) {
+      detailRequiredHighlight.clear()
+      setEditMode(null)
+      return
+    }
     if (displayProgram) logGeneralProgramCommonInfoEditCurrentPayload(displayProgram, 'save')
     const values = infoForm.getValues()
     const rhfValidation = parseGeneralCommonInfoRhfValidation(values)
@@ -1194,6 +1205,7 @@ function GeneralProgramDetailFullPageModalContent({
     displayProgram,
     infoForm,
     infoTriggerSave,
+    isEditModeInfo,
     navigate,
     programId,
     queryClient,
@@ -1202,6 +1214,15 @@ function GeneralProgramDetailFullPageModalContent({
   ])
 
   const handleInfoSave = useCallback(async () => {
+    if (
+      isEditModeInfo &&
+      displayProgram &&
+      !isTrainedTeachersDetailProgram(displayProgram) &&
+      hasUnchangedGeneralCommonInfoValues(infoForm, displayProgram)
+    ) {
+      await runInfoSave()
+      return
+    }
     const values = infoForm.getValues()
     if (
       displayProgram &&
@@ -1223,7 +1244,7 @@ function GeneralProgramDetailFullPageModalContent({
       return
     }
     await runInfoSave()
-  }, [displayProgram, infoForm, runInfoSave, showAlert])
+  }, [displayProgram, infoForm, isEditModeInfo, runInfoSave, showAlert])
 
   const handleStructureChangeConfirm = useCallback(async () => {
     setStructureChangeConfirmLoading(true)
