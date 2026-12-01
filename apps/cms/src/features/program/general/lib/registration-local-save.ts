@@ -43,8 +43,10 @@ import { peekGeneralRegistrationWizardRhf } from '@/features/program/general/lib
 import { collectSelectedRecruitOverlaysForProgram } from '@/features/program/general/lib/registration-operational-form-drafts'
 import { flushRecruitDetailAdditionalContentIntoGeneralRecruitOverlay } from '@/features/template/ui/form-set/recruit-form/shared/recruit-detail-info-additional-content-flush'
 import {
+  assertRecruitDetailThumbnailOverlayReady,
   awaitRecruitDetailMediaUploads,
   bindRecruitDetailMediaAfterProgramCreate,
+  pickRecruitmentCreateMediaOverlay,
 } from '@/features/template/ui/form-set/recruit-form/shared/recruit-detail-info-media'
 
 import { applyEconomyRegistrationOverlayToProgram } from '@/features/program/general/lib/economy-registration-overlay-to-program'
@@ -728,15 +730,18 @@ export async function persistGeneralProgramRegistration(args: {
 
   // 생성 요청 전에 스냅샷 — 일반은 recruitments[] 미디어 필드, 1사1교·교육받은 교사는 생성 후 PUT
   const recruitMediaOverlay = (() => {
-    const leftover = collectSelectedRecruitOverlaysForProgram(program, variant === 'general')
+    const leftover = collectSelectedRecruitOverlaysForProgram(program, true)
     if (variant !== 'economy') return leftover
     const rhf = peekCompanySchoolRegistrationRhf()
     if (rhf == null) return leftover
     return {
       ...leftover,
       ...serializeCompanySchoolRecruitmentForFormVersion(rhf.getValues().recruitment),
+      // The scoped sidecar can contain an upload that completed after leaving the tab.
+      ...pickRecruitmentCreateMediaOverlay(leftover),
     }
   })()
+  if (variant !== 'general') assertRecruitDetailThumbnailOverlayReady(recruitMediaOverlay)
 
   const programForCreate = {
     ...program,

@@ -12,6 +12,7 @@ import { useIsTemplateManagementScreen } from '@/features/template/ui/template-m
 import {
   getRecruitDetailInfoRecord,
   getRecruitDetailInfoScope,
+  peekRecruitDetailInfoRecord,
   recruitDetailInfoFieldForm,
   patchRecruitDetailInfo,
   updateRecruitDetailInfoKey,
@@ -427,7 +428,7 @@ export function RecruitDetailInfoParagraph({
   useEffect(() => () => revokeThumb(storedPreview?.url), [storedPreview, revokeThumb])
 
   useEffect(() => {
-    const patch = recruitDetailDraftMediaRestorePatch(overlayScope, overlayKeyPrefix, undefined, isGeneralWizard)
+    const patch = recruitDetailDraftMediaRestorePatch(overlayScope, overlayKeyPrefix, undefined, true)
     if (patch == null) return
     if (isGeneralWizard) recruitDetailInfoFieldForm.patchFor(overlayScope, patch)
     else patchRecruitDetailInfo(patch)
@@ -492,18 +493,24 @@ export function RecruitDetailInfoParagraph({
         getRecruitDetailContentResetGeneration() === draftGeneration &&
         !isRecruitDetailContentPersistSuppressed()
       const writeThumbnail = (partial: Record<string, unknown>) => {
-        if (isGeneralWizard) recruitDetailInfoFieldForm.patchFor(overlayScope, partial)
-        else patchRecruitDetailInfo(partial)
-      }
-      if (isGeneralWizard) {
-        writeThumbnail({
-          [thumbFileNameKey]: image.name,
-          [thumbFileObjectIdKey]: null,
-          [thumbContentUrlKey]: null,
-          [thumbObjectUrlKey]: null,
+        // A late result must never be routed to the newly active recruitment tab.
+        if (isGeneralWizard || getRecruitDetailInfoScope() !== overlayScope) {
+          recruitDetailInfoFieldForm.patchFor(overlayScope, partial)
+        } else {
+          patchRecruitDetailInfo(partial)
+        }
+        persistRecruitDetailDraftMediaFromOverlay(overlayScope, overlayKeyPrefix, {
+          ...peekRecruitDetailInfoRecord(overlayScope),
+          ...partial,
         })
-        persistRecruitDetailDraftMediaFromOverlay(overlayScope, overlayKeyPrefix)
       }
+      // Every registration variant retains the selection before upload starts.
+      writeThumbnail({
+        [thumbFileNameKey]: image.name,
+        [thumbFileObjectIdKey]: null,
+        [thumbContentUrlKey]: null,
+        [thumbObjectUrlKey]: null,
+      })
       trackRecruitDetailMediaUpload(
         (async () => {
           try {
@@ -512,7 +519,7 @@ export function RecruitDetailInfoParagraph({
               owner: programThumbnailOwner(RECRUIT_DETAIL_DRAFT_PROGRAM_OWNER_ID),
               waitUntilAvailable: true,
             })
-            if (!isProgramThumbnailPreviewSessionCurrent(previewSession) || (isGeneralWizard && !isCurrentDraft())) return
+            if (!isCurrentDraft()) return
             rememberProgramThumbnailPreviewBlob(uploaded.fileObjectId, image, previewSession)
             writeThumbnail({
               [thumbFileNameKey]: image.name,
@@ -520,27 +527,22 @@ export function RecruitDetailInfoParagraph({
               [thumbContentUrlKey]: contentUrlForFileObjectId(uploaded.fileObjectId),
               [thumbObjectUrlKey]: null,
             })
-            persistRecruitDetailDraftMediaFromOverlay(overlayScope, overlayKeyPrefix)
           } catch {
-            if (!isProgramThumbnailPreviewSessionCurrent(previewSession) || (isGeneralWizard && !isCurrentDraft())) return
+            if (!isCurrentDraft()) return
             writeThumbnail({
-              [thumbFileNameKey]: isGeneralWizard ? image.name : null,
+              [thumbFileNameKey]: image.name,
               [thumbFileObjectIdKey]: null,
               [thumbContentUrlKey]: null,
               [thumbObjectUrlKey]: null,
             })
-            persistRecruitDetailDraftMediaFromOverlay(overlayScope, overlayKeyPrefix)
             setLivePreview(prev => prev?.url === blobUrl ? null : prev)
-            // Retain the failed selection in GENERAL until the user removes/retries it.
-            // The create adapter rejects a named thumbnail without a confirmed ID.
+            // Retain the failed selection until explicitly removed or uploaded again.
             cmsAlertModal.show({
               title: '안내',
-              content: isGeneralWizard
-                ? '썸네일 업로드에 실패했습니다. 실패한 파일을 삭제한 후 다시 선택해 주세요.'
-                : '썸네일 업로드에 실패했습니다. 다시 선택해 주세요.',
+              content: '썸네일 업로드에 실패했습니다. 실패한 파일을 삭제한 후 다시 선택해 주세요.',
             })
           } finally {
-            if (isProgramThumbnailPreviewSessionCurrent(previewSession) && (!isGeneralWizard || isCurrentDraft())) {
+            if (isCurrentDraft()) {
               setUploadingThumbnailScope(prev => prev === editorResetKey ? null : prev)
             }
           }

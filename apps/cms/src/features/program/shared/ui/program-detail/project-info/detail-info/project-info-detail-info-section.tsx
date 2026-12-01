@@ -645,6 +645,7 @@ function useDetailInfoEditorBlock(
     ? undefined
     : readRecruitDetailMediaFromOverlay(program.registrationOverlay ?? {}).thumbFileName
   const thumbnailFilename =
+    (typedDraftMedia ? draftThumbName?.trim() : undefined) ||
     linkedThumbnail?.fileName ||
     overlayThumbnailName ||
     (rowMedia
@@ -730,6 +731,15 @@ function ThumbnailImageField({
                   const blobUrl = createProgramThumbnailPreviewUrl(file, previewSession)
                   setThumbnailPreviewBlobUrl(blobUrl)
                   setUploadingThumbnail(true)
+                  if (isUjatTypedRecruitmentDraftProgram(program)) {
+                    // Keep the user's selection visible on failure. Never reuse an older ID.
+                    form.setValue('recruitmentThumbnailFileObjectId', undefined, { shouldDirty: true })
+                    form.setValue('recruitmentThumbnailFileName', file.name, { shouldDirty: true })
+                    setLinkedThumbnail(prev => {
+                      revokeBlobUrl(prev?.url)
+                      return null
+                    })
+                  }
                   const task = (async () => {
                     try {
                       const owner = resolveProgramMediaThumbnailUploadOwner(program)

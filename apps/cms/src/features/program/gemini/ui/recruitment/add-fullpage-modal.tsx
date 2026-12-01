@@ -14,6 +14,7 @@ import {
 } from '@/features/program/shared/ui/registration/registration-wizard-validation-highlight'
 import { listGeminiRecruitmentInstitutionMissingFields } from '../../lib/recruitment/snapshot-from-overlay'
 import { beginBlockingOverlay } from '@/shared/ui/blocking-overlay-store'
+import { awaitRecruitDetailMediaUploads } from '@/features/template/ui/form-set/recruit-form/shared/recruit-detail-info-media'
 import {
   REGISTRATION_DRAFT_MODE_QUERY_KEY,
   shouldRemoveRegistrationDraftAfterCompletion,
@@ -88,6 +89,7 @@ function GeminiRecruitmentAddFullpageModalInner({
     typeof form.buildSaveSnapshot
   > | null>(null)
   const pendingDetailIdRef = useRef<string | null>(null)
+  const registeringRef = useRef(false)
   const [draftSaveSuccessOpen, setDraftSaveSuccessOpen] = useState(false)
   const [overwriteOpen, setOverwriteOpen] = useState(false)
   const [overwriteTitle, setOverwriteTitle] = useState('')
@@ -130,21 +132,24 @@ function GeminiRecruitmentAddFullpageModalInner({
   }, [runDraftSave])
 
   const handleRegister = useCallback(async () => {
-    if (form.isDraftLoading) return
-    const snapshot = form.buildSaveSnapshot()
-    // QA-0390: 버튼을 막아 두지 않고, 누르면 빠진 항목을 알리고 입력란을 강조한다
-    const missing = listGeminiRecruitmentInstitutionMissingFields(snapshot)
-    if (missing.length > 0 || !form.isRegisterReady) {
-      reportIncomplete(missing.map(field => field.key))
-      showAlert({
-        title: REQUIRED_FIELDS_INCOMPLETE_ALERT_TITLE,
-        content: buildRequiredFieldsIncompleteAlertContent(missing.map(field => field.label)),
-      })
-      return
-    }
-    clearHighlight()
+    if (form.isDraftLoading || registeringRef.current) return
+    registeringRef.current = true
     const endOverlay = beginBlockingOverlay()
     try {
+      // Snapshot only after all selected media uploads have settled.
+      await awaitRecruitDetailMediaUploads()
+      const snapshot = form.buildSaveSnapshot()
+      // QA-0390: 버튼을 막아 두지 않고, 누르면 빠진 항목을 알리고 입력란을 강조한다
+      const missing = listGeminiRecruitmentInstitutionMissingFields(snapshot)
+      if (missing.length > 0 || !form.isRegisterReady) {
+        reportIncomplete(missing.map(field => field.key))
+        showAlert({
+          title: REQUIRED_FIELDS_INCOMPLETE_ALERT_TITLE,
+          content: buildRequiredFieldsIncompleteAlertContent(missing.map(field => field.label)),
+        })
+        return
+      }
+      clearHighlight()
       const created = await geminiRecruitmentService.register(snapshot)
       if (created.id && created.detail) {
         queryClient.setQueryData(
@@ -163,6 +168,7 @@ function GeminiRecruitmentAddFullpageModalInner({
         content: formatGeminiRecruitmentRegisterError(error),
       })
     } finally {
+      registeringRef.current = false
       endOverlay()
     }
   }, [

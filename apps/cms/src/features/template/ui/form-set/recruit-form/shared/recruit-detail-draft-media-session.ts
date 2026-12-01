@@ -177,7 +177,7 @@ export function clearAllRecruitDetailDraftMedia(): void {
   writeStore({})
 }
 
-/** Restore confirmed media and, for GENERAL only, an explicitly unconfirmed selection. */
+/** Restore confirmed media and, when requested, an explicitly unconfirmed selection. */
 export function recruitDetailDraftMediaRestorePatch(
   scope: string,
   prefix: string,

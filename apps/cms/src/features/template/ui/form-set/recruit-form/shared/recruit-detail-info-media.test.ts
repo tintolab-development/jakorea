@@ -31,6 +31,7 @@ import {
 } from '@/features/program/shared/api/program-recruitment-rows'
 import { putProgramThumbnail } from '@/features/program/shared/api/program-thumbnail'
 import {
+  assertRecruitDetailThumbnailOverlayReady,
   bindGeneralRecruitDetailMediaToRows,
   bindRecruitDetailMediaAfterProgramCreate,
   bindUjatRecruitDetailMediaToRows,
@@ -232,6 +233,29 @@ describe('recruitmentCreateMediaFieldsFromOverlay', () => {
     expect(withRecruitmentCreateMedia(rows, { 'recruitInstructor.detailInfo.thumbFileName': 'failed.png' }, 'general')).toEqual(rows)
   })
 
+  it('UJAT legacy 실패 선택은 차단하고 typed 행 ID 또는 명시적 제거를 우선한다', () => {
+    const row = { recruitmentType: 'VOLUNTEER', recruitTerm: 'SECOND_HALF' }
+    const pending = { 'recruitVolunteer.h2.detailInfo.thumbFileName': 'failed.png' }
+    expect(() => withRecruitmentCreateMedia([row], pending, 'ujat')).toThrow('썸네일 업로드가 완료되지 않았습니다')
+    expect(withRecruitmentCreateMedia([{ ...row, thumbnailFileObjectId: 23 }], pending, 'ujat')?.[0].thumbnailFileObjectId).toBe(23)
+    expect(withRecruitmentCreateMedia([{ ...row, thumbnailFileObjectId: null }], {
+      'recruitVolunteer.h2.detailInfo.thumbFileObjectId': 24,
+    }, 'ujat')?.[0].thumbnailFileObjectId).toBeNull()
+  })
+
+  it('1사1교·교육받은 교사·Gemini의 실패 선택은 다른 탭의 ID로 통과하지 않는다', () => {
+    for (const prefix of ['economyRecruit.detailInfo', 'trainedTeachersRecruit.detailInfo', 'geminiRecruit.detailInfo']) {
+      expect(() => assertRecruitDetailThumbnailOverlayReady({
+        [`${prefix}.thumbFileName`]: 'failed.png',
+        'recruitInstructor.detailInfo.thumbFileObjectId': 24,
+      })).toThrow('썸네일 업로드가 완료되지 않았습니다')
+      expect(() => assertRecruitDetailThumbnailOverlayReady({
+        [`${prefix}.thumbFileName`]: 'confirmed.png',
+        [`${prefix}.thumbFileObjectId`]: 25,
+      })).not.toThrow()
+    }
+  })
+
   it('미완료 blob만 있으면 생성 요청 미디어 필드를 생략한다', () => {
     expect(
       recruitmentCreateMediaFieldsFromOverlay(
@@ -263,6 +287,14 @@ describe('bindRecruitDetailMediaAfterProgramCreate', () => {
   beforeEach(() => {
     vi.mocked(putProgramThumbnail).mockClear()
     vi.mocked(putProgramAttachments).mockClear()
+  })
+
+  it('does not call PUT for an unconfirmed named selection', async () => {
+    await expect(bindRecruitDetailMediaAfterProgramCreate('186005', {
+      'economyRecruit.detailInfo.thumbFileName': 'failed.png',
+    })).rejects.toThrow('썸네일 업로드가 완료되지 않았습니다')
+    expect(putProgramThumbnail).not.toHaveBeenCalled()
+    expect(putProgramAttachments).not.toHaveBeenCalled()
   })
 
   it('puts thumbnail and replaces program attachments', async () => {
