@@ -77,12 +77,22 @@ jobs:
         run: |
           pnpm --filter cms exec vitest run --environment node --root ../platform tests/school-grade-options.test.ts tests/sign-up-qa-261114-followup.test.ts
           if ($LASTEXITCODE -ne 0) { throw 'School grade regression failed' }
-          node --experimental-strip-types --experimental-transform-types apps/platform/src/features/auth/sign-up/ui/school-search-modal/map-selected-school.selfcheck.ts
-          if ($LASTEXITCODE -ne 0) { throw 'School selection mapper regression failed' }
-          node --experimental-strip-types --experimental-transform-types apps/platform/src/features/auth/admin-registered/lib/map-profile-update.selfcheck.ts
-          if ($LASTEXITCODE -ne 0) { throw 'Profile API mapper regression failed' }
-          node --experimental-strip-types --experimental-transform-types apps/platform/src/features/mypage/settings/lib/map-edit.selfcheck.ts
-          if ($LASTEXITCODE -ne 0) { throw 'Settings grade roundtrip failed' }
+          # Use the same alias loader and working directory as Platform's canonical selfcheck runner.
+          Push-Location apps/platform
+          try {
+            foreach ($check in @(
+              'src/features/auth/sign-up/ui/school-search-modal/map-selected-school.selfcheck.ts',
+              'src/features/auth/sign-up/model/mapper/map-signup-school-selection.selfcheck.ts',
+              'src/features/auth/admin-registered/lib/map-profile-update.selfcheck.ts',
+              'src/features/mypage/settings/lib/map-edit.selfcheck.ts'
+            )) {
+              node --experimental-strip-types --experimental-transform-types --import ./scripts/register-selfcheck-alias.mjs $check
+              if ($LASTEXITCODE -ne 0) { throw "Selfcheck failed: $check" }
+            }
+          } finally {
+            Pop-Location
+          }
+          Write-Host 'JA46_FOCUSED_TESTS=PASS|DEPLOYMENT=NONE'
       - name: Platform typecheck and changed-file lint
         if: ${{ !cancelled() && steps.focused_tests.outcome != 'skipped' }}
         run: |
