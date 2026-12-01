@@ -69,12 +69,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Workspace build failed' }
       - name: UJAT clock, region grouping and physical schedule regressions
         run: |
-          pnpm --filter cms exec vitest run src/features/program/ujat/lib/ujat-schedule-clock.test.ts src/features/program/ujat/lib/ujat-region-date-rows.test.ts src/features/program/ujat/api/typed-detail-client.contract.test.ts src/features/program/ujat/lib/ujat-typed-schedule-display.test.ts src/features/program/ujat/lib/ujat-typed-detail.test.ts
+          pnpm --filter cms exec vitest run src/features/program/ujat/lib/ujat-schedule-clock.test.ts src/features/program/ujat/lib/ujat-region-date-rows.test.ts src/features/program/ujat/api/typed-detail-client.contract.test.ts src/features/program/ujat/lib/ujat-typed-schedule-display.test.ts src/features/program/ujat/lib/ujat-typed-detail.test.ts src/features/template/ui/shared/paragraph-date-picker.test.tsx
           if ($LASTEXITCODE -ne 0) { throw 'UJAT regression failed' }
       - name: CMS typecheck and changed-file lint
         run: |
           pnpm --filter cms typecheck
           if ($LASTEXITCODE -ne 0) { throw 'CMS typecheck failed' }
-          pnpm --filter cms exec eslint src/features/program/ujat/api/typed-detail-client.ts src/features/program/ujat/lib/ujat-half-education-schedule-display.ts src/features/program/ujat/lib/ujat-region-date-rows.ts src/features/program/ujat/lib/ujat-schedule-clock.test.ts src/features/program/ujat/lib/ujat-schedule-clock.ts src/features/program/ujat/lib/ujat-typed-detail.ts src/features/program/shared/ui/half-education-schedule-section.tsx
+          pnpm --filter cms exec eslint src/features/program/ujat/api/typed-detail-client.ts src/features/program/ujat/lib/ujat-half-education-schedule-display.ts src/features/program/ujat/lib/ujat-region-date-rows.ts src/features/program/ujat/lib/ujat-schedule-clock.test.ts src/features/program/ujat/lib/ujat-schedule-clock.ts src/features/program/ujat/lib/ujat-typed-detail.ts src/features/program/shared/ui/half-education-schedule-section.tsx src/features/template/ui/shared/paragraph-date-picker.tsx src/features/template/ui/shared/paragraph-date-picker.test.tsx
           if ($LASTEXITCODE -ne 0) { throw 'Changed-file lint failed' }
           Write-Host 'JA38_UJAT_SCHEDULE_CLOCK=PASS|DEPLOYMENT=NONE'
