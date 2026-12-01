@@ -276,6 +276,10 @@ describe('GENERAL_DETAIL_RHF 브라우저 입력 Mock 저장', () => {
       sponsorManagerContactId: SPONSOR_CONTACT_UNSELECTED_VALUE,
       sponsorManagerContactIds: [SPONSOR_CONTACT_UNSELECTED_VALUE],
     })
+    expect(form.formState.dirtyFields).not.toHaveProperty('sponsorManagerContactIds')
+    expect(form.formState.dirtyFields).not.toHaveProperty('sponsorManagerContactId')
+    expect(form.formState.dirtyFields).not.toHaveProperty('kpiInstructorCount')
+    expect(form.formState.dirtyFields).not.toHaveProperty('kpiVolunteerCount')
     expect(hasUnchangedGeneralCommonInfoValues(form, program)).toBe(true)
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: '저장', exact: true }))

@@ -10,7 +10,10 @@ import {
   type GeneralProgramSponsorEditContext,
 } from '@/features/program/general/model/common-info-edit-schema'
 import type { IndependentSessionAuthoring } from './common-info-form-values'
-import { trimTrailingBlankRegularCurriculumSessions } from '@/features/program/general/lib/schedule-detail-form'
+import {
+  hasOnlyAutomaticRegularCurriculumLabels,
+  trimTrailingBlankRegularCurriculumSessions,
+} from '@/features/program/general/lib/schedule-detail-form'
 import {
   isEducationStructureChanged,
   nestedRowsEqual,
@@ -45,9 +48,21 @@ function hasUnchangedCurriculumInputs(
   baseline: GeneralProgramCommonInfoEditFormValues,
   changedFormKeys: ReadonlySet<string>
 ): boolean {
-  return CURRICULUM_FORM_KEYS.every(
-    key => !changedFormKeys.has(key) && JSON.stringify(values[key]) === JSON.stringify(baseline[key])
-  )
+  return CURRICULUM_FORM_KEYS.every(key => {
+    if (changedFormKeys.has(key)) return false
+    if (JSON.stringify(values[key]) === JSON.stringify(baseline[key])) return true
+    return (
+      key === 'curriculumSessions' &&
+      values.educationStructure === 'curriculum' &&
+      baseline.educationStructure === 'curriculum' &&
+      values.sessionRound === baseline.sessionRound &&
+      hasOnlyAutomaticRegularCurriculumLabels(
+        values.curriculumSessions,
+        baseline.curriculumSessions,
+        baseline.sessionRound
+      )
+    )
+  })
 }
 
 /**
