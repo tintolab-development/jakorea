@@ -1587,10 +1587,19 @@ function GeneralProgramDetailFullPageModalContent({
           void showAlert({ title: '입력 확인', content: '입력값을 확인해 주세요.' })
           return
         }
+        const getHtml = audience === 'participant'
+          ? getInstitutionsAdditionalHtml
+          : audience === 'instructor'
+            ? getInstructorsAdditionalHtml
+            : getVolunteersAdditionalHtml
+        const html = getHtml()
         const result = buildStartedGeneralRecruitmentInfoSavePlan({
           program: displayProgram,
           audience,
-          values: form.getValues(),
+          values: {
+            ...form.getValues(),
+            ...(typeof html === 'string' ? { additionalContentHtml: html } : {}),
+          },
           defaults: form.formState.defaultValues,
         })
         if (!result.ok) {
@@ -1660,6 +1669,9 @@ function GeneralProgramDetailFullPageModalContent({
     remoteEnabled,
     persistRecruitmentTab,
     queryClient,
+    getInstitutionsAdditionalHtml,
+    getInstructorsAdditionalHtml,
+    getVolunteersAdditionalHtml,
     institutionsTriggerSave,
     instructorsTriggerSave,
     volunteersTriggerSave,

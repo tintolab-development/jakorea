@@ -26,7 +26,7 @@ describe('JA-45 started general recruitment ordinary information', () => {
     expect(result.ok).toBe(true)
     if (!result.ok || !result.plan) throw new Error('missing plan')
     expect(result.plan.rowId).toBe(11)
-    expect(result.plan.body).toEqual({ programDescription: 'new', endAt: '2026-06-03', announcementPublished: false, expectedRevision: 5 })
+    expect(result.plan.body).toEqual({ recruitmentType: 'PARTICIPANT', programDescription: 'new', endAt: '2026-06-03', announcementPublished: false, expectedRevision: 5 })
     expect(JSON.parse(result.plan.serviceDetailJson!)).toEqual({ schemaVersion: 1,
       generalCommonInfo: { participantRecruitmentInfo: { programDescription: 'new', announcementPublished: false, announcementPublishedLabel: '미게시' } } })
   })
@@ -50,17 +50,29 @@ describe('JA-45 started general recruitment ordinary information', () => {
     const result = buildStartedGeneralRecruitmentInfoSavePlan({ program, audience: 'instructor', defaults, now, values: { ...defaults, instructorRecruitmentNotesNotApplicable: 'not_applicable' } })
     if (!result.ok || !result.plan) throw new Error('missing plan')
     expect(result.plan.rowId).toBe(12)
-    expect(result.plan.body).toEqual({ remarksNotApplicable: true, clearFields: ['remarks'], expectedRevision: 6 })
+    expect(result.plan.body).toEqual({ recruitmentType: 'INSTRUCTOR', remarksNotApplicable: true, clearFields: ['remarks'], expectedRevision: 6 })
     expect(JSON.parse(result.plan.serviceDetailJson!)).toEqual({ schemaVersion: 1, generalCommonInfo: { instructorRecruitmentInfo: { remarks: '', notesNotApplicable: true } } })
+  })
+
+  it('keeps a volunteer row request typed and does not add unchanged fields', () => {
+    const defaults = { volunteerApplicationStartDate: '2026-05-01', volunteerApplicationEndDate: '2026-06-02',
+      volunteerContactPhone: '010-1111-2222', description: 'unchanged' }
+    const result = buildStartedGeneralRecruitmentInfoSavePlan({ program, audience: 'volunteer', defaults, now,
+      values: { ...defaults, volunteerContactPhone: '010-3333-4444' } })
+    if (!result.ok || !result.plan) throw new Error('missing plan')
+    expect(result.plan.rowId).toBe(13)
+    expect(result.plan.body).toEqual({
+      recruitmentType: 'VOLUNTEER', contactPhone: '010-3333-4444', expectedRevision: 7,
+    })
   })
 
   it('reports mirror failure instead of claiming a successful full save', async () => {
     vi.mocked(updateAdminProgramRemote).mockRejectedValueOnce(new Error('failure'))
     const refetchProgram = vi.fn(async () => program)
     await expect(persistStartedGeneralRecruitmentInfoSave({
-      program, plan: { rowId: 13, body: { contactName: 'new' }, serviceDetailJson: '{}' }, refetchProgram,
+      program, plan: { rowId: 13, body: { recruitmentType: 'VOLUNTEER', contactName: 'new' }, serviceDetailJson: '{}' }, refetchProgram,
     })).rejects.toThrow('동기화에 실패')
-    expect(patchProgramRecruitment).toHaveBeenCalledWith(101, 13, { contactName: 'new' })
+    expect(patchProgramRecruitment).toHaveBeenCalledWith(101, 13, { recruitmentType: 'VOLUNTEER', contactName: 'new' })
     expect(refetchProgram).not.toHaveBeenCalled()
   })
 })

@@ -72,12 +72,15 @@ export function buildStartedGeneralRecruitmentInfoSavePlan(args: {
   if (fields.protected.some(changed)) {
     return { ok: false, message: '모집 시작 이후에는 신청 및 면접 관련 설정을 수정할 수 없습니다. 수정 취소 후 다시 시도해 주세요.' }
   }
-  const body: Record<string, unknown> = {}
+  const body: ProgramRecruitmentRequest = { recruitmentType: type }
   const nested: Record<string, unknown> = {}
   const clearFields: string[] = []
-  const setText = (key: string, wire: string, aliases: readonly string[] = [wire]) => {
+  type TextField = 'contactName' | 'contactPhone' | 'contactEmail' | 'programDescription' |
+    'recruitmentGuide' | 'applicationMethod' | 'additionalContentHtml' | 'learningSupportContent' | 'otherMatters'
+  const setText = (key: string, wire: TextField, aliases: readonly string[] = [wire]) => {
     if (!changed(key)) return
-    const next = typeof values[key] === 'string' ? values[key].trim() : ''
+    const raw = values[key]
+    const next = typeof raw === 'string' ? raw.trim() : ''
     if (next) body[wire] = next
     else clearFields.push(wire)
     for (const alias of aliases) nested[alias] = next
@@ -107,8 +110,8 @@ export function buildStartedGeneralRecruitmentInfoSavePlan(args: {
   else setText('otherNotes', 'otherMatters')
   if (changed(fields.remarks) || changed(fields.na)) {
     const notApplicable = values[fields.na] === 'not_applicable'
-    const remarks = !notApplicable && typeof values[fields.remarks] === 'string'
-      ? values[fields.remarks].trim() : ''
+    const rawRemarks = values[fields.remarks]
+    const remarks = !notApplicable && typeof rawRemarks === 'string' ? rawRemarks.trim() : ''
     if (remarks) body.remarks = remarks
     else clearFields.push('remarks')
     nested.remarks = remarks
@@ -116,13 +119,13 @@ export function buildStartedGeneralRecruitmentInfoSavePlan(args: {
     if (audience === 'instructor') body.remarksNotApplicable = notApplicable
   }
   if (clearFields.length) body.clearFields = clearFields
-  if (!Object.keys(body).length) return { ok: true, plan: null }
+  if (Object.keys(body).length === 1) return { ok: true, plan: null }
   if (typeof row.contentRevision === 'number') body.expectedRevision = row.contentRevision
   return {
     ok: true,
     plan: {
       rowId: row.id,
-      body: body as ProgramRecruitmentRequest,
+      body,
       ...(Object.keys(nested).length ? {
         serviceDetailJson: JSON.stringify({ schemaVersion: 1, generalCommonInfo: { [fields.nested]: nested } }),
       } : {}),

@@ -21,6 +21,7 @@ export function StartedRecruitmentEndDateField({ form, name, periodLabel }: {
             mode="single"
             presetMode="date"
             showTimeToggle={false}
+            showPeriodToggle={false}
             suppressAutoTodayWhenEmpty
             value={field.value ? dayjs(field.value) : null}
             onChange={date => field.onChange(date ? date.format('YYYY-MM-DD') : '')}

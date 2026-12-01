@@ -107,8 +107,13 @@ describe('GeneralProgramParticipantRecruitmentInfoView', () => {
       if (!result) throw new Error('Missing field: ' + name)
       return result
     }
-    expect(field('프로그램 운영 기간').querySelector('input')).toBeNull()
-    expect(field(label + ' 모집 기간').querySelector('input')).not.toBeNull()
+    const pickerSelector = '.paragraph-date-picker__trigger[role="button"]'
+    expect(field('프로그램 운영 기간').querySelector(pickerSelector)).toBeNull()
+    const period = field(label + ' 모집 기간')
+    const triggers = period.querySelectorAll(pickerSelector)
+    expect(triggers).toHaveLength(1)
+    expect(triggers[0]?.getAttribute('aria-disabled')).toBe('false')
+    expect(period.querySelector('.paragraph-date-picker__trigger--dual-shell')).toBeNull()
     expect(field('문의처').querySelector('input')).not.toBeNull()
   })
 
