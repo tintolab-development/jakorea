@@ -75,16 +75,14 @@ jobs:
       - name: School-grade and school-search mapping regressions
         id: focused_tests
         run: |
-          pnpm --filter cms exec vitest run --environment node --root ../platform tests/school-grade-options.test.ts tests/sign-up-qa-261114-followup.test.ts
+          pnpm --filter cms exec vitest run --environment node --root ../platform tests/school-grade-options.test.ts tests/sign-up-qa-261114-followup.test.ts tests/ja46-profile-roundtrip.test.ts
           if ($LASTEXITCODE -ne 0) { throw 'School grade regression failed' }
-          # Use the same alias loader and working directory as Platform's canonical selfcheck runner.
+          # Profile roundtrips run via Vitest above; standalone Node checks retain the canonical loader.
           Push-Location apps/platform
           try {
             foreach ($check in @(
               'src/features/auth/sign-up/ui/school-search-modal/map-selected-school.selfcheck.ts',
-              'src/features/auth/sign-up/model/mapper/map-signup-school-selection.selfcheck.ts',
-              'src/features/auth/admin-registered/lib/map-profile-update.selfcheck.ts',
-              'src/features/mypage/settings/lib/map-edit.selfcheck.ts'
+              'src/features/auth/sign-up/model/mapper/map-signup-school-selection.selfcheck.ts'
             )) {
               node --experimental-strip-types --experimental-transform-types --import ./scripts/register-selfcheck-alias.mjs $check
               if ($LASTEXITCODE -ne 0) { throw "Selfcheck failed: $check" }
