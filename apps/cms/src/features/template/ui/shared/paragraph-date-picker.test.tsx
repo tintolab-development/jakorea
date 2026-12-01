@@ -130,11 +130,34 @@ describe('ParagraphDatePicker surface sync', () => {
       })
       const trigger = document.querySelector('.paragraph-date-picker__trigger')
       if (!trigger) throw new Error('missing trigger')
-      fireEvent.click(trigger)
-      expect(screen.getByText('시작 시간')).toBeTruthy()
-      expect(screen.getByText('종료 시간')).toBeTruthy()
-      // The popover is hidden until its two animation-frame positioning callbacks finish.
-      fireEvent.click(await screen.findByRole('button', { name: '설정' }))
+      // jsdom has no browser paint cycle. Drive the actual positioning callbacks
+      // deterministically and require the popover to become accessible before applying.
+      const frames = new Map<number, FrameRequestCallback>()
+      let frameId = 0
+      const requestFrame = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation(callback => {
+        frames.set(++frameId, callback)
+        return frameId
+      })
+      const cancelFrame = vi.spyOn(globalThis, 'cancelAnimationFrame').mockImplementation(id => {
+        frames.delete(id)
+      })
+      try {
+        fireEvent.click(trigger)
+        for (let frame = 1; frame <= 4 && frames.size > 0; frame += 1) {
+          act(() => {
+            const pending = [...frames.values()]
+            frames.clear()
+            pending.forEach(callback => callback(frame * 16))
+          })
+        }
+        expect(screen.getByRole('dialog', { name: '날짜 선택' })).toBeTruthy()
+        expect(screen.getByText('시작 시간')).toBeTruthy()
+        expect(screen.getByText('종료 시간')).toBeTruthy()
+        fireEvent.click(screen.getByRole('button', { name: '설정' }))
+      } finally {
+        requestFrame.mockRestore()
+        cancelFrame.mockRestore()
+      }
       expect(onRangeChange).toHaveBeenCalledTimes(1)
       const applied = onRangeChange.mock.calls[0]?.[0] as [dayjs.Dayjs, dayjs.Dayjs]
       expect(applied.map(value => value.format('YYYY-MM-DD HH:mm'))).toEqual([
