@@ -1,14 +1,17 @@
 /** @vitest-environment jsdom */
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import type { UseFormReturn } from 'react-hook-form'
+import { useForm, type UseFormReturn } from 'react-hook-form'
 import type { Program } from '@/types/domain'
 import type { GeneralProgramCommonInfoEditFormValues } from '@/features/program/general/model/common-info-edit-schema'
 import { programToGeneralCommonInfoEditValues } from '@/features/program/general/model/common-info-edit-schema'
 import * as overlayToProgram from '@/features/program/general/lib/registration-overlay-to-program'
+import { writeGeneralRegistrationOverlayFromCommonInfoFormValues } from '@/features/program/general/lib/registration-overlay-sync'
+import { showCommonInfoChangeCompletedAlert } from '@/features/program/general/lib/show-common-info-change-completed-alert'
 import { isTrainedTeachersDetailProgram } from '@/features/program/trained-teachers/lib/is-trained-teachers-detail-program'
 import {
   TRAINED_TEACHERS_DEDICATED_DETAIL_SAVE_KIND,
+  hasUnchangedGeneralCommonInfoValues,
   useGeneralProgramCommonInfoSave,
 } from './use-common-info-save'
 
@@ -154,6 +157,101 @@ function completeValues(
 describe('useGeneralProgramCommonInfoSave', () => {
   beforeEach(() => {
     vi.mocked(isTrainedTeachersDetailProgram).mockReturnValue(false)
+  })
+
+  describe('JA-41 unchanged save', () => {
+    beforeEach(() => {
+      vi.mocked(writeGeneralRegistrationOverlayFromCommonInfoFormValues).mockClear()
+      vi.mocked(showCommonInfoChangeCompletedAlert).mockClear()
+    })
+
+    function setup(patch: Partial<GeneralProgramCommonInfoEditFormValues> = {}) {
+      const program = baseProgram()
+      const initial = completeValues(program, patch)
+      const onSaveEdit = vi.fn().mockResolvedValue(undefined)
+      const { result } = renderHook(() => {
+        const form = useForm<GeneralProgramCommonInfoEditFormValues>({ defaultValues: initial })
+        const save = useGeneralProgramCommonInfoSave({ form, program, onSaveEdit, isEditMode: true })
+        return { form, ...save }
+      })
+      return { result, onSaveEdit, initial }
+    }
+
+    it('untouched legacy required-field omission exits without validation or writing', async () => {
+      const { result, onSaveEdit } = setup({ titleEn: '' })
+      expect(hasUnchangedGeneralCommonInfoValues(result.current.form)).toBe(true)
+      const trigger = vi.spyOn(result.current.form, 'trigger')
+      await act(async () => {
+        expect(await result.current.triggerSave()).toEqual({ ok: true, unchanged: true })
+      })
+      expect(trigger).not.toHaveBeenCalled()
+      expect(onSaveEdit).not.toHaveBeenCalled()
+      expect(writeGeneralRegistrationOverlayFromCommonInfoFormValues).not.toHaveBeenCalled()
+      expect(showCommonInfoChangeCompletedAlert).not.toHaveBeenCalled()
+    })
+
+    it('editing and reverting to the exact original value remains a no-op', async () => {
+      const { result, onSaveEdit, initial } = setup()
+      act(() => result.current.form.setValue('mainTitle', 'temporary', { shouldDirty: true }))
+      expect(hasUnchangedGeneralCommonInfoValues(result.current.form)).toBe(false)
+      act(() => result.current.form.setValue('mainTitle', initial.mainTitle, { shouldDirty: true }))
+      expect(hasUnchangedGeneralCommonInfoValues(result.current.form)).toBe(true)
+      await act(async () => {
+        expect(await result.current.triggerSave()).toEqual({ ok: true, unchanged: true })
+      })
+      expect(onSaveEdit).not.toHaveBeenCalled()
+    })
+
+    it('a real title edit still goes through normal persistence', async () => {
+      const { result, onSaveEdit } = setup()
+      act(() => result.current.form.setValue('announcementTitle', 'changed', { shouldDirty: true }))
+      await act(async () => {
+        expect(await result.current.triggerSave()).toEqual({ ok: true })
+      })
+      expect(onSaveEdit).toHaveBeenCalledTimes(1)
+      expect(onSaveEdit.mock.calls[0]?.[1].generalCommonInfo.announcementTitle).toBe('changed')
+    })
+
+    it('a nested curriculum change without dirty metadata is not an unchanged save', async () => {
+      const { result, onSaveEdit } = setup()
+      act(() => result.current.form.setValue('curriculumSessions.0.description', 'changed content'))
+      expect(hasUnchangedGeneralCommonInfoValues(result.current.form)).toBe(false)
+      await act(async () => {
+        expect(await result.current.triggerSave()).toEqual({ ok: true })
+      })
+      expect(onSaveEdit).toHaveBeenCalledTimes(1)
+      expect(onSaveEdit.mock.calls[0]?.[1].generalCommonInfo.curriculumSessions[0].description)
+        .toBe('changed content')
+    })
+
+    it('a changed form with a missing required field still rejects before writing', async () => {
+      const { result, onSaveEdit } = setup()
+      act(() => result.current.form.setValue('mainTitle', '', { shouldDirty: false }))
+      expect(hasUnchangedGeneralCommonInfoValues(result.current.form)).toBe(false)
+      await act(async () => {
+        expect(await result.current.triggerSave()).toMatchObject({ ok: false, kind: 'validation' })
+      })
+      expect(onSaveEdit).not.toHaveBeenCalled()
+      expect(writeGeneralRegistrationOverlayFromCommonInfoFormValues).not.toHaveBeenCalled()
+    })
+
+    it('uses the reset baseline rather than stale initial defaults', async () => {
+      const { result, onSaveEdit, initial } = setup()
+      act(() => result.current.form.reset({ ...initial, mainTitle: 'new baseline' }))
+      expect(hasUnchangedGeneralCommonInfoValues(result.current.form)).toBe(true)
+      await act(async () => {
+        expect(await result.current.triggerSave()).toEqual({ ok: true, unchanged: true })
+      })
+      expect(onSaveEdit).not.toHaveBeenCalled()
+    })
+
+    it('fails closed when the reset baseline is unavailable', () => {
+      const form = {
+        getValues: () => ({ mainTitle: 'legacy' }),
+        formState: {},
+      } as unknown as UseFormReturn<GeneralProgramCommonInfoEditFormValues>
+      expect(hasUnchangedGeneralCommonInfoValues(form)).toBe(false)
+    })
   })
 
   it('form.getValues 와 nested-ssot 로 persist 하고 overlay apply 를 쓰지 않는다', async () => {
