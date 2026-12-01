@@ -85,11 +85,38 @@ jobs:
         run: |
           pnpm --filter cms exec vitest run src/features/sponsor/api/admin-sponsors-service.test.ts src/features/sponsor/lib/sponsor-logo-patch.test.ts src/features/sponsor/lib/sponsor-logo-file-policy.test.ts src/features/sponsor/lib/query-cache.test.ts src/shared/lib/admin-file-upload/upload.test.ts --reporter=json --outputFile=ja54-results.json
           if ($LASTEXITCODE -ne 0) { throw 'Focused regressions failed' }
-          $result = Get-Content -Raw -LiteralPath apps/cms/ja54-results.json | ConvertFrom-Json
-          if (-not $result.success -or $result.numFailedTests -ne 0 -or $result.numPendingTests -ne 0 -or $result.numTodoTests -ne 0 -or $result.numTotalTestSuites -ne 5 -or $result.numPassedTests -lt 7) { throw 'Incomplete test evidence' }
-          $new = @($result.testResults | ForEach-Object { $_.assertionResults } | Where-Object { $_.title -like 'JA54 *' -and $_.status -eq 'passed' })
-          if ($new.Count -ne 7) { throw 'Not all seven new JA54 regressions passed' }
-          Write-Host "JA54_FOCUSED_TESTS=PASS|TESTS=$($result.numPassedTests)|NEW=7|DEPLOYMENT=NONE"
+          # Vitest counts nested suites separately from files. Parse UTF-8 with Node,
+          # not the Windows PowerShell default code page.
+          @'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const report = JSON.parse(fs.readFileSync('apps/cms/ja54-results.json', 'utf8'));
+          const expected = [
+            'src/features/sponsor/api/admin-sponsors-service.test.ts',
+            'src/features/sponsor/lib/sponsor-logo-patch.test.ts',
+            'src/features/sponsor/lib/sponsor-logo-file-policy.test.ts',
+            'src/features/sponsor/lib/query-cache.test.ts',
+            'src/shared/lib/admin-file-upload/upload.test.ts',
+          ];
+          assert.equal(report.success, true);
+          for (const key of ['numFailedTests', 'numPendingTests', 'numTodoTests', 'numFailedTestSuites', 'numPendingTestSuites']) assert.equal(report[key], 0, key);
+          assert.equal(report.testResults.length, expected.length);
+          for (const file of expected) {
+            const matches = report.testResults.filter(r => r.name.replaceAll('\\', '/').endsWith('/apps/cms/' + file));
+            assert.equal(matches.length, 1, file);
+            assert.equal(matches[0].status, 'passed', file);
+            assert.ok(matches[0].assertionResults.length > 0, file);
+          }
+          const assertions = report.testResults.flatMap(r => r.assertionResults);
+          assert.ok(assertions.every(a => a.status === 'passed'));
+          assert.equal(assertions.length, report.numTotalTests);
+          assert.equal(assertions.length, report.numPassedTests);
+          assert.ok(assertions.length >= 53, 'Regression coverage decreased');
+          const sponsor = report.testResults.find(r => r.name.replaceAll('\\', '/').endsWith('/apps/cms/' + expected[0]));
+          assert.equal(sponsor.assertionResults.filter(a => a.title.startsWith('JA54 ') && a.status === 'passed').length, 7);
+          console.log('JA54_FOCUSED_TESTS=PASS|FILES=5|TESTS=' + assertions.length + '|NEW=7|DEPLOYMENT=NONE');
+          '@ | node
+          if ($LASTEXITCODE -ne 0) { throw 'Incomplete test evidence' }
       - name: CMS typecheck and changed-file lint
         run: |
           pnpm --filter cms typecheck
