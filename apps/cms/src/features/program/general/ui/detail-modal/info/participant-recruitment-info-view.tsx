@@ -213,7 +213,7 @@ export function GeneralProgramParticipantRecruitmentInfoView({
     isIndividual &&
     resolveParticipantRecruitmentInterviewEnabled(
       program,
-      isEdit && form ? editInterviewValue : undefined
+      isEdit && form && !infoOnly ? editInterviewValue : undefined
     )
   const isCompanySchool = isCompanySchoolProgram(program)
   // 교육받은 교사 — 공고 게시|학생 명단 1행, 사전 안내·수료증 비노출 (기존 유형 렌더 불변)
@@ -240,6 +240,7 @@ export function GeneralProgramParticipantRecruitmentInfoView({
 
   const studentListField = (
     <DetailInfoForm.Field
+      readOnlyDisplay={infoOnly}
       label="학생 명단 제출 여부"
       validationKey={`${recruitKeyPrefix}.studentListRequired`}
       view={
@@ -271,35 +272,6 @@ export function GeneralProgramParticipantRecruitmentInfoView({
   const documentPassField = (
     <DetailInfoForm.Field
       readOnlyDisplay={infoOnly}
-      validationKey={`${recruitKeyPrefix}.studentListRequired`}
-      view={
-        isTrainedTeachers
-          ? formatTrainedTeachersStudentListLabel(display.studentListLabel)
-          : display.studentListLabel
-      }
-      edit={
-        isEdit && form && !infoOnly ? (
-          <Controller
-            name="studentListRequired"
-            control={form.control}
-            render={({ field }) => (
-              <CmsRadio.Group
-                {...field}
-                size="medium"
-                value={field.value ?? undefined}
-                onChange={e => field.onChange(e.target.value)}
-                options={NEED_OR_NOT_OPTIONS}
-                className={RECRUITMENT_RADIO_CLASS}
-              />
-            )}
-          />
-        ) : undefined
-      }
-    />
-  )
-
-  const documentPassField = (
-    <DetailInfoForm.Field
       label="1차 서류 합격자 발표"
       validationKey={[
         `${recruitKeyPrefix}.docDeadlineIso`,
@@ -356,125 +328,7 @@ export function GeneralProgramParticipantRecruitmentInfoView({
   const interviewPeriodField = (
     <DetailInfoForm.Field
       readOnlyDisplay={infoOnly}
-      validationKey={[
-        `${recruitKeyPrefix}.docDeadlineIso`,
-        `${recruitKeyPrefix}.docAnnounceMethod`,
-      ]}
-      view={
-        <ProgramDetailDateMethodReadRow
-          dateIso={display.documentPassAnnouncementDate}
-          method={display.documentPassAnnouncementMethod}
-        />
-      }
-      edit={
-        isEdit && form && !infoOnly ? (
-          <div className="program-detail-info-tab__result-row">
-            <Controller
-              name="documentPassAnnouncementDate"
-              control={form.control}
-              render={({ field }) => (
-                <ParagraphDatePicker
-                  inputSize="small"
-                  mode="single"
-                  presetMode="date"
-                  customizable={false}
-                  suppressAutoTodayWhenEmpty
-                  value={toDayjs(field.value)}
-                  appliedSurfaceWithTime={optionalDateUsesClockTime(toDayjs(field.value))}
-                  onChange={d => field.onChange(d ? d.toISOString() : undefined)}
-                  placeholder="합격자 발표일"
-                  width={190}
-                />
-              )}
-            />
-            <DetailInfoForm.InputsSeparator />
-            <Controller
-              name="documentPassAnnouncementMethod"
-              control={form.control}
-              render={({ field }) => (
-                <CmsInput
-                  {...field}
-                  value={field.value ?? ''}
-                  placeholder="발표 방법 안내"
-                  inputSize="small"
-                  width="100%"
-                  className="program-detail-info-tab__result-method-input"
-                />
-              )}
-            />
-          </div>
-        ) : undefined
-      }
-    />
-  )
-
-  const interviewPeriodField = (
-    <DetailInfoForm.Field
       label="2차 면접 기간"
-      validationKey={[
-        `${recruitKeyPrefix}.interviewRangeSeal`,
-        `${recruitKeyPrefix}.interviewMethod`,
-      ]}
-      view={
-        <ProgramDetailInterviewReadRow
-          start={display.interviewStartDate}
-          end={display.interviewEndDate}
-          method={display.interviewMethod}
-          allowMissingEnd
-        />
-      }
-      edit={
-        isEdit && form && !infoOnly ? (
-          <div className="program-detail-info-tab__result-row">
-            <Controller
-              name="interviewStartDate"
-              control={form.control}
-              render={({ field }) => (
-                <ParagraphDatePicker
-                  inputSize="small"
-                  mode="range"
-                  value={[
-                    toDayjs(field.value as string | Date | undefined),
-                    toDayjs(form.watch('interviewEndDate') as string | Date | undefined),
-                  ]}
-                  appliedSurfaceWithTime={optionalDateRangeUsesClockTime(
-                    toDayjs(field.value as string | Date | undefined),
-                    toDayjs(form.watch('interviewEndDate') as string | Date | undefined)
-                  )}
-                  onChange={([start, end]) => {
-                    field.onChange(start ? start.toISOString() : undefined)
-                    form.setValue('interviewEndDate', end ? end.toISOString() : undefined)
-                  }}
-                  placeholder={['면접 시작일', '면접 종료일']}
-                  width="100%"
-                  style={{ width: '100%', flex: '1 1 0', minWidth: 0 }}
-                />
-              )}
-            />
-            <DetailInfoForm.InputsSeparator />
-            <Controller
-              name="interviewMethod"
-              control={form.control}
-              render={({ field }) => (
-                <CmsSelect
-                  inputSize="small"
-                  width={140}
-                  value={field.value ?? undefined}
-                  options={INTERVIEW_METHOD_OPTIONS}
-                  onChange={v => field.onChange(v ?? undefined)}
-                  placeholder="면접 유형"
-                />
-              )}
-            />
-          </div>
-        ) : undefined
-      }
-    />
-  )
-
-  const recruitmentPeriodField = (
-    <DetailInfoForm.Field
-      readOnlyDisplay={infoOnly}
       validationKey={[
         `${recruitKeyPrefix}.interviewRangeSeal`,
         `${recruitKeyPrefix}.interviewMethod`,
@@ -547,7 +401,11 @@ export function GeneralProgramParticipantRecruitmentInfoView({
       }
       edit={
         isEdit && form && infoOnly ? (
-          <StartedRecruitmentEndDateField form={form} name="applicationEndDate" periodLabel={display.recruitmentPeriodLabel} />
+          <StartedRecruitmentEndDateField
+            form={form}
+            name="applicationEndDate"
+            periodLabel={display.recruitmentPeriodLabel}
+          />
         ) : isEdit && form ? (
           <Controller
             name="applicationStartDate"
@@ -578,68 +436,8 @@ export function GeneralProgramParticipantRecruitmentInfoView({
 
   const finalPassField = (
     <DetailInfoForm.Field
+      readOnlyDisplay={infoOnly}
       label="최종 합격자 발표"
-      validationKey={[
-        `${recruitKeyPrefix}.finalAnnounceIso`,
-        `${recruitKeyPrefix}.finalAnnounceMethod`,
-      ]}
-      view={
-        isIndividual ? (
-          <ProgramDetailDateMethodReadRow
-            dateIso={program.resultAnnouncementDate}
-            method={program.resultAnnouncementMethod}
-          />
-        ) : (
-          <ProgramDetailDateMethodReadRow
-            dateIso={display.finalAnnouncementDate}
-            method={display.finalAnnouncementMethod}
-          />
-        )
-      }
-      edit={
-        isEdit && form && !infoOnly ? (
-          <div className="program-detail-info-tab__result-row">
-            <Controller
-              name="resultAnnouncementDate"
-              control={form.control}
-              render={({ field }) => (
-                <ParagraphDatePicker
-                  inputSize="small"
-                  mode="single"
-                  presetMode="date"
-                  customizable={false}
-                  suppressAutoTodayWhenEmpty
-                  value={toDayjs(field.value)}
-                  appliedSurfaceWithTime={optionalDateUsesClockTime(toDayjs(field.value))}
-                  onChange={d => field.onChange(d ? d.toISOString() : undefined)}
-                  placeholder="합격자 발표일"
-                  width={190}
-                />
-              )}
-            />
-            <DetailInfoForm.InputsSeparator />
-            <Controller
-              name="resultAnnouncementMethod"
-              control={form.control}
-              render={({ field }) => (
-                <CmsInput
-                  {...field}
-                  value={field.value ?? ''}
-                  placeholder="발표 방법 안내"
-                  inputSize="small"
-                  width="100%"
-                  className="program-detail-info-tab__result-method-input"
-                />
-              )}
-            />
-          </div>
-        ) : undefined
-      }
-    />
-  )
-
-  return (
-    <section className="participant-recruitment-info-view" aria-readOnlyDisplay={infoOnly}
       validationKey={[
         `${recruitKeyPrefix}.finalAnnounceIso`,
         `${recruitKeyPrefix}.finalAnnounceMethod`,
@@ -738,6 +536,7 @@ export function GeneralProgramParticipantRecruitmentInfoView({
             />
             {isIndividual ? (
               <DetailInfoForm.Field
+                readOnlyDisplay={infoOnly}
                 label="참여자 면접 유무"
                 view={display.interviewEnabledLabel ?? '-'}
                 edit={
@@ -772,38 +571,6 @@ export function GeneralProgramParticipantRecruitmentInfoView({
               {studentListField}
               <DetailInfoForm.Field
                 readOnlyDisplay={infoOnly}
-                view={display.interviewEnabledLabel ?? '-'}
-                edit={
-                  isEdit && form && !infoOnly ? (
-                    <Controller
-                      name="participantRecruitmentInterviewEnabled"
-                      control={form.control}
-                      render={({ field }) => (
-                        <CmsRadioGroup
-                          size="medium"
-                          value={field.value ?? undefined}
-                          onChange={e => field.onChange(e.target.value)}
-                          className={RECRUITMENT_RADIO_CLASS}
-                        >
-                          {PARTICIPANT_INTERVIEW_OPTIONS.map(option => (
-                            <CmsRadio key={option.value} value={option.value} size="medium">
-                              {option.label}
-                            </CmsRadio>
-                          ))}
-                        </CmsRadioGroup>
-                      )}
-                    />
-                  ) : undefined
-                }
-              />
-            ) : null}
-            {isTrainedTeachers ? studentListField : null}
-          </DetailInfoForm.Row>
-
-          {!isIndividual && !isCompanySchool && !isTrainedTeachers ? (
-            <DetailInfoForm.Row type="double">
-              {studentListField}
-              <DetailInfoForm.Field
                 label="사전 안내 사항 작성 여부"
                 validationKey={`${recruitKeyPrefix}.preguidanceRequired`}
                 view={display.preEducationNoticeLabel}
@@ -835,35 +602,6 @@ export function GeneralProgramParticipantRecruitmentInfoView({
                 {isTrainedTeachers ? null : (
                   <DetailInfoForm.Field
                     readOnlyDisplay={infoOnly}
-                validationKey={`${recruitKeyPrefix}.preguidanceRequired`}
-                view={display.preEducationNoticeLabel}
-                edit={
-                  isEdit && form && !infoOnly ? (
-                    <Controller
-                      name="participantRecruitmentPreEducationRequired"
-                      control={form.control}
-                      render={({ field }) => (
-                        <CmsRadio.Group
-                          {...field}
-                          size="medium"
-                          value={field.value ?? undefined}
-                          onChange={e => field.onChange(e.target.value)}
-                          options={NEED_OR_NOT_OPTIONS}
-                          className={RECRUITMENT_RADIO_CLASS}
-                        />
-                      )}
-                    />
-                  ) : undefined
-                }
-              />
-            </DetailInfoForm.Row>
-          ) : null}
-
-          {showLimits ? (
-            <>
-              <DetailInfoForm.Row type={isTrainedTeachers ? 'single' : 'double'}>
-                {isTrainedTeachers ? null : (
-                  <DetailInfoForm.Field
                     label="배정 가능 최대 강사 수"
                     validationKey={`${recruitKeyPrefix}.maxAssignableInstructors`}
                     view={display.maxInstructorsLabel}
@@ -881,21 +619,6 @@ export function GeneralProgramParticipantRecruitmentInfoView({
                 )}
                 <DetailInfoForm.Field
                   readOnlyDisplay={infoOnly}
-                    validationKey={`${recruitKeyPrefix}.maxAssignableInstructors`}
-                    view={display.maxInstructorsLabel}
-                    edit={
-                      isEdit && form && !infoOnly ? (
-                        <NumberWithSuffixEdit
-                          form={form}
-                          name="participantRecruitmentMaxInstructors"
-                          placeholder="최대값 입력"
-                          suffix="명"
-                        />
-                      ) : undefined
-                    }
-                  />
-                )}
-                <DetailInfoForm.Field
                   label="신청 가능 최대 학급 수"
                   validationKey={`${recruitKeyPrefix}.maxClassCount`}
                   fullRow={isTrainedTeachers}
@@ -922,30 +645,6 @@ export function GeneralProgramParticipantRecruitmentInfoView({
                   {showMaxScheduleCountField ? (
                     <DetailInfoForm.Field
                       readOnlyDisplay={infoOnly}
-                  validationKey={`${recruitKeyPrefix}.maxClassCount`}
-                  fullRow={isTrainedTeachers}
-                  view={display.maxClassLabel}
-                  edit={
-                    isEdit && form && !infoOnly ? (
-                      <NumberWithSuffixEdit
-                        form={form}
-                        name="participantRecruitmentMaxClassCount"
-                        placeholder="최대값 입력"
-                        suffix="개"
-                      />
-                    ) : undefined
-                  }
-                />
-              </DetailInfoForm.Row>
-
-              {!isCompanySchool && (showMaxScheduleCountField || showMaxSessionsPerDayField) ? (
-                <DetailInfoForm.Row
-                  type={
-                    showMaxScheduleCountField && showMaxSessionsPerDayField ? 'double' : 'single'
-                  }
-                >
-                  {showMaxScheduleCountField ? (
-                    <DetailInfoForm.Field
                       label="신청 가능 최대 일정 수"
                       validationKey={`${recruitKeyPrefix}.maxScheduleCount`}
                       fullRow={!showMaxSessionsPerDayField}
@@ -965,23 +664,6 @@ export function GeneralProgramParticipantRecruitmentInfoView({
                   {showMaxSessionsPerDayField ? (
                     <DetailInfoForm.Field
                       readOnlyDisplay={infoOnly}
-                      validationKey={`${recruitKeyPrefix}.maxScheduleCount`}
-                      fullRow={!showMaxSessionsPerDayField}
-                      view={display.maxScheduleCountLabel}
-                      edit={
-                        isEdit && form && !infoOnly ? (
-                          <NumberWithSuffixEdit
-                            form={form}
-                            name="participantRecruitmentMaxScheduleCount"
-                            placeholder="최대값 입력"
-                            suffix="개"
-                          />
-                        ) : undefined
-                      }
-                    />
-                  ) : null}
-                  {showMaxSessionsPerDayField ? (
-                    <DetailInfoForm.Field
                       label="신청 가능 1일 최대 차시"
                       validationKey={`${recruitKeyPrefix}.maxSessionsPerDay`}
                       fullRow={!showMaxScheduleCountField}
@@ -1013,35 +695,6 @@ export function GeneralProgramParticipantRecruitmentInfoView({
           <DetailInfoForm.Row type="double">
             <DetailInfoForm.Field
               readOnlyDisplay={infoOnly}
-                      validationKey={`${recruitKeyPrefix}.maxSessionsPerDay`}
-                      fullRow={!showMaxScheduleCountField}
-                      view={display.maxSessionsPerDayLabel}
-                      edit={
-                        isEdit && form && !infoOnly ? (
-                          <NumberWithSuffixEdit
-                            form={form}
-                            name="participantRecruitmentMaxSessionsPerDay"
-                            placeholder="최대값 입력"
-                            suffix="차시"
-                          />
-                        ) : undefined
-                      }
-                    />
-                  ) : null}
-                </DetailInfoForm.Row>
-              ) : null}
-            </>
-          ) : null}
-        </DetailInfoForm>
-
-        <DetailInfoForm
-          title="참여자 모집 정보(상세)"
-          hideHeader
-          mode={formMode}
-          className={FORM_CLASS}
-        >
-          <DetailInfoForm.Row type="double">
-            <DetailInfoForm.Field
               label="프로그램 운영 기간"
               validationKey={`${recruitKeyPrefix}.programRangeSeal`}
               view={display.operationPeriodLabel}
@@ -1082,51 +735,11 @@ export function GeneralProgramParticipantRecruitmentInfoView({
               }
             />
             <DetailInfoForm.Field
-              readOnlyDisplay={infoOnly}
-              validationKey={`${recruitKeyPrefix}.programRangeSeal`}
-              view={display.operationPeriodLabel}
-              edit={
-                isEdit && form && !infoOnly ? (
-                  <Controller
-                    name="participantProgramOperationStartDate"
-                    control={form.control}
-                    render={({ field }) => (
-                      <ParagraphDatePicker
-                        inputSize="small"
-                        mode="range"
-                        showTimeToggle={false}
-                        value={[
-                          toDayjs(field.value as string | Date | undefined),
-                          toDayjs(
-                            form.watch('participantProgramOperationEndDate') as
-                              | string
-                              | Date
-                              | undefined
-                          ),
-                        ]}
-                        appliedSurfaceWithTime={false}
-                        onChange={([start, end]) => {
-                          field.onChange(start ? start.toISOString() : '')
-                          form.setValue(
-                            'participantProgramOperationEndDate',
-                            end ? end.toISOString() : ''
-                          )
-                        }}
-                        placeholder={['운영 시작일', '운영 종료일']}
-                        width="100%"
-                        style={{ width: '100%' }}
-                      />
-                    )}
-                  />
-                ) : undefined
-              }
-            />
-            <DetailInfoForm.Field
               label="참여자 모집 현황"
-              readOnlyDisplay={!(isEdit && form)}
+              readOnlyDisplay={infoOnly || !(isEdit && form)}
               view={statusView}
               edit={
-                isEdit && form ? (
+                isEdit && form && !infoOnly ? (
                   <span className="form-editor-template-field-hint-text">
                     {RECRUIT_PROGRESS_HINT}
                   </span>
@@ -1137,6 +750,7 @@ export function GeneralProgramParticipantRecruitmentInfoView({
 
           <DetailInfoForm.Row type="double">
             <DetailInfoForm.Field
+              readOnlyDisplay={infoOnly}
               label="교육 대상"
               validationKey={`${recruitKeyPrefix}.targetLevels`}
               view={display.targetLabel}
@@ -1164,76 +778,7 @@ export function GeneralProgramParticipantRecruitmentInfoView({
             />
             <DetailInfoForm.Field
               readOnlyDisplay={infoOnly}
-              validationKey={`${recruitKeyPrefix}.targetLevels`}
-              view={display.targetLabel}
-              edit={
-                isEdit && form && !infoOnly ? (
-                  <Controller
-                    name="targetLevels"
-                    control={form.control}
-                    render={({ field }) => (
-                      <CmsSelect
-                        mode="multiple"
-                        inputSize="small"
-                        width={240}
-                        withAllOption={false}
-                        value={field.value ?? []}
-                        options={TARGET_LEVEL_OPTIONS}
-                        onChange={v => field.onChange(parseTargetLevelsSelectValue(v))}
-                        placeholder="교육 대상을 선택해 주세요"
-                        className="program-detail-info-tab__target-select"
-                      />
-                    )}
-                  />
-                ) : undefined
-              }
-            />
-            <DetailInfoForm.Field
               label="교육 대상 상세"
-              validationKey={`${recruitKeyPrefix}.targetLevelDetail`}
-              view={display.targetDetailLabel}
-              edit={
-                isEdit && form && !infoOnly ? (
-                  <Controller
-                    name="educationTargetDetail"
-                    control={form.control}
-                    render={({ field }) => (
-                      <CmsInput
-                        {...field}
-                        value={field.value ?? ''}
-                        placeholder="상세 교육 대상을 입력해 주세요"
-                        inputSize="small"
-                        width="100%"
-                        className="program-detail-info-tab__district-input"
-                      />
-                    )}
-                  />
-                ) : undefined
-              }
-            />
-          </DetailInfoForm.Row>
-
-          {isIndividual && interviewEnabled ? (
-            <>
-              <DetailInfoForm.Row type="double">
-                {recruitmentPeriodField}
-                {documentPassField}
-              </DetailInfoForm.Row>
-              <DetailInfoForm.Row type="double">
-                {interviewPeriodField}
-                {finalPassField}
-              </DetailInfoForm.Row>
-            </>
-          ) : (
-            <DetailInfoForm.Row type="double">
-              {recruitmentPeriodField}
-              {finalPassField}
-            </DetailInfoForm.Row>
-          )}
-
-          <DetailInfoForm.Row type="single">
-            <DetailInfoForm.Field
-              readOnlyDisplay={infoOnly}
               validationKey={`${recruitKeyPrefix}.targetLevelDetail`}
               view={display.targetDetailLabel}
               edit={

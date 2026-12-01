@@ -51,8 +51,8 @@ export function GeneralProgramInstructorRecruitmentInfoView({
   variant?: 'default' | 'general'
 }) {
   const display = resolveGeneralProgramInstructorRecruitmentDisplay(program)
-
   const infoOnly = isStartedGeneralRecruitmentInfoOnly(program, 'INSTRUCTOR')
+
   const formMode = isEdit && form ? 'edit' : 'view'
   const lifecycle = display.recruitmentStatusLifecycle
   const statusView = lifecycle ? (
@@ -106,6 +106,7 @@ export function GeneralProgramInstructorRecruitmentInfoView({
         <DetailInfoForm title="강사 모집 정보" hideHeader mode={formMode} className={FORM_CLASS}>
           <DetailInfoForm.Row type="double">
             <DetailInfoForm.Field
+              readOnlyDisplay={infoOnly}
               label="프로그램 운영 기간"
               validationKey="recruit.instructor.programRangeSeal"
               view={display.operationPeriodLabel}
@@ -146,51 +147,11 @@ export function GeneralProgramInstructorRecruitmentInfoView({
               }
             />
             <DetailInfoForm.Field
-              readOnlyDisplay={infoOnly}
-              validationKey="recruit.instructor.programRangeSeal"
-              view={display.operationPeriodLabel}
-              edit={
-                isEdit && form && !infoOnly ? (
-                  <Controller
-                    name="instructorProgramOperationStartDate"
-                    control={form.control}
-                    render={({ field }) => (
-                      <ParagraphDatePicker
-                        inputSize="small"
-                        mode="range"
-                        showTimeToggle={false}
-                        value={[
-                          toDayjs(field.value as string | Date | undefined),
-                          toDayjs(
-                            form.watch('instructorProgramOperationEndDate') as
-                              | string
-                              | Date
-                              | undefined
-                          ),
-                        ]}
-                        appliedSurfaceWithTime={false}
-                        onChange={([start, end]) => {
-                          field.onChange(start ? start.toISOString() : '')
-                          form.setValue(
-                            'instructorProgramOperationEndDate',
-                            end ? end.toISOString() : ''
-                          )
-                        }}
-                        placeholder={['운영 시작일', '운영 종료일']}
-                        width="100%"
-                        style={{ width: '100%' }}
-                      />
-                    )}
-                  />
-                ) : undefined
-              }
-            />
-            <DetailInfoForm.Field
               label="강사 모집 현황"
-              readOnlyDisplay={!(isEdit && form)}
+              readOnlyDisplay={infoOnly || !(isEdit && form)}
               view={statusView}
               edit={
-                isEdit && form ? (
+                isEdit && form && !infoOnly ? (
                   <span className="form-editor-template-field-hint-text">
                     {RECRUIT_PROGRESS_HINT}
                   </span>
@@ -201,6 +162,7 @@ export function GeneralProgramInstructorRecruitmentInfoView({
 
           <DetailInfoForm.Row type="double">
             <DetailInfoForm.Field
+              readOnlyDisplay={infoOnly}
               label="모집 대상"
               validationKey="recruit.instructor.recruitTargets"
               view={display.instructorTargetLabel}
@@ -228,58 +190,7 @@ export function GeneralProgramInstructorRecruitmentInfoView({
             />
             <DetailInfoForm.Field
               readOnlyDisplay={infoOnly}
-              validationKey="recruit.instructor.recruitTargets"
-              view={display.instructorTargetLabel}
-              edit={
-                isEdit && form && !infoOnly ? (
-                  <Controller
-                    name="instructorTargets"
-                    control={form.control}
-                    render={({ field }) => (
-                      <CmsSelect
-                        mode="multiple"
-                        inputSize="small"
-                        width={240}
-                        withAllOption={false}
-                        value={field.value ?? []}
-                        options={[...INSTRUCTOR_TARGET_OPTIONS]}
-                        onChange={v => field.onChange(parseInstructorTargetsSelectValue(v))}
-                        placeholder="모집 대상을 선택해 주세요"
-                        className="program-detail-info-tab__target-select"
-                      />
-                    )}
-                  />
-                ) : undefined
-              }
-            />
-            <DetailInfoForm.Field
               label="모집 대상 상세"
-              validationKey="recruit.instructor.recruitTargetDetail"
-              view={display.instructorTargetDetailLabel}
-              edit={
-                isEdit && form && !infoOnly ? (
-                  <Controller
-                    name="instructorTargetDetail"
-                    control={form.control}
-                    render={({ field }) => (
-                      <CmsInput
-                        {...field}
-                        value={field.value ?? ''}
-                        placeholder="상세 모집 대상을 입력해 주세요"
-                        inputSize="small"
-                        width="100%"
-                        className="program-detail-info-tab__district-input"
-                      />
-                    )}
-                  />
-                ) : undefined
-              }
-            />
-          </DetailInfoForm.Row>
-
-          <DetailInfoForm.Row type="double">
-            <DetailInfoForm.Field
-              readOnlyDisplay={infoOnly}
               validationKey="recruit.instructor.recruitTargetDetail"
               view={display.instructorTargetDetailLabel}
               edit={
@@ -310,8 +221,12 @@ export function GeneralProgramInstructorRecruitmentInfoView({
               view={display.recruitmentPeriodLabel}
               edit={
                 isEdit && form && infoOnly ? (
-          <StartedRecruitmentEndDateField form={form} name="instructorApplicationEndDate" periodLabel={display.recruitmentPeriodLabel} />
-        ) : isEdit && form ? (
+                  <StartedRecruitmentEndDateField
+                    form={form}
+                    name="instructorApplicationEndDate"
+                    periodLabel={display.recruitmentPeriodLabel}
+                  />
+                ) : isEdit && form ? (
                   <Controller
                     name="instructorApplicationStartDate"
                     control={form.control}
@@ -343,62 +258,8 @@ export function GeneralProgramInstructorRecruitmentInfoView({
               }
             />
             <DetailInfoForm.Field
-              label="최종 합격자 발표"
-              validationKey={[
-                'recruit.instructor.finalAnnounceIso',
-                'recruit.instructor.finalAnnounceMethod',
-              ]}
-              view={
-                <ProgramDetailDateMethodReadRow
-                  dateIso={display.finalPassAnnouncementDate}
-                  method={display.finalPassAnnouncementMethod}
-                />
-              }
-              edit={
-                isEdit && form && !infoOnly ? (
-                  <div className="program-detail-info-tab__result-row">
-                    <Controller
-                      name="finalPassAnnouncementDate"
-                      control={form.control}
-                      render={({ field }) => (
-                        <ParagraphDatePicker
-                          inputSize="small"
-                          mode="single"
-                          presetMode="date"
-                          customizable={false}
-                          suppressAutoTodayWhenEmpty
-                          value={toDayjs(field.value)}
-                          appliedSurfaceWithTime={optionalDateUsesClockTime(toDayjs(field.value))}
-                          onChange={d => field.onChange(d ? d.toISOString() : undefined)}
-                          placeholder="합격자 발표일"
-                          width={190}
-                        />
-                      )}
-                    />
-                    <DetailInfoForm.InputsSeparator />
-                    <Controller
-                      name="finalPassAnnouncementMethod"
-                      control={form.control}
-                      render={({ field }) => (
-                        <CmsInput
-                          {...field}
-                          value={field.value ?? ''}
-                          placeholder="발표 방법 안내"
-                          inputSize="small"
-                          width="100%"
-                          className="program-detail-info-tab__result-method-input"
-                        />
-                      )}
-                    />
-                  </div>
-                ) : undefined
-              }
-            />
-          </DetailInfoForm.Row>
-
-          <DetailInfoForm.Row type="single">
-            <DetailInfoForm.Field
               readOnlyDisplay={infoOnly}
+              label="최종 합격자 발표"
               validationKey={[
                 'recruit.instructor.finalAnnounceIso',
                 'recruit.instructor.finalAnnounceMethod',
