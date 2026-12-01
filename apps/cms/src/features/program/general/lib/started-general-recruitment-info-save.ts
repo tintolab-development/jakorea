@@ -2,7 +2,6 @@ import type { Program } from '@/types/domain'
 import type { ProgramRecruitmentRequest } from '@/shared/api/generated/dashboard/schemas/programRecruitmentRequest'
 import { pickRecruitmentCopyRow, type RecruitmentCopyAudience } from '@/features/program/shared/lib/recruitment-row-copy'
 import { patchProgramRecruitment } from '@/features/program/shared/api/program-recruitment-rows'
-import { updateAdminProgramRemote } from '@/features/program/general/api/programs-api-client'
 import { canGeneralProgramRecruitmentInfoEdit, isStartedGeneralRecruitmentInfoOnly } from './common-info-edit-policy'
 
 const FIELDS = {
@@ -10,7 +9,6 @@ const FIELDS = {
     end: 'applicationEndDate', published: 'participantRecruitmentAnnouncementPublished',
     contact: ['recruitmentContactOrganizationName', 'contactPhone', 'contactEmail'],
     remarks: 'remarks', na: 'participantRecruitmentNotesNotApplicable',
-    nested: 'participantRecruitmentInfo',
     protected: ['applicationStartDate', 'studentListRequired', 'participantRecruitmentPreEducationRequired',
       'participantRecruitmentCertificateProvided', 'participantRecruitmentMaxInstructors', 'participantRecruitmentMaxClassCount',
       'participantRecruitmentMaxScheduleCount', 'participantRecruitmentMaxSessionsPerDay',
@@ -22,7 +20,6 @@ const FIELDS = {
     end: 'instructorApplicationEndDate', published: 'instructorRecruitmentAnnouncementPublished',
     contact: ['instructorRecruitmentContactOrganizationName', 'instructorContactPhone', 'instructorContactEmail'],
     remarks: 'instructorRecruitmentRemarks', na: 'instructorRecruitmentNotesNotApplicable',
-    nested: 'instructorRecruitmentInfo',
     protected: ['instructorApplicationStartDate', 'instructorProgramOperationStartDate', 'instructorProgramOperationEndDate',
       'instructorCapacity', 'instructorTargets', 'instructorTargetDetail', 'finalPassAnnouncementDate', 'finalPassAnnouncementMethod'],
   },
@@ -30,7 +27,6 @@ const FIELDS = {
     end: 'volunteerApplicationEndDate', published: 'volunteerRecruitmentAnnouncementPublished',
     contact: ['volunteerRecruitmentContactOrganizationName', 'volunteerContactPhone', 'volunteerContactEmail'],
     remarks: 'oneLineIntroduction', na: 'volunteerRecruitmentNotesNotApplicable',
-    nested: 'volunteerRecruitmentInfo',
     protected: ['volunteerApplicationStartDate', 'volunteerProgramOperationStartDate', 'volunteerProgramOperationEndDate',
       'volunteerTargets', 'volunteerTargetDetail', 'volunteerRecruitmentInterviewEnabled', 'volunteerInterviewConfig',
       'interviewStartDate', 'interviewEndDate', 'interviewMethod', 'documentPassAnnouncementDate', 'documentPassAnnouncementMethod',
@@ -41,7 +37,6 @@ const FIELDS = {
 export type StartedGeneralRecruitmentInfoSavePlan = {
   rowId: number
   body: ProgramRecruitmentRequest
-  serviceDetailJson?: string
 }
 
 type PlanResult = { ok: true; plan: StartedGeneralRecruitmentInfoSavePlan | null } | { ok: false; message: string }
@@ -49,7 +44,7 @@ type PlanResult = { ok: true; plan: StartedGeneralRecruitmentInfoSavePlan | null
 /**
  * Do not reuse a full-form recruitment snapshot after start: even unchanged form defaults
  * can carry stale application settings, dates, or interview overlays. Explicitly map the
- * edited ordinary information of the addressed row, plus only its necessary nested mirror.
+ * edited ordinary information of the addressed row. The server synchronizes its mirror atomically.
  */
 export function buildStartedGeneralRecruitmentInfoSavePlan(args: {
   program: Program
@@ -73,17 +68,15 @@ export function buildStartedGeneralRecruitmentInfoSavePlan(args: {
     return { ok: false, message: '모집 시작 이후에는 신청 및 면접 관련 설정을 수정할 수 없습니다. 수정 취소 후 다시 시도해 주세요.' }
   }
   const body: ProgramRecruitmentRequest = { recruitmentType: type }
-  const nested: Record<string, unknown> = {}
   const clearFields: string[] = []
   type TextField = 'contactName' | 'contactPhone' | 'contactEmail' | 'programDescription' |
     'recruitmentGuide' | 'applicationMethod' | 'additionalContentHtml' | 'learningSupportContent' | 'otherMatters'
-  const setText = (key: string, wire: TextField, aliases: readonly string[] = [wire]) => {
+  const setText = (key: string, wire: TextField) => {
     if (!changed(key)) return
     const raw = values[key]
     const next = typeof raw === 'string' ? raw.trim() : ''
     if (next) body[wire] = next
     else clearFields.push(wire)
-    for (const alias of aliases) nested[alias] = next
   }
   if (changed(fields.end)) {
     const end = values[fields.end]
@@ -96,12 +89,10 @@ export function buildStartedGeneralRecruitmentInfoSavePlan(args: {
     const choice = values[fields.published]
     if (choice !== 'published' && choice !== 'unpublished') return { ok: false, message: '공고 게시 여부를 확인해 주세요.' }
     body.announcementPublished = choice === 'published'
-    nested.announcementPublished = choice === 'published'
-    nested.announcementPublishedLabel = choice === 'published' ? '게시' : '미게시'
   }
-  setText(fields.contact[0], 'contactName', ['contactName', 'contactOrganizationName'])
-  setText(fields.contact[1], 'contactPhone', ['contactPhone', 'inquiryTel', 'tel'])
-  setText(fields.contact[2], 'contactEmail', ['contactEmail', 'inquiryEmail', 'email'])
+  setText(fields.contact[0], 'contactName')
+  setText(fields.contact[1], 'contactPhone')
+  setText(fields.contact[2], 'contactEmail')
   setText('description', 'programDescription')
   setText('recruitmentGuide', 'recruitmentGuide')
   setText('applicationMethod', 'applicationMethod')
@@ -114,9 +105,7 @@ export function buildStartedGeneralRecruitmentInfoSavePlan(args: {
     const remarks = !notApplicable && typeof rawRemarks === 'string' ? rawRemarks.trim() : ''
     if (remarks) body.remarks = remarks
     else clearFields.push('remarks')
-    nested.remarks = remarks
-    nested.notesNotApplicable = notApplicable
-    if (audience === 'instructor') body.remarksNotApplicable = notApplicable
+    body.remarksNotApplicable = notApplicable
   }
   if (clearFields.length) body.clearFields = clearFields
   if (Object.keys(body).length === 1) return { ok: true, plan: null }
@@ -126,14 +115,11 @@ export function buildStartedGeneralRecruitmentInfoSavePlan(args: {
     plan: {
       rowId: row.id,
       body,
-      ...(Object.keys(nested).length ? {
-        serviceDetailJson: JSON.stringify({ schemaVersion: 1, generalCommonInfo: { [fields.nested]: nested } }),
-      } : {}),
     },
   }
 }
 
-/** Never fall back to whole-program writes or report a failed nested mirror as success. */
+/** The row PATCH commits canonical content and its scoped mirror together. */
 export async function persistStartedGeneralRecruitmentInfoSave(args: {
   program: Program
   plan: StartedGeneralRecruitmentInfoSavePlan
@@ -144,12 +130,5 @@ export async function persistStartedGeneralRecruitmentInfoSave(args: {
     throw new Error('모집 정보를 다시 조회해 주세요.')
   }
   await patchProgramRecruitment(id, args.plan.rowId, args.plan.body)
-  if (args.plan.serviceDetailJson) {
-    try {
-      await updateAdminProgramRemote(args.program.id, { serviceDetailJson: args.plan.serviceDetailJson })
-    } catch {
-      throw new Error('모집 행 저장 후 상세 정보 동기화에 실패했습니다. 재조회 후 저장 내용을 확인해 주세요.')
-    }
-  }
   return { mode: 'row', program: await args.refetchProgram(args.program.id) }
 }
