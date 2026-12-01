@@ -1516,6 +1516,20 @@ function GeneralProgramDetailFullPageModalContent({
 
   const handleRecruitmentSave = useCallback(async () => {
     if (displayProgram) {
+      const recruitmentType =
+        recruitSubTab === 'instructors'
+          ? 'INSTRUCTOR'
+          : recruitSubTab === 'volunteers'
+            ? 'VOLUNTEER'
+            : 'PARTICIPANT'
+      // Recheck the persisted start time at save, even if the editor opened before recruitment began.
+      if (!canGeneralProgramRecruitmentInfoEdit(displayProgram, recruitmentType)) {
+        void showAlert({
+          title: getGeneralProgramRecruitmentInfoEditBlockedAlertTitle(),
+          content: getGeneralProgramRecruitmentInfoEditBlockedAlertMessage(displayProgram),
+        })
+        return
+      }
       const audience =
         recruitSubTab === 'instructors'
           ? 'instructor'
