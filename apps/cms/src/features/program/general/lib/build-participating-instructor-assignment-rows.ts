@@ -359,20 +359,26 @@ export function buildParticipatingInstructorWaitingSchoolRowsFromBoard(input: {
   /** 1사1교 KST 날짜 기준 (회귀 테스트에서 고정 가능). */
   now?: Date
 }): InstructorWaitingSchoolRow[] {
-  const assignedBySchedule = buildAssignedInstructorsBySchedule(input.assignments)
   const maxAssignableInstructors = normalizeMaxAssignableInstructors(input.maxAssignableInstructors)
 
   if (!input.isCompanySchool) {
-    return buildInstitutionWaitingScheduleRows(input, assignedBySchedule, maxAssignableInstructors)
+    return buildInstitutionWaitingScheduleRows(
+      input, buildAssignedInstructorsBySchedule(input.assignments), maxAssignableInstructors
+    )
   }
 
+  // A pre-education-only assignment appears in assignedSchools but must not exclude main education.
+  // Use confirmed education assignments for all 1사1교 candidate/cap/count decisions.
+  const educationAssignments = input.assignments.filter(isCompanySchoolConfirmedEducationAssignment)
+  const assignedBySchedule = buildAssignedInstructorsBySchedule(educationAssignments)
   const assignedOrgAppIds = new Set<string>()
-  for (const a of input.assignments) {
-    if (a.instructorMemberId == null) continue
-    if (String(a.instructorMemberId) !== input.instructorMemberId) continue
-    if (!isCompanySchoolConfirmedEducationAssignment(a)) continue
+  const assignedEducationSchoolIds = new Set<string>()
+  for (const a of educationAssignments) {
+    if (a.instructorMemberId == null || String(a.instructorMemberId) !== input.instructorMemberId) continue
     if (a.organizationApplicationId != null) {
       assignedOrgAppIds.add(String(a.organizationApplicationId))
+    } else {
+      assignedEducationSchoolIds.add(resolveSchoolIdForAssignment(a, input.schoolRows))
     }
   }
 
@@ -380,13 +386,12 @@ export function buildParticipatingInstructorWaitingSchoolRowsFromBoard(input: {
   let rowNo = 0
 
   for (const school of input.schoolRows) {
-    if (input.assignedSchoolIds.has(school.id)) continue
     const orgAppId = school.organizationApplicationId
-    if (orgAppId && assignedOrgAppIds.has(orgAppId)) continue
+    if ((orgAppId && assignedOrgAppIds.has(orgAppId)) || assignedEducationSchoolIds.has(school.id)) continue
 
     const assignmentSessions = filterCompanySchoolAssignmentSessions(
       getParticipatingSchoolAssignmentSessions(school),
-      collectCompanySchoolConfirmedScheduleIds(input.assignments, orgAppId)
+      collectCompanySchoolConfirmedScheduleIds(educationAssignments, orgAppId)
     )
     if (assignmentSessions.length === 0) continue
     // 1사1교 시안(06-2 01) — 정원(maxAssignableInstructors)에 도달한 일정만 남으면 「배정 불가」
@@ -404,10 +409,10 @@ export function buildParticipatingInstructorWaitingSchoolRowsFromBoard(input: {
       )
       return capStatus === 'waiting' ? 'waiting' : 'unavailable'
     }
-    // 1사1교 시안 「배정 강사 수」 — 이 기관 신청에 취소되지 않은 배정 강사(중복 제외) 수
+    // 1사1교 배정 강사 수 — 확정 본교육 강사만 집계(사전교육 제외).
     const assignedInstructorCountLabel = `${countAssignedInstructorsForOrganization(
       school,
-      input.assignments
+      educationAssignments
     )}명`
 
     const groups = buildScheduleGroups(assignmentSessions)
