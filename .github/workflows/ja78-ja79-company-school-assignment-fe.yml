@@ -64,6 +64,7 @@ jobs:
               src/features/program/1c-1s/lib/build-company-school-assignment-rows.test.ts \
               src/features/program/general/lib/build-participating-instructor-assignment-rows.test.ts \
               src/features/program/general/lib/company-school-selected-assignment.test.ts \
+              src/features/program/1c-1s/lib/company-school-assignment-progress-cache.test.ts \
               src/features/program/1c-1s/lib/instructor-available-schedule-lines.test.ts
           done
       - name: CMS typecheck and changed-file lint
@@ -79,5 +80,8 @@ jobs:
             src/features/program/general/lib/company-school-selected-assignment.ts \
             src/features/program/general/lib/company-school-selected-assignment.test.ts \
             src/features/program/shared/ui/program-detail/applicant-list/applicant-institution-instructor-assign-tab.tsx \
+            src/features/program/1c-1s/lib/company-school-assignment-progress-cache.ts \
+            src/features/program/1c-1s/lib/company-school-assignment-progress-cache.test.ts \
+            src/features/program/general/hooks/use-participating-instructor-institution-assignment.ts \
             src/features/program/general/ui/detail-modal/program-status/school-detail-fullpage-view.tsx
           echo 'JA78_79_COMPANY_SCHOOL_FE=PASS|DEPLOYMENT=NONE'
