@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { asOpenApiFixture } from '@/shared/test/openapi-fixture-cast'
-import { collectCompanySchoolConfirmedScheduleIds } from './company-school-assignment-policy'
+import {
+  assertCompanySchoolAssignmentDatesCurrent,
+  collectCompanySchoolConfirmedScheduleIds,
+  COMPANY_SCHOOL_PAST_ASSIGNMENT_DATE_MESSAGE,
+} from './company-school-assignment-policy'
 import type { InstructorApplicationListItemResponse } from '@/shared/api/generated/dashboard/schemas/instructorApplicationListItemResponse'
 import {
   buildCompanySchoolAssignedInstructorRows,
@@ -357,5 +361,24 @@ describe('buildCompanySchoolAssignedInstructorRows — 배정 단위 정산 상�
       'none',
       'none',
     ])
+  })
+})
+
+describe('1사1교 기관 상세 배정 확정 시 날짜 재검증', () => {
+  it('한국 자정 전 선택한 대기 행을 자정 이후에는 전송하지 않는다', () => {
+    const selected = [{ date: '2026.12.03(목)' }]
+    expect(() => assertCompanySchoolAssignmentDatesCurrent(selected, new Date('2026-12-03T14:59:59Z')))
+      .not.toThrow()
+    expect(() => assertCompanySchoolAssignmentDatesCurrent(selected, new Date('2026-12-03T15:00:00Z')))
+      .toThrow(COMPANY_SCHOOL_PAST_ASSIGNMENT_DATE_MESSAGE)
+  })
+
+  it('추가 배정에서 실제 ISO 시작 시각을 우선하고 과거일이 섞인 요청을 차단한다', () => {
+    const now = new Date('2026-12-03T15:00:00Z')
+    const today = { date: '2026.12.03', startAt: '2026-12-03T16:00:00Z' }
+    const past = { date: '2026.12.04', startAt: '2026-12-03T14:00:00Z' }
+    expect(() => assertCompanySchoolAssignmentDatesCurrent([today], now)).not.toThrow()
+    expect(() => assertCompanySchoolAssignmentDatesCurrent([today, past], now))
+      .toThrow(COMPANY_SCHOOL_PAST_ASSIGNMENT_DATE_MESSAGE)
   })
 })
