@@ -53,6 +53,34 @@ describe('JA-36 UJAT education target detail', () => {
     expect(result.district).toBe('종로구')
   })
 
+  it('reads an omitted GET field from the legacy canonical document, not the region or overlay', () => {
+    const result = fromDetail({
+      id: '1', programType: 'UJAT', title: 'UJAT', district: '종로구',
+      serviceDetailJson: JSON.stringify({
+        educationTargetDetail: value,
+        program: { educationTargetDetail: 'stale' },
+        registration: { overlay: { [UJAT_RECRUIT_INSTITUTION_OVERLAY_KEYS.district]: 'stale overlay' } },
+      }),
+    } as ProgramResponse)
+    expect(result.educationTargetDetail).toBe(value)
+    expect(result.district).toBe('종로구')
+  })
+
+  it('does not replace an explicit null GET field with stale legacy detail', () => {
+    const result = fromDetail({
+      id: '1', programType: 'UJAT', title: 'UJAT', educationTargetDetail: null,
+      serviceDetailJson: JSON.stringify({ educationTargetDetail: 'stale' }),
+    } as unknown as ProgramResponse)
+    expect(result.educationTargetDetail).toBe('')
+  })
+
+  it('preserves the exact timestamp string and rejects lossy Date tokens', () => {
+    expect(pinned?.updatedAt).toBe('2026-12-02T07:00:00.123456Z')
+    expect(captureUjatInstitutionEducationTargetSession({
+      ...program, updatedAt: new Date('2026-12-02T07:00:00.123Z'),
+    }, now)).toBeNull()
+  })
+
   it('uses the canonical form field and keeps the region and volunteer rows unchanged', () => {
     const values = programToUjatRecruitCanonicalFormValues(program, 'institution')
     expect(values.educationTargetDetail).toBe('기존 학년')

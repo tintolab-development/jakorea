@@ -19,15 +19,17 @@ export function captureUjatInstitutionEducationTargetSession(
   now = new Date(),
 ): UjatInstitutionEducationTargetSession | null {
   const row = resolveUjatRecruitmentInfoRow(program, 'recruit_participant')
+  const updatedAt = program.updatedAt
   if (program.backendProgramType?.toUpperCase() !== 'UJAT' ||
       !canUjatRecruitmentInfoEdit(program, 'recruit_participant', now) ||
       isStartedUjatRecruitmentInfoOnly(program, 'recruit_participant', now) ||
       row?.id == null || !Number.isSafeInteger(row.id) || row.id <= 0 ||
       row.applicationType !== 'ORGANIZATION' ||
       typeof row.contentRevision !== 'number' || !Number.isSafeInteger(row.contentRevision) ||
-      row.contentRevision <= 0 || !program.updatedAt ||
-      !Number.isFinite(Date.parse(program.updatedAt))) return null
-  return { programId: program.id, rowId: row.id, revision: row.contentRevision, updatedAt: program.updatedAt }
+      row.contentRevision <= 0 || typeof updatedAt !== 'string' ||
+      !Number.isFinite(Date.parse(updatedAt))) return null
+  // Do not reserialize the GET timestamp through Date: PostgreSQL microseconds are significant.
+  return { programId: program.id, rowId: row.id, revision: row.contentRevision, updatedAt }
 }
 
 /** Unchanged field keeps the old row-only request. Edited value requires both pinned tokens. */

@@ -229,8 +229,8 @@ jobs:
           assert.equal(assertions.filter(a=>String(a.fullName).includes('JA-45 legacy scoped recruitment information')).length,10);
           assert.equal(assertions.filter(a=>String(a.fullName).includes('JA-45 legacy scoped view protects both periods')).length,3);
           assert.equal(assertions.filter(a=>String(a.fullName).includes('JA-45 \uacf5\ud1b5 \uc0c1\uc138\uc815\ubcf4 \ud30c\uc77c \ubcf4\ud638 \ud1b5\ud569 \uac80\uc99d')).length,4);
-          assert.equal(assertions.filter(a=>String(a.fullName).includes('JA-36 UJAT education target detail')).length,8);
-          console.log('JA45_INTEGRATED_INFO_FOCUSED_TESTS=PASS|FILES=20|TESTS='+assertions.length+'|NEW=57|DEPLOYMENT=NONE');
+          assert.equal(assertions.filter(a=>String(a.fullName).includes('JA-36 UJAT education target detail')).length,11);
+          console.log('JA45_INTEGRATED_INFO_FOCUSED_TESTS=PASS|FILES=20|TESTS='+assertions.length+'|NEW=60|DEPLOYMENT=NONE');
           '@ | node
           if ($LASTEXITCODE -ne 0 -or $vitestExit -ne 0) { throw 'Focused regressions failed' }
       - name: CMS typecheck and changed-file lint
