@@ -23,6 +23,29 @@ describe('buildCompanySchoolInstructorAvailableScheduleLines', () => {
     ).toEqual(['2026년 11월 20일 (09:00 ~ 10:00)', '2026년 11월 27일 (10:00 ~ 11:00)'])
   })
 
+  it('UTC와 KST 오프셋을 같은 서울 시각으로 표시하고 실제 시각으로 정렬한다', () => {
+    expect(
+      buildCompanySchoolInstructorAvailableScheduleLines({
+        preferredScheduleSlots: [
+          { slotKey: '2', assignable: true, startAt: '2026-12-04T00:30:00+09:00', endAt: '2026-12-04T01:30:00+09:00' },
+          { slotKey: '1', assignable: true, startAt: '2026-12-03T14:30:00Z', endAt: '2026-12-03T15:00:00Z' },
+          { slotKey: '3', assignable: true, startAt: '2026-12-03T15:30:00Z', endAt: '2026-12-03T16:30:00Z' },
+        ],
+      })
+    ).toEqual(['2026년 12월 3일 (23:30 ~ 00:00)', '2026년 12월 4일 (00:30 ~ 01:30)'])
+  })
+
+  it('오프셋 없는 레거시 일정은 KST로 해석하고 명시 라벨은 유지한다', () => {
+    expect(
+      buildCompanySchoolInstructorAvailableScheduleLines({
+        preferredScheduleSlots: [
+          { slotKey: '1', assignable: true, startAt: '2026-12-04T10:00:00', endAt: '2026-12-04T11:30:00' },
+          { slotKey: '2', assignable: true, startAt: '2026-12-04T06:00:00Z', label: '기존 교육 일정 라벨' },
+        ],
+      })
+    ).toEqual(['2026년 12월 4일 (10:00 ~ 11:30)', '기존 교육 일정 라벨'])
+  })
+
   it('일정이 없으면 빈 배열', () => {
     expect(buildCompanySchoolInstructorAvailableScheduleLines({ preferredScheduleSlots: [] })).toEqual([])
     expect(buildCompanySchoolInstructorAvailableScheduleLines(null)).toEqual([])
