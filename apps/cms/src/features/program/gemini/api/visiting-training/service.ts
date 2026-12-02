@@ -29,10 +29,8 @@ import { assertRecruitmentThumbnailReady } from '@/features/program/shared/lib/r
 import {
   collectProgramInlineImageFileObjectIds,
   getProgramInlineImages,
-  pickProgramInlineImageHtmlPatch,
   putProgramInlineImages,
   prepareProgramInlineImageBind,
-  syncProgramInlineImagesKeepProgram,
 } from '@/features/program/shared/api/program-inline-images'
 import { takeProgramInlineImageDraft } from '@/shared/lib/admin-file-upload/inline-image'
 import { resolveGeminiAttachmentFileObjectIdsForSave } from '../../lib/recruitment/attachment-file-objects'
@@ -65,7 +63,6 @@ import {
   rejectGeminiOrganizationApplicationRemote,
   resendGeminiOrganizationApplicationNotificationRemote,
   unmaskGeminiApprovedTrainingPrivacyRemote,
-  updateGeminiRecruitmentRemote,
   updateGeminiRecruitmentInfoRemote,
   type GeminiApprovedTrainingRemoteFilters,
   type GeminiInstructorApplicationRemoteFilters,
@@ -82,13 +79,36 @@ function assertRemoteReady(): void {
   )
 }
 
-async function persistGeminiRecruitmentInlineHtml(
+async function confirmGeminiRegistrationInlineImages(
   programId: string,
-  rewritten: unknown
+  requestedImageIds: number[]
 ): Promise<void> {
-  const patch = pickProgramInlineImageHtmlPatch(rewritten)
-  if (Object.keys(patch).length === 0) return
-  await updateGeminiRecruitmentRemote(programId, patch as ProgramUpdateRequest)
+  if (requestedImageIds.length === 0) return
+
+  // POST atomically claims the original image IDs. A failed verification read
+  // must not turn a committed registration into another POST or a metadata PATCH.
+  const boundImageIds = await getProgramInlineImages(programId).catch(() => null)
+  if (boundImageIds != null &&
+      requestedImageIds.some(fileObjectId => !boundImageIds.includes(fileObjectId))) {
+    // Only reconcile an explicit incomplete binding read; retain observed IDs.
+    // Never upload replacements or change the already committed editor HTML.
+    const mergedImageIds = [...new Set([...boundImageIds, ...requestedImageIds])]
+    try {
+      await putProgramInlineImages(programId, mergedImageIds)
+      const confirmedIds = await getProgramInlineImages(programId)
+      if (confirmedIds == null ||
+          mergedImageIds.some(fileObjectId => !confirmedIds.includes(fileObjectId))) {
+        throw new Error('등록 이미지 연결 확인 실패')
+      }
+    } catch {
+      // The program already exists. Do not recommend another registration or
+      // a metadata edit that can legitimately be blocked by the training window.
+      throw new Error(
+        `모집 공고(${programId})는 이미 등록되었으나 본문 이미지 연결을 확인하지 못했습니다. 중복 등록하지 말고 해당 공고를 확인해 주세요.`
+      )
+    }
+  }
+  requestedImageIds.forEach(fileObjectId => { takeProgramInlineImageDraft(fileObjectId) })
 }
 
 export type GeminiRecruitmentsPage = {
@@ -309,24 +329,7 @@ export async function createGeminiRecruitment(
   if (!Number.isSafeInteger(numericId) || numericId <= 0) {
     throw new Error('등록된 모집 공고 번호를 확인할 수 없습니다.')
   }
-  if (id) {
-    const requestedImageIds = collectProgramInlineImageFileObjectIds(request)
-    if (requestedImageIds.length > 0) {
-      // The Gemini POST claims uploaded-first images in its own transaction.
-      // Only skip the legacy adoption flow if every requested ID is confirmed by the server.
-      // A missing/partial/failed read retains the existing registration recovery path.
-      const boundImageIds = await getProgramInlineImages(id).catch(() => null)
-      const allImagesBound = boundImageIds != null &&
-        requestedImageIds.every(fileObjectId => boundImageIds.includes(fileObjectId))
-      if (allImagesBound) {
-        requestedImageIds.forEach(fileObjectId => { takeProgramInlineImageDraft(fileObjectId) })
-      } else {
-        await syncProgramInlineImagesKeepProgram(id, request, rewritten =>
-          persistGeminiRecruitmentInlineHtml(id, rewritten)
-        )
-      }
-    }
-  }
+  await confirmGeminiRegistrationInlineImages(id, collectProgramInlineImageFileObjectIds(request))
   const thumbnailFileObjectId = snapshot.thumbnailFileObjectId
   if (thumbnailFileObjectId != null) {
     try {

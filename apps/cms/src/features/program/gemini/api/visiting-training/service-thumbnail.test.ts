@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   thumbnail: vi.fn(),
   remove: vi.fn(),
   inlineImages: vi.fn(),
+  putImages: vi.fn(),
+  legacyPatch: vi.fn(),
   boundImages: vi.fn(),
   mapCreate: vi.fn(),
   detail: vi.fn(),
@@ -15,6 +17,7 @@ vi.mock('./capabilities', () => ({ shouldUseGeminiVisitingTrainingRemoteApi: () 
 vi.mock('./client', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   createGeminiRecruitmentRemote: (...args: unknown[]) => mocks.create(...args),
+  updateGeminiRecruitmentRemote: (...args: unknown[]) => mocks.legacyPatch(...args),
   deleteGeminiRecruitmentRemote: (...args: unknown[]) => mocks.remove(...args),
   fetchGeminiRecruitmentDetailRemote: (...args: unknown[]) => mocks.detail(...args),
 }))
@@ -29,6 +32,7 @@ vi.mock('@/features/program/shared/api/program-inline-images', async importOrigi
   ...(await importOriginal<Record<string, unknown>>()),
   syncProgramInlineImagesKeepProgram: (...args: unknown[]) => mocks.inlineImages(...args),
   getProgramInlineImages: (...args: unknown[]) => mocks.boundImages(...args),
+  putProgramInlineImages: (...args: unknown[]) => mocks.putImages(...args),
 }))
 vi.mock('@/features/program/shared/api/program-attachments', () => ({
   fetchProgramAttachments: vi.fn(async () => []),
@@ -47,6 +51,8 @@ describe('Gemini recruitment creation thumbnail guard', () => {
     mocks.thumbnail.mockResolvedValue(undefined)
     mocks.remove.mockResolvedValue(undefined)
     mocks.inlineImages.mockResolvedValue(undefined)
+    mocks.putImages.mockResolvedValue(undefined)
+    mocks.legacyPatch.mockResolvedValue(undefined)
     mocks.detail.mockRejectedValue(new Error('mock detail unavailable'))
   })
 
@@ -83,9 +89,11 @@ describe('Gemini recruitment creation thumbnail guard', () => {
     expect(mocks.thumbnail).not.toHaveBeenCalled()
     expect(mocks.boundImages).not.toHaveBeenCalled()
     expect(mocks.inlineImages).not.toHaveBeenCalled()
+    expect(mocks.putImages).not.toHaveBeenCalled()
+    expect(mocks.legacyPatch).not.toHaveBeenCalled()
   })
 
-  it('JA-45 skips registration reupload only when all original image IDs are confirmed by the server', async () => {
+  it('JA-45 skips registration reupload when all original image IDs are confirmed by the server', async () => {
     const request = { description: '<img src="/api/admin/files/9/content"><img src="/api/admin/files/10/content">' }
     mocks.mapCreate.mockReturnValue(request)
     mocks.boundImages.mockResolvedValue([10, 9])
@@ -97,36 +105,56 @@ describe('Gemini recruitment creation thumbnail guard', () => {
     expect(mocks.create).toHaveBeenCalledWith(request)
     expect(mocks.boundImages).toHaveBeenCalledWith('42')
     expect(mocks.inlineImages).not.toHaveBeenCalled()
+    expect(mocks.putImages).not.toHaveBeenCalled()
+    expect(mocks.legacyPatch).not.toHaveBeenCalled()
     expect(takeProgramInlineImageDraft(9)).toBeUndefined()
     expect(takeProgramInlineImageDraft(10)).toBeUndefined()
     expect(mocks.remove).not.toHaveBeenCalled()
   })
 
-  it('JA-45 retains the registration recovery flow if only some of the image IDs are confirmed', async () => {
+  it('JA-45 repairs only the original image bindings without changing HTML or removing observed IDs', async () => {
     const request = { description: '<img src="/api/admin/files/9/content"><img src="/api/admin/files/10/content">' }
     mocks.mapCreate.mockReturnValue(request)
-    mocks.boundImages.mockResolvedValue([9])
+    mocks.boundImages.mockResolvedValueOnce([11, 9]).mockResolvedValueOnce([11, 9, 10])
     await expect(createGeminiRecruitment(createDefaultGeminiRecruitmentAddFormSnapshot()))
       .resolves.toMatchObject({ id: '42' })
-    expect(mocks.inlineImages).toHaveBeenCalledWith('42', request, expect.any(Function))
+    expect(mocks.putImages).toHaveBeenCalledExactlyOnceWith('42', [11, 9, 10])
+    expect(mocks.inlineImages).not.toHaveBeenCalled()
+    expect(mocks.legacyPatch).not.toHaveBeenCalled()
   })
 
-  it('JA-45 retains registration recovery when the binding read fails', async () => {
+  it('JA-45 does not rewrite metadata or repeat the committed POST when the binding read fails', async () => {
     const request = { description: '<img src="/api/admin/files/9/content">' }
     mocks.mapCreate.mockReturnValue(request)
     mocks.boundImages.mockRejectedValueOnce(new Error('binding read unavailable'))
     await expect(createGeminiRecruitment(createDefaultGeminiRecruitmentAddFormSnapshot()))
       .resolves.toMatchObject({ id: '42' })
-    expect(mocks.inlineImages).toHaveBeenCalledWith('42', request, expect.any(Function))
+    expect(mocks.create).toHaveBeenCalledTimes(1)
+    expect(mocks.putImages).not.toHaveBeenCalled()
+    expect(mocks.inlineImages).not.toHaveBeenCalled()
+    expect(mocks.legacyPatch).not.toHaveBeenCalled()
   })
 
   it('JA-45 does not silently report successful registration when recovery fails', async () => {
     mocks.mapCreate.mockReturnValue({ description: '<img src="/api/admin/files/9/content">' })
     mocks.boundImages.mockResolvedValue([])
-    mocks.inlineImages.mockRejectedValueOnce(new Error('image binding rejected'))
+    mocks.putImages.mockRejectedValueOnce(new Error('image binding rejected'))
     await expect(createGeminiRecruitment(createDefaultGeminiRecruitmentAddFormSnapshot()))
-      .rejects.toThrow('image binding rejected')
+      .rejects.toThrow('모집 공고(42)는 이미 등록되었으나 본문 이미지 연결을 확인하지 못했습니다.')
+    expect(mocks.create).toHaveBeenCalledTimes(1)
     expect(mocks.remove).not.toHaveBeenCalled()
     expect(mocks.thumbnail).not.toHaveBeenCalled()
+    expect(mocks.legacyPatch).not.toHaveBeenCalled()
+  })
+
+  it('JA-45 does not accept an incomplete recovery read as a successful connection', async () => {
+    mocks.mapCreate.mockReturnValue({ description: '<img src="/api/admin/files/9/content">' })
+    mocks.boundImages.mockResolvedValue([])
+    await expect(createGeminiRecruitment(createDefaultGeminiRecruitmentAddFormSnapshot()))
+      .rejects.toThrow('중복 등록하지 말고')
+    expect(mocks.putImages).toHaveBeenCalledExactlyOnceWith('42', [9])
+    expect(mocks.create).toHaveBeenCalledTimes(1)
+    expect(mocks.remove).not.toHaveBeenCalled()
+    expect(mocks.legacyPatch).not.toHaveBeenCalled()
   })
 })
