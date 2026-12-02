@@ -122,6 +122,7 @@ import { AffiliatedFinancialCompanyValue } from '@/features/program/1c-1s/ui/aff
 import {
   buildCompanySchoolHopeScheduleBlocks,
   resolveCompanySchoolConfirmedSessions,
+  resolveCompanySchoolProgressDisplaySessions,
 } from '@/features/program/1c-1s/lib/progress-schedule-display'
 import {
   getGeneralProgramApiErrorMessage,
@@ -857,6 +858,9 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
     organizationScheduleAssignmentsQuery.isError
 
   const applicationTabScheduleSessions = useMemo(() => {
+    if (isCompanySchool) {
+      return resolveCompanySchoolProgressDisplaySessions(row)
+    }
     return resolveParticipatingInstitutionApplicationScheduleSessions({
       isCompanySchool,
       isGeneralOrganization: isGeneralOrgProgram,
@@ -871,6 +875,7 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
     isCompanySchool,
     isGeneralOrgProgram,
     participantSessions,
+    row,
   ])
 
   const applicationTabScheduleEmptyMessage = useMemo(() => {
