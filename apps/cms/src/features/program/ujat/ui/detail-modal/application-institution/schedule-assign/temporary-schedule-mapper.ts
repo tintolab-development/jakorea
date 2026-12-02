@@ -157,6 +157,25 @@ export function buildTemporaryScheduleSlotsFromDraft(input: {
   return slots
 }
 
+/**
+ * 학급을 선택했는데 그 날짜의 scheduleId가 없는 기관.
+ * 이런 날짜를 빼고 저장하면 PUT이 생략되거나(빈 요청 = 변경 없음 판정)
+ * 일부 날짜만 담긴 전체 교체 요청이 되므로 저장 전에 막는다.
+ */
+export function collectUnmappedScheduleAssignInstitutionIds(
+  regionState: UjatScheduleAssignRegionState,
+  scheduleIdByIsoDate: ReadonlyMap<string, number>
+): string[] {
+  const ids = new Set<string>()
+  for (const day of Object.values(regionState.days)) {
+    if (scheduleIdByIsoDate.has(day.isoDate)) continue
+    for (const row of day.rows) {
+      if (row.institutionRowId && row.gradeValues.length > 0) ids.add(row.institutionRowId)
+    }
+  }
+  return [...ids]
+}
+
 export function buildTemporaryScheduleSaveRequest(input: {
   regionKey: UjatInstitutionApplicationRegionKey
   regionState: UjatScheduleAssignRegionState

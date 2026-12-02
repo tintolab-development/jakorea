@@ -44,6 +44,7 @@ import {
   applyTemporaryScheduleSlotsToDraft,
   buildTemporaryScheduleSaveRequest,
   collectStudentCountByClass,
+  collectUnmappedScheduleAssignInstitutionIds,
   serializeRemoteTemporaryScheduleSlots,
   serializeTemporaryScheduleSlots,
 } from './temporary-schedule-mapper'
@@ -475,6 +476,19 @@ export function useUjatInstitutionScheduleAssign(
       const nameById = new Map(
         applicationRows.map(row => [row.id, row.institutionName?.trim() || ''])
       )
+
+      // scheduleId 없는 날짜를 빼고 보내지 않는다 — PUT 없이 성공 처리되거나 기존 슬롯이 지워질 수 있다.
+      const unmapped = collectUnmappedScheduleAssignInstitutionIds(draft, scheduleIdByIsoDate)
+      if (unmapped.length > 0) {
+        const lines = unmapped.map(institutionId => {
+          const name =
+            organizationNamesByApplicationId[institutionId]?.trim() ||
+            nameById.get(institutionId) ||
+            institutionId
+          return `${name}: 해당 희망일의 하루 일정(scheduleId)을 찾지 못했습니다. 연간 기간 일정으로는 저장할 수 없습니다.`
+        })
+        return { ok: false as const, message: `학급 배정 실패:\n${lines.join('\n')}` }
+      }
 
       for (const institutionId of institutionIds) {
         const name =
