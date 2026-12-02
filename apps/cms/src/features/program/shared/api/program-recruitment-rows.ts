@@ -57,6 +57,23 @@ export async function patchProgramRecruitment(
   return updated
 }
 
+/** 1사1교·교육받은 교사 기존 모집행의 일반 정보만 수정. 실패 시 전체 PATCH로 우회하지 않는다. */
+export async function patchLegacyRecruitmentInfo(
+  programId: number,
+  recruitmentId: number,
+  expectedUpdatedAt: string,
+  body: ProgramRecruitmentRequest
+): Promise<ProgramRecruitmentResponse> {
+  return unwrapApiBody<ProgramRecruitmentResponse>(
+    await customInstance({
+      url: `${rowPath(programId, recruitmentId)}/legacy-info`,
+      method: 'PATCH',
+      headers: { 'If-Match': `"${expectedUpdatedAt}"` },
+      data: body,
+    })
+  )
+}
+
 /** DELETE …/recruitments/{recruitmentId}. 신청자 409 RECRUITMENT_HAS_APPLICATIONS, 구조 잠금 409 PROGRAM_STRUCTURE_EDIT_PERIOD_ENDED. 실패 시 행을 지우지 않는다. */
 export async function deleteProgramRecruitment(
   programId: number,
