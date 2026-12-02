@@ -91,7 +91,11 @@ import {
   peekRegistrationProgramDraftPayload,
   syncRegistrationProgramDraftSession,
 } from '@/features/program/general/lib/registration-wizard-draft-session'
-import { overlayRecordToInterviewConfig } from '@/features/program/ujat/lib/recruitment-typed-contract'
+import {
+  overlayRecordToInterviewConfig,
+  parseRecruitmentInterviewConfig,
+  resolveUjatRecruitmentEditInterviewConfig,
+} from '@/features/program/ujat/lib/recruitment-typed-contract'
 import {
   peekActiveUjatRecruitInstitutionOverlayRecord,
   peekActiveUjatRecruitVolunteerOverlayRecord,
@@ -742,10 +746,29 @@ export function useUjatProgramRegistrationFlow(
         }
       }
       if (validationTarget === 'recruitment') {
+        // 면접 일정 편집기는 화면을 떠날 때만 브리지 값을 RHF로 넘긴다. 지금 보이는 반기는
+        // 브리지 값을 합쳐 검증해야 방금 고른 면접 시간이 미입력으로 잡히지 않는다(상세 모달과 같은 방식).
+        const visibleHalf = volunteerHalfFromRegistrationStep(activeStep)
+        const withLiveInterview = <T extends { volunteerInterviewConfig?: unknown }>(
+          half: 'h1' | 'h2',
+          values: T
+        ): T =>
+          half === visibleHalf
+            ? {
+                ...values,
+                volunteerInterviewConfig: parseRecruitmentInterviewConfig(
+                  resolveUjatRecruitmentEditInterviewConfig(
+                    values.volunteerInterviewConfig,
+                    half,
+                    getRecruitTypedInterviewRecord()
+                  )
+                ),
+              }
+            : values
         const typedRecruitment = {
           institution: institutionRecruitmentForm.getValues(),
-          volunteerH1: volunteerH1RecruitmentForm.getValues(),
-          volunteerH2: volunteerH2RecruitmentForm.getValues(),
+          volunteerH1: withLiveInterview('h1', volunteerH1RecruitmentForm.getValues()),
+          volunteerH2: withLiveInterview('h2', volunteerH2RecruitmentForm.getValues()),
         }
         const recruitIncompleteKeys = listIncompleteUjatProgramRecruitmentTypedRequiredFields(
           typedRecruitment
