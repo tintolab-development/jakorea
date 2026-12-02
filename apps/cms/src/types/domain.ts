@@ -535,6 +535,8 @@ export type UjatRecruitmentInfoWindow = Readonly<{
   editable: boolean
   /** Optional on old servers; only true enables guarded media editing. */
   mediaPreconditionsSupported?: boolean
+  /** Optional on older servers; only true guarantees atomic row inline image binding. */
+  inlineImageBindingSupported?: boolean
 }>
 
 export interface ProgramRecruitmentWindow {

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import type { Program } from '@/types/domain'
 import { patchProgramRecruitment } from '@/features/program/shared/api/program-recruitment-rows'
+import { parseUjatRecruitmentInfoWindow } from '@/features/program/shared/lib/program-edit-window'
 import {
   buildStartedUjatRecruitmentInfoPlan,
   captureStartedUjatRecruitmentSession,
@@ -17,9 +18,9 @@ const now = new Date('2026-09-15T12:00:00+09:00')
 const program = {
   id: '8001', endDate: '2026-12-31',
   programRecruitments: [
-    { id: 11, ujatRecruitmentInfoWindow: { firstEducationDate: null, editable: true }, recruitmentType: 'PARTICIPANT', contentRevision: 1, startAt: '2026-01-01T00:00:00+09:00' },
-    { id: 12, ujatRecruitmentInfoWindow: { firstEducationDate: null, editable: true }, recruitmentType: 'VOLUNTEER', recruitTerm: 'FIRST_HALF', contentRevision: 2, startAt: '2026-03-01T00:00:00+09:00' },
-    { id: 13, ujatRecruitmentInfoWindow: { firstEducationDate: null, editable: true }, recruitmentType: 'VOLUNTEER', recruitTerm: 'SECOND_HALF', contentRevision: 3, startAt: '2026-09-01T00:00:00+09:00' },
+    { id: 11, ujatRecruitmentInfoWindow: { firstEducationDate: null, editable: true, inlineImageBindingSupported: true }, recruitmentType: 'PARTICIPANT', contentRevision: 1, startAt: '2026-01-01T00:00:00+09:00' },
+    { id: 12, ujatRecruitmentInfoWindow: { firstEducationDate: null, editable: true, inlineImageBindingSupported: true }, recruitmentType: 'VOLUNTEER', recruitTerm: 'FIRST_HALF', contentRevision: 2, startAt: '2026-03-01T00:00:00+09:00' },
+    { id: 13, ujatRecruitmentInfoWindow: { firstEducationDate: null, editable: true, inlineImageBindingSupported: true }, recruitmentType: 'VOLUNTEER', recruitTerm: 'SECOND_HALF', contentRevision: 3, startAt: '2026-09-01T00:00:00+09:00' },
   ],
 } as Program
 const tab = 'recruit_volunteer_h2' as const
@@ -155,5 +156,62 @@ describe('started UJAT verified interview edits', () => {
       .rejects.toBeInstanceOf(StartedUjatRecruitmentRefetchError)
     expect(patchProgramRecruitment).toHaveBeenCalledTimes(1)
     expect(refetch).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('UJAT atomic row inline image contract', () => {
+  it('preserves the explicit capability and rejects malformed capability values', () => {
+    const base = { firstEducationDate: null, editable: true }
+    expect(parseUjatRecruitmentInfoWindow({ ...base, inlineImageBindingSupported: true }))
+      .toEqual({ ...base, inlineImageBindingSupported: true })
+    expect(parseUjatRecruitmentInfoWindow({ ...base, inlineImageBindingSupported: false }))
+      .toEqual({ ...base, inlineImageBindingSupported: false })
+    expect(parseUjatRecruitmentInfoWindow({ ...base, inlineImageBindingSupported: 'true' })).toEqual(base)
+  })
+
+  it('saves inline content with one row PATCH and no program-wide image synchronization', async () => {
+    vi.clearAllMocks()
+    const refetch = vi.fn(async () => program)
+    const body = {
+      expectedRevision: 3,
+      additionalContentHtml: '<img src="/api/admin/files/999/content">',
+    }
+    await persistStartedUjatRecruitmentInfo({ program, plan: { rowId: 13, body }, refetchProgram: refetch })
+    expect(patchProgramRecruitment).toHaveBeenCalledTimes(1)
+    expect(patchProgramRecruitment).toHaveBeenCalledWith(8001, 13, body, {
+      skipGlobalErrorAlert: true,
+      syncInlineImages: false,
+    })
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([undefined, false])('blocks unsupported inline writes before PATCH (%s)', async supported => {
+    vi.clearAllMocks()
+    const oldProgram = {
+      ...program,
+      programRecruitments: program.programRecruitments?.map(row => row.id === 13
+        ? { ...row, ujatRecruitmentInfoWindow: { firstEducationDate: null, editable: true, inlineImageBindingSupported: supported } }
+        : row),
+    }
+    const refetch = vi.fn(async () => oldProgram)
+    await expect(persistStartedUjatRecruitmentInfo({
+      program: oldProgram,
+      plan: { rowId: 13, body: { expectedRevision: 3, additionalContentHtml: '<img src="/api/admin/files/999/content">' } },
+      refetchProgram: refetch,
+    })).rejects.toThrow('본문 이미지 안전 저장')
+    expect(patchProgramRecruitment).not.toHaveBeenCalled()
+    expect(refetch).not.toHaveBeenCalled()
+  })
+
+  it('keeps inline clear operations row scoped without deleting other program bindings', async () => {
+    vi.clearAllMocks()
+    const refetch = vi.fn(async () => program)
+    const body = { expectedRevision: 3, clearFields: ['additionalContentHtml'] }
+    await persistStartedUjatRecruitmentInfo({ program, plan: { rowId: 13, body }, refetchProgram: refetch })
+    expect(patchProgramRecruitment).toHaveBeenCalledTimes(1)
+    expect(patchProgramRecruitment).toHaveBeenCalledWith(8001, 13, body, {
+      skipGlobalErrorAlert: true,
+      syncInlineImages: false,
+    })
   })
 })

@@ -56,6 +56,9 @@ export function parseUjatRecruitmentInfoWindow(value: unknown): UjatRecruitmentI
     ...(typeof row.mediaPreconditionsSupported === 'boolean'
       ? { mediaPreconditionsSupported: row.mediaPreconditionsSupported }
       : {}),
+    ...(typeof row.inlineImageBindingSupported === 'boolean'
+      ? { inlineImageBindingSupported: row.inlineImageBindingSupported }
+      : {}),
   }
 }
 

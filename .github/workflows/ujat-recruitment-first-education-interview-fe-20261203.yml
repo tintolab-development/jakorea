@@ -122,6 +122,7 @@ jobs:
           assert.equal(cases.filter(a=>String(a.fullName).includes('UJAT interview selected slot contract')).length,27)
           assert.ok(cases.filter(a=>String(a.fullName).includes('UJAT guarded media contract')).length>=20)
           assert.equal(cases.filter(a=>String(a.fullName).includes('UJAT guarded media screen orchestration')).length,5)
+          assert.equal(cases.filter(a=>String(a.fullName).includes('UJAT atomic row inline image contract')).length,5)
           console.log('UJAT_SLOT_FE=PASS|TESTS='+cases.length+'|DEPLOYMENT=NONE')
           '@ | node
           if ($LASTEXITCODE -ne 0 -or $vitestExit -ne 0) { throw 'Focused regressions failed' }

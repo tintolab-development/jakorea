@@ -192,9 +192,17 @@ export async function persistStartedUjatRecruitmentInfo(args: {
   const changesInlineContent = inlineFields.some(field =>
     Object.prototype.hasOwnProperty.call(args.plan.body, field) ||
     args.plan.body.clearFields?.includes(field))
+  if (changesInlineContent) {
+    const rows = (args.program.programRecruitments ?? []).filter(row => row.id === args.plan.rowId)
+    if (rows.length !== 1 || rows[0].ujatRecruitmentInfoWindow?.inlineImageBindingSupported !== true) {
+      throw new Error('본문 이미지 안전 저장을 지원하는 최신 모집 정보를 다시 조회해 주세요.')
+    }
+  }
+  // The supported server binds persisted inline references inside this row PATCH.
+  // Never call the legacy program-wide replacement route from a started-row edit.
   await patchProgramRecruitment(id, args.plan.rowId, args.plan.body, {
     skipGlobalErrorAlert: true,
-    syncInlineImages: changesInlineContent,
+    syncInlineImages: false,
   })
   try {
     return await args.refetchProgram(args.program.id)
