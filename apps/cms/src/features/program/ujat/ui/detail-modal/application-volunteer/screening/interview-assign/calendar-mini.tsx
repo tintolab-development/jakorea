@@ -31,6 +31,8 @@ export type UjatVolunteerInterviewAssignCalendarMiniProps = {
   /** 면접일 배정 완료일 (YYYY-MM-DD) */
   assignedDateKeys?: Set<string>
   disabledDate?: (date: Dayjs) => boolean
+  /** UJAT 봉사자만: 선택 불가 날짜와 현재 배정 날짜를 명시적으로 구분한다. */
+  strictApplicantScope?: boolean
 }
 
 function buildInterviewAssignCellWeekendClasses(
@@ -55,6 +57,7 @@ function InterviewAssignCalendarMiniCore({
   holidayDateKeys,
   assignedDateKeys,
   disabledDate,
+  strictApplicantScope = false,
 }: Omit<UjatVolunteerInterviewAssignCalendarMiniProps, 'clickableDates'>) {
   const weekRows = useMemo(() => countMiniCalendarWeekRows(currentMonth), [currentMonth])
   const miniStyle = {
@@ -81,18 +84,21 @@ function InterviewAssignCalendarMiniCore({
     const isProgramAvailable = programDates.has(dateKey)
     const isProgramUnavailable = programUnavailableDateKeys?.has(dateKey) ?? false
     const hasAssignmentComplete = assignedDateKeys?.has(dateKey) ?? false
-    const isSelected = date.isSame(selectedDate, 'day')
     const isDisabled = disabledDate?.(date) ?? false
+    const isSelected = date.isSame(selectedDate, 'day') && (!strictApplicantScope || !isDisabled)
 
     return (
       <div
         role="button"
+        aria-label={strictApplicantScope ? dateKey + (hasAssignmentComplete ? ' 배정 완료' : '') : undefined}
+        aria-disabled={isDisabled}
+        aria-pressed={isSelected}
         tabIndex={isDisabled ? -1 : 0}
         className={[
           'calendar-mini-cell',
           isProgramAvailable && !isSelected ? 'calendar-mini-cell--has-schedule' : '',
           isProgramUnavailable && !isSelected ? 'calendar-mini-cell--program-unavailable' : '',
-          hasAssignmentComplete && !isSelected ? 'calendar-mini-cell--assignment-complete' : '',
+          hasAssignmentComplete && (!isSelected || strictApplicantScope) ? 'calendar-mini-cell--assignment-complete' : '',
           isSelected ? 'calendar-mini-cell--selected' : '',
           isDisabled ? 'calendar-mini-cell--disabled' : '',
           ...buildInterviewAssignCellWeekendClasses(date, holidayDateKeys),
@@ -111,6 +117,9 @@ function InterviewAssignCalendarMiniCore({
         }}
       >
         <span className="calendar-mini-date">{date.date()}</span>
+        {strictApplicantScope && hasAssignmentComplete && (
+          <span className="calendar-mini-cell__assigned-label" aria-hidden>배정</span>
+        )}
       </div>
     )
   }
@@ -159,7 +168,10 @@ export function UjatVolunteerInterviewAssignCalendarMini({
   }, [clickableDates, disabledDateProp])
 
   return (
-    <div className="ujat-volunteer-interview-assign-calendar-mini">
+    <div className={[
+      'ujat-volunteer-interview-assign-calendar-mini',
+      rest.strictApplicantScope ? 'ujat-volunteer-interview-assign-calendar-mini--applicant-scope' : '',
+    ].filter(Boolean).join(' ')}>
       <InterviewAssignCalendarMiniCore {...rest} disabledDate={disabledDate} />
     </div>
   )

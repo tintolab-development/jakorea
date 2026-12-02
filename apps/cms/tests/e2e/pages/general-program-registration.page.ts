@@ -514,7 +514,7 @@ export class GeneralProgramRegistrationPage {
     await expect(listItems).toHaveCount(before + 1)
     const added = (await listItems.nth(before).innerText()).trim()
     expect(added, `추가된 예정일(${added})에 선택한 일(${dayText})이 보여야 한다`).toContain(dayText)
-    await expect(trigger).toHaveText('일정을 선택해 주세요')
+    await expect(trigger).toHaveText('날짜를 선택해 주세요')
   }
 
   /**

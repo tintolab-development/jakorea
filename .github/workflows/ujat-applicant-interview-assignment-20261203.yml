@@ -1,0 +1,119 @@
+name: UJAT applicant interview assignment regression
+on:
+  push:
+    branches: [fix/ujat-applicant-interview-assignment-20261203]
+    paths:
+      - 'apps/cms/**'
+      - '.github/workflows/ujat-applicant-interview-assignment-20261203.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ujat-applicant-interview-assignment-fe-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  HUSKY: '0'
+  GIT_CONFIG_COUNT: '1'
+  GIT_CONFIG_KEY_0: core.longpaths
+  GIT_CONFIG_VALUE_0: 'true'
+  npm_config_virtual_store_dir_max_length: '40'
+  NODE_OPTIONS: --max-old-space-size=5120
+  VITE_API_BASE_URL: https://example.invalid
+  VITE_HOMEPAGE_API_BASE_URL: https://example.invalid
+  VITE_OAUTH_BACKEND_ORIGIN: https://example.invalid
+  VITE_PLATFORM_PUBLIC_ORIGIN: https://example.invalid
+  VITE_ADDRESS_API_KEY: ci-placeholder
+  VITE_NEIS_API_KEY: ci-placeholder
+  VITE_CAREER_NET_API_KEY: ci-placeholder
+jobs:
+  focused:
+    if: github.repository == 'tintolab-development/jakorea' && github.ref == 'refs/heads/fix/ujat-applicant-interview-assignment-20261203' && github.event_name == 'push'
+    runs-on: [self-hosted, windows, x64]
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: 'powershell -NoProfile -ExecutionPolicy Bypass -Command ". ''{0}''"'
+        working-directory: ujat-applicant-interview-ci
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: ujat-applicant-interview-ci
+          fetch-depth: 0
+          clean: true
+          persist-credentials: false
+      - name: Guard exact branch and isolated environment
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:GITHUB_REPOSITORY -ne 'tintolab-development/jakorea' -or $env:GITHUB_REF -ne 'refs/heads/fix/ujat-applicant-interview-assignment-20261203' -or $env:GITHUB_EVENT_NAME -ne 'push') { throw 'Unexpected repository, branch or event' }
+          foreach ($key in @('AWS_ACCESS_KEY_ID','AWS_SECRET_ACCESS_KEY','AWS_SESSION_TOKEN','AWS_PROFILE')) {
+            if ([Environment]::GetEnvironmentVariable($key)) { throw "Unsafe AWS environment: $key" }
+          }
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'Commit mismatch' }
+          git diff --check a945c9984fb1f62a1b7bf4bf1b52f5262011a135 HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Invalid diff' }
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.3
+          run_install: false
+          package_json_file: ujat-applicant-interview-ci/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: ujat-applicant-interview-ci/pnpm-lock.yaml
+      - name: Install locked dependencies and build workspace packages
+        run: |
+          pnpm install --frozen-lockfile --config.virtual-store-dir-max-length=40
+          if ($LASTEXITCODE -ne 0) { throw 'Install failed' }
+          pnpm --filter cms build:workspace-deps
+          if ($LASTEXITCODE -ne 0) { throw 'Workspace build failed' }
+      - name: Applicant-specific schedule, calendar, mapping and general interview regression tests
+        run: |
+          Remove-Item apps/cms/ujat-applicant-interview-test-results.json -ErrorAction SilentlyContinue
+          pnpm --filter cms exec vitest run src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/schedule-utils.applicant-scope.test.ts src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/modal.applicant-scope.test.tsx src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/calendar-mini.applicant-scope.test.tsx src/features/program/ujat/api/applications-adapters.test.ts src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/schedule-utils.exact-window.test.ts src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/schedule-utils.unavailable.test.ts src/features/program/ujat/lib/ujat-volunteer-interview-schedule-display.test.ts src/features/program/general/lib/general-interview-assign-schedule-utils.186090.test.ts src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/complete-modal.test.ts --reporter=default --reporter=json --outputFile=ujat-applicant-interview-test-results.json
+          if ($LASTEXITCODE -ne 0) { throw 'Interview regression failed' }
+      - name: CMS typecheck and changed-file lint
+        run: |
+          pnpm --filter cms typecheck
+          if ($LASTEXITCODE -ne 0) { throw 'CMS typecheck failed' }
+          pnpm --filter cms exec eslint src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/schedule-utils.ts src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/modal.tsx src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/calendar-mini.tsx src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/schedule-utils.exact-window.test.ts src/features/program/ujat/api/applications-adapters.ts src/features/program/ujat/lib/ujat-volunteer-application-detail.ts src/features/program/ujat/ui/detail-modal/application-volunteer/screening/doc-passed/use-list.ts src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/schedule-utils.applicant-scope.test.ts src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/calendar-mini.applicant-scope.test.tsx src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/modal.applicant-scope.test.tsx src/features/program/ujat/api/applications-adapters.test.ts
+          if ($LASTEXITCODE -ne 0) { throw 'Changed-file lint failed' }
+      - name: Require every selected test to pass using UTF-8 JSON
+        run: |
+          $ErrorActionPreference = 'Stop'
+          @'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const results = JSON.parse(fs.readFileSync('apps/cms/ujat-applicant-interview-test-results.json', 'utf8'));
+          const expected = ["src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/schedule-utils.applicant-scope.test.ts","src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/modal.applicant-scope.test.tsx","src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/calendar-mini.applicant-scope.test.tsx","src/features/program/ujat/api/applications-adapters.test.ts","src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/schedule-utils.exact-window.test.ts","src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/schedule-utils.unavailable.test.ts","src/features/program/ujat/lib/ujat-volunteer-interview-schedule-display.test.ts","src/features/program/general/lib/general-interview-assign-schedule-utils.186090.test.ts","src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/complete-modal.test.ts"];
+          assert.equal(results.success, true, 'Vitest did not report success');
+          for (const key of ['numFailedTests', 'numPendingTests', 'numTodoTests', 'numFailedTestSuites', 'numPendingTestSuites']) {
+            assert.equal(results[key], 0, key);
+          }
+          assert.ok(Number.isInteger(results.numTotalTests) && results.numTotalTests >= 77, 'Regression test count below reviewed baseline');
+          assert.equal(results.numPassedTests, results.numTotalTests, 'Not every test passed');
+          assert.ok(Array.isArray(results.testResults), 'Missing file results');
+          assert.equal(results.testResults.length, expected.length, 'Unexpected test file count');
+          let count = 0;
+          for (const file of expected) {
+            const matched = results.testResults.filter(row => typeof row.name === 'string' && row.name.replace(/\\/g, '/').endsWith('/apps/cms/' + file));
+            assert.equal(matched.length, 1, 'Missing or duplicate test file: ' + file);
+            assert.equal(matched[0].status, 'passed', file);
+            assert.ok(Array.isArray(matched[0].assertionResults) && matched[0].assertionResults.length > 0, 'No executed tests: ' + file);
+            for (const test of matched[0].assertionResults) {
+              assert.equal(test.status, 'passed', 'Non-passing test in ' + file);
+              count++;
+            }
+            console.log(file + ': ' + matched[0].assertionResults.length + ' PASS');
+          }
+          assert.equal(count, results.numTotalTests, 'Per-file and aggregate counts disagree');
+          console.log('UJAT_APPLICANT_INTERVIEW_FE=PASS|TESTS=' + count + '|FILES=' + expected.length + '|DEPLOYMENT=NONE');
+          '@ | node -
+          if ($LASTEXITCODE -ne 0) { throw 'Incomplete interview regression execution' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ujat-applicant-interview-fe-${{ github.sha }}
+          path: ujat-applicant-interview-ci/apps/cms/ujat-applicant-interview-test-results.json
+          if-no-files-found: warn
+          retention-days: 7
