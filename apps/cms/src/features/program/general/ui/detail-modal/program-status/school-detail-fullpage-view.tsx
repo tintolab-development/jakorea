@@ -105,8 +105,10 @@ import { fetchGeneralInstructorAssignmentBoard } from '@/features/program/genera
 import { resolveInstructorAssignmentScheduleId } from '@/features/program/general/lib/resolve-instructor-assignment-schedule-id'
 import {
   assertCompanySchoolAssignmentDatesCurrent,
+  assertCompanySchoolSingleAssignmentSchedule,
   collectCompanySchoolConfirmedScheduleIds,
   COMPANY_SCHOOL_PAST_ASSIGNMENT_DATE_MESSAGE,
+  COMPANY_SCHOOL_SINGLE_ASSIGNMENT_SCHEDULE_MESSAGE,
 } from '@/features/program/1c-1s/lib/company-school-assignment-policy'
 import { invalidateCompanySchoolAssignmentProgress } from '@/features/program/1c-1s/lib/company-school-assignment-progress-cache'
 import {
@@ -1862,7 +1864,13 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
           const dateOf = (waitingRow: WaitingInstructorRow) => ({
             date: waitingRow.hopeDate ?? waitingRow.hopeScheduleLine,
           })
-          if (isCompanySchool) assertCompanySchoolAssignmentDatesCurrent(rows.map(dateOf))
+          if (isCompanySchool) {
+            assertCompanySchoolAssignmentDatesCurrent(rows.map(dateOf))
+            assertCompanySchoolSingleAssignmentSchedule(rows.map(waitingRow => ({
+              resolvedScheduleId: (waitingRow as { resolvedScheduleId?: number | null }).resolvedScheduleId,
+              requestedScheduleId: (waitingRow as { requestedScheduleId?: number }).requestedScheduleId,
+            })))
+          }
           let leadAssigned = currentAssignedCount > 0 && assignedRows.some(i => i.role === 'lead')
           for (const waitingRow of rows) {
             const memberIdRaw =
@@ -1947,12 +1955,19 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
             showApprovalAlarmSection,
           })
         } catch (error) {
-          if (isCompanySchool && error instanceof Error &&
-              error.message === COMPANY_SCHOOL_PAST_ASSIGNMENT_DATE_MESSAGE) {
+          if (isCompanySchool) {
+            // Refresh even on a later request failure: earlier requests may already have committed.
             await invalidateAssignmentBoard()
             setSelectedWaitingKeys([])
-            showAlert({ title: '배정 실패', content: COMPANY_SCHOOL_PAST_ASSIGNMENT_DATE_MESSAGE })
-            return
+            setSelectAssignConfirmOpen(false)
+            setSelectAssignOverflowOpen(false)
+            if (error instanceof Error && (
+              error.message === COMPANY_SCHOOL_PAST_ASSIGNMENT_DATE_MESSAGE ||
+              error.message === COMPANY_SCHOOL_SINGLE_ASSIGNMENT_SCHEDULE_MESSAGE
+            )) {
+              showAlert({ title: '배정 실패', content: error.message })
+              return
+            }
           }
           const code =
             error && typeof error === 'object' && 'response' in error
@@ -2387,7 +2402,10 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
       setAssignSubmitting(true)
       pendingAssignNotifyRef.current = payload
       try {
-        if (isCompanySchool) assertCompanySchoolAssignmentDatesCurrent(selectedSessions)
+        if (isCompanySchool) {
+          assertCompanySchoolAssignmentDatesCurrent(selectedSessions)
+          assertCompanySchoolSingleAssignmentSchedule(selectedSessions)
+        }
         const assignmentNotify = toInstructorAssignmentCreateNotifyTiming(
           payload.notifyTiming,
           payload.manualNotifyAt,
@@ -2446,14 +2464,18 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
           showApprovalAlarmSection: meta?.isNewApproval ?? false,
         })
       } catch (error) {
-        if (isCompanySchool && error instanceof Error &&
-            error.message === COMPANY_SCHOOL_PAST_ASSIGNMENT_DATE_MESSAGE) {
+        if (isCompanySchool) {
           await invalidateAssignmentBoard()
           pendingAddAssignRef.current = null
           setAddAssignModalOpen(false)
           setAddModalOpenedFromOverflow(false)
-          showAlert({ title: '배정 실패', content: COMPANY_SCHOOL_PAST_ASSIGNMENT_DATE_MESSAGE })
-          return
+          if (error instanceof Error && (
+            error.message === COMPANY_SCHOOL_PAST_ASSIGNMENT_DATE_MESSAGE ||
+            error.message === COMPANY_SCHOOL_SINGLE_ASSIGNMENT_SCHEDULE_MESSAGE
+          )) {
+            showAlert({ title: '배정 실패', content: error.message })
+            return
+          }
         }
         const code =
           error && typeof error === 'object' && 'response' in error
