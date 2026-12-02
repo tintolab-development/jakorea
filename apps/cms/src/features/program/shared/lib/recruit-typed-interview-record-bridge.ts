@@ -64,6 +64,26 @@ export function subscribeRecruitTypedInterviewBridge(listener: () => void): () =
   }
 }
 
+/**
+ * 활성 브리지 레코드에서 조건에 맞는 키를 지운다(예외 일정 블록 삭제 등).
+ * 브리지가 없으면 false를 돌려 호출부가 일반 overlay 경로를 쓰게 한다.
+ */
+export function removeRecruitTypedInterviewBridgeKeys(
+  shouldRemove: (key: string) => boolean
+): boolean {
+  if (!recruitTypedInterviewBridgeRecord) return false
+  let changed = false
+  for (const key of Object.keys(recruitTypedInterviewBridgeRecord)) {
+    if (!shouldRemove(key)) continue
+    delete recruitTypedInterviewBridgeRecord[key]
+    changed = true
+  }
+  if (!changed) return true
+  recruitTypedInterviewBridgeOnChange?.({ ...recruitTypedInterviewBridgeRecord })
+  notifyRecruitTypedInterviewBridge()
+  return true
+}
+
 export function patchRecruitTypedInterviewBridgeRecord(
   partial: Record<string, unknown>,
   isSameValue: (left: unknown, right: unknown) => boolean
