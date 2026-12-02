@@ -699,3 +699,25 @@ describe('UJAT 봉사자 목록 adapter', () => {
     expect(mapStatus({ applicationStatus: 'GIVE_UP' }).interviewAssignmentStatus).toBe('withdrawn')
   })
 })
+
+describe('UJAT volunteer interview timezone and exact choices', () => {
+  it('retains all distinct selected times and the assignment using Seoul calendar dates', () => {
+    const row = mapVolunteerApplicationToUjatApplicantRow({
+      id: 1, programId: 2,
+      applicationStatus: 'DOCUMENT_PASSED', interviewAssignmentStatus: 'ASSIGNED',
+      assignedInterviewStartAt: '2026-12-02T15:00:00Z',
+      assignedInterviewEndAt: '2026-12-02T15:30:00Z',
+      interviewAvailability: [
+        { startAt: '2026-12-02T15:00:00Z', endAt: '2026-12-02T15:30:00Z' },
+        { startAt: '2026-12-02T16:00:00Z', endAt: '2026-12-02T16:30:00Z' },
+        { startAt: '2026-12-03T15:00:00Z', endAt: '2026-12-03T15:30:00Z' },
+      ],
+    }, 0, '2', 'h2')
+    expect(row.interviewAvailability).toEqual([
+      { dateLabel: '2026.12.03(목)', slots: ['00:00 ~ 00:30', '01:00 ~ 01:30'] },
+      { dateLabel: '2026.12.04(금)', slots: ['00:00 ~ 00:30'] },
+    ])
+    expect(row.assignedInterviewDateLabel).toBe('2026.12.03')
+    expect(row.assignedInterviewTime).toBe('00:00 ~ 00:30')
+  })
+})

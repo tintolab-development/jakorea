@@ -1,6 +1,6 @@
 # UJAT 모집 정보 연동 — 미디어 동시 수정 보호 (2026-12-03)
 
-- BE 기준 후보: `f328ee0033b37aaff910d0ddeb799e801ef72d3d` / JABACK #249.
+- BE 기준 후보: `9fb17db9ba0d7e484a4e2b7b0d9dd10df92a4ca1` / JABACK #249.
 - FE PR #243. MAIN 및 QA/운영 배포 전 후보. DB migration 없음.
 
 ## 기능 탐지 및 수정 기간
@@ -32,11 +32,11 @@ If-Match는 요청 직전에 무작정 재조회하여 교체하지 않고, **�
 
 ## 면접 일정
 
-GET /interview-selected-slots (기준 경로 동일) 성공 data는 date/startTime/endTime/applicantCount만. 조회 실패 시 일정 잠금. 신청자 선택 슬롯 제거는 409 UJAT_INTERVIEW_SELECTED_SLOT_REMOVED, error.details.removedSlots. 서버가 최종 검증하며 보호된 면접 기간/신청 구조 변경 금지.
+GET /interview-selected-slots (기준 경로 동일) 성공 data는 date/startTime/endTime/applicantCount만. 신청자 선택 집계는 면접 배정과 동일하게 보존기간 내 최신 제출 응답과 양쪽 기존 질문 키를 사용하며, 실제 슬롯과 응답의 중복 신청자를 제거한다. 조회 실패 시 일정 잠금. 신청자 선택 슬롯 제거는 409 UJAT_INTERVIEW_SELECTED_SLOT_REMOVED, error.details.removedSlots. 서버가 최종 검증하며 보호된 면접 기간/신청 구조 변경 금지.
 
 ## 출시 전 체크
 
 - 최신 BE/FE HEAD CI 및 집중 회귀, 타입 검사/변경 파일 lint.
 - 격리 QA에서 기관·상반기·하반기 미디어, 빈 목록, 업로드 실패, 스테일 목록과 삭제 인덱스, 두 관리자 충돌, 탭 전환/취소, 첫 교육일 경계, 409 후 재조회, 면접 슬롯 보호 확인.
 - 백엔드 먼저 배포한 뒤 프론트 배포. 실제 배포는 별도 승인/절차.
-- 전체 OpenAPI: https://github.com/tintolab-development/JABACK/blob/f328ee0033b37aaff910d0ddeb799e801ef72d3d/openapi/backend.openapi.json
+- 전체 OpenAPI: https://github.com/tintolab-development/JABACK/blob/9fb17db9ba0d7e484a4e2b7b0d9dd10df92a4ca1/openapi/backend.openapi.json

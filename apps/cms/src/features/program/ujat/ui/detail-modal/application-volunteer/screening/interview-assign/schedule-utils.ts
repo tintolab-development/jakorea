@@ -117,8 +117,10 @@ function isWithinExactInterviewWindow(
   if (range?.startAtMs == null && range?.endAtMs == null) return true
   const match = timeRange.match(/^((?:[01]\d|2[0-3]):[0-5]\d)\s*[-~]\s*((?:[01]\d|2[0-3]):[0-5]\d)$/)
   if (!match) return false
-  const start = dayjs(dateKey + 'T' + match[1] + ':00').valueOf()
-  const end = dayjs(dateKey + 'T' + match[2] + ':00').valueOf()
+  // UJAT callers pass an exact recruitment window in Asia/Seoul. Calendar day keys
+  // are civil dates; never reinterpret the time range in the browser's time zone.
+  const start = Date.parse(dateKey + 'T' + match[1] + ':00+09:00')
+  const end = Date.parse(dateKey + 'T' + match[2] + ':00+09:00')
   return Number.isFinite(start) && Number.isFinite(end) && end > start &&
     (range?.startAtMs == null || start >= range.startAtMs) &&
     (range?.endAtMs == null || end <= range.endAtMs)
@@ -195,10 +197,91 @@ export function parseInterviewScheduleFromDisplay(
   }
 }
 
+function exactUjatInterviewTimeRange(raw: string): string | null {
+  const match = raw.match(/^\s*((?:[01]\d|2[0-3]):[0-5]\d)\s*[-~]\s*((?:[01]\d|2[0-3]):[0-5]\d)\s*$/)
+  return match && match[2] > match[1] ? match[1] + ' ~ ' + match[2] : null
+}
+
+export type UjatApplicantInterviewSelection = {
+  schedule: ParsedInterviewSchedule
+  selectedCount: number
+  unavailable: { dateLabel: string; timeRange: string }[]
+}
+
+/** UJAT only: intersect the complete submitted choices with the current half's valid slots.
+ * Keep unmatched historical choices visible (but read-only). Never use an empty/unknown
+ * preference list as permission to assign any program slot.
+ */
+export function scopeUjatInterviewScheduleToApplicant(
+  program: ParsedInterviewSchedule,
+  applicant: UjatVolunteerApplicantRow
+): UjatApplicantInterviewSelection {
+  const chosen = new Map<string, { dateLabel: string; timeRange: string }>()
+  for (const day of applicant.interviewAvailability ?? []) {
+    const date = parseInterviewDisplayDateLabel(day.dateLabel)
+    for (const raw of day.slots) {
+      const timeRange = exactUjatInterviewTimeRange(raw)
+      const display = timeRange ?? raw.trim()
+      if (!display || display === '-') continue
+      const key = (date?.isValid() && timeRange ? date.format('YYYY-MM-DD') : 'unavailable:' + day.dateLabel) + '|' + display
+      if (!chosen.has(key)) chosen.set(key, { dateLabel: day.dateLabel, timeRange: display })
+    }
+  }
+
+  const slotsByDateKey = new Map<string, InterviewAssignSlot[]>()
+  const validKeys = new Set<string>()
+  for (const [dateKey, slots] of program.slotsByDateKey) {
+    if (!program.clickableDateKeys.has(dateKey)) continue
+    const matches = slots.filter(slot => {
+      const key = dateKey + '|' + normalizeTimeRangeKey(slot.timeRange)
+      if (!chosen.has(key)) return false
+      validKeys.add(key)
+      return true
+    })
+    if (matches.length) slotsByDateKey.set(dateKey, matches.map(slot => ({
+      ...slot,
+      timeRange: normalizeTimeRangeKey(slot.timeRange),
+      key: dateKey + '|' + normalizeTimeRangeKey(slot.timeRange),
+    })))
+  }
+  const clickableDateKeys = new Set([...slotsByDateKey.keys()].sort())
+  const unavailable = [...chosen.entries()].filter(([key]) => !validKeys.has(key)).map(([, value]) => value)
+  const initialAssignedKey = getApplicantAssignedSlotKey(applicant)
+  const assignedDateKey = initialAssignedKey?.split('|')[0]
+  const initialDateKey = initialAssignedKey && validKeys.has(initialAssignedKey)
+    ? assignedDateKey
+    : [...clickableDateKeys][0]
+  const schedule = {
+    ...program,
+    slotsByDateKey,
+    clickableDateKeys,
+    disabledDate: (date: Dayjs) => !clickableDateKeys.has(date.format('YYYY-MM-DD')),
+    scheduleMonth: initialDateKey ? dayjs(initialDateKey).startOf('month') : program.scheduleMonth,
+  }
+  return { schedule, selectedCount: chosen.size, unavailable }
+}
+
+/** Build an exact UJAT slot request from a KST calendar selection, independent of browser TZ. */
+export function buildUjatInterviewSlotTimesFromAssignPayload(params: {
+  dateLabel: string
+  timeRange: string
+}): { slotDate: string; startAt: string; endAt: string } | null {
+  const date = parseInterviewDisplayDateLabel(params.dateLabel)
+  const timeRange = exactUjatInterviewTimeRange(params.timeRange)
+  if (!date?.isValid() || !timeRange) return null
+  const [startTime, endTime] = timeRange.split(' ~ ')
+  const slotDate = date.format('YYYY-MM-DD')
+  const start = Date.parse(slotDate + 'T' + startTime + ':00+09:00')
+  const end = Date.parse(slotDate + 'T' + endTime + ':00+09:00')
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null
+  return { slotDate, startAt: new Date(start).toISOString(), endAt: new Date(end).toISOString() }
+}
+
 /** 모달 오픈 시 캘린더 월·선택일 초기값 — 면접 진행 가능 일정 월 고정 */
 export function resolveInterviewAssignModalCalendarState(
   schedule: ParsedInterviewSchedule,
-  applicant: UjatVolunteerApplicantRow
+  applicant: UjatVolunteerApplicantRow,
+  options?: { requireExistingSlot?: boolean }
 ): { scheduleMonth: Dayjs; selectedDate: Dayjs; selectedSlotKey: string | null } {
   const { scheduleMonth, clickableDateKeys, disabledDate } = schedule
   const availabilityKeys = getApplicantInterviewAvailabilityDateKeys(applicant)
@@ -219,7 +302,11 @@ export function resolveInterviewAssignModalCalendarState(
     !initial.date.isBefore(schedule.rangeStart, 'day') &&
     !initial.date.isAfter(schedule.rangeEnd, 'day') &&
     !disabledDate(initial.date) &&
-    (availabilityKeys.size === 0 || availabilityKeys.has(initial.date.format('YYYY-MM-DD')))
+    (availabilityKeys.size === 0 || availabilityKeys.has(initial.date.format('YYYY-MM-DD'))) &&
+    (!options?.requireExistingSlot ||
+      (applicant.interviewAssignmentStatus === 'assigned' &&
+        (schedule.slotsByDateKey.get(initial.date.format('YYYY-MM-DD')) ?? [])
+          .some(slot => slot.key === initial.slotKey)))
   ) {
     selectedDate = initial.date
     selectedSlotKey = initial.slotKey
@@ -234,7 +321,8 @@ export function resolveInterviewAssignModalCalendarState(
 
 /**
  * 면접일 배정 모달 — 해당일 시간대 목록.
- * SSOT = 프로그램 면접 가능 시간(`slotsByDateKey`). 신청 `interviewAvailability`로 제한하지 않는다.
+ * SSOT = 호출부에서 구성한 배정 가능 슬롯. UJAT은 scopeUjatInterviewScheduleToApplicant로
+ * 먼저 제한하고, 일반 프로그램은 기존 주입 스케줄을 유지한다.
  */
 export function getSlotsForDate(
   schedule: ParsedInterviewSchedule,

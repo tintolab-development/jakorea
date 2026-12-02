@@ -225,3 +225,27 @@
   .calendar-mini-date {
   color: var(--color-red, #c32f4a) !important;
 }
+
+/* UJAT applicant-scoped calendar only. The shared general/instructor callers keep their existing styles. */
+.ujat-volunteer-interview-assign-calendar-mini--applicant-scope .calendar-mini-cell--disabled {
+  cursor: not-allowed;
+  opacity: 0.45 !important;
+}
+.ujat-volunteer-interview-assign-calendar-mini--applicant-scope .calendar-mini-cell--disabled .calendar-mini-date {
+  color: var(--disabled-txt, rgba(61, 61, 61, 0.5));
+}
+.ujat-volunteer-interview-assign-calendar-mini--applicant-scope .calendar-mini-cell--assignment-complete {
+  position: relative;
+}
+.ujat-volunteer-interview-assign-calendar-mini--applicant-scope .calendar-mini-cell__assigned-label {
+  position: absolute;
+  bottom: 1px;
+  right: 2px;
+  font-size: 9px;
+  line-height: 1;
+  font-weight: 600;
+  color: var(--color-mint-01, #01a1af);
+}
+.ujat-volunteer-interview-assign-calendar-mini--applicant-scope .calendar-mini-cell--selected .calendar-mini-cell__assigned-label {
+  color: #fff;
+}
