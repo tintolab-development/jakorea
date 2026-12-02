@@ -21,7 +21,6 @@ import type {
   AdminMemberBasicInfoUpdateRequest,
   AdminMemberBulkDeleteRequest,
   AdminMemberCommentCreateRequest,
-  AdminMemberConsentSummary,
   AdminMemberDeleteRequest,
   AdminPermissionResponse,
   AdminPreRegisterIndividualRequest,
@@ -99,6 +98,7 @@ import type {
   MemberEnrollmentSummaryResponse,
   MemberLectureAttendanceResponse,
   MemberLectureReportResponse,
+  MemberPortalConsentSummary,
   MemberWorkflowResponse,
   NotificationResendRequest,
   PageResponse,
@@ -121,8 +121,6 @@ import type {
   SchoolOrganizationUpsertRequest,
   SignedConsentDocumentParams,
   SignedConsentDocumentResponse,
-  SignedConsentOriginalContentParams,
-  SignedConsentPdfContentParams,
   SignedConsentSignatureImageParams,
   StepUpRequest,
   StepUpResponse,
@@ -295,7 +293,7 @@ const updateRolePermissions = (
  *
  * ### 권한/보안
  * - 호출 가능 계정: 관리자 계정
- * - 필요 권한: MEMBER_READ 권한 필요
+ * - 필요 권한: ADMIN_READ 권한 필요
  * - 접근 범위: 관리자 CMS 권한 범위
  * - 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.
  *
@@ -404,7 +402,7 @@ const saveProgramRoles = (
  *
  * ### 권한/보안
  * - 호출 가능 계정: 관리자 계정
- * - 필요 권한: MEMBER_READ 권한 필요
+ * - 필요 권한: PRIVACY_RAW_READ 권한 필요
  * - 접근 범위: 관리자 CMS 권한 범위
  * - 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.
  *
@@ -830,127 +828,9 @@ const signedConsentSignatureImage = (
     fieldKey: string,
     adminPrivacyUnmaskRequest: AdminPrivacyUnmaskRequest,
     params?: SignedConsentSignatureImageParams,
- options?: SecondParameter<typeof customInstance<Blob | string>>,) => {
-      return customInstance<Blob | string>(
+ options?: SecondParameter<typeof customInstance<Blob>>,) => {
+      return customInstance<Blob>(
       {url: `/api/admin/users/${memberId}/consent-records/${consentType}/signed-document/signature-fields/${fieldKey}/content`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: adminPrivacyUnmaskRequest,
-        params,
-        responseType: 'blob'
-    },
-      options);
-    }
-
-/**
- * ### 이 API가 하는 일
- * - 회원 전자서명 동의서 서명 PDF 화면 열람(파일 암호 없음)
- * - API 분류: 내부 처리 또는 보조 API
- * - 사용하는 화면: 화면 직접 호출보다는 운영/진단 또는 내부 처리에서 사용합니다.
- * - 호출 방식: `POST /api/admin/users/{memberId}/consent-records/{consentType}/signed-document/pdf/content`
- *
- * ### 화면/프론트 사용 기준
- * - 요청값 출처: Swagger 요청 폼 또는 화면 필터/선택값
- * - 응답 사용 위치: 응답 본문을 화면 상태와 조회 캐시에 반영
- * - 프론트 조회 키: 화면별 조회 키 정책에 따름
- * - 구현 상태: 구현 완료
- * - 로컬/스테이징 준비도: 준비 상태 정보 없음
- * - 외부 연동 확인: 외부 연동 대기 없음
- * - 스테이징 점검 기준: 스테이징 기본 검증 대상
- * - 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.
- *
- * ### 권한/보안
- * - 호출 가능 계정: 관리자 계정
- * - 필요 권한: MEMBER_READ+DYNAMIC_PRIVACY_PERMISSION 권한 필요
- * - 접근 범위: MEMBER_SCOPE 범위 정책
- * - 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.
- *
- * ### 개인정보/감사 정책
- * - 개인정보 노출 기준: RAW_PERSONAL_DATA_AND_SIGNED_CONSENT_PDF 개인정보 정책
- * - 감사로그 저장: 필수
- * - 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.
- *
- * ### 상태값/화면 배지 기준
- * - 변경 API는 성공 후 관련 목록/상세를 반드시 재조회합니다. 상태 충돌 또는 중복 요청은 409로 처리합니다.
- * ### Swagger에서 확인할 때
- * - 요청 전 목록/상세를 먼저 조회하고, 변경 요청 후 동일 목록/상세를 재조회해 상태값과 이력 반영 여부를 확인합니다.
- * - 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.
- * - 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.
- *
- * ### 프론트 구현 참고
- * - 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.
- * - 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.
- * - 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.
- * - 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.
- * - 검토 메모: PORTRAIT_RIGHTS/PAYMENT_STATEMENT_CONSENT/RECEIPT_PRE_CONSENT/FACILITATOR_PLEDGE/ADMINISTRATIVE_INFO_CONSENT; same document predicate and roles as signed-document; ConsentDocumentRuntimeGuard; inline no-store; UNMASKED_VIEW + file_access_log VIEW; download stays on sensitive-downloads with password
- * @summary 회원 전자서명 동의서 서명 PDF 화면 열람(파일 암호 없음)
- */
-const signedConsentPdfContent = (
-    memberId: number,
-    consentType: string,
-    adminPrivacyUnmaskRequest: AdminPrivacyUnmaskRequest,
-    params: SignedConsentPdfContentParams,
- options?: SecondParameter<typeof customInstance<Blob | string>>,) => {
-      return customInstance<Blob | string>(
-      {url: `/api/admin/users/${memberId}/consent-records/${consentType}/signed-document/pdf/content`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: adminPrivacyUnmaskRequest,
-        params,
-        responseType: 'blob'
-    },
-      options);
-    }
-
-/**
- * ### 이 API가 하는 일
- * - 회원 동의서 업로드 원본 화면 열람(파일 암호 없음)
- * - API 분류: 내부 처리 또는 보조 API
- * - 사용하는 화면: 화면 직접 호출보다는 운영/진단 또는 내부 처리에서 사용합니다.
- * - 호출 방식: `POST /api/admin/users/{memberId}/consent-records/{consentType}/signed-document/original/content`
- *
- * ### 화면/프론트 사용 기준
- * - 요청값 출처: Swagger 요청 폼 또는 화면 필터/선택값
- * - 응답 사용 위치: 응답 본문을 화면 상태와 조회 캐시에 반영
- * - 프론트 조회 키: 화면별 조회 키 정책에 따름
- * - 구현 상태: 구현 완료
- * - 로컬/스테이징 준비도: 준비 상태 정보 없음
- * - 외부 연동 확인: 외부 연동 대기 없음
- * - 스테이징 점검 기준: 스테이징 기본 검증 대상
- * - 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.
- *
- * ### 권한/보안
- * - 호출 가능 계정: 관리자 계정
- * - 필요 권한: MEMBER_READ+DYNAMIC_PRIVACY_PERMISSION 권한 필요
- * - 접근 범위: MEMBER_SCOPE 범위 정책
- * - 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.
- *
- * ### 개인정보/감사 정책
- * - 개인정보 노출 기준: RAW_PERSONAL_DATA_AND_CONSENT_ORIGINAL 개인정보 정책
- * - 감사로그 저장: 필수
- * - 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.
- *
- * ### 상태값/화면 배지 기준
- * - 변경 API는 성공 후 관련 목록/상세를 반드시 재조회합니다. 상태 충돌 또는 중복 요청은 409로 처리합니다.
- * ### Swagger에서 확인할 때
- * - 요청 전 목록/상세를 먼저 조회하고, 변경 요청 후 동일 목록/상세를 재조회해 상태값과 이력 반영 여부를 확인합니다.
- * - 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.
- * - 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.
- *
- * ### 프론트 구현 참고
- * - 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.
- * - 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.
- * - 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.
- * - 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.
- * - 검토 메모: CRIMINAL_HISTORY_CHECK_CONSENT only; same document predicate and roles as signed-document; Master or member-instructor PM; inline no-store; UNMASKED_VIEW + file_access_log VIEW; download stays on sensitive-downloads with password
- * @summary 회원 동의서 업로드 원본 화면 열람(파일 암호 없음)
- */
-const signedConsentOriginalContent = (
-    memberId: number,
-    consentType: string,
-    adminPrivacyUnmaskRequest: AdminPrivacyUnmaskRequest,
-    params: SignedConsentOriginalContentParams,
- options?: SecondParameter<typeof customInstance<Blob | string>>,) => {
-      return customInstance<Blob | string>(
-      {url: `/api/admin/users/${memberId}/consent-records/${consentType}/signed-document/original/content`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: adminPrivacyUnmaskRequest,
         params,
@@ -1588,7 +1468,7 @@ const bulkDeleteSchools = (
  *
  * ### 권한/보안
  * - 호출 가능 계정: 관리자 계정
- * - 필요 권한: MEMBER_WRITE 권한 필요
+ * - 필요 권한: ADMIN_READ 권한 필요
  * - 접근 범위: 관리자 CMS 권한 범위
  * - 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.
  *
@@ -1609,7 +1489,7 @@ const bulkDeleteSchools = (
  * - 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.
  * - 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.
  * - 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.
- * - 검토 메모: entry gate MEMBER_WRITE (권한 설정 V1.2); service requires CRUD_MEMBER_DELETE for MEMBER targets and ADMIN_WRITE (Master) for ADMIN_ACCOUNT targets; typed ids preserve canonical namespaces
+ * - 검토 메모: entry gate ADMIN_READ; service requires CRUD_MEMBER_DELETE for MEMBER targets and ADMIN_WRITE for ADMIN_ACCOUNT targets; typed ids preserve canonical namespaces
  * @summary 전체 회원·관리자 혼합 일괄 삭제
  */
 const bulkDelete1 = (
@@ -2255,7 +2135,7 @@ const reject2 = (
  *
  * ### 권한/보안
  * - 호출 가능 계정: 관리자 계정
- * - 필요 권한: INSTRUCTOR_REQUEST_READ 권한 필요
+ * - 필요 권한: PRIVACY_RAW_READ 권한 필요
  * - 접근 범위: 관리자 CMS 권한 범위
  * - 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.
  *
@@ -3027,7 +2907,7 @@ const bulkApproveAdminApprovalRequests = (
  *
  * ### 권한/보안
  * - 호출 가능 계정: 관리자 계정
- * - 필요 권한: MEMBER_READ 권한 필요
+ * - 필요 권한: ADMIN_READ 권한 필요
  * - 접근 범위: 관리자 CMS 권한 범위
  * - 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.
  *
@@ -3247,7 +3127,7 @@ const bulkDeleteProgramRoles = (
  *
  * ### 권한/보안
  * - 호출 가능 계정: 관리자 계정
- * - 필요 권한: MEMBER_READ 권한 필요
+ * - 필요 권한: PRIVACY_RAW_READ 권한 필요
  * - 접근 범위: ADMIN_ACCOUNT_SCOPE 범위 정책
  * - 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.
  *
@@ -3659,61 +3539,6 @@ const updateMemberBasicInfo = (
  options?: SecondParameter<typeof customInstance<UserResponse>>,) => {
       return customInstance<UserResponse>(
       {url: `/api/admin/users/${memberId}`, method: 'PATCH',
-      headers: {'Content-Type': 'application/json', },
-      data: adminMemberBasicInfoUpdateRequest
-    },
-      options);
-    }
-
-/**
- * ### 이 API가 하는 일
- * - MASTER 회원 정보 수정
- * - API 분류: 내부 처리 또는 보조 API
- * - 사용하는 화면: 화면 직접 호출보다는 운영/진단 또는 내부 처리에서 사용합니다.
- * - 호출 방식: `PATCH /api/admin/users/{memberId}/master-override`
- *
- * ### 화면/프론트 사용 기준
- * - 요청값 출처: Swagger 요청 폼 또는 화면 필터/선택값
- * - 응답 사용 위치: 응답 본문을 화면 상태와 조회 캐시에 반영
- * - 프론트 조회 키: 화면별 조회 키 정책에 따름
- * - 구현 상태: 구현 완료
- * - 로컬/스테이징 준비도: 준비 상태 정보 없음
- * - 외부 연동 확인: 외부 연동 대기 없음
- * - 스테이징 점검 기준: 스테이징 기본 검증 대상
- * - 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.
- *
- * ### 권한/보안
- * - 호출 가능 계정: 관리자 계정
- * - 필요 권한: MEMBER_WRITE 권한 필요
- * - 접근 범위: 관리자 CMS 권한 범위
- * - 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.
- *
- * ### 개인정보/감사 정책
- * - 개인정보 노출 기준: PERSONAL_DATA 개인정보 정책
- * - 감사로그 저장: 필수
- * - 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.
- *
- * ### 상태값/화면 배지 기준
- * - 변경 API는 성공 후 관련 목록/상세를 반드시 재조회합니다. 상태 충돌 또는 중복 요청은 409로 처리합니다.
- * ### Swagger에서 확인할 때
- * - 요청 전 목록/상세를 먼저 조회하고, 변경 요청 후 동일 목록/상세를 재조회해 상태값과 이력 반영 여부를 확인합니다.
- * - 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.
- * - 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.
- *
- * ### 프론트 구현 참고
- * - 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.
- * - 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.
- * - 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.
- * - 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.
- * - 검토 메모: MASTER 전용. 본인인증·온보딩 완료 회원의 잠긴 기본정보도 수정하며 약관 동의는 수정하지 않는다.
- * @summary MASTER 회원 정보 수정
- */
-const updateMemberBasicInfoAsMaster = (
-    memberId: number,
-    adminMemberBasicInfoUpdateRequest: NonReadonly<AdminMemberBasicInfoUpdateRequest>,
- options?: SecondParameter<typeof customInstance<UserResponse>>,) => {
-      return customInstance<UserResponse>(
-      {url: `/api/admin/users/${memberId}/master-override`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: adminMemberBasicInfoUpdateRequest
     },
@@ -5076,8 +4901,8 @@ const externalIdentifiers = (
  */
 const currentConsents = (
     memberId: number,
- options?: SecondParameter<typeof customInstance<AdminMemberConsentSummary[]>>,) => {
-      return customInstance<AdminMemberConsentSummary[]>(
+ options?: SecondParameter<typeof customInstance<MemberPortalConsentSummary[]>>,) => {
+      return customInstance<MemberPortalConsentSummary[]>(
       {url: `/api/admin/users/${memberId}/consents`, method: 'GET'
     },
       options);
@@ -5645,7 +5470,7 @@ const listProgramEnrollmentHistory = (
  *
  * ### 권한/보안
  * - 호출 가능 계정: 관리자 계정
- * - 필요 권한: MEMBER_READ 권한 필요
+ * - 필요 권한: ADMIN_READ+MEMBER_READ 권한 필요
  * - 접근 범위: 관리자 CMS 권한 범위
  * - 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.
  *
@@ -6232,7 +6057,7 @@ const getAdminApprovalRequest = (
  *
  * ### 권한/보안
  * - 호출 가능 계정: 관리자 계정
- * - 필요 권한: MEMBER_READ 권한 필요
+ * - 필요 권한: ADMIN_READ 권한 필요
  * - 접근 범위: 마스터 관리자만 가능
  * - 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.
  *
@@ -6390,7 +6215,7 @@ const listActiveProgramRoles = (
  *
  * ### 권한/보안
  * - 호출 가능 계정: 관리자 계정
- * - 필요 권한: MEMBER_READ 권한 필요
+ * - 필요 권한: ADMIN_READ 권한 필요
  * - 접근 범위: ADMIN_ACCOUNT_SCOPE 범위 정책
  * - 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.
  *
@@ -6444,7 +6269,7 @@ const availableActions1 = (
  *
  * ### 권한/보안
  * - 호출 가능 계정: 관리자 계정
- * - 필요 권한: MEMBER_READ 권한 필요
+ * - 필요 권한: ADMIN_READ 권한 필요
  * - 접근 범위: ADMIN_ACCOUNT_SCOPE 범위 정책
  * - 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.
  *
@@ -6636,7 +6461,7 @@ const deleteProgramRole = (
       options);
     }
 
-return {getRolePermissions,updateRolePermissions,listProgramRoles,saveProgramRoles,unmaskTeacherMemberDetail,unmaskMemberPrivacy,unmaskInstructorMemberPrivacy,unmaskInstructorPrivacy,unmaskIndividualMemberPrivacy,deleteAndAnonymize,signedConsentDocument,signedConsentSignatureImage,signedConsentPdfContent,signedConsentOriginalContent,consentFilledDocument,listMemberComments,createMemberComment,download1,preRegisterInstructor,preRegisterIndividual,resolvePreRegisterConflict,bulkDeleteAndAnonymize,listSchools,createSchool,bulkDeleteSchools,bulkDelete1,withdrawMe,listVerificationRequests,createVerificationRequest,revoke,activityTypes,addActivityType,currentJaEvaluation,submitJaEvaluation,resetPending,resendNotification,reject2,unmask,cancelApproval,approve1,bulkReject,bulkApprove,allocateCertificateSerial,allocateCertificateSerialByRoster,resetAdminApprovalToPending,resendAdminApprovalNotification,rejectAdminApprovalRequest,cancelAdminApproval,approveAdminApprovalRequest,bulkRejectAdminApprovalRequests,bulkApproveAdminApprovalRequests,listAdmins,createAdmin,verifyAdmin,bulkDeleteProgramRoles,unmask1,resetAdminPassword,reset,stepUp,listComments,createComment,bulkDeleteAdmins,updateMemberBasicInfo,updateMemberBasicInfoAsMaster,upsertExternalIdentifier,deleteMemberComment,updateMemberComment,updateAffiliatedTeacherEmploymentStatus,getSchool,deleteSchool,updateSchool,updateTeacherEmploymentStatus,updateActivityType,changeAdminStatus,changeAdminRole,deleteComment,updateComment,updateAdminBasicInfo,listMembers,getTeacherMemberDetail,listMemberProgramHistory,getMemberPrivacyAvailableActions,downloadAllLectureReports,getInstructorMemberDetail,getInstructorDetail,getInstructorPrivacyAvailableActions,getIndividualMemberDetail,externalIdentifiers,currentConsents,consentRecords,listMemberApplications,listLectureReports,getLectureAttendance,getApplicationEnrollmentSummary,listAssignmentSubmissions,listAffiliatedTeachers,listPreRegisterConflicts,listTeachers,listProgramEnrollmentHistory,listAllCmsMembersAndAdmins,listInstructors,listConsents,listInstructorRoleRequests,getDetail,listRoles,listSelectableRoles,listPermissions,listPermissionChangeLogs,listAdminApprovalRequests,getAdminApprovalRequest,getAdminAccount,deleteAdmin,listActiveProgramRoles,availableActions1,consentRecords1,listProgramRoleOptions,deleteApplicationHistory,deleteProgramRole}};
+return {getRolePermissions,updateRolePermissions,listProgramRoles,saveProgramRoles,unmaskTeacherMemberDetail,unmaskMemberPrivacy,unmaskInstructorMemberPrivacy,unmaskInstructorPrivacy,unmaskIndividualMemberPrivacy,deleteAndAnonymize,signedConsentDocument,signedConsentSignatureImage,consentFilledDocument,listMemberComments,createMemberComment,download1,preRegisterInstructor,preRegisterIndividual,resolvePreRegisterConflict,bulkDeleteAndAnonymize,listSchools,createSchool,bulkDeleteSchools,bulkDelete1,withdrawMe,listVerificationRequests,createVerificationRequest,revoke,activityTypes,addActivityType,currentJaEvaluation,submitJaEvaluation,resetPending,resendNotification,reject2,unmask,cancelApproval,approve1,bulkReject,bulkApprove,allocateCertificateSerial,allocateCertificateSerialByRoster,resetAdminApprovalToPending,resendAdminApprovalNotification,rejectAdminApprovalRequest,cancelAdminApproval,approveAdminApprovalRequest,bulkRejectAdminApprovalRequests,bulkApproveAdminApprovalRequests,listAdmins,createAdmin,verifyAdmin,bulkDeleteProgramRoles,unmask1,resetAdminPassword,reset,stepUp,listComments,createComment,bulkDeleteAdmins,updateMemberBasicInfo,upsertExternalIdentifier,deleteMemberComment,updateMemberComment,updateAffiliatedTeacherEmploymentStatus,getSchool,deleteSchool,updateSchool,updateTeacherEmploymentStatus,updateActivityType,changeAdminStatus,changeAdminRole,deleteComment,updateComment,updateAdminBasicInfo,listMembers,getTeacherMemberDetail,listMemberProgramHistory,getMemberPrivacyAvailableActions,downloadAllLectureReports,getInstructorMemberDetail,getInstructorDetail,getInstructorPrivacyAvailableActions,getIndividualMemberDetail,externalIdentifiers,currentConsents,consentRecords,listMemberApplications,listLectureReports,getLectureAttendance,getApplicationEnrollmentSummary,listAssignmentSubmissions,listAffiliatedTeachers,listPreRegisterConflicts,listTeachers,listProgramEnrollmentHistory,listAllCmsMembersAndAdmins,listInstructors,listConsents,listInstructorRoleRequests,getDetail,listRoles,listSelectableRoles,listPermissions,listPermissionChangeLogs,listAdminApprovalRequests,getAdminApprovalRequest,getAdminAccount,deleteAdmin,listActiveProgramRoles,availableActions1,consentRecords1,listProgramRoleOptions,deleteApplicationHistory,deleteProgramRole}};
 export type GetRolePermissionsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaCMSBackendAPIMembersSubset>['getRolePermissions']>>>
 export type UpdateRolePermissionsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaCMSBackendAPIMembersSubset>['updateRolePermissions']>>>
 export type ListProgramRolesResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaCMSBackendAPIMembersSubset>['listProgramRoles']>>>
@@ -6649,8 +6474,6 @@ export type UnmaskIndividualMemberPrivacyResult = NonNullable<Awaited<ReturnType
 export type DeleteAndAnonymizeResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaCMSBackendAPIMembersSubset>['deleteAndAnonymize']>>>
 export type SignedConsentDocumentResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaCMSBackendAPIMembersSubset>['signedConsentDocument']>>>
 export type SignedConsentSignatureImageResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaCMSBackendAPIMembersSubset>['signedConsentSignatureImage']>>>
-export type SignedConsentPdfContentResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaCMSBackendAPIMembersSubset>['signedConsentPdfContent']>>>
-export type SignedConsentOriginalContentResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaCMSBackendAPIMembersSubset>['signedConsentOriginalContent']>>>
 export type ConsentFilledDocumentResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaCMSBackendAPIMembersSubset>['consentFilledDocument']>>>
 export type ListMemberCommentsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaCMSBackendAPIMembersSubset>['listMemberComments']>>>
 export type CreateMemberCommentResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaCMSBackendAPIMembersSubset>['createMemberComment']>>>
@@ -6700,7 +6523,6 @@ export type ListCommentsResult = NonNullable<Awaited<ReturnType<ReturnType<typeo
 export type CreateCommentResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaCMSBackendAPIMembersSubset>['createComment']>>>
 export type BulkDeleteAdminsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaCMSBackendAPIMembersSubset>['bulkDeleteAdmins']>>>
 export type UpdateMemberBasicInfoResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaCMSBackendAPIMembersSubset>['updateMemberBasicInfo']>>>
-export type UpdateMemberBasicInfoAsMasterResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaCMSBackendAPIMembersSubset>['updateMemberBasicInfoAsMaster']>>>
 export type UpsertExternalIdentifierResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaCMSBackendAPIMembersSubset>['upsertExternalIdentifier']>>>
 export type DeleteMemberCommentResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaCMSBackendAPIMembersSubset>['deleteMemberComment']>>>
 export type UpdateMemberCommentResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaCMSBackendAPIMembersSubset>['updateMemberComment']>>>

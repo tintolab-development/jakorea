@@ -12,7 +12,7 @@ export type DashboardProgramSchedulesParams = {
  */
 programIds?: string;
 /**
- * 프로그램 유형 필터. general | company_school | ujat | gemini | trained_teacher 또는 canonical program_type(TRAINED_TEACHER 등). trained_teacher는 program-schedule-trained-teacher-widget의 저장 프로그램 필터를 쓴다
+ * 프로그램 유형 필터. general | company_school | ujat | gemini 또는 canonical program_type
  */
 programType?: string;
 /**
@@ -23,8 +23,4 @@ dateFrom?: string;
  * 일정 종료일(포함) YYYY-MM-DD, Asia/Seoul
  */
 dateTo?: string;
-/**
- * true면 운영 기간·모집 기간 일정도 함께 반환. 기본 false
- */
-includeOperationalEvents?: boolean;
 };

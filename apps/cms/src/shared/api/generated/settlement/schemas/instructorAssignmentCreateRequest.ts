@@ -5,7 +5,6 @@
  * Filtered for CMS settlement management Orval codegen.
  * OpenAPI spec version: v9
  */
-import type { InstructorAssignmentCreateRequestTiming } from './instructorAssignmentCreateRequestTiming';
 
 export interface InstructorAssignmentCreateRequest {
   /** @minimum 1 */
@@ -24,12 +23,8 @@ export interface InstructorAssignmentCreateRequest {
   /** @minimum 0 */
   lectureFeeAmountSnapshot?: number;
   lodgingApprovedYn?: boolean;
-  /** 배정 완료 알림. IMMEDIATE | SCHEDULED | ON_ANNOUNCEMENT. 생략하면 IMMEDIATE. 승인 알림과 다른 이벤트입니다. ON_ANNOUNCEMENT는 일반 프로그램(GENERAL·GENERAL_ORGANIZATION·GENERAL_INDIVIDUAL)만 허용하며 기관 승인 notification과 같은 규칙으로 프로그램 최종 발표일 기준 예약합니다. 다른 유형은 400 INVALID_NOTIFICATION_SCHEDULE, 발표일 미설정은 409 APPLICATION_ANNOUNCEMENT_DATE_NOT_CONFIGURED. */
-  timing?: InstructorAssignmentCreateRequestTiming;
-  /** timing=SCHEDULED일 때 필수. 현재 시각 이후 ISO-8601. ON_ANNOUNCEMENT와 함께 보내면 400 */
+  /** 배정 완료 알림. IMMEDIATE | SCHEDULED. 생략하면 IMMEDIATE. 승인 알림과 다른 이벤트입니다. */
+  timing?: string;
+  /** timing=SCHEDULED일 때 필수. 현재 시각 이후 ISO-8601 */
   scheduledAt?: string;
-  /** CMS-FUNC-0164. 신청 없이 강사를 처음 등록할 때(instructorApplicationId 없음, 해당 프로그램에 연결된 신청 없음) 관리자가 '개인정보 수집·이용' 동의를 확인했는지 여부. true여야 등록됩니다. 같은 프로그램에 이미 연결된 신청이 있으면 무시합니다. */
-  privacyConsentConfirmed?: boolean | null;
-  /** CMS-FUNC-0164. 같은 조건에서 '개인정보 제3자 정보 제공·이용' 동의를 관리자가 확인했는지 여부. true여야 등록됩니다. */
-  thirdPartyConsentConfirmed?: boolean | null;
 }

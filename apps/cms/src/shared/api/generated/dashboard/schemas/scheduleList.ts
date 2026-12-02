@@ -5,12 +5,9 @@
  * Filtered for CMS dashboard Orval codegen (1st pilot).
  * OpenAPI spec version: v9
  */
-import type { ScheduleListApplicationType } from './scheduleListApplicationType';
 import type { ScheduleSettlement } from './scheduleSettlement';
 
 export interface ScheduleList {
   applicationId?: number;
   schedules?: ScheduleSettlement[];
-  /** INDIVIDUAL: applicationId = program_individual_application.id, VOLUNTEER: applicationId = program_volunteer_application.id */
-  applicationType?: ScheduleListApplicationType;
 }
