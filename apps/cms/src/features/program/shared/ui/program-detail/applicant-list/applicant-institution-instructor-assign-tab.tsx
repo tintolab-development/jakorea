@@ -91,6 +91,7 @@ export function ApplicantInstitutionInstructorAssignTab({
       sessions,
       approvedInstructors: boardQuery.data.approvedInstructorApplications,
       assignedInstructorMemberIds: assignedMemberIds,
+      organizationApplicationId,
       // 배정 완료(강사 × 일정) 건만 숨긴다 (QA 2026-11-13 1사1교 #12)
       assignedInstructorSchedulePairs: collectCompanySchoolAssignedInstructorSchedulePairs(
         boardQuery.data.assignments,
