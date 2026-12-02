@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { asOpenApiFixture } from '@/shared/test/openapi-fixture-cast'
 import {
   assertCompanySchoolAssignmentDatesCurrent,
+  assertCompanySchoolSingleAssignmentSchedule,
   collectCompanySchoolConfirmedScheduleIds,
   COMPANY_SCHOOL_PAST_ASSIGNMENT_DATE_MESSAGE,
+  COMPANY_SCHOOL_SINGLE_ASSIGNMENT_SCHEDULE_MESSAGE,
 } from './company-school-assignment-policy'
 import type { InstructorApplicationListItemResponse } from '@/shared/api/generated/dashboard/schemas/instructorApplicationListItemResponse'
 import {
@@ -380,5 +382,30 @@ describe('1사1교 기관 상세 배정 확정 시 날짜 재검증', () => {
     expect(() => assertCompanySchoolAssignmentDatesCurrent([today], now)).not.toThrow()
     expect(() => assertCompanySchoolAssignmentDatesCurrent([today, past], now))
       .toThrow(COMPANY_SCHOOL_PAST_ASSIGNMENT_DATE_MESSAGE)
+  })
+})
+
+describe('1사1교 최초 배정 일괄 선택', () => {
+  it('동일 확정 일정의 여러 강사는 허용하고 다른 지망 혼합은 전송 전에 차단한다', () => {
+    expect(() => assertCompanySchoolSingleAssignmentSchedule([
+      { resolvedScheduleId: 9001, requestedScheduleId: 11 },
+      { resolvedScheduleId: 9001, requestedScheduleId: 11 },
+    ])).not.toThrow()
+    expect(() => assertCompanySchoolSingleAssignmentSchedule([
+      { resolvedScheduleId: 9001, requestedScheduleId: 11 },
+      { resolvedScheduleId: 9002, requestedScheduleId: 12 },
+    ])).toThrow(COMPANY_SCHOOL_SINGLE_ASSIGNMENT_SCHEDULE_MESSAGE)
+  })
+
+  it('아직 생성되지 않은 일정은 희망 일정 식별자로 비교하며 모호한 복수 선택은 차단한다', () => {
+    expect(() => assertCompanySchoolSingleAssignmentSchedule([
+      { requestedScheduleId: 11 }, { requestedScheduleId: 11 },
+    ])).not.toThrow()
+    expect(() => assertCompanySchoolSingleAssignmentSchedule([
+      { requestedScheduleId: 11 }, { requestedScheduleId: 12 },
+    ])).toThrow(COMPANY_SCHOOL_SINGLE_ASSIGNMENT_SCHEDULE_MESSAGE)
+    expect(() => assertCompanySchoolSingleAssignmentSchedule([
+      { resolvedScheduleId: 9001 }, {},
+    ])).toThrow(COMPANY_SCHOOL_SINGLE_ASSIGNMENT_SCHEDULE_MESSAGE)
   })
 })
