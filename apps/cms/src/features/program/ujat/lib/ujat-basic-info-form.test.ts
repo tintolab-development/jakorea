@@ -4,6 +4,7 @@ import {
   stripUjatBasicInfoOverlay,
   ujatBasicInfoFormValuesFromLegacyOverlay,
 } from './ujat-basic-info-form'
+import { UJAT_DETAILED_PROGRAM_UJAT_VALUE } from './ujat-registration-basic-info-defaults'
 
 describe('UJAT basic-info RHF migration boundary', () => {
   it('removes only common-info keys from the legacy overlay snapshot', () => {
@@ -57,17 +58,20 @@ describe('UJAT basic-info RHF migration boundary', () => {
     })
   })
 
-  it('keeps explicit false values in the typed defaults contract', () => {
+  it('신규 등록 처음 값은 시안 기본값을 채운다(프로그램 관리명·교육 과정·후원사 제외)', () => {
     const defaults = createUjatBasicInfoFormDefaults()
     expect(defaults.title).toBeUndefined()
-    expect(defaults.mainTitle).toBeUndefined()
-    expect(defaults.titleEn).toBeUndefined()
-    expect(defaults.partnerInvolvement).toBeUndefined()
-    expect(defaults.ipOwned).toBeUndefined()
-    expect(defaults.courseDeliveredBy).toBeUndefined()
-    expect(defaults.ipsCategory).toBeUndefined()
-    expect(defaults.businessArea).toBeUndefined()
-    expect(defaults.detailedProgramId).toBeUndefined()
+    expect(defaults.educationProcess).toBe('')
+    expect(defaults.sponsorId).toBe('')
+    expect(defaults.mainTitle).toBe('대학생경제교육봉사단')
+    expect(defaults.titleEn).toBe('University Students JA Team')
+    expect(defaults.detailedProgramId).toBe(UJAT_DETAILED_PROGRAM_UJAT_VALUE)
+    expect(defaults.detailedProgramName).toBe('대학생경제교육봉사단')
+    expect(defaults.businessArea).toBe('economy_finance')
+    expect(defaults.ipOwned).toBe('JA')
+    expect(defaults.courseDeliveredBy).toBe('JA')
+    expect(defaults.ipsCategory).toBe('prepare')
+    expect(defaults.partnerInvolvement).toBe(false)
     expect(defaults.wagePaymentItemIds).toEqual([])
     expect(defaults.surveySurvey).toBe(true)
     expect(defaults.surveyVolunteerSatisfaction).toBe(true)

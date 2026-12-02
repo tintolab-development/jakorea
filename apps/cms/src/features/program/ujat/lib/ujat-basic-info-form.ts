@@ -1,6 +1,14 @@
 import type { DefaultValues } from 'react-hook-form'
 import type { ProgramDetailEditFormValues } from '@/features/program/shared/model/program-detail-edit-schema'
-import { UJAT_SURVEY_ITEMS_DEFAULT } from './ujat-registration-basic-info-defaults'
+import {
+  UJAT_BASIC_INFO_BUSINESS_AREA_DEFAULT,
+  UJAT_BASIC_INFO_IPS_CATEGORY_DEFAULT,
+  UJAT_BASIC_INFO_REP_EN_DEFAULT,
+  UJAT_BASIC_INFO_REP_KO_DEFAULT,
+  UJAT_DETAILED_PROGRAM_UJAT_LABEL,
+  UJAT_DETAILED_PROGRAM_UJAT_VALUE,
+  UJAT_SURVEY_ITEMS_DEFAULT,
+} from './ujat-registration-basic-info-defaults'
 import { readUjatSurveyItems } from './registration-survey-items'
 import { ujatKpiWageCapacityFromLegacyOverlay } from './ujat-kpi-wage-capacity-typed'
 import { EMPTY_UJAT_REGION_CAPACITY_BY_SEMESTER } from './ujat-region-capacity-types'
@@ -53,30 +61,34 @@ function participantTypesFromOverlay(overlay: Record<string, unknown>): string[]
     .map(key => aliases[key] ?? key)
 }
 
+/**
+ * 신규 등록 처음 값 — 시안(템플릿 관리 UJAT 등록 폼 5767:194428) 기본값.
+ * 후원사(제이에이코리아)는 목록 id가 필요해 편집기에서 목록을 받은 뒤 채운다.
+ */
 export function createUjatBasicInfoFormDefaults(
   sponsorId = ''
 ): DefaultValues<UjatBasicInfoFormValues> {
   return {
     title: undefined,
-    mainTitle: undefined,
-    titleEn: undefined,
+    mainTitle: UJAT_BASIC_INFO_REP_KO_DEFAULT,
+    titleEn: UJAT_BASIC_INFO_REP_EN_DEFAULT,
     startDate: '',
     endDate: '',
     category: 'school',
     type: 'offline',
-    businessArea: undefined,
-    detailedProgramId: undefined,
-    detailedProgramName: undefined,
+    businessArea: UJAT_BASIC_INFO_BUSINESS_AREA_DEFAULT,
+    detailedProgramId: UJAT_DETAILED_PROGRAM_UJAT_VALUE,
+    detailedProgramName: UJAT_DETAILED_PROGRAM_UJAT_LABEL,
     sponsorId,
     sponsorManagementIds: sponsorId ? [sponsorId] : [],
     sponsorManagerContactIds: [],
     sponsorManagerContactId: undefined,
     managerName: '',
     educationProcess: '',
-    ipOwned: undefined,
-    courseDeliveredBy: undefined,
-    partnerInvolvement: undefined,
-    ipsCategory: undefined,
+    ipOwned: 'JA',
+    courseDeliveredBy: 'JA',
+    partnerInvolvement: false,
+    ipsCategory: UJAT_BASIC_INFO_IPS_CATEGORY_DEFAULT,
     venueKind: 'inside',
     venueDetail: '',
     venue: '',
