@@ -95,8 +95,8 @@ assert.equal(
   resolvePortalNotificationPath({ eventType: 'INDIVIDUAL_APPLICATION_APPROVED', sourceDomain: 'ORGANIZATION_APPLICATION', linkType: 'PROGRAM_APPLICATION', linkId: 7001 }),
   '/mypage/education',
 )
-assert.equal(resolvePortalNotificationPath({ linkType: 'VOLUNTEER_APPLICATION' }), '/mypage/volunteer')
-assert.equal(resolvePortalNotificationPath({ linkType: 'INSTRUCTOR_APPLICATION' }), '/mypage/lectures')
+assert.equal(resolvePortalNotificationPath({ eventType: 'VOLUNTEER_APPLICATION_APPROVED', linkType: 'VOLUNTEER_APPLICATION' }), '/mypage/volunteer')
+assert.equal(resolvePortalNotificationPath({ eventType: 'INSTRUCTOR_APPLICATION_APPROVED', linkType: 'INSTRUCTOR_APPLICATION' }), '/mypage/lectures')
 // The backend's actual PROGRAM_APPLICATION_SUBMITTED/CANCELLED linkType is the
 // bare application type, not necessarily a *_APPLICATION domain.
 for (const [type, surface] of [
