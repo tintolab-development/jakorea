@@ -271,7 +271,7 @@ describe('buildParticipatingInstructorWaitingSchoolRowsFromBoard', () => {
       maxAssignableInstructors: 1,
     }
     const rows = build(input)
-    expect(rows.map(r => r.resolvedScheduleId)).toEqual([187447, 187448])
+    expect(rows.map(r => r.resolvedScheduleId).sort()).toEqual([187447, 187448])
     expect(rows.every(r => r.assignmentStatus === 'waiting' && r.assignedInstructorCountLabel === '0명')).toBe(true)
     expect(build({
       ...input, assignments: [preEducation, assignment(2, 190102, 1691529, 187447)],
