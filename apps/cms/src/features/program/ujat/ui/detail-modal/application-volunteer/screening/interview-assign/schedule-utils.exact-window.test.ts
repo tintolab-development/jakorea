@@ -10,8 +10,8 @@ import {
   resolveInterviewAssignModalCalendarState,
 } from './schedule-utils'
 
-/** 실행 환경 시간대와 무관하게 배정 저장(로컬 시각→instant)과 같은 기준으로 경계를 만든다 */
-const localIso = (text: string) => dayjs(text).format()
+/** UJAT interview period timestamps are Seoul instants, independent of the CI/browser TZ. */
+const localIso = (text: string) => text + '+09:00'
 
 const program = {
   id: 'qa-morning-only',

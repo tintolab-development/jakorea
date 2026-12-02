@@ -193,7 +193,8 @@ export function useUjatVolunteerApplicationDetailEnrichment(
     })
     const assigned = formatAssignedInterviewFromIso(
       dto.assignedInterviewStartAt,
-      dto.assignedInterviewEndAt
+      dto.assignedInterviewEndAt,
+      { seoul: true }
     )
     return {
       ...enriched,
