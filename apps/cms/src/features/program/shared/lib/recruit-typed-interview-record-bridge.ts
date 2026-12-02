@@ -26,8 +26,9 @@ export function setRecruitTypedInterviewRecordBridge(
   recruitTypedInterviewBridgeOnChange = record == null ? null : onChange ?? null
   recruitTypedInterviewBridgeLease = record == null ? null : Symbol('recruit-interview-editor')
   recruitTypedInterviewBridgeScope = record == null ? null : scope ?? null
+  const lease = recruitTypedInterviewBridgeLease
   notifyRecruitTypedInterviewBridge()
-  return recruitTypedInterviewBridgeLease
+  return lease
 }
 
 /** Read only the current program, half and RHF instance's live record. */
