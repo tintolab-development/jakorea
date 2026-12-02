@@ -54,12 +54,16 @@ export type ProgramRecruitmentRowPatchRequest = ProgramRecruitmentRequest
 export async function patchProgramRecruitment(
   programId: number,
   recruitmentId: number,
-  body: ProgramRecruitmentRowPatchRequest
+  body: ProgramRecruitmentRowPatchRequest,
+  options?: { skipGlobalErrorAlert?: boolean; syncInlineImages?: boolean }
 ): Promise<ProgramRecruitmentResponse> {
+  const config = { url: rowPath(programId, recruitmentId), method: 'PATCH', data: body }
   const updated = unwrapApiBody<ProgramRecruitmentResponse>(
-    await customInstance({ url: rowPath(programId, recruitmentId), method: 'PATCH', data: body })
+    options?.skipGlobalErrorAlert
+      ? await customInstance(config, { skipGlobalErrorAlert: true })
+      : await customInstance(config)
   )
-  await syncProgramInlineImages(programId, [body, updated])
+  if (options?.syncInlineImages !== false) await syncProgramInlineImages(programId, [body, updated])
   return updated
 }
 

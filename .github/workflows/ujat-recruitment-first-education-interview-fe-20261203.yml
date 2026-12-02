@@ -1,0 +1,174 @@
+name: UJAT recruitment selected slot frontend contract
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/ujat-recruitment-first-education-interview-fe-20261203.yml'
+  push:
+    branches: [fix/ujat-recruitment-first-education-interview-fe-20261203]
+permissions:
+  contents: read
+concurrency:
+  group: ujat-interview-selected-slot-fe-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+env:
+  HUSKY: '0'
+  TZ: Asia/Seoul
+  GIT_CONFIG_COUNT: '1'
+  GIT_CONFIG_KEY_0: core.longpaths
+  GIT_CONFIG_VALUE_0: 'true'
+  npm_config_virtual_store_dir_max_length: '40'
+  NODE_OPTIONS: --max-old-space-size=5120
+  VITE_API_BASE_URL: https://example.invalid
+  VITE_HOMEPAGE_API_BASE_URL: https://example.invalid
+  VITE_OAUTH_BACKEND_ORIGIN: https://example.invalid
+  VITE_PLATFORM_PUBLIC_ORIGIN: https://example.invalid
+  VITE_ADDRESS_API_KEY: ci-placeholder
+  VITE_NEIS_API_KEY: ci-placeholder
+  VITE_CAREER_NET_API_KEY: ci-placeholder
+jobs:
+  focused:
+    if: >-
+      github.repository == 'tintolab-development/jakorea' &&
+      ((github.event_name == 'push' && github.ref == 'refs/heads/fix/ujat-recruitment-first-education-interview-fe-20261203') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'tintolab-development/jakorea' && github.head_ref == 'fix/ujat-recruitment-first-education-interview-fe-20261203' && github.base_ref == 'main'))
+    runs-on: [self-hosted, windows, x64]
+    timeout-minutes: 25
+    env:
+      EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+    defaults:
+      run:
+        shell: 'powershell -NoProfile -ExecutionPolicy Bypass -Command ". ''{0}''"'
+        working-directory: ujatslot-fe-ci
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.EXPECTED_HEAD }}
+          path: ujatslot-fe-ci
+          fetch-depth: 0
+          clean: true
+          persist-credentials: false
+      - name: Guard exact source and isolated environment
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($key in @('AWS_ACCESS_KEY_ID','AWS_SECRET_ACCESS_KEY','AWS_SESSION_TOKEN','AWS_PROFILE','AWS_WEB_IDENTITY_TOKEN_FILE','DATABASE_URL','DB_PASSWORD')) {
+            if ([Environment]::GetEnvironmentVariable($key)) { throw "Unsafe environment: $key" }
+          }
+          if ((git rev-parse HEAD).Trim() -ne $env:EXPECTED_HEAD) { throw 'Commit mismatch' }
+          if ((git rev-parse refs/remotes/origin/main).Trim() -ne '66e88f36f810198c50ba3dcd19996c5f8ba05471') { throw 'Main moved; rebase and review required' }
+          git merge-base --is-ancestor 66e88f36f810198c50ba3dcd19996c5f8ba05471 HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Base not an ancestor' }
+          git diff --check 66e88f36f810198c50ba3dcd19996c5f8ba05471 HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Invalid diff' }
+          $allowed = @('apps/cms/src/features/program/ujat/api/interview-selected-slots.ts','apps/cms/src/features/program/ujat/api/interview-selected-slots.test.ts','.github/workflows/ujat-recruitment-first-education-interview-fe-20261203.yml','apps/cms/src/types/domain.ts','apps/cms/src/features/program/shared/lib/program-edit-window.ts','apps/cms/src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.ts','apps/cms/src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.test.ts','apps/cms/src/features/program/ujat/lib/started-ujat-recruitment-info-save.test.ts','apps/cms/src/features/program/ujat/lib/started-ujat-recruitment-info-save.ts','apps/cms/src/features/program/shared/api/program-recruitment-rows.ts','apps/cms/src/features/program/ujat/ui/detail-modal/ujat-program-detail-fullpage-modal.tsx','apps/cms/src/features/program/ujat/ui/detail-modal/info/ujat-program-recruitment-panels.tsx','apps/cms/src/features/program/shared/ui/program-detail/project-info/detail-info/project-info-detail-info-section.tsx','apps/cms/src/features/program/ujat/api/guarded-recruitment-media.ts','apps/cms/src/features/program/ujat/api/guarded-recruitment-media.test.ts','apps/cms/src/features/program/ujat/ui/detail-modal/info/ujat-guarded-recruitment-media-fields.tsx','apps/cms/docs/api/ujat-recruitment-first-education-media-handoff-20261203.md','apps/cms/src/features/program/ujat/ui/detail-modal/info/ujat-guarded-recruitment-media-fields.test.tsx','apps/cms/tests/e2e-isolated/ujat-detail-ssot.isolated.spec.ts')
+          $changed = @(git diff --name-only 66e88f36f810198c50ba3dcd19996c5f8ba05471 HEAD)
+          if ($LASTEXITCODE -ne 0 -or $changed.Count -ne $allowed.Count -or @(Compare-Object $allowed $changed).Count -ne 0) { throw 'Unexpected change scope' }
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.3
+          run_install: false
+          package_json_file: ujatslot-fe-ci/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: ujatslot-fe-ci/pnpm-lock.yaml
+      - name: Install locked dependencies and workspace packages
+        run: |
+          pnpm install --frozen-lockfile --config.virtual-store-dir-max-length=40
+          if ($LASTEXITCODE -ne 0) { throw 'Install failed' }
+          pnpm --filter cms build:workspace-deps
+          if ($LASTEXITCODE -ne 0) { throw 'Workspace build failed' }
+      - name: Selected-slot transport and existing row/media regressions
+        run: |
+          $reportPath = 'apps/cms/ujatslot-fe-results.json'
+          if (Test-Path -LiteralPath $reportPath) { Remove-Item -LiteralPath $reportPath -Force }
+          Push-Location apps/cms
+          try {
+            node node_modules/vitest/vitest.mjs run src/features/program/ujat/api/interview-selected-slots.test.ts src/features/program/ujat/lib/started-ujat-recruitment-info-save.test.ts src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.test.ts src/features/template/ui/form-set/recruit-form/shared/recruit-detail-info-media.test.ts src/features/program/shared/lib/persist-recruitment-row-save.test.ts src/features/program/ujat/lib/ujat-program-registration-required-fields.test.ts src/features/program/ujat/api/guarded-recruitment-media.test.ts src/features/program/ujat/ui/detail-modal/info/ujat-guarded-recruitment-media-fields.test.tsx src/features/program/shared/ui/program-detail/project-info/detail-info/detail-info-section-recruitment-method.test.tsx src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/schedule-utils.applicant-scope.test.ts src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/modal.applicant-scope.test.tsx src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/calendar-mini.applicant-scope.test.tsx src/features/program/ujat/api/applications-adapters.test.ts src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/schedule-utils.exact-window.test.ts src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/schedule-utils.unavailable.test.ts src/features/program/ujat/lib/ujat-volunteer-interview-schedule-display.test.ts src/features/program/general/lib/general-interview-assign-schedule-utils.186090.test.ts src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/complete-modal.test.ts --reporter=json --outputFile=ujatslot-fe-results.json
+            $vitestExit = $LASTEXITCODE
+          } finally { Pop-Location }
+          if (-not (Test-Path -LiteralPath $reportPath)) { throw 'Missing fresh report' }
+          @'
+          const assert = require('node:assert/strict')
+          const report = JSON.parse(require('node:fs').readFileSync('apps/cms/ujatslot-fe-results.json','utf8'))
+          const expected = ["src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/schedule-utils.applicant-scope.test.ts","src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/modal.applicant-scope.test.tsx","src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/calendar-mini.applicant-scope.test.tsx","src/features/program/ujat/api/applications-adapters.test.ts","src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/schedule-utils.exact-window.test.ts","src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/schedule-utils.unavailable.test.ts","src/features/program/ujat/lib/ujat-volunteer-interview-schedule-display.test.ts","src/features/program/general/lib/general-interview-assign-schedule-utils.186090.test.ts","src/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/complete-modal.test.ts","src/features/program/ujat/api/interview-selected-slots.test.ts","src/features/program/ujat/lib/started-ujat-recruitment-info-save.test.ts","src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.test.ts","src/features/template/ui/form-set/recruit-form/shared/recruit-detail-info-media.test.ts","src/features/program/shared/lib/persist-recruitment-row-save.test.ts","src/features/program/ujat/lib/ujat-program-registration-required-fields.test.ts","src/features/program/ujat/api/guarded-recruitment-media.test.ts","src/features/program/ujat/ui/detail-modal/info/ujat-guarded-recruitment-media-fields.test.tsx","src/features/program/shared/ui/program-detail/project-info/detail-info/detail-info-section-recruitment-method.test.tsx"]
+          console.log('UJAT_SLOT_FE_RECEIPT|' + JSON.stringify({success:report.success,total:report.numTotalTests,passed:report.numPassedTests,failed:report.numFailedTests,pending:report.numPendingTests,todo:report.numTodoTests,failedSuites:report.numFailedTestSuites}))
+          if (report.success !== true) {
+            for (const suite of report.testResults ?? []) {
+              const failed = (suite.assertionResults ?? []).filter(test => test.status !== 'passed')
+              if (suite.status === 'passed' && !failed.length) continue
+              console.log('UJAT_SLOT_FE_FAILED_SUITE|' + JSON.stringify({file:suite.name.replaceAll('\\','/').split('/apps/cms/').pop(),status:suite.status,message:String(suite.message ?? '').slice(0,6000)}))
+              for (const test of failed) {
+                console.log('UJAT_SLOT_FE_FAILED_TEST|' + JSON.stringify({name:test.fullName,status:test.status,failures:(test.failureMessages ?? []).map(message=>String(message).slice(0,6000))}))
+              }
+            }
+          }
+          assert.equal(report.success,true)
+          for (const key of ['numFailedTests','numPendingTests','numTodoTests','numFailedTestSuites','numPendingTestSuites']) assert.equal(report[key],0,key)
+          assert.equal(report.testResults.length,expected.length)
+          for (const path of expected) {
+            const matches = report.testResults.filter(f=>f.name.replaceAll('\\','/').endsWith('/apps/cms/'+path))
+            assert.equal(matches.length,1,path)
+            assert.equal(matches[0].status,'passed')
+            assert.ok(matches[0].assertionResults.length>0)
+            assert.ok(matches[0].assertionResults.every(a=>a.status==='passed'))
+            console.log('UJAT_SLOT_FE_SUITE='+path+'|TESTS='+matches[0].assertionResults.length)
+          }
+          const cases=report.testResults.flatMap(f=>f.assertionResults)
+          assert.equal(cases.length,report.numTotalTests)
+          assert.equal(cases.length,report.numPassedTests)
+          assert.equal(cases.filter(a=>String(a.fullName).includes('UJAT interview selected slot contract')).length,27)
+          assert.ok(cases.filter(a=>String(a.fullName).includes('UJAT guarded media contract')).length>=20)
+          assert.equal(cases.filter(a=>String(a.fullName).includes('UJAT guarded media screen orchestration')).length,5)
+          assert.equal(cases.filter(a=>String(a.fullName).includes('UJAT atomic row inline image contract')).length,5)
+          console.log('UJAT_SLOT_FE=PASS|TESTS='+cases.length+'|DEPLOYMENT=NONE')
+          '@ | node
+          if ($LASTEXITCODE -ne 0 -or $vitestExit -ne 0) { throw 'Focused regressions failed' }
+      - name: CMS typecheck and changed-file lint
+        run: |
+          pnpm --filter cms typecheck
+          if ($LASTEXITCODE -ne 0) { throw 'CMS typecheck failed' }
+          pnpm --filter cms exec eslint src/features/program/ujat/api/interview-selected-slots.ts src/features/program/ujat/api/interview-selected-slots.test.ts src/types/domain.ts src/features/program/shared/lib/program-edit-window.ts src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.ts src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.test.ts src/features/program/ujat/lib/started-ujat-recruitment-info-save.test.ts src/features/program/ujat/lib/started-ujat-recruitment-info-save.ts src/features/program/shared/api/program-recruitment-rows.ts src/features/program/ujat/ui/detail-modal/ujat-program-detail-fullpage-modal.tsx src/features/program/ujat/ui/detail-modal/info/ujat-program-recruitment-panels.tsx src/features/program/shared/ui/program-detail/project-info/detail-info/project-info-detail-info-section.tsx src/features/program/ujat/api/guarded-recruitment-media.ts src/features/program/ujat/api/guarded-recruitment-media.test.ts src/features/program/ujat/ui/detail-modal/info/ujat-guarded-recruitment-media-fields.tsx src/features/program/ujat/ui/detail-modal/info/ujat-guarded-recruitment-media-fields.test.tsx
+          if ($LASTEXITCODE -ne 0) { throw 'Changed-file lint failed' }
+      - name: Isolated browser recruitment detail regressions
+        run: |
+          $env:CMS_ISOLATED_E2E_PORT = '3199'
+          $reportPath = Join-Path (Get-Location).Path 'apps/cms/ujat-browser-results.json'
+          if (Test-Path -LiteralPath $reportPath) { Remove-Item -LiteralPath $reportPath -Force }
+          pnpm --filter cms exec playwright install chromium
+          if ($LASTEXITCODE -ne 0) { throw 'Chromium install failed' }
+          $env:PLAYWRIGHT_JSON_OUTPUT_FILE = $reportPath
+          pnpm --filter cms exec playwright test -c playwright.registration-isolated.config.ts ujat-detail-ssot.isolated.spec.ts --grep 'UJAT protected recruitment browser' --workers=1 --reporter=json
+          $browserExit = $LASTEXITCODE
+          if (-not (Test-Path -LiteralPath $reportPath)) { throw 'Missing browser report' }
+          @'
+          const assert = require('node:assert/strict')
+          const report = JSON.parse(require('node:fs').readFileSync('apps/cms/ujat-browser-results.json','utf8'))
+          console.log('UJAT_BROWSER_RECEIPT|' + JSON.stringify(report.stats))
+          function walk(suite) {
+            for (const spec of suite.specs ?? []) {
+              for (const test of spec.tests ?? []) {
+                for (const result of test.results ?? []) {
+                  console.log('UJAT_BROWSER_CASE|' + JSON.stringify({title:spec.title,status:result.status,errors:(result.errors ?? []).map(e=>String(e.message ?? '').slice(0,4000))}))
+                }
+              }
+            }
+            for (const child of suite.suites ?? []) walk(child)
+          }
+          for (const suite of report.suites ?? []) walk(suite)
+          assert.equal(report.stats.expected,2)
+          for (const key of ['unexpected','flaky','skipped']) assert.equal(report.stats[key],0,key)
+          console.log('UJAT_BROWSER=PASS|TESTS=2|NETWORK=ISOLATED|DEPLOYMENT=NONE')
+          '@ | node
+          if ($LASTEXITCODE -ne 0 -or $browserExit -ne 0) { throw 'Isolated browser regression failed' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ujat-protected-recruitment-browser-${{ env.EXPECTED_HEAD }}-${{ github.run_id }}
+          path: |
+            ujatslot-fe-ci/apps/cms/ujat-browser-results.json
+            ujatslot-fe-ci/apps/cms/test-results/
+          if-no-files-found: warn
+          retention-days: 7

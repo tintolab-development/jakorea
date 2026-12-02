@@ -1,6 +1,6 @@
 /**
  * UJAT 프로그램 공통 정보·모집 정보 「정보 수정」 가능 여부.
- * 공통 정보와 시작한 모집행의 일반 정보는 사업 종료일 당일까지. 보호 설정은 기존 제한 유지.
+ * 공통 정보는 사업 종료일까지, 모집 행은 서버가 산정한 첫 본교육일 전까지. 보호 설정은 기존 제한 유지.
  */
 
 import type { Program } from '@/types/domain'
@@ -11,6 +11,7 @@ import {
   isCommonInfoEditPeriodOpen,
   isRecruitmentStartLocked,
   isRecruitmentTypeGeneralInfoClosed,
+  parseUjatRecruitmentInfoWindow,
 } from '@/features/program/shared/lib/program-edit-window'
 
 /** @deprecated `getProgramProgressDisplayStatus` 사용 */
@@ -48,6 +49,14 @@ export function isStartedUjatRecruitmentInfoOnly(
   return row?.id != null && isRecruitmentStartLocked(row.startAt, now)
 }
 
+/** Recheck the Seoul midnight boundary even if the fetched permission is cached. */
+export function isUjatRecruitmentInfoWindowOpen(window: unknown, now: Date = new Date()): boolean {
+  const parsed = parseUjatRecruitmentInfoWindow(window)
+  if (!parsed?.editable || !Number.isFinite(now.getTime())) return false
+  return parsed.firstEducationDate === null ||
+    now.getTime() < Date.parse(parsed.firstEducationDate + 'T00:00:00+09:00')
+}
+
 export function canUjatRecruitmentInfoEdit(
   program: Program | null | undefined,
   recruitTab: UjatRecruitmentInfoTab,
@@ -61,12 +70,17 @@ export function canUjatRecruitmentInfoEdit(
     (audienceType === 'PARTICIPANT' || row.recruitTerm === term)
   )
   if (candidates.length > 1) return false
+  const canonicalRow = resolveUjatRecruitmentInfoRow(program, recruitTab)
+  if (candidates.length === 1 && !canonicalRow) return false
+  if (canonicalRow?.id != null && canonicalRow.ujatRecruitmentInfoWindow !== undefined &&
+      !isUjatRecruitmentInfoWindowOpen(canonicalRow.ujatRecruitmentInfoWindow, now)) return false
   if (isStartedUjatRecruitmentInfoOnly(program, recruitTab, now)) {
-    const row = resolveUjatRecruitmentInfoRow(program, recruitTab)
-    return row?.id != null && Number.isSafeInteger(row.id) && row.id > 0 &&
-      typeof row.contentRevision === 'number' && Number.isSafeInteger(row.contentRevision) &&
-      row.contentRevision > 0 && isCommonInfoEditPeriodOpen(program.endDate, now)
+    return canonicalRow?.id != null && Number.isSafeInteger(canonicalRow.id) && canonicalRow.id > 0 &&
+      typeof canonicalRow.contentRevision === 'number' && Number.isSafeInteger(canonicalRow.contentRevision) &&
+      canonicalRow.contentRevision > 0 && isUjatRecruitmentInfoWindowOpen(canonicalRow.ujatRecruitmentInfoWindow, now)
   }
+  // Pre-start and unsaved-row behavior on older servers is unchanged; only started rows
+  // require the new server projection. A malformed or explicitly closed projection never unlocks.
   if (recruitTab === 'recruit_participant') {
     return !isRecruitmentTypeGeneralInfoClosed(program, 'PARTICIPANT', now)
   }

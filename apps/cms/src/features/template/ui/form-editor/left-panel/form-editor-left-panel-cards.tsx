@@ -41,6 +41,7 @@ import { useRegistrationWizardValidationHighlight } from '@/features/program/sha
 import {
   useHideParagraphSelectionChrome,
   useLockParagraphHeading,
+  useRegistrationApplicationParagraphLayout,
   useShowParagraphActiveOutline,
 } from '@/features/template/context/paragraph-selection-chrome-context'
 import { useIsTemplateManagementScreen } from '@/features/template/ui/template-management/detail-view-mode-context'
@@ -212,13 +213,19 @@ function PinnedFormCardInner({
   const hideSelectionChrome = useHideParagraphSelectionChrome()
   const forceActiveOutline = useShowParagraphActiveOutline()
   const showSelectionChrome = showEditorChrome && !hideSelectionChrome
-  const showActiveOutline = showSelectionChrome || (showEditorChrome && forceActiveOutline)
+  const registrationApplicationLayout = useRegistrationApplicationParagraphLayout()
+  const stableApplicationLayout = showEditorChrome && registrationApplicationLayout
+  const showActiveOutline =
+    showSelectionChrome || (showEditorChrome && (forceActiveOutline || stableApplicationLayout))
+  // Reserve the exact selected footer's layout; unselected controls are inert and hidden.
+  const renderSelectedFooter = isSelected || stableApplicationLayout
 
   return (
     <ParagraphCard
       dataParagraphId={paragraph.id}
       className={[
         'form-editor-card',
+        stableApplicationLayout ? 'paragraph-card--registration-application' : '',
         paragraphRequiredIncomplete ? 'paragraph-card--required-incomplete' : '',
         showSelectionChrome ? 'paragraph-card--selectable' : '',
         showActiveOutline && selectedCardId === paragraph.id ? 'paragraph-card--active' : '',
@@ -236,11 +243,12 @@ function PinnedFormCardInner({
         showSelectionChrome && !hideDragHandle ? <ParagraphCardDragHandleNonInteractive /> : undefined
       }
       editableHeading={editableHeading}
+      footerHidden={stableApplicationLayout && !isSelected}
       toggles={
         showSelectionChrome
           ? modalCardFooterToggles(
               paragraph,
-              isSelected,
+              renderSelectedFooter,
               updateParagraph,
               structureLockedParagraphIds,
               hideParagraphRequiredChrome,
@@ -253,7 +261,7 @@ function PinnedFormCardInner({
         showSelectionChrome
           ? modalCardFooterActions(
               paragraph,
-              isSelected,
+              renderSelectedFooter,
               updateParagraph,
               middleParagraphActions,
               paragraphs,
@@ -422,7 +430,12 @@ function SortableMiddleFormCardInner({
   const hideSelectionChrome = useHideParagraphSelectionChrome()
   const forceActiveOutline = useShowParagraphActiveOutline()
   const showSelectionChrome = showEditorChrome && !hideSelectionChrome
-  const showActiveOutline = showSelectionChrome || (showEditorChrome && forceActiveOutline)
+  const registrationApplicationLayout = useRegistrationApplicationParagraphLayout()
+  const stableApplicationLayout = showEditorChrome && registrationApplicationLayout
+  const showActiveOutline =
+    showSelectionChrome || (showEditorChrome && (forceActiveOutline || stableApplicationLayout))
+  // Reserve the exact selected footer's layout; unselected controls are inert and hidden.
+  const renderSelectedFooter = isSelected || stableApplicationLayout
 
   return (
     <div
@@ -446,6 +459,7 @@ function SortableMiddleFormCardInner({
         dataParagraphId={paragraph.id}
         className={[
           'form-editor-card',
+          stableApplicationLayout ? 'paragraph-card--registration-application' : '',
           paragraphRequiredIncomplete ? 'paragraph-card--required-incomplete' : '',
           showSelectionChrome ? 'paragraph-card--selectable' : '',
           showActiveOutline && selectedCardId === paragraph.id ? 'paragraph-card--active' : '',
@@ -477,11 +491,12 @@ function SortableMiddleFormCardInner({
           ) : undefined
         }
         editableHeading={editableHeading}
+        footerHidden={stableApplicationLayout && !isSelected}
         toggles={
           showSelectionChrome
             ? modalCardFooterToggles(
                 paragraph,
-                isSelected,
+                renderSelectedFooter,
                 updateParagraph,
                 structureLockedParagraphIds,
                 hideParagraphRequiredChrome,
@@ -494,7 +509,7 @@ function SortableMiddleFormCardInner({
           showSelectionChrome
             ? modalCardFooterActions(
                 paragraph,
-                isSelected,
+                renderSelectedFooter,
                 updateParagraph,
                 middleParagraphActions,
                 paragraphs,

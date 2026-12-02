@@ -64,10 +64,14 @@ function cloneRegionState(state: UjatScheduleAssignRegionState): UjatScheduleAss
 }
 
 /** 저장된 임시 배정 — 일정표 미리보기·엑셀 다운로드에 반영 */
-const savedRegionState = new Map<UjatInstitutionApplicationRegionKey, UjatScheduleAssignRegionState>()
+const savedRegionState = new Map<string, UjatScheduleAssignRegionState>()
 /** 편집 중인 임시 배정 — 저장 전까지 미리보기에 미반영 */
-const draftRegionState = new Map<UjatInstitutionApplicationRegionKey, UjatScheduleAssignRegionState>()
+const draftRegionState = new Map<string, UjatScheduleAssignRegionState>()
 let scheduleAssignMockSeeded = false
+
+function regionStateKey(regionKey: UjatInstitutionApplicationRegionKey, programId?: string | null): string {
+  return programId ? JSON.stringify([programId, regionKey]) : regionKey
+}
 
 function applyScheduleAssignMockSeed(regionKey: UjatInstitutionApplicationRegionKey): void {
   const seed = UJAT_INSTITUTION_SCHEDULE_ASSIGN_SEED[regionKey]
@@ -111,72 +115,83 @@ function ensureScheduleAssignMockSeeded(): void {
 }
 
 function ensureSavedRegionState(
-  regionKey: UjatInstitutionApplicationRegionKey
+  regionKey: UjatInstitutionApplicationRegionKey,
+  programId?: string | null
 ): UjatScheduleAssignRegionState {
   ensureScheduleAssignMockSeeded()
-  let state = savedRegionState.get(regionKey)
+  const key = regionStateKey(regionKey, programId)
+  let state = savedRegionState.get(key)
   if (!state) {
     state = createInitialRegionState()
-    savedRegionState.set(regionKey, state)
+    savedRegionState.set(key, state)
   }
   return state
 }
 
 function ensureDraftRegionState(
-  regionKey: UjatInstitutionApplicationRegionKey
+  regionKey: UjatInstitutionApplicationRegionKey,
+  programId?: string | null
 ): UjatScheduleAssignRegionState {
-  let draft = draftRegionState.get(regionKey)
+  const key = regionStateKey(regionKey, programId)
+  let draft = draftRegionState.get(key)
   if (!draft) {
-    draft = cloneRegionState(ensureSavedRegionState(regionKey))
-    draftRegionState.set(regionKey, draft)
+    draft = cloneRegionState(ensureSavedRegionState(regionKey, programId))
+    draftRegionState.set(key, draft)
   }
   return draft
 }
 
 /** 저장된 임시 배정 — 미리보기·엑셀 */
 export function getUjatScheduleAssignRegionState(
-  regionKey: UjatInstitutionApplicationRegionKey
+  regionKey: UjatInstitutionApplicationRegionKey,
+  programId?: string | null
 ): UjatScheduleAssignRegionState {
-  return ensureSavedRegionState(regionKey)
+  return ensureSavedRegionState(regionKey, programId)
 }
 
 /** 편집 중 임시 배정 */
 export function getUjatScheduleAssignDraftRegionState(
-  regionKey: UjatInstitutionApplicationRegionKey
+  regionKey: UjatInstitutionApplicationRegionKey,
+  programId?: string | null
 ): UjatScheduleAssignRegionState {
-  return ensureDraftRegionState(regionKey)
+  return ensureDraftRegionState(regionKey, programId)
 }
 
 export function updateUjatScheduleAssignDraftRegionState(
   regionKey: UjatInstitutionApplicationRegionKey,
-  next: UjatScheduleAssignRegionState
+  next: UjatScheduleAssignRegionState,
+  programId?: string | null
 ): void {
-  draftRegionState.set(regionKey, next)
+  draftRegionState.set(regionStateKey(regionKey, programId), next)
 }
 
 export function commitUjatScheduleAssignDraft(
-  regionKey: UjatInstitutionApplicationRegionKey
+  regionKey: UjatInstitutionApplicationRegionKey,
+  programId?: string | null
 ): void {
-  const draft = ensureDraftRegionState(regionKey)
-  savedRegionState.set(regionKey, cloneRegionState(draft))
+  const draft = ensureDraftRegionState(regionKey, programId)
+  savedRegionState.set(regionStateKey(regionKey, programId), cloneRegionState(draft))
 }
 
 /** remote hydrate — draft·saved 동시 교체 */
 export function replaceUjatScheduleAssignRegionState(
   regionKey: UjatInstitutionApplicationRegionKey,
-  next: UjatScheduleAssignRegionState
+  next: UjatScheduleAssignRegionState,
+  programId?: string | null
 ): void {
+  const key = regionStateKey(regionKey, programId)
   const cloned = cloneRegionState(next)
-  savedRegionState.set(regionKey, cloned)
-  draftRegionState.set(regionKey, cloneRegionState(cloned))
+  savedRegionState.set(key, cloned)
+  draftRegionState.set(key, cloneRegionState(cloned))
 }
 
 /** remote 일정 날짜를 draft에 비어 있는 날로 추가한다. 기존 배정 행은 유지. */
 export function ensureUjatScheduleAssignDays(
   regionKey: UjatInstitutionApplicationRegionKey,
-  isoDates: readonly string[]
+  isoDates: readonly string[],
+  programId?: string | null
 ): void {
-  const current = ensureDraftRegionState(regionKey)
+  const current = ensureDraftRegionState(regionKey, programId)
   let changed = false
   const days = { ...current.days }
   for (const isoDate of isoDates) {
@@ -185,15 +200,16 @@ export function ensureUjatScheduleAssignDays(
     changed = true
   }
   if (!changed) return
-  updateUjatScheduleAssignDraftRegionState(regionKey, { ...current, days })
+  updateUjatScheduleAssignDraftRegionState(regionKey, { ...current, days }, programId)
 }
 
 export function patchUjatScheduleAssignDay(
   regionKey: UjatInstitutionApplicationRegionKey,
   isoDate: string,
-  patch: (day: UjatScheduleAssignDayState) => UjatScheduleAssignDayState
+  patch: (day: UjatScheduleAssignDayState) => UjatScheduleAssignDayState,
+  programId?: string | null
 ): void {
-  const current = ensureDraftRegionState(regionKey)
+  const current = ensureDraftRegionState(regionKey, programId)
   const day = current.days[isoDate] ?? createInitialDayState(isoDate)
   updateUjatScheduleAssignDraftRegionState(regionKey, {
     ...current,
@@ -201,30 +217,32 @@ export function patchUjatScheduleAssignDay(
       ...current.days,
       [isoDate]: patch(day),
     },
-  })
+  }, programId)
 }
 
 export function patchUjatScheduleAssignEstimation(
   regionKey: UjatInstitutionApplicationRegionKey,
   semester: UjatInstitutionEducationSemesterKey,
-  patch: Partial<UjatScheduleAssignRegionState['estimation']['h1']>
+  patch: Partial<UjatScheduleAssignRegionState['estimation']['h1']>,
+  programId?: string | null
 ): void {
-  const current = ensureDraftRegionState(regionKey)
+  const current = ensureDraftRegionState(regionKey, programId)
   updateUjatScheduleAssignDraftRegionState(regionKey, {
     ...current,
     estimation: {
       ...current.estimation,
       [semester]: { ...current.estimation[semester], ...patch },
     },
-  })
+  }, programId)
 }
 
 export function patchUjatScheduleAssignMaxClassesPerDay(
   regionKey: UjatInstitutionApplicationRegionKey,
   semester: UjatInstitutionEducationSemesterKey,
-  value: string
+  value: string,
+  programId?: string | null
 ): void {
-  patchUjatScheduleAssignEstimation(regionKey, semester, { maxClassesPerDay: value })
+  patchUjatScheduleAssignEstimation(regionKey, semester, { maxClassesPerDay: value }, programId)
 }
 
 function withoutInstitutionRows(

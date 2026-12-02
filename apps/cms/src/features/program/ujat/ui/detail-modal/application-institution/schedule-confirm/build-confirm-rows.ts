@@ -16,7 +16,8 @@ function emptyGradeCounts(): UjatScheduleConfirmRow['assignedGradeCounts'] {
 
 function buildFromScheduleAssignStore(
   institutionId: string,
-  regionKey: UjatInstitutionApplicationRegionKey
+  regionKey: UjatInstitutionApplicationRegionKey,
+  programId?: string | null
 ): {
   confirmedScheduleIsoDates: string[]
   confirmedScheduleDisplay: string
@@ -24,7 +25,7 @@ function buildFromScheduleAssignStore(
   totalEducationClassCount: number
   hasStoreAssignment: boolean
 } {
-  const state = getUjatScheduleAssignRegionState(regionKey)
+  const state = getUjatScheduleAssignRegionState(regionKey, programId)
   const assignedGradeCounts = emptyGradeCounts()
   const confirmedTitles: string[] = []
   const confirmedIsoDates: string[] = []
@@ -89,14 +90,15 @@ function gradeCountsFromApplicationRow(
 
 export function buildUjatScheduleConfirmRows(
   regionKey: UjatInstitutionApplicationRegionKey,
-  sourceRows: readonly UjatInstitutionApplicationRow[] = []
+  sourceRows: readonly UjatInstitutionApplicationRow[] = [],
+  programId?: string | null
 ): UjatScheduleConfirmRow[] {
   const source = sourceRows.filter(
     row => row.regionKey === regionKey && row.tempAssignmentStatus === 'temp_assigned'
   )
 
   return source.map((row, index) => {
-    const snapshot = buildFromScheduleAssignStore(row.id, regionKey)
+    const snapshot = buildFromScheduleAssignStore(row.id, regionKey, programId)
     const isoDates = snapshot.hasStoreAssignment
       ? snapshot.confirmedScheduleIsoDates
       : sessionIsoDatesOnly(row)

@@ -58,6 +58,17 @@ export class UjatProgramRegistrationPage {
     this.programTitle = createUniqueProgramTitle()
   }
 
+  /** Input example text may change with the design; the actual field label is stable. */
+  private representativeTitleInput(language: '국문' | '영문') {
+    const label = this.page
+      .locator('.detail-info-form__field-label-text')
+      .filter({ hasText: language === '국문' ? /^대표 프로그램명 \(국문\)/ : /^대표 프로그램명 \(영문\)/ })
+    return this.page
+      .locator('.detail-info-form__field')
+      .filter({ has: label })
+      .locator('input:visible')
+  }
+
   /**
    * complete 이벤트는 클릭 전에 구독한다. 실패 다이얼로그가 뜨면 360s가 아니라 즉시 실패한다.
    */
@@ -118,7 +129,7 @@ export class UjatProgramRegistrationPage {
       await this.clickDevAutofill()
       this.devAutofillApplied = true
       await expect(
-        this.page.getByPlaceholder('대표 프로그램명을 입력해 주세요').first()
+        this.representativeTitleInput('국문')
       ).not.toHaveValue('', {
         timeout: 15_000,
       })
@@ -137,10 +148,7 @@ export class UjatProgramRegistrationPage {
           .locator('.ant-select-selection-item')
           .first()
       ).toBeVisible({ timeout: 15_000 })
-      await this.page
-        .getByPlaceholder('대표 프로그램명을 입력해 주세요')
-        .first()
-        .fill(this.programTitle)
+      await this.representativeTitleInput('국문').fill(this.programTitle)
       const autofillAlert = this.page.getByRole('dialog').filter({ hasText: '자동입력 완료' })
       if (await autofillAlert.isVisible().catch(() => false)) {
         await autofillAlert.getByRole('button', { name: '확인' }).click()
@@ -154,13 +162,12 @@ export class UjatProgramRegistrationPage {
   async fillCommonInfo() {
     await clickSectionNavIfVisible(this.page, '기본 정보')
 
-    // 국문·영문 대표명이 동일 placeholder 2개
-    const titleInputs = this.page.getByPlaceholder('대표 프로그램명을 입력해 주세요')
-    await expect(titleInputs.first()).toBeVisible({ timeout: 15_000 })
-    await titleInputs.nth(0).fill(this.programTitle)
-    if ((await titleInputs.count()) >= 2) {
-      await titleInputs.nth(1).fill(PROGRAM_EN_NAME)
-    }
+    const titleKo = this.representativeTitleInput('국문')
+    const titleEn = this.representativeTitleInput('영문')
+    await expect(titleKo).toBeVisible({ timeout: 15_000 })
+    await titleKo.fill(this.programTitle)
+    await expect(titleEn).toBeVisible({ timeout: 15_000 })
+    await titleEn.fill(PROGRAM_EN_NAME)
 
     await fillByPlaceholderIfVisible(
       this.page,
@@ -319,13 +326,11 @@ export class UjatProgramRegistrationPage {
       await backToCommon.click()
       await expect(this.page).toHaveURL(/ujatStep=program/)
 
-      const titleInputs = this.page.locator(
-        'input[placeholder="대표 프로그램명을 입력해 주세요"]:visible'
-      )
-      await expect(titleInputs.first()).toBeVisible({ timeout: 15_000 })
-      await titleInputs.first().fill(this.programTitle)
-      await titleInputs.first().press('Tab')
-      await expect(titleInputs.first()).toHaveValue(this.programTitle)
+      const titleInput = this.representativeTitleInput('국문')
+      await expect(titleInput).toBeVisible({ timeout: 15_000 })
+      await titleInput.fill(this.programTitle)
+      await titleInput.press('Tab')
+      await expect(titleInput).toHaveValue(this.programTitle)
 
       await this.page.getByRole('button', { name: '모집 정보 작성하기' }).click()
       await expect(this.page).toHaveURL(/ujatStep=recruit-/)

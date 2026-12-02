@@ -184,6 +184,12 @@ export function buildTemporaryScheduleSaveRequest(input: {
   defaultStudentCount?: number
   studentCountByClass?: Map<string, number>
 }): UjatTemporaryScheduleSaveRequest | null {
+  // 전체 교체 PUT에서 ID 누락 날짜만 버리면 기존 배정까지 삭제될 수 있다.
+  if (Object.values(input.regionState.days).some(day =>
+    !input.scheduleIdByIsoDate.has(day.isoDate) && day.rows.some(row =>
+      row.institutionRowId === input.institutionRowId && row.gradeValues.length > 0
+    )
+  )) return null
   const slots = buildTemporaryScheduleSlotsFromDraft(input)
   if (slots.length === 0) return null
   return {

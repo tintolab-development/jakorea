@@ -31,3 +31,10 @@ export const LockParagraphHeadingContext = createContext(false)
 export function useLockParagraphHeading(): boolean {
   return useContext(LockParagraphHeadingContext)
 }
+
+/** 프로그램 신규 등록의 신청 정보 단계에서만 선택 전후 레이아웃을 고정한다. */
+export const RegistrationApplicationParagraphLayoutContext = createContext(false)
+
+export function useRegistrationApplicationParagraphLayout(): boolean {
+  return useContext(RegistrationApplicationParagraphLayoutContext)
+}

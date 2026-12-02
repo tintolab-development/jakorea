@@ -73,6 +73,15 @@ describe('buildTemporaryScheduleSaveRequest', () => {
     expect(body).toBeNull()
   })
 
+  it('한 날짜만 ID가 없어도 나머지 날짜로 부분 교체하지 않는다', () => {
+    expect(buildTemporaryScheduleSaveRequest({
+      regionKey: 'gyeonggi_south',
+      regionState: draft,
+      institutionRowId: '1691444',
+      scheduleIdByIsoDate: new Map([['2027-04-30', 111]]),
+    })).toBeNull()
+  })
+
   it('슬롯 서명이 같으면 변경이 없다', () => {
     const slots = [
       { scheduleId: 111, grade: '1', className: '1반', studentCount: 28 },

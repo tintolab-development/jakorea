@@ -25,6 +25,7 @@ import { UjatProgramRegistrationBodyHeader } from '@/features/program/ujat/ui/re
 import {
   HideParagraphSelectionChromeContext,
   LockParagraphHeadingContext,
+  RegistrationApplicationParagraphLayoutContext,
 } from '@/features/template/context/paragraph-selection-chrome-context'
 import type { Program } from '@/types/domain'
 import { useCmsAlert } from '@/shared/ui/cms-alert-modal-provider'
@@ -393,7 +394,11 @@ function UjatProgramRegistrationFullpageModalInner({
           >
             {/* 등록폼은 템플릿 편집이 아닌 작성 — 단락 제목·설명 고정, 빈 설명 숨김 */}
             <LockParagraphHeadingContext.Provider value={flow.phase === 'program'}>
-              {flow.panels.leftContent}
+              <RegistrationApplicationParagraphLayoutContext.Provider
+                value={flow.phase === 'application'}
+              >
+                {flow.panels.leftContent}
+              </RegistrationApplicationParagraphLayoutContext.Provider>
             </LockParagraphHeadingContext.Provider>
           </HideParagraphSelectionChromeContext.Provider>
         }
