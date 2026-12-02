@@ -340,7 +340,7 @@ export function UjatBasicInfoRHFParagraph({
                 inputSize="small"
                 value={String(formValues.title ?? '')}
                 onChange={event => setField(infoForm, 'title', event.target.value)}
-                placeholder="대표 프로그램명을 입력해 주세요"
+                placeholder="프로그램 관리명을 입력해 주세요"
                 width="100%"
               />
             }
