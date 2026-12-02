@@ -20,6 +20,7 @@ const TOTAL_PLACEHOLDER = '학교 및 배정 학급을 선택해 주세요'
 export function UjatInstitutionScheduleAssignDateBlock({
   title,
   day,
+  assignmentDisabled = false,
   schoolOptions,
   organizationNamesByApplicationId,
   onAddRow,
@@ -28,6 +29,7 @@ export function UjatInstitutionScheduleAssignDateBlock({
 }: {
   title: string
   day: UjatScheduleAssignDayState
+  assignmentDisabled?: boolean
   schoolOptions: UjatInstitutionApplicationRow[]
   organizationNamesByApplicationId: Record<string, string>
   onAddRow: () => void
@@ -74,7 +76,7 @@ export function UjatInstitutionScheduleAssignDateBlock({
         ) : undefined
       }
       titleTrailing={
-        <CmsButton type="button" variant="secondary" size="medium" onClick={onAddRow}>
+        <CmsButton type="button" variant="secondary" size="medium" disabled={assignmentDisabled} onClick={onAddRow}>
           추가 배정
         </CmsButton>
       }
@@ -109,6 +111,7 @@ export function UjatInstitutionScheduleAssignDateBlock({
                           <CmsSelect
                             inputSize="small"
                             placeholder="학교 선택"
+                            disabled={assignmentDisabled}
                             options={schoolSelectOptions}
                             value={row.institutionRowId ?? undefined}
                             onChange={value => {
@@ -126,7 +129,7 @@ export function UjatInstitutionScheduleAssignDateBlock({
                             placeholder="배정 학급을 선택해 주세요"
                             options={gradeOptions}
                             value={row.gradeValues}
-                            disabled={!row.institutionRowId || institutionBlocked}
+                            disabled={assignmentDisabled || !row.institutionRowId || institutionBlocked}
                             onChange={values => {
                               onUpdateRow(row.id, {
                                 gradeValues: Array.isArray(values)
@@ -157,7 +160,7 @@ export function UjatInstitutionScheduleAssignDateBlock({
                     />
                   </DetailInfoForm.Row>
                 </div>
-                {showRowDelete && index > 0 ? (
+                {!assignmentDisabled && showRowDelete && index > 0 ? (
                   <div className="ujat-schedule-assign-date-block__delete-cell">
                     <ItemDeleteButton
                       className="item-delete-button"

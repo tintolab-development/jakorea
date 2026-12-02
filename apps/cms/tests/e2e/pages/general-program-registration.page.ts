@@ -514,7 +514,7 @@ export class GeneralProgramRegistrationPage {
     await expect(listItems).toHaveCount(before + 1)
     const added = (await listItems.nth(before).innerText()).trim()
     expect(added, `추가된 예정일(${added})에 선택한 일(${dayText})이 보여야 한다`).toContain(dayText)
-    await expect(trigger).toHaveText('일정을 선택해 주세요')
+    await expect(trigger).toHaveText('날짜를 선택해 주세요')
   }
 
   /**
@@ -1292,7 +1292,18 @@ export class GeneralProgramRegistrationPage {
         await clickButtonIfVisible(this.page, '강의 진행 회차 추가')
       }
       await fillAllByPlaceholder(this.page, '단원명을 입력해 주세요', CURRICULUM_UNIT)
-      await fillAllByPlaceholder(this.page, '교육 내용을 작성하세요', CURRICULUM_CONTENT)
+      // The curriculum content is required. Use the current copy (and legacy copy)
+      // without silently skipping a missing editor or an unfilled lesson.
+      const contents = this.page.getByPlaceholder(/^교육 내용을 작성(?:해 주세요|하세요)$/)
+      await expect(contents.first()).toBeVisible()
+      const count = await contents.count()
+      expect(count).toBeGreaterThan(0)
+      for (let i = 0; i < count; i += 1) {
+        const input = contents.nth(i)
+        await expect(input).toBeVisible()
+        await input.fill(CURRICULUM_CONTENT)
+        await expect(input).toHaveValue(CURRICULUM_CONTENT)
+      }
       return
     }
 

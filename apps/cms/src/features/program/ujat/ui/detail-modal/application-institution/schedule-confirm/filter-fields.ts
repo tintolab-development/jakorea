@@ -20,24 +20,25 @@ const scheduleConfirmStatusOptions = [
 
 /** 해당 지역 임시 배정 store에 등록된 교육 일정만 — 미등록 날짜 제외 */
 export function listRegisteredConfirmScheduleFilterOptions(
-  regionKey: UjatInstitutionApplicationRegionKey
+  regionKey: UjatInstitutionApplicationRegionKey,
+  programId?: string | null,
+  confirmedIsoDates: readonly string[] = []
 ): CmsSelectMultipleOption[] {
-  const state = getUjatScheduleAssignRegionState(regionKey)
+  const state = getUjatScheduleAssignRegionState(regionKey, programId)
 
-  return Object.keys(state.days)
-    .sort()
-    .flatMap(isoDate => {
-      const day = state.days[isoDate]
-      const hasAssignment = day?.rows.some(
-        row => row.institutionRowId != null && row.gradeValues.length > 0
-      )
-      if (!hasAssignment) return []
-      return [{ label: formatScheduleColumnTitle(isoDate), value: isoDate }]
-    })
+  const isoDates = new Set(confirmedIsoDates)
+  for (const [isoDate, day] of Object.entries(state.days)) {
+    if (day.rows.some(row => row.institutionRowId != null && row.gradeValues.length > 0)) {
+      isoDates.add(isoDate)
+    }
+  }
+  return [...isoDates].sort().map(isoDate => ({ label: formatScheduleColumnTitle(isoDate), value: isoDate }))
 }
 
 export function buildUjatScheduleConfirmFilterFields(
-  regionKey: UjatInstitutionApplicationRegionKey
+  regionKey: UjatInstitutionApplicationRegionKey,
+  programId?: string | null,
+  confirmedIsoDates: readonly string[] = []
 ): FilterFieldConfig[] {
   return [
     {
@@ -60,7 +61,7 @@ export function buildUjatScheduleConfirmFilterFields(
       type: 'multiSelect',
       label: '교육 진행 확정 일정',
       placeholder: '일정을 선택해 주세요',
-      multiSelectOptions: listRegisteredConfirmScheduleFilterOptions(regionKey),
+      multiSelectOptions: listRegisteredConfirmScheduleFilterOptions(regionKey, programId, confirmedIsoDates),
       width: '25%',
     },
     {
