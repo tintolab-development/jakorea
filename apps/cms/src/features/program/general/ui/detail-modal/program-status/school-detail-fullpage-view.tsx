@@ -1747,8 +1747,10 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
             }
           : {}),
         occupiedLectureDatesByInstructorId,
-        // 일반 기관형: 강사 신청의 기관별 거리에서 이 기관을 찾는다(1사1교는 기존 신청 단위 거리)
-        organizationApplicationId: isGeneralOrgProgram ? row.organizationApplicationId : null,
+        // 기관형·1사1교 모두 현재 기관 신청 ID의 거리만 사용한다.
+        organizationApplicationId: (isGeneralOrgProgram || isCompanySchool)
+          ? row.organizationApplicationId
+          : null,
         ...(includePending ? { candidateApplicationStatuses: 'any' as const } : {}),
         hopeSessionLabel: waitingHopeSessionLabel,
       })
