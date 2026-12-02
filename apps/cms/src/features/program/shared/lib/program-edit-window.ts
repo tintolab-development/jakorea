@@ -10,6 +10,7 @@ import type {
   ProgramRecruitmentWindow,
   RecruitmentInterviewConfig,
   RecruitmentNoticeExposureTiming,
+  UjatRecruitmentInfoWindow,
 } from '@/types/domain'
 import { PROGRAM_APPLICATION_FORM_EDIT_PERIOD_ENDED_MESSAGE } from '@/shared/lib/program-edit-window-error-message'
 
@@ -36,6 +37,20 @@ function optionalInterviewConfig(value: unknown): RecruitmentInterviewConfig | n
   if (value == null) return null
   if (typeof value !== 'object' || Array.isArray(value)) return null
   return value as RecruitmentInterviewConfig
+}
+
+/** Strictly distinguish a valid no-education-date result from a missing/invalid response. */
+export function parseUjatRecruitmentInfoWindow(value: unknown): UjatRecruitmentInfoWindow | null {
+  if (value == null || typeof value !== 'object' || Array.isArray(value)) return null
+  const row = value as Record<string, unknown>
+  if (typeof row.editable !== 'boolean') return null
+  const first = row.firstEducationDate
+  if (first !== null) {
+    if (typeof first !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(first)) return null
+    const date = new Date(first + 'T00:00:00Z')
+    if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== first) return null
+  }
+  return { firstEducationDate: first, editable: row.editable }
 }
 
 function typedRecruitmentWindowFields(
@@ -85,6 +100,9 @@ function typedRecruitmentWindowFields(
   }
   if ('interviewConfig' in row) {
     next.interviewConfig = optionalInterviewConfig(row.interviewConfig) ?? null
+  }
+  if ('ujatRecruitmentInfoWindow' in row) {
+    next.ujatRecruitmentInfoWindow = parseUjatRecruitmentInfoWindow(row.ujatRecruitmentInfoWindow)
   }
   if (typeof row.contentRevision === 'number' && Number.isFinite(row.contentRevision)) {
     next.contentRevision = row.contentRevision
@@ -137,6 +155,7 @@ export function toProgramRecruitmentWindows(
           displayOrder?: number
         }> | null
         applicationFormBindingId?: number | null
+        ujatRecruitmentInfoWindow?: unknown
       }>
     | null
     | undefined

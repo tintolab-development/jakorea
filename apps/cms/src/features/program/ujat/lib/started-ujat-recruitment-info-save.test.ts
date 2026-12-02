@@ -15,9 +15,9 @@ const now = new Date('2026-09-15T12:00:00+09:00')
 const program = {
   id: '8001', endDate: '2026-12-31',
   programRecruitments: [
-    { id: 11, recruitmentType: 'PARTICIPANT', contentRevision: 1, startAt: '2026-01-01T00:00:00+09:00' },
-    { id: 12, recruitmentType: 'VOLUNTEER', recruitTerm: 'FIRST_HALF', contentRevision: 2, startAt: '2026-03-01T00:00:00+09:00' },
-    { id: 13, recruitmentType: 'VOLUNTEER', recruitTerm: 'SECOND_HALF', contentRevision: 3, startAt: '2026-09-01T00:00:00+09:00' },
+    { id: 11, ujatRecruitmentInfoWindow: { firstEducationDate: null, editable: true }, recruitmentType: 'PARTICIPANT', contentRevision: 1, startAt: '2026-01-01T00:00:00+09:00' },
+    { id: 12, ujatRecruitmentInfoWindow: { firstEducationDate: null, editable: true }, recruitmentType: 'VOLUNTEER', recruitTerm: 'FIRST_HALF', contentRevision: 2, startAt: '2026-03-01T00:00:00+09:00' },
+    { id: 13, ujatRecruitmentInfoWindow: { firstEducationDate: null, editable: true }, recruitmentType: 'VOLUNTEER', recruitTerm: 'SECOND_HALF', contentRevision: 3, startAt: '2026-09-01T00:00:00+09:00' },
   ],
 } as Program
 const tab = 'recruit_volunteer_h2' as const

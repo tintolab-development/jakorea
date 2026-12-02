@@ -61,7 +61,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Base not an ancestor' }
           git diff --check a945c9984fb1f62a1b7bf4bf1b52f5262011a135 HEAD
           if ($LASTEXITCODE -ne 0) { throw 'Invalid diff' }
-          $allowed = @('apps/cms/src/features/program/ujat/api/interview-selected-slots.ts','apps/cms/src/features/program/ujat/api/interview-selected-slots.test.ts','.github/workflows/ujat-recruitment-first-education-interview-fe-20261203.yml')
+          $allowed = @('apps/cms/src/features/program/ujat/api/interview-selected-slots.ts','apps/cms/src/features/program/ujat/api/interview-selected-slots.test.ts','.github/workflows/ujat-recruitment-first-education-interview-fe-20261203.yml','apps/cms/src/types/domain.ts','apps/cms/src/features/program/shared/lib/program-edit-window.ts','apps/cms/src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.ts','apps/cms/src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.test.ts','apps/cms/src/features/program/ujat/lib/started-ujat-recruitment-info-save.test.ts')
           $changed = @(git diff --name-only a945c9984fb1f62a1b7bf4bf1b52f5262011a135 HEAD)
           if ($LASTEXITCODE -ne 0 -or $changed.Count -ne $allowed.Count -or @(Compare-Object $allowed $changed).Count -ne 0) { throw 'Unexpected change scope' }
       - uses: pnpm/action-setup@v4
@@ -116,5 +116,5 @@ jobs:
         run: |
           pnpm --filter cms typecheck
           if ($LASTEXITCODE -ne 0) { throw 'CMS typecheck failed' }
-          pnpm --filter cms exec eslint src/features/program/ujat/api/interview-selected-slots.ts src/features/program/ujat/api/interview-selected-slots.test.ts
+          pnpm --filter cms exec eslint src/features/program/ujat/api/interview-selected-slots.ts src/features/program/ujat/api/interview-selected-slots.test.ts src/types/domain.ts src/features/program/shared/lib/program-edit-window.ts src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.ts src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.test.ts src/features/program/ujat/lib/started-ujat-recruitment-info-save.test.ts
           if ($LASTEXITCODE -ne 0) { throw 'Changed-file lint failed' }
