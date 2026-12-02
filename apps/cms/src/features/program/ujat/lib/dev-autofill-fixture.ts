@@ -34,8 +34,6 @@ import {
 import { createUjatSurveyItemsDefault } from '@/features/program/ujat/lib/registration-survey-items'
 import type { UjatVolunteerNoticeExposureValue } from '@/features/template/lib/ujat-volunteer-notice-exposure'
 import type { UnavailableDatesExclusionState } from '@/features/template/ui/form-set/shared/unavailable-dates-exclusion'
-import { UJAT_APPLICATION_INSTITUTION_OVERLAY_KEYS } from '@/features/template/ui/form-set/application-form/UJAT-institution/ujat-application-institution-overlay-keys'
-import { UJAT_APPLICATION_VOLUNTEER_OVERLAY_KEYS } from '@/features/template/ui/form-set/application-form/UJAT-volunteer/ujat-application-volunteer-overlay-keys'
 
 const HALVES: readonly UjatHalfSemesterKey[] = ['h1', 'h2']
 const IK = UJAT_RECRUIT_INSTITUTION_OVERLAY_KEYS
@@ -137,8 +135,6 @@ type CaseProfile = {
   educationCourse: string
   institutionTargets: string[]
   volunteerTargets: string[]
-  application: 'basic' | 'max'
-  volunteerApplicationType: 'new' | 'ujat-graduate'
 }
 
 const EXCLUDE_NONE: UnavailableDatesExclusionState = {
@@ -225,8 +221,6 @@ function baseProfile(serial: string): CaseProfile {
     educationCourse: 'traditional_paper',
     institutionTargets: [EDUCATION_TARGET.elementary],
     volunteerTargets: [EDUCATION_TARGET.university],
-    application: 'basic',
-    volunteerApplicationType: 'ujat-graduate',
   }
 }
 
@@ -322,8 +316,6 @@ function caseProfile(caseId: UjatDevAutofillCaseId): CaseProfile {
         educationCourse: 'blended_paper_computer',
         institutionTargets: [EDUCATION_TARGET.elementary, EDUCATION_TARGET.middle],
         volunteerTargets: [EDUCATION_TARGET.university, EDUCATION_TARGET.adult],
-        application: 'max',
-        volunteerApplicationType: 'new',
         halves: {
           h1: {
             ...h1,
@@ -577,127 +569,19 @@ function interviewClock(day: string, hour: number, minute = 0): Dayjs {
   return toDay(day).hour(hour).minute(minute).second(0).millisecond(0)
 }
 
-function preferredScheduleSelectedIds(
-  plan: UjatDevDatePlan,
-  holidayDateKeys: ReadonlySet<string>
-): string[] {
-  const selected: string[] = []
-  for (const half of HALVES) {
-    const available = listAvailableEducationFridays(plan.halves[half], holidayDateKeys)
-    const pick = available[Math.min(1, Math.max(0, available.length - 1))]
-    if (pick) selected.push(`${half}:${pick}`)
-  }
-  return selected
+/**
+ * 신청 양식의 입력 칸(신청 지역·희망 일정·학년/학급·수업 시간·기본 정보, 봉사자 지원 정보)은
+ * 신청하는 기관·봉사자가 직접 적는 값이다. 자동입력(개발용)에서도 채우지 않는다.
+ */
+const EMPTY_APPLICATION_INSTITUTION: UjatDevAutofillFixture['applicationInstitution'] = {
+  overlay: {},
+  generalOverlay: {},
+  editorState: {},
 }
 
-function buildApplicationInstitution(
-  profile: CaseProfile,
-  regions: readonly UjatDevAutofillRegion[],
-  plan: UjatDevDatePlan,
-  holidayDateKeys: ReadonlySet<string>
-): UjatDevAutofillFixture['applicationInstitution'] {
-  const AK = UJAT_APPLICATION_INSTITUTION_OVERLAY_KEYS
-  const blocks =
-    profile.application === 'max'
-      ? [
-          { id: 'ujat-dev-grade-1', grade: '3', classNos: ['2', '4'], students: ['24', '26'] },
-          { id: 'ujat-dev-grade-2', grade: '5', classNos: ['1'], students: ['27'] },
-        ]
-      : [{ id: 'ujat-dev-grade-1', grade: '1', classNos: ['1', '2'], students: ['25', '24'] }]
-  const classTimeBlocks =
-    profile.application === 'max'
-      ? [
-          { id: 'ujat-dev-class-time-1', periods: [1, 2] },
-          { id: 'ujat-dev-class-time-2', periods: [3, 4] },
-        ]
-      : [{ id: 'ujat-dev-class-time-1', periods: [1] }]
-  const periodClock: Record<number, [number, number, number, number]> = {
-    1: [9, 0, 9, 40],
-    2: [9, 50, 10, 30],
-    3: [10, 40, 11, 20],
-    4: [11, 30, 12, 10],
-  }
-  const anchor = dayjs('2000-01-07').startOf('day')
-  const periodRange = (period: number) => {
-    const [sh, sm, eh, em] = periodClock[period]!
-    return {
-      start: anchor.hour(sh).minute(sm).toISOString(),
-      end: anchor.hour(eh).minute(em).toISOString(),
-    }
-  }
-  const overlay: Record<string, unknown> = {
-    [AK.applicationRegion]: regions[0]!.label,
-    [AK.preferredScheduleSelectedIds]: preferredScheduleSelectedIds(plan, holidayDateKeys),
-    [AK.gradeDetailByBlock]: Object.fromEntries(
-      blocks.map(block => [
-        block.id,
-        {
-          classCountInput: String(block.classNos.length),
-          classNoByIndex: Object.fromEntries(block.classNos.map((no, index) => [index, no])),
-          studentCountByIndex: Object.fromEntries(block.students.map((count, index) => [index, count])),
-        },
-      ])
-    ),
-    [AK.classTimeCheckedByBlock]: Object.fromEntries(
-      classTimeBlocks.map(block => [
-        block.id,
-        Object.fromEntries(block.periods.map(period => [String(period), true])),
-      ])
-    ),
-    [AK.classTimePeriodsByBlock]: Object.fromEntries(
-      classTimeBlocks.map(block => [
-        block.id,
-        Object.fromEntries(
-          [1, 2, 3, 4].map(period => [
-            `period${period}`,
-            block.periods.includes(period) ? periodRange(period) : { start: null, end: null },
-          ])
-        ),
-      ])
-    ),
-  }
-  const generalOverlay = {
-    'application.ujat.inst.basicInfo.detailAddress': '서울시 강남구 테헤란로 123',
-    'application.ujat.inst.basicInfo.teacherTel': '02-1234-5678',
-    'application.ujat.inst.basicInfo.teacherMobile': '010-1234-5678',
-    'application.ujat.inst.basicInfo.teacherEmail': 'dev@jakorea.org',
-    'application.ujat.inst.basicInfo.otherRequestsNotApplicable': false,
-    'application.ujat.inst.basicInfo.otherRequests': '교구재 배송 전 담당자에게 연락해 주세요.',
-  }
-  return {
-    overlay,
-    generalOverlay,
-    editorState: {
-      ujatGradeApplicationBlockIds: blocks.map(block => block.id),
-      ujatApplicationGradeByBlockId: Object.fromEntries(blocks.map(block => [block.id, block.grade])),
-      ujatGradeClassTimeBlockIds: classTimeBlocks.map(block => block.id),
-    },
-  }
-}
-
-function buildApplicationVolunteer(
-  profile: CaseProfile,
-  regions: readonly UjatDevAutofillRegion[],
-  businessYear: number
-): UjatDevAutofillFixture['applicationVolunteer'] {
-  const AK = UJAT_APPLICATION_VOLUNTEER_OVERLAY_KEYS
-  const graduate = profile.volunteerApplicationType === 'ujat-graduate'
-  return {
-    overlay: {
-      [AK.preferredRegion]: regions[profile.application === 'max' ? regions.length - 1 : 0]!.label,
-      [AK.universityName]: '한국대학교',
-      [AK.grade]: graduate ? '4' : '2',
-      [AK.major]: graduate ? '경영학과' : '경제학과',
-      [AK.applicationRoute]: 'instagram',
-      [AK.applicationRouteOther]: '',
-      [AK.id1365]: 'dev1365',
-      [AK.previousTerm]: graduate ? '1' : '',
-      [AK.previousYear]: graduate ? String(businessYear - 1) : '',
-      [AK.previousTermFileNames]: [],
-      [AK.hasExperience]: graduate ? 'yes' : 'no',
-    },
-    editorState: { ujatVolunteerApplicationType: profile.volunteerApplicationType },
-  }
+const EMPTY_APPLICATION_VOLUNTEER: UjatDevAutofillFixture['applicationVolunteer'] = {
+  overlay: {},
+  editorState: {},
 }
 
 /**
@@ -883,13 +767,8 @@ export function buildUjatDevAutofillFixture(
     recruitInstitution,
     recruitVolunteer,
     recruitGeneral,
-    applicationInstitution: buildApplicationInstitution(
-      profile,
-      regions,
-      plan,
-      dependencies.holidayDateKeys
-    ),
-    applicationVolunteer: buildApplicationVolunteer(profile, regions, businessYear),
+    applicationInstitution: EMPTY_APPLICATION_INSTITUTION,
+    applicationVolunteer: EMPTY_APPLICATION_VOLUNTEER,
     manualInputRequired,
   }
 }

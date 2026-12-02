@@ -152,12 +152,9 @@ describe.each(UJAT_DEV_AUTOFILL_CASE_IDS)('%s Fixture 공통 불변식', caseId 
     expect(fixture.registration['ujat.basicInfo.sponsorId']).toBe('1001')
     expect(fixture.registration['ujat.basicInfo.sponsorContactId']).toBe('2001')
     expect(fixture.registration['ujat.basicInfo.educationVenueKind']).toBe('inside')
-    const preferred = fixture.applicationInstitution.overlay[
-      'ujatApplication.preferredScheduleSelectedIds'
-    ] as string[]
-    expect(preferred).toHaveLength(2)
-    expect(preferred[0]).toMatch(/^h1:\d{4}-\d{2}-\d{2}$/)
-    expect(preferred[1]).toMatch(/^h2:\d{4}-\d{2}-\d{2}$/)
+    // 신청 양식 입력 칸은 신청자가 직접 적는 값 — 자동입력에서도 채우지 않는다.
+    expect(fixture.applicationInstitution).toEqual({ overlay: {}, generalOverlay: {}, editorState: {} })
+    expect(fixture.applicationVolunteer).toEqual({ overlay: {}, editorState: {} })
   })
 })
 
@@ -226,7 +223,7 @@ describe('케이스별 특성', () => {
     expect(fixture.manualInputRequired).toContain('h2.pre.textbookInstructorId')
   })
 
-  it('REG-06 — 활성 지역 전체 차등 정원, 복수 학년·실제 반 번호·1~4교시 신청 배열', () => {
+  it('REG-06 — 활성 지역 전체 차등 정원', () => {
     const fixture = build('REG-06')
     const capacity = fixture.registration[UJAT_REGION_CAPACITY_OVERLAY_KEY] as Record<
       'h1' | 'h2',
@@ -234,22 +231,6 @@ describe('케이스별 특성', () => {
     >
     const h1Counts = new Set(Object.values(capacity.h1).map(row => row.classCount))
     expect(h1Counts.size).toBe(REGIONS.length)
-    const editorState = fixture.applicationInstitution.editorState as {
-      ujatGradeApplicationBlockIds: string[]
-      ujatGradeClassTimeBlockIds: string[]
-    }
-    expect(editorState.ujatGradeApplicationBlockIds).toEqual(['ujat-dev-grade-1', 'ujat-dev-grade-2'])
-    const grades = fixture.applicationInstitution.overlay['ujatApplication.gradeDetailByBlock'] as Record<
-      string,
-      { classNoByIndex: Record<number, string> }
-    >
-    expect(grades['ujat-dev-grade-1']!.classNoByIndex).toEqual({ 0: '2', 1: '4' })
-    const checked = fixture.applicationInstitution.overlay['ujatApplication.classTimeCheckedByBlock'] as Record<
-      string,
-      Record<string, boolean>
-    >
-    expect(Object.values(checked).flatMap(row => Object.keys(row)).sort()).toEqual(['1', '2', '3', '4'])
-    expect(fixture.applicationVolunteer.editorState).toEqual({ ujatVolunteerApplicationType: 'new' })
     const preMulti = fixture.registration[ujatHalfScheduleOverlayKeys('h1').preMulti] as { rowIds: number[] }
     expect(new Set(preMulti.rowIds).size).toBe(preMulti.rowIds.length)
   })
@@ -261,7 +242,6 @@ describe('케이스별 특성', () => {
       Record<string, unknown>
     >
     expect(Object.keys(capacity.h1)).toEqual(['서울', '경기(남부)', '인천'])
-    expect(fixture.applicationInstitution.overlay['ujatApplication.applicationRegion']).toBe('서울')
   })
 
   it('활성 지역이 없으면 「서울」로 채우지 않고 실패한다', () => {
