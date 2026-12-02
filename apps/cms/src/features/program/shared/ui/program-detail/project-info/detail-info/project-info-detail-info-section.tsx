@@ -851,7 +851,7 @@ function ThumbnailImageField({
         labelWidth={DETAIL_INFO_FIELD_LABEL_WIDTH}
         fullRow
         view={renderThumbnail(true)}
-        edit={renderThumbnail(false)}
+        edit={isFormEdit ? renderThumbnail(false) : undefined}
       />
     </DetailInfoForm.Row>
   )
@@ -1052,6 +1052,8 @@ export function ProjectInfoDetailInfoSection({ children }: { children: ReactNode
 export interface DetailInfoSectionProps {
   program: Program
   isEditMode?: boolean
+  /** UJAT started-row info: media has separate server write restrictions. */
+  mediaReadOnly?: boolean
   /** 수정 모드일 때만 전달 */
   form?: UseFormReturn<ProgramDetailEditFormValues>
   /** 수정 모드에서 저장 시 추가 내용 HTML 수집용 getter 등록 */
@@ -1082,6 +1084,7 @@ export interface DetailInfoSectionProps {
 export function DetailInfoSection({
   program,
   isEditMode = false,
+  mediaReadOnly = false,
   form,
   onRegisterGetAdditionalContentHtml,
   showThumbnail = false,
@@ -1139,8 +1142,8 @@ export function DetailInfoSection({
         {showThumbnail ? (
           <ThumbnailImageField
             program={program}
-            isEditMode={isEditMode}
-            isFormEdit={isFormEdit}
+            isEditMode={isEditMode && !mediaReadOnly}
+            isFormEdit={isFormEdit && !mediaReadOnly}
             form={f}
             uploadingThumbnail={uploadingThumbnail}
             setUploadingThumbnail={setUploadingThumbnail}
@@ -1231,8 +1234,8 @@ export function DetailInfoSection({
         />
         <AttachmentDetailField
           program={program}
-          isEditMode={isEditMode}
-          isFormEdit={isFormEdit}
+          isEditMode={isEditMode && !mediaReadOnly}
+          isFormEdit={isFormEdit && !mediaReadOnly}
           form={f}
           displayFileNames={displayFileNames}
           guideLines={variantCopy.attachmentGuideLines}
@@ -1405,6 +1408,8 @@ export function InstructorDetailInfoSection({
 export interface VolunteerDetailInfoSectionProps {
   program: Program
   isEditMode?: boolean
+  /** UJAT started-row info: media has separate server write restrictions. */
+  mediaReadOnly?: boolean
   form?: UseFormReturn<ProgramDetailEditFormValues>
   onRegisterGetAdditionalContentHtml?: (getter: () => string) => void
   sectionTitle?: string
@@ -1423,6 +1428,7 @@ export interface VolunteerDetailInfoSectionProps {
 export function VolunteerDetailInfoSection({
   program,
   isEditMode = false,
+  mediaReadOnly = false,
   form,
   onRegisterGetAdditionalContentHtml,
   sectionTitle,
@@ -1481,8 +1487,8 @@ export function VolunteerDetailInfoSection({
       >
         <ThumbnailImageField
           program={program}
-          isEditMode={isEditMode}
-          isFormEdit={isFormEdit}
+          isEditMode={isEditMode && !mediaReadOnly}
+          isFormEdit={isFormEdit && !mediaReadOnly}
           form={f}
           uploadingThumbnail={uploadingThumbnail}
           setUploadingThumbnail={setUploadingThumbnail}
@@ -1561,8 +1567,8 @@ export function VolunteerDetailInfoSection({
         />
         <AttachmentDetailField
           program={program}
-          isEditMode={isEditMode}
-          isFormEdit={isFormEdit}
+          isEditMode={isEditMode && !mediaReadOnly}
+          isFormEdit={isFormEdit && !mediaReadOnly}
           form={f}
           displayFileNames={displayFileNames}
           guideLines={variantCopy.attachmentGuideLines}

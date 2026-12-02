@@ -92,6 +92,7 @@ export function UjatRecruitParticipantInfoProgramView({
   hideSectionHeader = false,
   isTemplateAuthoring = false,
   registrationFormDesign = false,
+  startedInfoOnly = false,
 }: {
   program: Program
   sponsorName?: string
@@ -108,6 +109,7 @@ export function UjatRecruitParticipantInfoProgramView({
    * 값·연동 동작은 바꾸지 않는다(프로그램 상세는 false).
    */
   registrationFormDesign?: boolean
+  startedInfoOnly?: boolean
 }) {
   /** 템플릿 관리 화면 — 시안 치수 수식 클래스(문의처·발표 방법·면접 유형·활동 기수) */
   const isTemplateManagementScreen = useIsTemplateManagementScreen()
@@ -223,6 +225,7 @@ export function UjatRecruitParticipantInfoProgramView({
         <DetailInfoForm.Row type="double">
           <DetailInfoForm.Field
             label="프로그램 운영 기간"
+            readOnlyDisplay={startedInfoOnly}
             validationKey="recruit.institution.programRangeSeal"
             view={formatDateRange(program.startDate, program.endDate)}
             edit={
@@ -256,6 +259,7 @@ export function UjatRecruitParticipantInfoProgramView({
         <DetailInfoForm.Row type="double">
           <DetailInfoForm.Field
             label="교육 대상"
+            readOnlyDisplay={startedInfoOnly}
             validationKey="recruit.institution.targetLevels"
             view={resolveEducationTargetLabel(program, isTemplateAuthoring)}
             edit={
@@ -281,6 +285,7 @@ export function UjatRecruitParticipantInfoProgramView({
           />
           <DetailInfoForm.Field
             label="교육 대상 상세"
+            readOnlyDisplay={startedInfoOnly}
             validationKey="recruit.institution.targetLevelDetail"
             view={program.district ?? '-'}
             edit={
@@ -319,6 +324,7 @@ export function UjatRecruitParticipantInfoProgramView({
                     form={form}
                     startName="applicationStartDate"
                     endName="applicationEndDate"
+                    lockStart={startedInfoOnly}
                     placeholder={
                       useDesignPlaceholders
                         ? UJAT_TEMPLATE_RECRUIT_PERIOD_PLACEHOLDER
@@ -332,6 +338,7 @@ export function UjatRecruitParticipantInfoProgramView({
           />
           <DetailInfoForm.Field
             label="최종 합격자 발표"
+            readOnlyDisplay={startedInfoOnly}
             validationKey={[
               'recruit.institution.finalAnnounceIso',
               'recruit.institution.finalAnnounceMethod',

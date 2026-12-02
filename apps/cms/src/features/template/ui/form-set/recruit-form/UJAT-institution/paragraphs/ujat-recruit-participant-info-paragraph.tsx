@@ -102,6 +102,7 @@ export function UjatRecruitParticipantInfoParagraph(props: UjatRecruitParagraphP
         sponsorName={props.sponsorName}
         form={props.form}
         isEdit={mode === 'edit'}
+        startedInfoOnly={props.startedInfoOnly}
         sectionTitle={props.sectionTitle}
         highlightParagraphId={props.highlightParagraphId}
         hideSectionHeader={props.hideSectionHeader}
