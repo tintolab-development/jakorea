@@ -1,16 +1,19 @@
 name: CMS 신청 정보 단락 선택 스타일 격리 검증
 
 on:
-  pull_request:
-    branches: [main]
+  push:
+    branches: [fix/cms-registration-application-paragraph-ui-20261203]
     paths:
       - '.github/workflows/cms-registration-application-paragraph-20261203.yml'
+      - 'apps/cms/src/features/program/**/ui/registration/**'
+      - 'apps/cms/src/features/template/**'
+      - 'apps/cms/tests/e2e-isolated/registration-application-paragraph-style.isolated.spec.ts'
 
 permissions:
   contents: read
 
 concurrency:
-  group: cms-registration-application-paragraph-${{ github.event.pull_request.number }}
+  group: cms-registration-application-paragraph-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -31,7 +34,7 @@ env:
 
 jobs:
   focused:
-    if: github.repository == 'tintolab-development/jakorea' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/cms-registration-application-paragraph-ui-20261203' && github.base_ref == 'main'
+    if: github.repository == 'tintolab-development/jakorea' && github.ref == 'refs/heads/fix/cms-registration-application-paragraph-ui-20261203' && github.event_name == 'push'
     runs-on: [self-hosted, windows, x64]
     timeout-minutes: 30
     defaults:
@@ -41,14 +44,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.sha }}
           path: application-paragraph-ci
           fetch-depth: 0
           clean: true
           persist-credentials: false
       - name: Guard exact source and isolated environment
         env:
-          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          EXPECTED_HEAD: ${{ github.sha }}
         run: |
           $ErrorActionPreference = 'Stop'
           foreach ($key in @('AWS_ACCESS_KEY_ID','AWS_SECRET_ACCESS_KEY','AWS_SESSION_TOKEN','AWS_PROFILE','AWS_WEB_IDENTITY_TOKEN_FILE','DATABASE_URL','DB_PASSWORD')) {
@@ -128,7 +131,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: application-paragraph-results-${{ github.event.pull_request.head.sha }}
+          name: application-paragraph-results-${{ github.sha }}
           path: |
             application-paragraph-ci/apps/cms/application-paragraph-browser-results.json
             application-paragraph-ci/apps/cms/test-results/

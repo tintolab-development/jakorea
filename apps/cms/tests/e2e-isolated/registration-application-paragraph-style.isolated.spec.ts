@@ -114,6 +114,7 @@ async function checkParagraph(page: Page, prefix: string, hasFooter: boolean) {
   if (await input.evaluate(node => node.tagName === 'TEXTAREA')) {
     values.push('신청 안내 문구\n두 번째 줄')
   }
+  let emptyColor: string | undefined
   for (const value of values) {
     await selectCard(card)
     await input.fill(value)
@@ -134,6 +135,11 @@ async function checkParagraph(page: Page, prefix: string, hasFooter: boolean) {
       await expect(footer).toHaveCount(0)
     }
     const before = await snapshot(card, false, Boolean(value))
+    if (!value) {
+      emptyColor = before.color
+    } else {
+      expect(before.color).not.toBe(emptyColor)
+    }
     await selectCard(card)
     await expect(other).not.toHaveClass(ACTIVE)
     await expect(input).toHaveValue(value)
