@@ -27,7 +27,7 @@ import { updateGeminiRecruitment } from './service'
 import type { GeminiRecruitmentInfoEditDraft } from '../../model/recruitment/info-edit-draft'
 
 function draft(patch: Partial<GeminiRecruitmentInfoEditDraft>): GeminiRecruitmentInfoEditDraft {
-  return { applicationPeriodStart: '2099-01-01', attachmentFileNames: [], ...patch } as GeminiRecruitmentInfoEditDraft
+  return { applicationPeriodStart: '2099-01-01', trainingRequestPeriodStart: '2099-02-01', attachmentFileNames: [], ...patch } as GeminiRecruitmentInfoEditDraft
 }
 
 describe('updateGeminiRecruitment 첨부 연결 (QA C-23)', () => {
@@ -36,7 +36,7 @@ describe('updateGeminiRecruitment 첨부 연결 (QA C-23)', () => {
   })
 
   it('첨부 변경이 없으면 attachments API를 부르지 않는다', async () => {
-    await updateGeminiRecruitment('5', draft({ attachmentFileNames: ['a.pdf'] })).catch(() => undefined)
+    await updateGeminiRecruitment('5', draft({ attachmentFileNames: ['a.pdf'] }), { existingTrainingRequestPeriodStart: '2099-02-01' }).catch(() => undefined)
     expect(fetchProgramAttachments).not.toHaveBeenCalled()
     expect(putProgramAttachments).not.toHaveBeenCalled()
   })
@@ -45,8 +45,42 @@ describe('updateGeminiRecruitment 첨부 연결 (QA C-23)', () => {
     fetchProgramAttachments.mockResolvedValueOnce([{ fileObjectId: 100, originalFileName: 'old.pdf' }])
     await updateGeminiRecruitment(
       '5',
-      draft({ attachmentFileNames: ['old.pdf', 'new.pdf'], attachmentFileObjectIds: [null, 7] })
+      draft({ attachmentFileNames: ['old.pdf', 'new.pdf'], attachmentFileObjectIds: [null, 7] }),
+      { existingTrainingRequestPeriodStart: '2099-02-01' }
     ).catch(() => undefined)
     expect(putProgramAttachments).toHaveBeenCalledWith(5, [100, 7])
+  })
+})
+
+describe('JA-45 Gemini persisted training request window', () => {
+  beforeEach(() => { vi.clearAllMocks() })
+
+  it('does not send a PATCH or attachment writes when the stored window started, even if the draft moves it', async () => {
+    await expect(updateGeminiRecruitment(
+      '5',
+      draft({ trainingRequestPeriodStart: '2099-02-01', attachmentFileNames: ['new.pdf'], attachmentFileObjectIds: [7] }),
+      { existingTrainingRequestPeriodStart: '2000-01-01' }
+    )).rejects.toThrow()
+    expect(updateGeminiRecruitmentRemote).not.toHaveBeenCalled()
+    expect(fetchProgramAttachments).not.toHaveBeenCalled()
+    expect(putProgramAttachments).not.toHaveBeenCalled()
+  })
+
+  it('sends a PATCH after recruitment start when the persisted training request start is future', async () => {
+    await updateGeminiRecruitment(
+      '5',
+      draft({ applicationPeriodStart: '2000-01-01', trainingRequestPeriodStart: '2099-02-01' }),
+      { existingTrainingRequestPeriodStart: '2099-02-01' }
+    ).catch(() => undefined)
+    expect(updateGeminiRecruitmentRemote).toHaveBeenCalledTimes(1)
+  })
+
+  it('preserves the existing missing-date edit behavior without reading the changed draft date', async () => {
+    await updateGeminiRecruitment(
+      '5',
+      draft({ trainingRequestPeriodStart: '2000-01-01' }),
+      { existingTrainingRequestPeriodStart: null }
+    ).catch(() => undefined)
+    expect(updateGeminiRecruitmentRemote).toHaveBeenCalledTimes(1)
   })
 })

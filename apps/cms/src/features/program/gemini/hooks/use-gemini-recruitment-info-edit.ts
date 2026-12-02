@@ -15,7 +15,7 @@ import { shouldUseGeminiVisitingTrainingRemoteApi } from '../api/visiting-traini
 import { useGeminiRecruitmentDetailQuery } from '../api/visiting-training/hooks'
 import { geminiVisitingTrainingQueryKeys } from '../api/visiting-training/query-keys'
 import { updateGeminiRecruitment } from '../api/visiting-training/service'
-import { canGeminiRecruitmentInfoEdit } from '../lib/recruitment/info-edit-policy'
+import { canGeminiRecruitmentInfoEdit, getGeminiRecruitmentInfoEditBlockedAlertMessage } from '../lib/recruitment/info-edit-policy'
 import { useGeminiRecruitmentRichTextGetters } from './use-gemini-recruitment-rich-text-getters'
 import {
   GEMINI_RECRUITMENT_EDIT_INFO_VALUE,
@@ -58,7 +58,7 @@ export function useGeminiRecruitmentInfoEdit(
     activeLnb === 'info' &&
     editTab === GEMINI_RECRUITMENT_EDIT_INFO_VALUE &&
     detail != null &&
-    canGeminiRecruitmentInfoEdit(detail.applicationPeriodStart)
+    canGeminiRecruitmentInfoEdit(detail.trainingRequestPeriodStart)
 
   const [draft, setDraft] = useState<GeminiRecruitmentInfoEditDraft | null>(null)
   const draftRef = useRef(draft)
@@ -103,7 +103,7 @@ export function useGeminiRecruitmentInfoEdit(
 
   const handleEdit = useCallback(() => {
     if (detail == null) return
-    if (!canGeminiRecruitmentInfoEdit(detail.applicationPeriodStart)) return
+    if (!canGeminiRecruitmentInfoEdit(detail.trainingRequestPeriodStart)) return
     resetDraftFromDetail()
     setEditMode(true)
   }, [detail, resetDraftFromDetail, setEditMode])
@@ -116,12 +116,15 @@ export function useGeminiRecruitmentInfoEdit(
   const handleSave = useCallback(async () => {
     const currentDraft = draftRef.current
     if (detail == null || currentDraft == null || !recruitmentId) return
+    if (!canGeminiRecruitmentInfoEdit(detail.trainingRequestPeriodStart)) {
+      throw new Error(getGeminiRecruitmentInfoEditBlockedAlertMessage())
+    }
     const nextDraft = overlayRichText(currentDraft)
     const endOverlay = beginBlockingOverlay()
     try {
       if (remoteEnabled) {
         const saved = await updateGeminiRecruitment(recruitmentId, nextDraft, {
-          existingApplicationPeriodStart: detail.applicationPeriodStart,
+          existingTrainingRequestPeriodStart: detail.trainingRequestPeriodStart,
         })
         const detailKey = geminiVisitingTrainingQueryKeys.recruitmentDetail(recruitmentId)
         await queryClient.cancelQueries({ queryKey: detailKey })
@@ -162,7 +165,7 @@ export function useGeminiRecruitmentInfoEdit(
   const applyDevAutofill = useCallback(() => {
     if (!import.meta.env.DEV) return
     const snapshot = buildGeminiRecruitmentDevAutofillSnapshot()
-    const recruitmentWindowLocked = !canGeminiRecruitmentInfoEdit(detail?.applicationPeriodStart)
+    const recruitmentWindowLocked = !canGeminiRecruitmentInfoEdit(detail?.trainingRequestPeriodStart)
     setDraft(prev => {
       if (prev == null) return prev
       if (recruitmentWindowLocked) {
@@ -202,7 +205,7 @@ export function useGeminiRecruitmentInfoEdit(
         additionalContentMarkdown: snapshot.additionalContentMarkdown,
       }
     })
-  }, [detail?.applicationPeriodStart])
+  }, [detail?.trainingRequestPeriodStart])
 
   // displayDetail는 미리보기/저장 merge용. 수정 타이핑 경로에서는 쓰지 않음.
   const displayDetail = useMemo((): GeminiRecruitmentDetail | null => {

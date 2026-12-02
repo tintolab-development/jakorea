@@ -107,7 +107,7 @@ export function GeminiRecruitmentInfoTab({
     : null
 
   const contentMode = isEditMode && draft != null && onDraftChange != null ? 'edit' : 'view'
-  const recruitmentWindowLocked = !canGeminiRecruitmentInfoEdit(detail.applicationPeriodStart)
+  const recruitmentWindowLocked = !canGeminiRecruitmentInfoEdit(detail.trainingRequestPeriodStart)
   const recruitmentSectionMode =
     contentMode === 'edit' && !recruitmentWindowLocked ? 'edit' : 'view'
 

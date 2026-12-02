@@ -39,7 +39,7 @@ import {
   type GeminiApprovedTrainingPrivacyUnmasked,
 } from '../../lib/approved/privacy-unmask'
 import { shouldUseGeminiVisitingTrainingRemoteApi } from './capabilities'
-import { canGeminiRecruitmentInfoEdit } from '../../lib/recruitment/info-edit-policy'
+import { canGeminiRecruitmentInfoEdit, getGeminiRecruitmentInfoEditBlockedAlertMessage } from '../../lib/recruitment/info-edit-policy'
 import {
   approveGeminiInstructorApplicationRemote,
   approveGeminiOrganizationApplicationRemote,
@@ -344,13 +344,14 @@ export async function createGeminiRecruitment(
 export async function updateGeminiRecruitment(
   programId: string,
   draft: GeminiRecruitmentInfoEditDraft,
-  options?: { existingApplicationPeriodStart?: string | null }
+  options: { existingTrainingRequestPeriodStart: string | null | undefined }
 ): Promise<GeminiRecruitmentDetail | null> {
   assertRemoteReady()
-  const recruitmentWindowLocked = !canGeminiRecruitmentInfoEdit(
-    options?.existingApplicationPeriodStart ?? draft.applicationPeriodStart
-  )
-  const request = mapGeminiRecruitmentDetailToUpdateRequest(draft, { recruitmentWindowLocked })
+  // Evaluate the persisted value, never the edited date. Reject before any upload or PATCH.
+  if (!canGeminiRecruitmentInfoEdit(options.existingTrainingRequestPeriodStart)) {
+    throw new Error(getGeminiRecruitmentInfoEditBlockedAlertMessage())
+  }
+  const request = mapGeminiRecruitmentDetailToUpdateRequest(draft)
   const prepared = await prepareProgramInlineImageBind(programId, request)
   const body = (prepared.didAdopt ? prepared.rewritten : request) as ProgramUpdateRequest
   await updateGeminiRecruitmentRemote(programId, body)
