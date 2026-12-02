@@ -2258,6 +2258,14 @@ export function mapParticipantToParticipatingSchoolRow(
   const teacherEmail = dto.email?.trim() || undefined
   const region = [dto.regionSido, dto.regionSigungu].filter(Boolean).join(' ').trim()
   const sessions = mapSessionProgressToParticipatingSchoolSessions(dto.sessions ?? [])
+  const instructorAssignedScheduleIds = Array.isArray(dto.assignmentInstructors)
+    ? [...new Set(dto.assignmentInstructors.flatMap(assignment => {
+        const status = assignment.assignmentStatus?.trim().toUpperCase() || 'ASSIGNED'
+        return assignment.scheduleId != null &&
+          ['ASSIGNED', 'APPROVED', 'COMPLETED', 'NO_SHOW'].includes(status)
+          ? [assignment.scheduleId] : []
+      }))]
+    : undefined
   const preferredFromRequested = requestedSchedulesToPreferredEducationSchedules(
     dto.requestedSchedules
   )
@@ -2297,6 +2305,7 @@ export function mapParticipantToParticipatingSchoolRow(
     addressDetail: dto.homeAddressSummary?.trim() || undefined,
     instructors: '',
     sessions: sessions.length > 0 ? sessions : undefined,
+    ...(instructorAssignedScheduleIds !== undefined ? { instructorAssignedScheduleIds } : {}),
     preferredEducationSchedules: preferred.length > 0 ? preferred : undefined,
     hopeEducationSessions,
     programId,
