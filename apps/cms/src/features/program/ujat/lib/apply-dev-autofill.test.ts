@@ -442,7 +442,7 @@ describe('GET recruitments[] 재수화', () => {
     expect(h2?.interviewEndAt).toBe(`${plan.halves.h2.interview.end}T00:00:00+09:00`)
   })
 
-  it('remote 스냅샷이 비면 교육 지역 GET으로 채우고, 빈 목록일 때만 REGIONS_EMPTY', async () => {
+  it('remote 스냅샷이 비면 교육 지역 GET으로 채우고, 빈 목록일 때만 REGIONS_EMPTY(후원사 없어도 통과)', async () => {
     vi.mocked(shouldUseUjatEducationRegionsRemoteApi).mockReturnValue(true)
     vi.mocked(listUjatEducationRegionsActiveRemoteService).mockResolvedValue([
       {
@@ -457,8 +457,8 @@ describe('GET recruitments[] 재수화', () => {
         hasUsageHistory: false,
       },
     ])
-    await expect(resolveUjatDevAutofillDependencies('REG-01')).rejects.toMatchObject({
-      code: 'SPONSORS_EMPTY',
+    await expect(resolveUjatDevAutofillDependencies('REG-01')).resolves.toMatchObject({
+      sponsor: { sponsorId: '', contactId: '' },
     })
     expect(listUjatEducationRegionsActiveRemoteService).toHaveBeenCalledTimes(1)
   })

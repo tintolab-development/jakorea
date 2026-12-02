@@ -537,11 +537,7 @@ function toSponsorOverlay(sponsor: ResolvedUjatDevDependencies['sponsor']): {
 } {
   const sponsorId = sponsor.sponsorId.trim()
   const contactId = sponsor.contactId.trim()
-  const invalid =
-    !sponsorId ||
-    sponsorId === UJAT_SPONSOR_ALL_VALUE ||
-    !contactId ||
-    contactId === UJAT_SPONSOR_ALL_VALUE
+  const invalid = !sponsorId || sponsorId === UJAT_SPONSOR_ALL_VALUE
   if (invalid) {
     return {
       overlay: {
@@ -552,13 +548,14 @@ function toSponsorOverlay(sponsor: ResolvedUjatDevDependencies['sponsor']): {
       needsManual: true,
     }
   }
+  const hasContact = Boolean(contactId) && contactId !== UJAT_SPONSOR_ALL_VALUE
   return {
     overlay: {
       'ujat.basicInfo.sponsorId': sponsorId,
-      'ujat.basicInfo.sponsorContactId': contactId,
-      'ujat.basicInfo.sponsorContactIds': [contactId],
+      'ujat.basicInfo.sponsorContactId': hasContact ? contactId : '',
+      'ujat.basicInfo.sponsorContactIds': hasContact ? [contactId] : [],
     },
-    needsManual: false,
+    needsManual: !hasContact,
   }
 }
 
@@ -757,7 +754,9 @@ export function buildUjatDevAutofillFixture(
   }
   const sponsorOverlay = toSponsorOverlay(dependencies.sponsor)
   if (sponsorOverlay.needsManual) {
-    manualInputRequired.push('basicInfo.sponsorId')
+    manualInputRequired.push(
+      sponsorOverlay.overlay['ujat.basicInfo.sponsorId'] ? 'basicInfo.sponsorContact' : 'basicInfo.sponsorId'
+    )
   }
 
   const institutionCopy = recruitCopy(title, '참여 학교')
