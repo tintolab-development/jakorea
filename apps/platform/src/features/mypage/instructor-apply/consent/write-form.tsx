@@ -1,6 +1,7 @@
 import { getNoticeSubjectBirthRangeMessage } from './notice-subject-birth-range'
+import { recoverPortalConsentVersion } from './portal-consent-version-recovery'
+import { applyFrozenNoticeSubjectMemberName, prepareFrozenNoticeDraft } from './prepare-frozen-notice-draft'
 import {
-  applyAgreementNoticeSubjectMemberName,
   buildPlatformConsentFillOptions,
   collectMemberConsentUnagreedRequiredLabels,
   createConsentTemplateSeedDraft,
@@ -190,7 +191,7 @@ function applyLockedNoticeSubjectName(
   memberName: string,
 ): WritingFormDraft {
   if (templateId !== 'agreement-notice') return draft
-  return applyAgreementNoticeSubjectMemberName(draft, memberName)
+  return applyFrozenNoticeSubjectMemberName(draft, memberName)
 }
 
 export function SchemaConsentWriteForm({
@@ -308,8 +309,8 @@ export function SchemaConsentWriteForm({
     )
   }, [paymentStatementProfileValues, receiptLockedMember, state.paymentBasicInfo, templateId])
   const writeState = useMemo(
-    () => ({ ...state, paymentBasicInfo }),
-    [paymentBasicInfo, state]
+    () => ({ ...state, draft: readOnly ? state.draft : applyLockedNoticeSubjectName(state.draft, templateId, lockedBasic.name), paymentBasicInfo }),
+    [paymentBasicInfo, state, readOnly, templateId, lockedBasic.name]
   )
 
   const applyServerDraftDocument = useCallback(
@@ -321,17 +322,25 @@ export function SchemaConsentWriteForm({
         formTemplateVersion?.schemaJson != null
           ? parseWritingFormDraftFromUnknown(formTemplateVersion.schemaJson)
           : null
-      if (documentId == null || versionDraft == null) return
-      const normalizedServerDraft = normalizeMemberConsentWriteDraft(
-        versionDraft,
-        serverTemplateCode,
-      )
+      if (documentId == null || versionDraft == null) {
+        if (templateId === 'agreement-notice') throw new Error('행정정보 동의서 양식을 확인할 수 없습니다.')
+        return
+      }
+      if (templateId === 'agreement-notice' && serverTemplateCode !== templateId) {
+        throw new Error('행정정보 동의서 양식 유형을 확인할 수 없습니다.')
+      }
       const filledDraft = parseWritingFormDraftFromUnknown(document.filledDocument?.schemaJson)
       const answersToRestore = restoreFromDraft ?? filledDraft
-      const restoredDraft =
-        answersToRestore == null
-          ? normalizedServerDraft
+      let restoredDraft: WritingFormDraft
+      if (serverTemplateCode === 'agreement-notice') {
+        const frozenDraft = prepareFrozenNoticeDraft(versionDraft, answersToRestore)
+        if (frozenDraft == null) throw new Error('행정정보 동의서 양식의 필수 문항을 확인할 수 없습니다.')
+        restoredDraft = frozenDraft
+      } else {
+        const normalizedServerDraft = normalizeMemberConsentWriteDraft(versionDraft, serverTemplateCode)
+        restoredDraft = answersToRestore == null ? normalizedServerDraft
           : restoreCompatibleConsentDraftValues(answersToRestore, normalizedServerDraft)
+      }
       const serverDraft = applyLockedNoticeSubjectName(
         restoredDraft,
         serverTemplateCode,
@@ -340,6 +349,7 @@ export function SchemaConsentWriteForm({
       setState(prev => ({
         ...prev,
         draft: serverDraft,
+        ...(serverTemplateCode === 'agreement-notice' ? { signatures: {} } : {}),
         paymentBasicInfo:
           serverTemplateCode === 'agreement-third-party' ||
           serverTemplateCode === 'agreement-receipt-pre-consent'
@@ -401,7 +411,7 @@ export function SchemaConsentWriteForm({
     const memberName = lockedBasic.name.trim()
     if (!memberName) return
     setState(prev => {
-      const nextDraft = applyAgreementNoticeSubjectMemberName(prev.draft, memberName)
+      const nextDraft = applyFrozenNoticeSubjectMemberName(prev.draft, memberName)
       if (nextDraft === prev.draft) return prev
       return { ...prev, draft: nextDraft }
     })
@@ -410,13 +420,13 @@ export function SchemaConsentWriteForm({
   const signatureSlots = useMemo(() => resolveConsentSignatureSlots(templateId), [templateId])
   const incompleteRequiredFields = useMemo(
     () =>
-      listMemberConsentIncompleteRequiredFields(state.draft, {
+      listMemberConsentIncompleteRequiredFields(writeState.draft, {
         templateId,
         paymentStatementBasicInfo: paymentBasicInfo,
         receiptPreConsentBasicInfo:
           templateId === 'agreement-receipt-pre-consent' ? paymentBasicInfo : undefined,
       }),
-    [paymentBasicInfo, state.draft, templateId],
+    [paymentBasicInfo, writeState.draft, templateId],
   )
   const incomplete = isSchemaConsentWriteIncomplete(consentKey, writeState)
 
@@ -436,7 +446,7 @@ export function SchemaConsentWriteForm({
       return
     }
     if (incomplete) {
-      const unagreedLabels = collectMemberConsentUnagreedRequiredLabels(state.draft)
+      const unagreedLabels = collectMemberConsentUnagreedRequiredLabels(writeState.draft)
       if (unagreedLabels.length > 0) {
         // 시안 「필수 항목 미동의」 — 제목·설명 고정
         openAlertCopy(PLATFORM_ALERT_COPY.requiredNotAgreed)
@@ -452,19 +462,19 @@ export function SchemaConsentWriteForm({
       }
       return
     }
-    const contactFormatMessage = getMemberConsentInvalidNoticeSubjectContactAlertMessage(state.draft)
+    const contactFormatMessage = getMemberConsentInvalidNoticeSubjectContactAlertMessage(writeState.draft)
     if (contactFormatMessage != null) {
       openAlert(contactFormatMessage)
       return
     }
     // 생년월일 범위(오늘 이후 · 만 120세 초과) — 입력란 아래 실시간 안내와 같은 기준으로 제출을 막는다
-    const birthRangeMessage = getNoticeSubjectBirthRangeMessage(state.draft)
+    const birthRangeMessage = getNoticeSubjectBirthRangeMessage(writeState.draft)
     if (birthRangeMessage != null) {
       openAlert(birthRangeMessage)
       return
     }
     if (
-      hasMemberConsentInvalidResidentNumberFormat(state.draft, {
+      hasMemberConsentInvalidResidentNumberFormat(writeState.draft, {
         templateId,
         paymentStatementBasicInfo: paymentBasicInfo,
       })
@@ -494,12 +504,28 @@ export function SchemaConsentWriteForm({
           }
           onComplete()
         })
-        .catch(error => {
+        .catch(async error => {
           const code = readPortalConsentTemplateErrorCode(error)
-          if (code === 'PORTAL_CONSENT_TEMPLATE_VERSION_CHANGED') {
-            void recoverPortalDraftVersion().finally(() => {
+          if (code === 'PORTAL_CONSENT_TEMPLATE_VERSION_CHANGED' ||
+              code === 'PORTAL_CONSENT_TEMPLATE_VERSION_MISMATCH') {
+            const isNotice = templateId === 'agreement-notice'
+            if (isNotice) setIsServerDraftLoading(true)
+            try {
+              await recoverPortalConsentVersion({
+                code,
+                documentId: state.portalDocument?.documentId,
+                refreshExisting: async documentId => {
+                  const document = await fetchPortalConsentDocumentDetail(documentId)
+                  applyServerDraftDocument(document, state.draft)
+                },
+                createLatest: recoverPortalDraftVersion,
+              })
+            } catch {
+              setServerDraftUnavailable(true)
+            } finally {
+              if (isNotice) setIsServerDraftLoading(false)
               openAlertCopy(buildRequestFailedAlertCopy(PORTAL_CONSENT_TEMPLATE_CHANGED_MESSAGE))
-            })
+            }
             return
           }
           if (code === 'PORTAL_CONSENT_REQUIRED_SIGNATURE_MISSING') {
@@ -509,21 +535,6 @@ export function SchemaConsentWriteForm({
           if (code && PORTAL_CONSENT_SUBMIT_ERROR_MESSAGES[code]) {
             // 오류 코드별 안내 — 시안 「처리 실패」 제목 아래 설명으로
             openAlertCopy(buildRequestFailedAlertCopy(PORTAL_CONSENT_SUBMIT_ERROR_MESSAGES[code]))
-            return
-          }
-          if (code === 'PORTAL_CONSENT_TEMPLATE_VERSION_MISMATCH') {
-            const documentId = state.portalDocument?.documentId
-            void (
-              documentId == null
-                ? recoverPortalDraftVersion()
-                : fetchPortalConsentDocumentDetail(documentId).then(document => {
-                    applyServerDraftDocument(document, state.draft)
-                  })
-            )
-              .catch(() => recoverPortalDraftVersion())
-              .finally(() => {
-                openAlertCopy(buildRequestFailedAlertCopy(PORTAL_CONSENT_TEMPLATE_CHANGED_MESSAGE))
-              })
             return
           }
           openAlertCopy(resolvePlatformErrorAlert(error))
@@ -804,10 +815,8 @@ export function SchemaConsentWriteForm({
       paymentBasicInfo,
       paymentStatementProfileValues,
       receiptLockedMember,
-      state.draft.paragraphs,
-      state.signatures?.final,
-      state.signatures?.mid,
-      updateParagraph,
+      receiptAffiliationDisplay,
+      state.signatures,
     ]
   )
 
@@ -882,9 +891,9 @@ export function SchemaConsentWriteForm({
           }}
         >
           <fieldset
-            disabled={readOnly || isServerDraftLoading || serverDraftUnavailable}
+            disabled={readOnly || isServerDraftLoading || serverDraftUnavailable || (templateId === 'agreement-notice' && isSubmitting)}
             className={styles.fieldset}
-            aria-busy={isServerDraftLoading || undefined}
+            aria-busy={(isServerDraftLoading || (templateId === 'agreement-notice' && isSubmitting)) || undefined}
           >
             <PlatformConsentFormBody
               draft={state.draft}
