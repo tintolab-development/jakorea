@@ -2014,6 +2014,8 @@ export function useProgramParticipantApplicationEditor(
             exceptionScheduleCount: volunteerExceptionScheduleCount,
             exceptionScheduleAddDisabled: volunteerInterviewExcludeNone,
             onAddExceptionSchedule: onAddVolunteerExceptionSchedule,
+            // 단락이 실제 블록 수로 개수를 맞춘다 — 삭제·반기 전환 뒤 빈 예외 일정이 다시 생기지 않게 한다.
+            onExceptionScheduleCountChange: setVolunteerExceptionScheduleCount,
             onCommonExclusionChange: onVolunteerInterviewExclusionChange,
             ...(volunteerScheduleSeed ? { commonScheduleSeed: volunteerScheduleSeed } : {}),
             ...(volunteerActivityScheduleSlots

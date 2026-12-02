@@ -225,7 +225,7 @@ test('일반 신규 등록 신청 정보: UJAT 전용 스타일 미적용', asyn
   expect(log.createProgram).toBeNull()
 })
 
-test('UJAT 신규 등록 신청 정보: 숨겨진 기존 액션은 유지하고 선택 강조 복원', async ({ page }) => {
+test('UJAT 신규 등록 신청 정보: 기존 액션 유지와 선택 강조·높이·색상 안정화', async ({ page }) => {
   test.setTimeout(360_000)
   const log = await installIsolatedRegistrationNetwork(page)
   await page.goto('/programs/ujat')
@@ -236,7 +236,7 @@ test('UJAT 신규 등록 신청 정보: 숨겨진 기존 액션은 유지하고 
   await registration.goToRecruitment()
   await expect(page.locator(CARD)).toHaveCount(0)
   await registration.goToApplication()
-  await checkParagraph(page, 'ujat-program-application-institution-seed', false)
+  await checkParagraph(page, 'ujat-program-application-institution-seed', true)
   assertIsolatedNetwork(log)
   expect(log.createProgram).toBeNull()
 })

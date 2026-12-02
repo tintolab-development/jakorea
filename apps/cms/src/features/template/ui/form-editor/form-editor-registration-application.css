@@ -37,6 +37,8 @@
   :is(.paragraph-card__header .paragraph-input, .paragraph-input--explanation-body, .form-editor-horizontal-table__bottom-input, .form-editor-vertical-table__bottom-input)
   .paragraph-input__shell {
   border-bottom: 0;
+  /* MAIN의 공통 2px 밑줄 보정과 이 화면의 무테두리 보정을 중복 적용하지 않는다. */
+  margin-bottom: 0;
 }
 
 .form-editor-card.paragraph-card.paragraph-card--registration-application

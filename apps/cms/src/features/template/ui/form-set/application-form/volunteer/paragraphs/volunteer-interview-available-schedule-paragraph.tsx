@@ -19,7 +19,7 @@ import { ItemDeleteButton } from '@/features/template/ui/shared/item-delete-butt
 import {
   listVolunteerInterviewExceptionBlockIds,
   persistMissingVolunteerInterviewOverlayDefaults,
-  reconcileVolunteerInterviewExceptionBlockKeys,
+  nextVolunteerInterviewExceptionBlockKeys,
   removeVolunteerInterviewExceptionBlock,
   updateVolunteerInterviewOverlayKey,
   readVolunteerInterviewLiveRecord,
@@ -572,6 +572,7 @@ function VolunteerInterviewScheduleTemplateUi({
   exceptionScheduleCount = 0,
   exceptionBlockKeys,
   onRemoveExceptionBlock,
+  onExceptionScheduleCountChange,
   commonScheduleSeed,
   onCommonExclusionChange,
   overlayStore = 'application',
@@ -585,6 +586,8 @@ function VolunteerInterviewScheduleTemplateUi({
   exceptionScheduleCount?: number
   exceptionBlockKeys?: number[]
   onRemoveExceptionBlock?: (key: number) => void
+  /** 「예외 일정 추가」 개수를 화면 블록 수에 맞춘다(삭제·반기 전환 반영). 제어 모드에서는 쓰지 않는다. */
+  onExceptionScheduleCountChange?: (count: number) => void
   commonScheduleSeed?: VolunteerInterviewScheduleEditSeed
   onCommonExclusionChange?: (state: UnavailableDatesExclusionState) => void
   overlayStore?: VolunteerInterviewOverlayStore
@@ -595,26 +598,58 @@ function VolunteerInterviewScheduleTemplateUi({
   interviewPeriodRange?: [Dayjs, Dayjs] | null
   formInterviewPeriod?: [Dayjs, Dayjs] | null
 }) {
-  const [internalBlockKeys, setInternalBlockKeys] = useState<number[]>(() => {
-    if (exceptionBlockKeys != null) return []
-    const record = readVolunteerInterviewLiveRecord(overlayStore)
-    return listVolunteerInterviewExceptionBlockIds(record, overlayStore, overlayNamespace)
-  })
-
-  useEffect(() => {
-    if (exceptionBlockKeys != null) return
-    const record = readVolunteerInterviewLiveRecord(overlayStore)
-    const saved = listVolunteerInterviewExceptionBlockIds(record, overlayStore, overlayNamespace)
-    setInternalBlockKeys(prev => {
-      const next = reconcileVolunteerInterviewExceptionBlockKeys({
-        previous: prev,
-        saved,
+  const blockScope = `${overlayStore}|${overlayNamespace ?? ''}`
+  const readSavedBlockKeys = () =>
+    listVolunteerInterviewExceptionBlockIds(
+      readVolunteerInterviewLiveRecord(overlayStore),
+      overlayStore,
+      overlayNamespace
+    )
+  /** keys: 화면 블록 · count: 마지막으로 반영한「예외 일정 추가」개수(부모 값) */
+  const [internalBlockState, setInternalBlockState] = useState<{
+    scope: string
+    keys: number[]
+    count: number
+  }>(() => ({
+    scope: blockScope,
+    keys: exceptionBlockKeys != null ? [] : readSavedBlockKeys(),
+    count: exceptionScheduleCount,
+  }))
+  // 블록 계산은 렌더 중 한 곳에서만 한다. 효과(effect) 두 개가 개수를 주고받으면
+  // 화면 블록 수 알림이 되돌아온 값을 「추가」로 다시 세어 한 번에 2개씩 생기고, 삭제가 되살아난다.
+  if (exceptionBlockKeys == null) {
+    if (internalBlockState.scope !== blockScope) {
+      // 반기(네임스페이스)가 바뀐 첫 렌더에서 바로 맞춘다. 앞 반기 블록 id로 한 번이라도 그리면
+      // 각 블록이 새 반기에 기본값을 써 넣어 빈 예외 일정이 저장 블록으로 남는다.
+      setInternalBlockState({
+        scope: blockScope,
+        keys: readSavedBlockKeys(),
         count: exceptionScheduleCount,
       })
-      if (next.length === prev.length && next.every((id, index) => id === prev[index])) return prev
-      return next
-    })
-  }, [exceptionScheduleCount, exceptionBlockKeys, overlayNamespace, overlayStore])
+    } else if (internalBlockState.count !== exceptionScheduleCount) {
+      const previous = internalBlockState.keys
+      // 화면 블록 수를 알린 값이 그대로 돌아온 것이면 추가가 아니다(삭제 반영 포함)
+      const keys =
+        exceptionScheduleCount === previous.length
+          ? previous
+          : nextVolunteerInterviewExceptionBlockKeys({
+              previous,
+              saved: readSavedBlockKeys(),
+              count: exceptionScheduleCount,
+              scope: blockScope,
+              last: { scope: blockScope, count: internalBlockState.count },
+            })
+      setInternalBlockState({ scope: blockScope, keys, count: exceptionScheduleCount })
+    }
+  }
+  const internalBlockKeys = internalBlockState.scope === blockScope ? internalBlockState.keys : []
+
+  useEffect(() => {
+    if (exceptionBlockKeys != null || !onExceptionScheduleCountChange) return
+    if (internalBlockKeys.length !== exceptionScheduleCount) {
+      onExceptionScheduleCountChange(internalBlockKeys.length)
+    }
+  }, [exceptionBlockKeys, exceptionScheduleCount, internalBlockKeys.length, onExceptionScheduleCountChange])
 
   const blockKeys = exceptionBlockKeys ?? internalBlockKeys
   const hasExceptionSchedules = blockKeys.length > 0
@@ -629,7 +664,7 @@ function VolunteerInterviewScheduleTemplateUi({
       onRemoveExceptionBlock(key)
       return
     }
-    setInternalBlockKeys(prev => prev.filter(blockKey => blockKey !== key))
+    setInternalBlockState(prev => ({ ...prev, keys: prev.keys.filter(blockKey => blockKey !== key) }))
   }
 
   return (
@@ -686,6 +721,7 @@ export function VolunteerInterviewAvailableScheduleParagraph({
   exceptionScheduleCount = 0,
   exceptionBlockKeys,
   onRemoveExceptionBlock,
+  onExceptionScheduleCountChange,
   commonScheduleSeed,
   onCommonExclusionChange,
   overlayStore = 'application',
@@ -701,6 +737,7 @@ export function VolunteerInterviewAvailableScheduleParagraph({
   exceptionScheduleCount?: number
   exceptionBlockKeys?: number[]
   onRemoveExceptionBlock?: (key: number) => void
+  onExceptionScheduleCountChange?: (count: number) => void
   commonScheduleSeed?: VolunteerInterviewScheduleEditSeed
   onCommonExclusionChange?: (state: UnavailableDatesExclusionState) => void
   overlayStore?: VolunteerInterviewOverlayStore
@@ -718,6 +755,7 @@ export function VolunteerInterviewAvailableScheduleParagraph({
         exceptionScheduleCount={exceptionScheduleCount}
         exceptionBlockKeys={exceptionBlockKeys}
         onRemoveExceptionBlock={onRemoveExceptionBlock}
+        onExceptionScheduleCountChange={onExceptionScheduleCountChange}
         commonScheduleSeed={commonScheduleSeed}
         onCommonExclusionChange={onCommonExclusionChange}
         overlayStore={overlayStore}

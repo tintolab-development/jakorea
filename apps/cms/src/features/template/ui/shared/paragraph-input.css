@@ -113,6 +113,11 @@
   border-bottom-color: var(--paragraph-input-mint);
 }
 
+/* 설명은 보기 상태에 밑줄 자리가 없다 — 편집(단락 선택) 전환 시 2px 높이가 늘어 아래 본문이 밀리지 않게 상쇄 */
+.paragraph-input--edit.paragraph-input--description .paragraph-input__shell {
+  margin-bottom: -2px;
+}
+
 /* 단행 타이틀·설명 — JS 폭 측정 대신 브라우저 intrinsic sizing (키입력 레이아웃 스래싱 방지)
  * 설명글 제목형 하단 설명(개행 없음)도 타이틀과 동일하게 텍스트 길이에 맞춰 최대 100%까지 확장 */
 .paragraph-input--edit.paragraph-input--title:not(.paragraph-input--description-multiline)

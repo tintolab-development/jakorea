@@ -19,6 +19,8 @@ export type ProgramApplicationFormVolunteerBodyOptions = {
   exceptionScheduleCount?: number
   exceptionScheduleAddDisabled?: boolean
   onAddExceptionSchedule?: () => void
+  /** 단락이 실제 예외 일정 블록 수를 돌려준다(삭제·반기 전환 반영) */
+  onExceptionScheduleCountChange?: (count: number) => void
   onCommonExclusionChange?: (state: UnavailableDatesExclusionState) => void
   /** 모집 폼·프로그램에 등록된 면접 일정 시드 — 미지정 시 mock fallback */
   commonScheduleSeed?: VolunteerInterviewScheduleEditSeed
@@ -51,6 +53,7 @@ export function renderProgramApplicationFormVolunteerParagraphBody(
           isTemplateAuthoringMode={isTemplateAuthoringMode}
           readOnlyPreview={readOnlyPreview}
           exceptionScheduleCount={options.exceptionScheduleCount ?? 0}
+          onExceptionScheduleCountChange={options.onExceptionScheduleCountChange}
           onCommonExclusionChange={options.onCommonExclusionChange}
           commonScheduleSeed={options.commonScheduleSeed}
         />

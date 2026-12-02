@@ -676,6 +676,21 @@
   background: var(--color-white, #fff);
 }
 
+/*
+ * 단락 선택 전에는 글자만 td 안쪽(8px 12px)에 그려진다. 선택 뒤 입력칸 상자(안쪽 여백 4·8px + 테두리 1px)와
+ * 편집 중 TextCellInput이 같은 자리에 글자를 두도록, 상자를 그만큼 td 여백 쪽으로 넓힌다 — 선택 시 글자 흔들림 방지.
+ */
+.form-editor-horizontal-table-wrap--system-settings-text-edit
+  .form-editor-horizontal-table__td--field
+  > .form-editor-horizontal-table__cell-text-hit--input-like,
+.form-editor-horizontal-table-wrap--system-settings-text-edit
+  .form-editor-horizontal-table__td--field
+  > .text-cell-input {
+  margin: -5px -9px;
+  width: calc(100% + 18px);
+  max-width: none;
+}
+
 .form-editor-horizontal-table-wrap--system-settings-text-edit
   .form-editor-horizontal-table__td--field
   > .form-editor-horizontal-table__cell-text-hit--input-like:hover {

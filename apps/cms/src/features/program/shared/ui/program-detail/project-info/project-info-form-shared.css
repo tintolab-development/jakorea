@@ -775,7 +775,6 @@
 }
 
 .program-detail-info-tab__contact-inputs .cms-input .cms-input__control {
-  border-radius: 6px;
   height: 40px;
   box-sizing: border-box;
 }
@@ -841,8 +840,10 @@
   flex-shrink: 0;
 }
 
+/* 고정 200px(템플릿 관리 시안과 같음) — 내용 크기를 따르면 호버 시 클리어 여백(16→12px) 변화로 칸 너비가 흔들린다 */
 .program-detail-info-tab__contact-inputs--even .program-detail-info-tab__contact-group .cms-input {
-  flex: 1 1 160px;
+  flex: 0 0 200px;
+  width: 200px;
   min-width: 0;
   box-sizing: border-box;
 }

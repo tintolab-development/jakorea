@@ -23,6 +23,7 @@ export function RecruitFormVolunteerInterviewScheduleParagraph({
   exceptionScheduleCount = 0,
   exceptionBlockKeys,
   onRemoveExceptionBlock,
+  onExceptionScheduleCountChange,
   commonScheduleSeed,
   onCommonExclusionChange,
   /** 템플릿 관리만 true — 프로그램 등록·상세 편집은 false */
@@ -36,6 +37,8 @@ export function RecruitFormVolunteerInterviewScheduleParagraph({
   exceptionScheduleCount?: number
   exceptionBlockKeys?: number[]
   onRemoveExceptionBlock?: (key: number) => void
+  /** 편집기 단락 제목「예외 일정 추가」개수를 화면 블록 수에 맞춘다 */
+  onExceptionScheduleCountChange?: (count: number) => void
   commonScheduleSeed?: VolunteerInterviewScheduleEditSeed
   onCommonExclusionChange?: (state: UnavailableDatesExclusionState) => void
   /** 템플릿 관리 화면 — 진행 불가일 모달 달력 샘플 고정 */
@@ -69,6 +72,7 @@ export function RecruitFormVolunteerInterviewScheduleParagraph({
       exceptionScheduleCount={exceptionScheduleCount}
       exceptionBlockKeys={exceptionBlockKeys}
       onRemoveExceptionBlock={onRemoveExceptionBlock}
+      onExceptionScheduleCountChange={onExceptionScheduleCountChange}
       commonScheduleSeed={commonScheduleSeed}
       onCommonExclusionChange={onCommonExclusionChange}
       freezeUnavailableCalendar={freezeUnavailableCalendar}

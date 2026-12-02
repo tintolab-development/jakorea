@@ -63,10 +63,10 @@ jobs:
           if ((git rev-parse HEAD).Trim() -ne $env:EXPECTED_HEAD) { throw 'Commit mismatch' }
           if ($env:GITHUB_EVENT_NAME -eq 'pull_request') {
             $event = Get-Content -Raw -LiteralPath $env:GITHUB_EVENT_PATH | ConvertFrom-Json
-            if ($event.pull_request.base.sha -ne '8a9d2702f662c6080d4fce2d3673ee42cd17b2d9') { throw 'MAIN baseline changed' }
+            if ($event.pull_request.base.sha -ne 'a945c9984fb1f62a1b7bf4bf1b52f5262011a135') { throw 'MAIN baseline changed' }
           }
           if (git status --porcelain --untracked-files=normal) { throw 'Unexpected worktree changes' }
-          git diff --check 8a9d2702f662c6080d4fce2d3673ee42cd17b2d9 HEAD
+          git diff --check a945c9984fb1f62a1b7bf4bf1b52f5262011a135 HEAD
           if ($LASTEXITCODE -ne 0) { throw 'Invalid diff' }
           $allowed = @(
             '.github/workflows/cms-registration-application-paragraph-20261203.yml',
@@ -100,7 +100,7 @@ jobs:
             'apps/cms/src/features/template/ui/paragraph/table/horizontal-table-paragraph-body.tsx',
             'apps/cms/tests/e2e-isolated/registration-application-paragraph-style.isolated.spec.ts'
           )
-          $changed = @(git diff --name-only 8a9d2702f662c6080d4fce2d3673ee42cd17b2d9 HEAD)
+          $changed = @(git diff --name-only a945c9984fb1f62a1b7bf4bf1b52f5262011a135 HEAD)
           if ($LASTEXITCODE -ne 0 -or $changed.Count -ne $allowed.Count -or @(Compare-Object $allowed $changed).Count -ne 0) { throw 'Unexpected change scope' }
           Write-Host "APPLICATION_PARAGRAPH_SOURCE_PIN=PASS|HEAD=$env:EXPECTED_HEAD|DEPLOYMENT=NONE"
       - uses: pnpm/action-setup@v4

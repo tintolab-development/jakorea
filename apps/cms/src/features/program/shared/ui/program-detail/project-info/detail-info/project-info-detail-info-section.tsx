@@ -1083,6 +1083,11 @@ export interface DetailInfoSectionProps {
   placeholderOverrides?: DetailInfoPlaceholderOverrides
   /** 썸네일 버튼 문구 덮어쓰기(템플릿 관리 UJAT 시안 「파일 선택」). 생략 시 「파일 추가」 */
   thumbnailButtonLabel?: string
+  /**
+   * 스크롤되는 전체 화면 양식(등록 위저드 등)에서 에디터 높이 조절을 모달 높이로 묶지 않는다.
+   * 생략 시 `variant === 'general'`일 때만 켠다(기존 동작).
+   */
+  resizeInScrollableContainer?: boolean
 }
 
 export function DetailInfoSection({
@@ -1104,8 +1109,10 @@ export function DetailInfoSection({
   variant = 'default',
   placeholderOverrides,
   thumbnailButtonLabel,
+  resizeInScrollableContainer,
 }: DetailInfoSectionProps) {
   const variantCopy = resolveDetailInfoVariantCopy(variant)
+  const resizeEditorsInScrollableContainer = resizeInScrollableContainer ?? variant === 'general'
   const {
     uploadingThumbnail,
     setUploadingThumbnail,
@@ -1176,7 +1183,7 @@ export function DetailInfoSection({
           )}
         />
         <RichTextDetailField
-          resizeInScrollableContainer={variant === 'general'}
+          resizeInScrollableContainer={resizeEditorsInScrollableContainer}
           label="모집 안내"
           showRequiredStar={false}
           isFormEdit={isFormEdit && !legacyInfoOnly}
@@ -1192,7 +1199,7 @@ export function DetailInfoSection({
         />
         {showRecruitmentMethod ? (
           <RichTextDetailField
-            resizeInScrollableContainer={variant === 'general'}
+            resizeInScrollableContainer={resizeEditorsInScrollableContainer}
             label={recruitmentMethodLabel}
             showRequiredStar={false}
             isFormEdit={isFormEdit && !legacyInfoOnly}
@@ -1208,7 +1215,7 @@ export function DetailInfoSection({
           />
         ) : null}
         <RichTextDetailField
-          resizeInScrollableContainer={variant === 'general'}
+          resizeInScrollableContainer={resizeEditorsInScrollableContainer}
           label="학습 지원 내용"
           showRequiredStar={false}
           isFormEdit={isFormEdit && !legacyInfoOnly}
@@ -1227,7 +1234,7 @@ export function DetailInfoSection({
           )}
         />
         <RichTextDetailField
-          resizeInScrollableContainer={variant === 'general'}
+          resizeInScrollableContainer={resizeEditorsInScrollableContainer}
           label="추가 내용"
           showRequiredStar={false}
           isFormEdit={isFormEdit && !legacyInfoOnly}
@@ -1431,6 +1438,11 @@ export interface VolunteerDetailInfoSectionProps {
   placeholderOverrides?: DetailInfoPlaceholderOverrides
   /** 썸네일 버튼 문구 덮어쓰기(템플릿 관리 UJAT 시안 「파일 선택」). 생략 시 「파일 추가」 */
   thumbnailButtonLabel?: string
+  /**
+   * 스크롤되는 전체 화면 양식(등록 위저드 등)에서 에디터 높이 조절을 모달 높이로 묶지 않는다.
+   * 생략 시 `variant === 'general'`일 때만 켠다(기존 동작).
+   */
+  resizeInScrollableContainer?: boolean
 }
 
 export function VolunteerDetailInfoSection({
@@ -1447,8 +1459,10 @@ export function VolunteerDetailInfoSection({
   variant = 'default',
   placeholderOverrides,
   thumbnailButtonLabel,
+  resizeInScrollableContainer,
 }: VolunteerDetailInfoSectionProps) {
   const variantCopy = resolveDetailInfoVariantCopy(variant)
+  const resizeEditorsInScrollableContainer = resizeInScrollableContainer ?? variant === 'general'
   const {
     uploadingThumbnail,
     setUploadingThumbnail,
@@ -1522,7 +1536,7 @@ export function VolunteerDetailInfoSection({
           )}
         />
         <RichTextDetailField
-          resizeInScrollableContainer={variant === 'general'}
+          resizeInScrollableContainer={resizeEditorsInScrollableContainer}
           label="모집 안내"
           showRequiredStar={false}
           isFormEdit={isFormEdit}
@@ -1537,7 +1551,7 @@ export function VolunteerDetailInfoSection({
           )}
         />
         <RichTextDetailField
-          resizeInScrollableContainer={variant === 'general'}
+          resizeInScrollableContainer={resizeEditorsInScrollableContainer}
           label="지원 방법"
           showRequiredStar={false}
           isFormEdit={isFormEdit}
@@ -1552,7 +1566,7 @@ export function VolunteerDetailInfoSection({
           readContent={applicationMethod}
         />
         <RichTextDetailField
-          resizeInScrollableContainer={variant === 'general'}
+          resizeInScrollableContainer={resizeEditorsInScrollableContainer}
           label="추가 내용"
           showRequiredStar={false}
           isFormEdit={isFormEdit}
@@ -1563,7 +1577,7 @@ export function VolunteerDetailInfoSection({
           readContent={additionalContentReadContent(program, emptyReadDisplay)}
         />
         <RichTextDetailField
-          resizeInScrollableContainer={variant === 'general'}
+          resizeInScrollableContainer={resizeEditorsInScrollableContainer}
           label="기타사항"
           showRequiredStar={false}
           isFormEdit={isFormEdit}

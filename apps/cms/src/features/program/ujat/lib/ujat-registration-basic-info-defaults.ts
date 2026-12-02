@@ -10,7 +10,10 @@ export { createUjatSurveyItemsDefault }
 
 export const UJAT_REGISTRATION_TEMPLATE_ID = 'registration-ujat' as const
 
-/** 대표 프로그램명 입력 예시 — 신규 등록 폼에는 placeholder 로만 쓴다(QA-0389-8556). 상세 빈 값 표시용 대체값으로도 쓴다. */
+/**
+ * 대표 프로그램명 기본값 — 신규 등록 처음 값이자 입력 예시(placeholder), 상세 빈 값 표시용 대체값.
+ * 2026-12-03 시안(5767:194428)대로 신규 등록에 기본값을 채우기로 바꿨다(이전: QA-0389-8556 placeholder 전용).
+ */
 export const UJAT_BASIC_INFO_REP_KO_DEFAULT = '대학생경제교육봉사단'
 export const UJAT_BASIC_INFO_REP_EN_DEFAULT = 'University Students JA Team'
 export const UJAT_BASIC_INFO_PROGRAM_MANAGEMENT_DEFAULT =
@@ -27,6 +30,18 @@ export const UJAT_SPONSOR_FILTER_ALL_OPTION = {
 } as const
 
 export const UJAT_DEFAULT_SPONSOR_ID = ''
+
+/** 시안 기본값 — 신규 등록 처음 값 (사업 분야 경제금융, IPS 유형 Prepare, 후원사 제이에이코리아) */
+export const UJAT_BASIC_INFO_BUSINESS_AREA_DEFAULT = 'economy_finance'
+export const UJAT_BASIC_INFO_IPS_CATEGORY_DEFAULT: ProgramRegistrationIpsCategory = 'prepare'
+export const UJAT_DEFAULT_SPONSOR_NAME = '제이에이코리아'
+
+/** 후원사 목록에서 시안 기본 후원사(제이에이코리아) id를 찾는다. 없으면 빈 값(미선택). */
+export function findUjatDefaultSponsorId(
+  sponsors: readonly { value: string; label: string }[]
+): string {
+  return sponsors.find(s => s.label.trim() === UJAT_DEFAULT_SPONSOR_NAME)?.value ?? ''
+}
 
 export function resolveUjatDefaultSponsorId(_sponsors: readonly SponsorManagementRow[] = []): string {
   return ''

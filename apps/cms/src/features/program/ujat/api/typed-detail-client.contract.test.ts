@@ -7,7 +7,9 @@ vi.mock('@/shared/api/orval-mutator', () => ({
 }))
 
 import {
+  fetchUjatPhysicalScheduleDatesRemote,
   fetchUjatTypedDetailRemote,
+  readUjatTypedSaveFailure,
   saveUjatTypedEducationHalvesRemote,
   patchUjatTypedDetailRemote,
   replaceUjatTypedDetailRemote,
@@ -285,5 +287,138 @@ describe('UJAT Typed detail HTTP contract', () => {
         'MAIN_EDUCATION'
       )[0]
     ).not.toHaveProperty('educationSlotKey')
+  })
+
+  describe('BE #241 부분 저장·실제 일정 대조', () => {
+    const row = (overrides: Record<string, unknown> = {}) => ({
+      rowId: 'h2-main-1', displayOrder: 1, educationName: '하반기 본교육',
+      dates: ['2027-10-01'], startDate: '2027-10-01', endDate: '2027-10-01', scheduleIds: [301],
+      ...overrides,
+    })
+    const detailWith = (rows: Record<string, unknown>[], revision = 7) => ({
+      schemaVersion: 1, revision,
+      halfPlans: [{ semesterType: 'SECOND_HALF' as const, stages: [{ stage: 'MAIN_EDUCATION' as const, rows }] }],
+    })
+    const apiError = (status: number, code: string) => ({
+      response: { status, data: { success: false, data: null, error: { code, message: code } } },
+    })
+
+    it('Q10: 반기 PUT 성공 뒤 행 PUT이 실패하면 후속 쓰기를 멈추고 실패 지점을 오류에 남긴다', async () => {
+      const baseline = detailWith([row(), row({ rowId: 'h2-main-2', scheduleIds: [302] })])
+      const snapshot = detailWith([
+        row({ dates: ['2027-10-08'], startDate: '2027-10-08', endDate: '2027-10-08' }),
+        row({ rowId: 'h2-main-2', scheduleIds: [302], dates: ['2027-10-15'], startDate: '2027-10-15', endDate: '2027-10-15' }),
+      ])
+      const afterHalf = { ...snapshot, revision: 8 }
+      const locked = apiError(409, 'PROGRAM_SCHEDULE_LOCKED')
+      request.mockResolvedValueOnce(afterHalf).mockRejectedValueOnce(locked)
+
+      const physical = new Map([[301, '2027-10-01'], [302, '2027-10-01']])
+      await expect(
+        saveUjatTypedEducationHalvesRemote('186264', snapshot, ['SECOND_HALF'], baseline, {
+          physicalDateById: physical,
+        })
+      ).rejects.toBe(locked)
+
+      expect(request).toHaveBeenCalledTimes(2)
+      expect(readUjatTypedSaveFailure(locked)).toEqual({
+        completedWrites: 1,
+        failedStep: {
+          kind: 'row', semesterType: 'SECOND_HALF', stage: 'MAIN_EDUCATION',
+          rowId: 'h2-main-1', educationName: '하반기 본교육',
+        },
+        lastSaved: afterHalf,
+        physicalDateById: physical,
+      })
+    })
+
+    it('첫 반기 PUT이 실패하면 서버에 반영된 쓰기가 없다고 남긴다', async () => {
+      const conflict = apiError(409, 'UJAT_TYPED_DETAIL_REVISION_CONFLICT')
+      request.mockRejectedValueOnce(conflict)
+      await expect(
+        saveUjatTypedEducationHalvesRemote('186264', detailWith([row()]), ['SECOND_HALF'])
+      ).rejects.toBe(conflict)
+      expect(readUjatTypedSaveFailure(conflict)).toMatchObject({
+        completedWrites: 0,
+        failedStep: { kind: 'half', semesterType: 'SECOND_HALF' },
+        lastSaved: null,
+      })
+    })
+
+    it('화면이 오류를 안내하면 전역 오류 팝업을 끄고 보낸다', async () => {
+      request.mockResolvedValueOnce(detailWith([row()], 8))
+      await saveUjatTypedEducationHalvesRemote('186264', detailWith([row()]), ['SECOND_HALF'], undefined, {
+        skipGlobalErrorAlert: true,
+      })
+      expect(request.mock.calls[0]?.[1]).toEqual({ skipGlobalErrorAlert: true })
+    })
+
+    it('Q12: 계획이 이미 저장된 반기는 다시 PUT하지 않고 실제 날짜가 다른 연결 일정 행만 다시 보낸다', async () => {
+      const synced = row({ rowId: 'synced', dates: ['2027-10-08'], startDate: '2027-10-08', endDate: '2027-10-08', scheduleIds: [301] })
+      const pending = row({ rowId: 'pending', dates: ['2027-10-15'], startDate: '2027-10-15', endDate: '2027-10-15', scheduleIds: [302] })
+      const latest = detailWith([synced, pending], 9)
+      request.mockResolvedValueOnce({ ...latest, revision: 10 })
+
+      await saveUjatTypedEducationHalvesRemote('186264', latest, [], latest, {
+        syncHalves: ['SECOND_HALF'],
+        physicalDateById: new Map([[301, '2027-10-08'], [302, '2027-10-01']]),
+      })
+
+      expect(request).toHaveBeenCalledTimes(1)
+      expect(request.mock.calls[0]?.[0]).toMatchObject({
+        url: '/api/admin/programs/186264/ujat/typed-detail/halves/SECOND_HALF/stages/MAIN_EDUCATION/rows/pending/schedules',
+        data: { expectedRevision: 9, schedules: [expect.objectContaining({ id: 302, startAt: '2027-10-15T00:00:00+09:00' })] },
+      })
+    })
+
+    it('실제 일정 날짜를 모르면 기존처럼 계획이 같은 연결 행은 건너뛴다', async () => {
+      const latest = detailWith([row()], 9)
+      await saveUjatTypedEducationHalvesRemote('186264', latest, [], latest, { syncHalves: ['SECOND_HALF'] })
+      expect(request).not.toHaveBeenCalled()
+    })
+
+    it('Q13: 날짜 추가·삭제 시 같은 날짜의 기존 일정 id를 유지하고 남은 id는 바뀐 날짜에 붙인다', () => {
+      const physical = new Map([[401, '2027-10-01'], [402, '2027-10-08']])
+      const schedules = typedScheduleRequestsForRow(
+        row({ dates: ['2027-10-08', '2027-10-22'], scheduleIds: [401, 402] }),
+        'MAIN_EDUCATION',
+        physical
+      )
+      expect(schedules.map(item => [item.id, item.startAt?.slice(0, 10)])).toEqual([
+        [402, '2027-10-08'],
+        [401, '2027-10-22'],
+      ])
+      const added = typedScheduleRequestsForRow(
+        row({ dates: ['2027-10-01', '2027-10-08', '2027-10-15'], scheduleIds: [401, 402] }),
+        'MAIN_EDUCATION',
+        physical
+      )
+      expect(added.map(item => item.id)).toEqual([401, 402, null])
+    })
+
+    it('Q13: 정렬된 id 순서와 실제 날짜 순서가 달라도 실제 날짜로 대응한다', () => {
+      const schedules = typedScheduleRequestsForRow(
+        row({ dates: ['2027-10-01', '2027-10-08'], scheduleIds: [501, 502] }),
+        'MAIN_EDUCATION',
+        new Map([[501, '2027-10-08'], [502, '2027-10-01']])
+      )
+      expect(schedules.map(item => item.id)).toEqual([502, 501])
+    })
+
+    it('실제 일정 날짜는 서울 교육일로 읽는다', async () => {
+      request.mockResolvedValueOnce({
+        success: true,
+        data: {
+          schedules: [
+            { id: 601, startAt: '2027-04-01T15:30:00Z' },
+            { id: 602, startAt: '2027-04-02T09:00:00+09:00' },
+            { id: 603, startAt: null },
+          ],
+        },
+      })
+      const dates = await fetchUjatPhysicalScheduleDatesRemote('186264')
+      expect(request).toHaveBeenCalledWith({ url: '/api/admin/programs/186264', method: 'GET' })
+      expect([...dates]).toEqual([[601, '2027-04-02'], [602, '2027-04-02']])
+    })
   })
 })
