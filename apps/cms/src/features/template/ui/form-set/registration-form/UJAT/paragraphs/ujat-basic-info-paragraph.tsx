@@ -458,9 +458,12 @@ function UjatBasicInfoLegacyParagraph({
     }
   }
 
-  const { catalogReady, onSelectOpenChange } = useRegistrationCatalogReady({
+  const { catalogReady: catalogOpened, onSelectOpenChange } = useRegistrationCatalogReady({
     overlayBasicInfoPrefix: 'ujat.basicInfo',
   })
+  // 후원사 값이 화면을 그린 뒤에 채워져도(자동 입력·복원) 목록을 불러와 id가 아닌 이름으로 보이게 한다.
+  const catalogReady =
+    catalogOpened || (Boolean(sponsorId) && sponsorId !== UJAT_SPONSOR_ALL_VALUE)
   const sponsorCatalogQuery = useSponsorSelectOptions(catalogReady)
   const sponsorApiOptions = sponsorCatalogQuery.options
   const sponsorOptionsLoading =

@@ -96,7 +96,11 @@ export function UjatBasicInfoRHFParagraph({
   lockDetailedProgramToNone = false,
 }: UjatBasicInfoRHFParagraphProps) {
   const formValues = useWatch({ control: infoForm.control }) as ProgramDetailEditFormValues
-  const { catalogReady, onSelectOpenChange } = useRegistrationCatalogReady()
+  const { catalogReady: catalogOpened, onSelectOpenChange } = useRegistrationCatalogReady()
+  // 저장된 후원사 값이 있으면 목록을 불러와 id가 아닌 이름으로 보이게 한다.
+  const catalogReady =
+    catalogOpened ||
+    (Boolean(formValues.sponsorId) && String(formValues.sponsorId) !== UJAT_SPONSOR_ALL_VALUE)
   const sponsorCatalogQuery = useSponsorSelectOptions(catalogReady)
   // 등록 양식 담당자 선택지 — contactPrivacy=MASKED(후원사 선택 후에만 조회, 데이터 관리 RAW 캐시와 분리, 정책 32·37)
   const contactsQuery = useProgramSponsorContactsMaskedQuery(
