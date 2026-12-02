@@ -600,11 +600,22 @@ function VolunteerInterviewScheduleTemplateUi({
   formInterviewPeriod?: [Dayjs, Dayjs] | null
 }) {
   const exceptionBlockSyncRef = useRef<VolunteerInterviewExceptionBlockSyncMark | null>(null)
-  const [internalBlockKeys, setInternalBlockKeys] = useState<number[]>(() => {
-    if (exceptionBlockKeys != null) return []
-    const record = readVolunteerInterviewLiveRecord(overlayStore)
-    return listVolunteerInterviewExceptionBlockIds(record, overlayStore, overlayNamespace)
-  })
+  const blockScope = `${overlayStore}|${overlayNamespace ?? ''}`
+  const readSavedBlockKeys = () =>
+    listVolunteerInterviewExceptionBlockIds(
+      readVolunteerInterviewLiveRecord(overlayStore),
+      overlayStore,
+      overlayNamespace
+    )
+  const [internalBlockState, setInternalBlockState] = useState<{ scope: string; keys: number[] }>(
+    () => ({ scope: blockScope, keys: exceptionBlockKeys != null ? [] : readSavedBlockKeys() })
+  )
+  if (exceptionBlockKeys == null && internalBlockState.scope !== blockScope) {
+    // 반기(네임스페이스)가 바뀐 첫 렌더에서 바로 맞춘다. 앞 반기 블록 id로 한 번이라도 그리면
+    // 각 블록이 새 반기에 기본값을 써 넣어 빈 예외 일정이 저장 블록으로 남는다.
+    setInternalBlockState({ scope: blockScope, keys: readSavedBlockKeys() })
+  }
+  const internalBlockKeys = internalBlockState.scope === blockScope ? internalBlockState.keys : []
 
   useEffect(() => {
     if (exceptionBlockKeys != null) return
@@ -613,16 +624,23 @@ function VolunteerInterviewScheduleTemplateUi({
     const scope = `${overlayStore}|${overlayNamespace ?? ''}`
     const last = exceptionBlockSyncRef.current
     exceptionBlockSyncRef.current = { scope, count: exceptionScheduleCount }
-    setInternalBlockKeys(prev => {
+    setInternalBlockState(prev => {
+      const previous = prev.scope === scope ? prev.keys : []
       const next = nextVolunteerInterviewExceptionBlockKeys({
-        previous: prev,
+        previous,
         saved,
         count: exceptionScheduleCount,
         scope,
         last,
       })
-      if (next.length === prev.length && next.every((id, index) => id === prev[index])) return prev
-      return next
+      if (
+        prev.scope === scope &&
+        next.length === prev.keys.length &&
+        next.every((id, index) => id === prev.keys[index])
+      ) {
+        return prev
+      }
+      return { scope, keys: next }
     })
   }, [exceptionScheduleCount, exceptionBlockKeys, overlayNamespace, overlayStore])
 
@@ -646,7 +664,7 @@ function VolunteerInterviewScheduleTemplateUi({
       onRemoveExceptionBlock(key)
       return
     }
-    setInternalBlockKeys(prev => prev.filter(blockKey => blockKey !== key))
+    setInternalBlockState(prev => ({ ...prev, keys: prev.keys.filter(blockKey => blockKey !== key) }))
   }
 
   return (
