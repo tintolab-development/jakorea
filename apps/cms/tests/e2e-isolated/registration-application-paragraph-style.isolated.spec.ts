@@ -112,7 +112,7 @@ async function checkParagraph(page: Page, prefix: string, hasFooter: boolean) {
   // Verify empty, filled and (where this real editor supports it) multiline values.
   const values = ['', '신청 안내 문구']
   if (await input.evaluate(node => node.tagName === 'TEXTAREA')) {
-    values.push('신청 안내 문구\n두 번째 줄')
+    values.push('신청 안내 문구\n두 번째 줄', '신청 안내 문구\n')
   }
   let emptyColor: string | undefined
   for (const value of values) {
@@ -134,6 +134,21 @@ async function checkParagraph(page: Page, prefix: string, hasFooter: boolean) {
     } else {
       await expect(footer).toHaveCount(0)
     }
+    const disclaimer = card.locator('.form-editor-horizontal-table__bottom-input')
+    await expect(disclaimer).toHaveClass(/paragraph-input--view/)
+    await expect(disclaimer.locator('input, textarea')).toHaveCount(0)
+    const disclaimerBefore = await disclaimer.evaluate(node => {
+      const text = node.querySelector('.paragraph-input__view-text')
+      if (!text) throw new Error('Missing disclaimer view')
+      const style = getComputedStyle(text)
+      return {
+        text: text.textContent,
+        height: node.getBoundingClientRect().height,
+        color: style.color,
+        fontSize: style.fontSize,
+        lineHeight: style.lineHeight,
+      }
+    })
     const before = await snapshot(card, false, Boolean(value))
     if (!value) {
       emptyColor = before.color
@@ -146,6 +161,24 @@ async function checkParagraph(page: Page, prefix: string, hasFooter: boolean) {
     await input.focus()
     const after = await snapshot(card, true, Boolean(value))
     expectSameLayout(before, after)
+    await expect(disclaimer).toHaveClass(/paragraph-input--edit/)
+    const disclaimerInput = disclaimer.locator('.ant-input')
+    await expect(disclaimerInput).toHaveValue(disclaimerBefore.text ?? '')
+    const disclaimerAfter = await disclaimer.evaluate(node => {
+      const text = node.querySelector('.ant-input')
+      if (!text) throw new Error('Missing disclaimer edit')
+      const style = getComputedStyle(text)
+      return {
+        height: node.getBoundingClientRect().height,
+        color: style.color,
+        fontSize: style.fontSize,
+        lineHeight: style.lineHeight,
+      }
+    })
+    expect(Math.abs(disclaimerBefore.height - disclaimerAfter.height)).toBeLessThanOrEqual(1)
+    expect(disclaimerAfter.color).toBe(disclaimerBefore.color)
+    expect(disclaimerAfter.fontSize).toBe(disclaimerBefore.fontSize)
+    expect(disclaimerAfter.lineHeight).toBe(disclaimerBefore.lineHeight)
     expect(after.stroke).not.toBe(before.stroke)
     expect(after.shadow).not.toBe(before.shadow)
     expect(after.shadow).not.toBe('none')

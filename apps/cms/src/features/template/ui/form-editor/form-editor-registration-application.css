@@ -34,16 +34,19 @@
 }
 
 .form-editor-card.paragraph-card.paragraph-card--registration-application
+  :is(.paragraph-card__header .paragraph-input, .paragraph-input--explanation-body, .form-editor-horizontal-table__bottom-input, .form-editor-vertical-table__bottom-input)
   .paragraph-input__shell {
   border-bottom: 0;
 }
 
 .form-editor-card.paragraph-card.paragraph-card--registration-application
+  :is(.paragraph-card__header .paragraph-input, .paragraph-input--explanation-body, .form-editor-horizontal-table__bottom-input, .form-editor-vertical-table__bottom-input)
   .paragraph-input__shell--focused {
   box-shadow: inset 0 -2px 0 var(--paragraph-input-mint);
 }
 
 .form-editor-card.paragraph-card.paragraph-card--registration-application
+  :is(.paragraph-card__header .paragraph-input, .paragraph-input--explanation-body, .form-editor-horizontal-table__bottom-input, .form-editor-vertical-table__bottom-input)
   .paragraph-input__shell
   .ant-input {
   display: block;
@@ -56,7 +59,7 @@
 /* 설명 색상은 선택/포커스가 아니라 입력값만으로 결정한다.
    alpha는 color에 한 번만 포함하여 부모·placeholder opacity 중첩을 막는다. */
 .form-editor-card.paragraph-card.paragraph-card--registration-application
-  .paragraph-input.paragraph-input--description {
+  .paragraph-input.paragraph-input--description:is(.paragraph-card__header .paragraph-input, .paragraph-input--explanation-body, .form-editor-horizontal-table__bottom-input, .form-editor-vertical-table__bottom-input) {
   --application-description-color: color-mix(
     in srgb,
     var(--gray-85969-d, #85969d) 60%,
@@ -65,19 +68,19 @@
 }
 
 .form-editor-card.paragraph-card.paragraph-card--registration-application
-  .paragraph-input.paragraph-input--description.paragraph-input--explanation-body {
+  .paragraph-input.paragraph-input--description:is(.paragraph-card__header .paragraph-input, .paragraph-input--explanation-body, .form-editor-horizontal-table__bottom-input, .form-editor-vertical-table__bottom-input).paragraph-input--explanation-body {
   --application-description-color: var(--gray-85969-d, #85969d);
   font-size: 20px;
   font-weight: 500;
 }
 
 .form-editor-card.paragraph-card.paragraph-card--registration-application
-  .paragraph-input.paragraph-input--description.paragraph-input--filled {
+  .paragraph-input.paragraph-input--description:is(.paragraph-card__header .paragraph-input, .paragraph-input--explanation-body, .form-editor-horizontal-table__bottom-input, .form-editor-vertical-table__bottom-input).paragraph-input--filled {
   --application-description-color: var(--paragraph-input-filled, #3d3d3d);
 }
 
 .form-editor-card.paragraph-card.paragraph-card--registration-application
-  .paragraph-input.paragraph-input--description
+  .paragraph-input.paragraph-input--description:is(.paragraph-card__header .paragraph-input, .paragraph-input--explanation-body, .form-editor-horizontal-table__bottom-input, .form-editor-vertical-table__bottom-input)
   :is(.paragraph-input__view-text, .paragraph-input__placeholder, .paragraph-input__leading, .paragraph-input__shell .ant-input) {
   color: var(--application-description-color) !important;
   -webkit-text-fill-color: var(--application-description-color) !important;
@@ -85,7 +88,7 @@
 }
 
 .form-editor-card.paragraph-card.paragraph-card--registration-application
-  .paragraph-input.paragraph-input--description
+  .paragraph-input.paragraph-input--description:is(.paragraph-card__header .paragraph-input, .paragraph-input--explanation-body, .form-editor-horizontal-table__bottom-input, .form-editor-vertical-table__bottom-input)
   .paragraph-input__shell
   .ant-input::placeholder {
   color: var(--application-description-color) !important;
@@ -97,7 +100,7 @@
 }
 
 .form-editor-card.paragraph-card.paragraph-card--registration-application
-  .paragraph-input.paragraph-input--description
+  .paragraph-input.paragraph-input--description:is(.paragraph-card__header .paragraph-input, .paragraph-input--explanation-body, .form-editor-horizontal-table__bottom-input, .form-editor-vertical-table__bottom-input)
   :is(.paragraph-input__row, .paragraph-input__main) {
   display: flex;
   align-items: flex-start;
@@ -105,7 +108,7 @@
 }
 
 .form-editor-card.paragraph-card.paragraph-card--registration-application
-  .paragraph-input.paragraph-input--description
+  .paragraph-input.paragraph-input--description:is(.paragraph-card__header .paragraph-input, .paragraph-input--explanation-body, .form-editor-horizontal-table__bottom-input, .form-editor-vertical-table__bottom-input)
   :is(.paragraph-input__view-text, .paragraph-input__placeholder, .paragraph-input__shell .ant-input) {
   font-family: Pretendard, sans-serif !important;
   font-size: inherit !important;
@@ -114,7 +117,7 @@
 }
 
 .form-editor-card.paragraph-card.paragraph-card--registration-application
-  :is(.paragraph-input--description-multiline, .paragraph-input--explanation-body-multiline)
+  :is(.paragraph-input--description-multiline, .paragraph-input--explanation-body-multiline):is(.paragraph-card__header .paragraph-input, .paragraph-input--explanation-body, .form-editor-horizontal-table__bottom-input, .form-editor-vertical-table__bottom-input)
   :is(.paragraph-input__main, .paragraph-input__shell, .paragraph-input__view-text, textarea.ant-input) {
   width: 100%;
   min-width: 0;
@@ -122,4 +125,44 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+/* 마지막 개행도 textarea와 동일한 줄 수로 유지한다. */
+.form-editor-card.paragraph-card.paragraph-card--registration-application
+  :is(.paragraph-input--description-multiline, .paragraph-input--explanation-body-multiline):is(.paragraph-card__header .paragraph-input, .paragraph-input--explanation-body, .form-editor-horizontal-table__bottom-input, .form-editor-vertical-table__bottom-input)
+  .paragraph-input__view-text::after {
+  content: '\200b';
+}
+
+/* 마무리 안내는 title 타입이지만 입력 여부만으로 색상을 정한다. 필수 오류는 우선한다. */
+.form-editor-card.paragraph-card.paragraph-card--registration-application:not(.paragraph-card--required-incomplete)
+  .paragraph-input--closing-body {
+  --application-closing-color: color-mix(in srgb, var(--gray-85969-d, #85969d) 60%, transparent);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 140%;
+}
+
+.form-editor-card.paragraph-card.paragraph-card--registration-application:not(.paragraph-card--required-incomplete)
+  .paragraph-input--closing-body.paragraph-input--filled {
+  --application-closing-color: var(--paragraph-input-filled, #3d3d3d);
+}
+
+.form-editor-card.paragraph-card.paragraph-card--registration-application:not(.paragraph-card--required-incomplete)
+  .paragraph-input--closing-body
+  :is(.paragraph-input__view-text, .paragraph-input__placeholder, .paragraph-input__leading, .paragraph-input__shell .ant-input) {
+  color: var(--application-closing-color) !important;
+  -webkit-text-fill-color: var(--application-closing-color) !important;
+  opacity: 1 !important;
+}
+
+.form-editor-card.paragraph-card.paragraph-card--registration-application:not(.paragraph-card--required-incomplete)
+  .paragraph-input--closing-body
+  .paragraph-input__shell .ant-input::placeholder {
+  color: var(--application-closing-color) !important;
+  -webkit-text-fill-color: var(--application-closing-color) !important;
+  opacity: 1 !important;
+  font-size: inherit !important;
+  font-weight: inherit !important;
+  line-height: inherit !important;
 }

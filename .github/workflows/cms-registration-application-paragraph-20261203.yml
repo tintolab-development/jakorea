@@ -69,7 +69,9 @@ jobs:
             'apps/cms/src/features/template/ui/form-editor/form-editor-registration-application.css',
             'apps/cms/src/features/template/ui/form-editor/form-editor.css',
             'apps/cms/src/features/template/ui/form-editor/left-panel/form-editor-left-panel-cards.tsx',
+            'apps/cms/src/features/template/ui/paragraph/renderers/render-form-paragraph-body.tsx',
             'apps/cms/src/features/template/ui/paragraph/shared/paragraph-card.tsx',
+            'apps/cms/src/features/template/ui/paragraph/table/horizontal-table-paragraph-body.tsx',
             'apps/cms/tests/e2e-isolated/registration-application-paragraph-style.isolated.spec.ts'
           )
           $changed = @(git diff --name-only 8a9d2702f662c6080d4fce2d3673ee42cd17b2d9 HEAD)
@@ -95,7 +97,7 @@ jobs:
         run: |
           pnpm --filter cms typecheck
           if ($LASTEXITCODE -ne 0) { throw 'CMS typecheck failed' }
-          pnpm --filter cms exec eslint src/features/program/general/ui/registration/registration-fullpage-modal.tsx src/features/program/ujat/ui/registration/ujat-program-registration-fullpage-modal.tsx src/features/template/context/paragraph-selection-chrome-context.tsx src/features/template/ui/form-editor/left-panel/form-editor-left-panel-cards.tsx src/features/template/ui/paragraph/shared/paragraph-card.tsx tests/e2e-isolated/registration-application-paragraph-style.isolated.spec.ts
+          pnpm --filter cms exec eslint src/features/program/general/ui/registration/registration-fullpage-modal.tsx src/features/program/ujat/ui/registration/ujat-program-registration-fullpage-modal.tsx src/features/template/context/paragraph-selection-chrome-context.tsx src/features/template/ui/form-editor/left-panel/form-editor-left-panel-cards.tsx src/features/template/ui/paragraph/renderers/render-form-paragraph-body.tsx src/features/template/ui/paragraph/shared/paragraph-card.tsx src/features/template/ui/paragraph/table/horizontal-table-paragraph-body.tsx tests/e2e-isolated/registration-application-paragraph-style.isolated.spec.ts
           if ($LASTEXITCODE -ne 0) { throw 'Changed-file lint failed' }
       - name: Isolated Chromium real registration paragraph regressions
         env:

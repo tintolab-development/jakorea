@@ -78,7 +78,10 @@ import type {
 } from '@/features/template/ui/form-set/application-form/UJAT-institution/ujat-program-application-institution-body-options'
 import type { ParagraphBodyInteractionMode } from '@/features/template/ui/paragraph/renderers/paragraph-body-interaction-mode'
 import { isFormPreviewReadonlyMode } from '@/features/template/ui/paragraph/renderers/paragraph-body-interaction-mode'
-import { useHideParagraphSelectionChrome } from '@/features/template/context/paragraph-selection-chrome-context'
+import {
+  useHideParagraphSelectionChrome,
+  useRegistrationApplicationParagraphLayout,
+} from '@/features/template/context/paragraph-selection-chrome-context'
 import { IdTypeWithInputBody } from '@/features/template/ui/paragraph/single-item/id-type-with-input'
 import { CmsRadio, CmsRadioGroup } from '@/shared/ui/cms-radio'
 import { CmsCheckbox } from '@/shared/ui/cms-checkbox'
@@ -471,6 +474,7 @@ export function HorizontalTableParagraphBody({
   lockColumnHeaders = false,
   /** 구조 잠금 partial — 개인정보 하단 안내도 ParagraphInput으로 수정 */
   allowDisclaimerBottomTextEdit = false,
+  preserveDisclaimerBottomTextLayout = false,
   /** 구조 잠금 작성 중에도 하단 동의 라디오만 조작 가능 */
   bottomConsentPreviewInAuthoring = false,
   /** 프로그램 등록 — disabled 스킨 없이 미선택·입력 불가 */
@@ -533,6 +537,8 @@ export function HorizontalTableParagraphBody({
   unboxedEditableBodyCell?: boolean
   lockColumnHeaders?: boolean
   allowDisclaimerBottomTextEdit?: boolean
+  /** 신청 정보에서 기존 편집 가능 안내 문구의 view/edit 높이만 일치시킨다. */
+  preserveDisclaimerBottomTextLayout?: boolean
   bottomConsentPreviewInAuthoring?: boolean
   /** 프로그램 등록 — disabled 스킨 없이 미선택·입력 불가 */
   bottomConsentDisplayOnly?: boolean
@@ -614,6 +620,7 @@ export function HorizontalTableParagraphBody({
 }) {
   const p = useMemo(() => normalizeHorizontalTableParagraph(paragraph), [paragraph])
   const hideSelectionChrome = useHideParagraphSelectionChrome()
+  const registrationApplicationLayout = useRegistrationApplicationParagraphLayout()
   /** 템플릿 관리 — 텍스트형 표 빈 칸 안내 번호 표기(시안) */
   const numberedCanvasPlaceholders = useIsTemplateManagementScreen()
 
@@ -1016,6 +1023,13 @@ export function HorizontalTableParagraphBody({
     (allowDisclaimerBottomTextEdit ||
       !PERSONAL_INFO_HORIZONTAL_TABLE_DISCLAIMER_PARAGRAPH_IDS.has(p.id))
 
+  const stableDisclaimerLayout =
+    registrationApplicationLayout &&
+    preserveDisclaimerBottomTextLayout &&
+    paragraphInteractionMode === 'authoring' &&
+    !documentReadOnlyView &&
+    !consentFillMode
+
   const isAgreementNoticeTable = p.id === 'agreement-notice-table'
   /**
    * 템플릿 관리 작성 — 행정정보 식별번호는 시안 5767:41434대로 「주민등록번호」 선택 표시 + 단일 입력칸 미리보기.
@@ -1389,14 +1403,19 @@ export function HorizontalTableParagraphBody({
         <div className="form-editor-horizontal-table__bottom">
           {p.showBottomText ? (
             /* 작성(authoring)·구조 미잠금에서만 하단 설명 편집. write/미리보기·시드 고정 단락은 검정 고정 노출.
-             * 개인정보·제3자 partial 잠금 본문은 단락 전용 ParagraphInput(민트 밑줄). */
-            bottomTextEditable ? (
+             * 신청 정보의 편집 허용 안내는 비선택일 때도 같은 ParagraphInput view를 사용하되
+             * 편집 허용 조건과 저장 콜백은 기존대로 선택 시에만 활성화한다. */
+            bottomTextEditable || stableDisclaimerLayout ? (
               <ParagraphInput
                 type="description"
                 className="form-editor-horizontal-table__bottom-input"
                 value={p.bottomText}
-                isEditMode={effectiveEditMode || allowDisclaimerBottomTextEdit}
-                onChange={next => onChange({ ...p, bottomText: next })}
+                isEditMode={bottomTextEditable && (effectiveEditMode || allowDisclaimerBottomTextEdit)}
+                onChange={
+                  bottomTextEditable
+                    ? next => onChange({ ...p, bottomText: next })
+                    : undefined
+                }
                 placeholder="설명을 입력해 주세요"
               />
             ) : (
