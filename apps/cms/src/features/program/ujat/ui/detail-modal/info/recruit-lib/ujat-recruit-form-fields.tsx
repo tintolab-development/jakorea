@@ -78,6 +78,9 @@ const toDateOnly = (d: Dayjs | null, clearToUndefined: boolean) => {
   if (!d) return clearToUndefined ? undefined : ''
   return d.format('YYYY-MM-DD')
 }
+/** 시작일 고정 모집 기간의 날짜 칸 너비 — 「2026.12.03(목)」이 잘리지 않는 폭 */
+const LOCKED_PERIOD_PICKER_WIDTH = 160
+
 export function UjatRecruitFormPeriodDatePicker({
   form,
   startName,
@@ -123,15 +126,25 @@ export function UjatRecruitFormPeriodDatePicker({
   if (lockStart) {
     const fixedStart = toDayjs(startIso)
     return (
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%' }}>
-        <span style={{ flexShrink: 0 }}>{fixedStart?.format('YYYY-MM-DD') ?? '-'}</span>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, width: '100%' }}>
+        {/* 모집 시작 뒤 시작일은 고정(JA-45) — 종료일 칸과 같은 날짜 칸 모양의 비활성 칸으로 보여 준다. */}
+        <ParagraphDatePicker
+          inputSize="small"
+          mode="single"
+          presetMode="date"
+          value={fixedStart}
+          width={LOCKED_PERIOD_PICKER_WIDTH}
+          suppressAutoTodayWhenEmpty
+          disabled
+          onChange={() => {}}
+        />
         <span aria-hidden>~</span>
         <ParagraphDatePicker
           inputSize="small"
           mode="single"
           presetMode="date"
           value={toDayjs(endIso)}
-          width="100%"
+          width={LOCKED_PERIOD_PICKER_WIDTH}
           placeholder={placeholder}
           suppressAutoTodayWhenEmpty
           disabledDate={date => fixedStart != null && date.isBefore(fixedStart, 'day')}
