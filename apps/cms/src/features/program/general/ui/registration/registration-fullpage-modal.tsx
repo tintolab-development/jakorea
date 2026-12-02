@@ -40,6 +40,7 @@ import { RegistrationStepTemplateChrome } from '@/features/program/shared/ui/reg
 import {
   HideParagraphSelectionChromeContext,
   LockParagraphHeadingContext,
+  RegistrationApplicationParagraphLayoutContext,
   ShowParagraphActiveOutlineContext,
 } from '@/features/template/context/paragraph-selection-chrome-context'
 import { GeneralRegistrationWizardContext } from '@/features/template/context/general-registration-wizard-context'
@@ -712,7 +713,11 @@ function GeneralProgramRegistrationFullpageModalInner({
               <ShowParagraphActiveOutlineContext.Provider value={isGeneralVariant}>
                 {/* 등록폼은 템플릿 편집이 아닌 작성 — 단락 제목·설명 고정, 빈 설명 숨김 */}
                 <LockParagraphHeadingContext.Provider value={flow.phase === 'program'}>
-                  {flow.panels.leftContent}
+                  <RegistrationApplicationParagraphLayoutContext.Provider
+                    value={flow.phase === 'application'}
+                  >
+                    {flow.panels.leftContent}
+                  </RegistrationApplicationParagraphLayoutContext.Provider>
                 </LockParagraphHeadingContext.Provider>
               </ShowParagraphActiveOutlineContext.Provider>
             </HideParagraphSelectionChromeContext.Provider>

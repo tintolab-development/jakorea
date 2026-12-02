@@ -1,0 +1,120 @@
+/* 프로그램 신규 등록 > 신청 정보. 다른 작성 양식/미리보기의 공통 스타일은 유지한다. */
+.form-editor-card.paragraph-card--registration-application {
+  box-sizing: border-box;
+  border-width: 1px;
+  border-style: solid;
+  border-radius: 16px;
+}
+
+.form-editor-card.paragraph-card--registration-application.paragraph-card--active:not(.paragraph-card--required-incomplete) {
+  border-color: var(--color-mint-01, #01a1af);
+  box-shadow: 0 4px 24px 0 rgba(0, 89, 97, 0.2);
+}
+
+/* 조회 span과 편집 input의 line box를 일치시킨다. 포커스 밑줄은 크기에 영향이 없다. */
+.form-editor-card.paragraph-card--registration-application
+  .paragraph-card__header
+  .paragraph-input__row {
+  display: flex;
+}
+
+.form-editor-card.paragraph-card--registration-application
+  .paragraph-card__header
+  .paragraph-input--title
+  :is(.paragraph-input__main, .paragraph-input__row) {
+  align-items: center;
+  min-height: 34px;
+}
+
+.form-editor-card.paragraph-card--registration-application
+  .paragraph-card__header
+  .paragraph-input--title
+  :is(.paragraph-input__view-text, .paragraph-input__placeholder, .paragraph-input__required, .ant-input) {
+  line-height: 140% !important;
+}
+
+.form-editor-card.paragraph-card--registration-application
+  .paragraph-input__shell {
+  border-bottom: 0;
+}
+
+.form-editor-card.paragraph-card--registration-application
+  .paragraph-input__shell--focused {
+  box-shadow: inset 0 -2px 0 var(--paragraph-input-mint);
+}
+
+.form-editor-card.paragraph-card--registration-application
+  .paragraph-input__shell
+  .ant-input {
+  display: block;
+  box-sizing: border-box;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+/* 설명 색상은 선택/포커스가 아니라 입력값만으로 결정한다.
+   alpha는 color에 한 번만 포함하여 부모·placeholder opacity 중첩을 막는다. */
+.form-editor-card.paragraph-card--registration-application
+  .paragraph-input.paragraph-input--description {
+  --application-description-color: color-mix(
+    in srgb,
+    var(--gray-85969-d, #85969d) 60%,
+    transparent
+  );
+}
+
+.form-editor-card.paragraph-card--registration-application
+  .paragraph-input.paragraph-input--description.paragraph-input--explanation-body {
+  --application-description-color: var(--gray-85969-d, #85969d);
+}
+
+.form-editor-card.paragraph-card--registration-application
+  .paragraph-input.paragraph-input--description.paragraph-input--filled {
+  --application-description-color: var(--paragraph-input-filled, #3d3d3d);
+}
+
+.form-editor-card.paragraph-card--registration-application
+  .paragraph-input.paragraph-input--description
+  :is(.paragraph-input__view-text, .paragraph-input__placeholder, .paragraph-input__leading, .paragraph-input__shell .ant-input) {
+  color: var(--application-description-color) !important;
+  -webkit-text-fill-color: var(--application-description-color) !important;
+  opacity: 1 !important;
+}
+
+.form-editor-card.paragraph-card--registration-application
+  .paragraph-input.paragraph-input--description
+  .paragraph-input__shell
+  .ant-input::placeholder {
+  color: var(--application-description-color) !important;
+  -webkit-text-fill-color: var(--application-description-color) !important;
+  opacity: 1 !important;
+}
+
+.form-editor-card.paragraph-card--registration-application
+  .paragraph-input.paragraph-input--description
+  :is(.paragraph-input__row, .paragraph-input__main) {
+  display: flex;
+  align-items: flex-start;
+  min-height: 1.5em;
+}
+
+.form-editor-card.paragraph-card--registration-application
+  .paragraph-input.paragraph-input--description
+  :is(.paragraph-input__view-text, .paragraph-input__placeholder, .paragraph-input__shell .ant-input) {
+  font-family: Pretendard, sans-serif !important;
+  font-size: inherit !important;
+  font-weight: inherit !important;
+  line-height: 150% !important;
+}
+
+.form-editor-card.paragraph-card--registration-application
+  :is(.paragraph-input--description-multiline, .paragraph-input--explanation-body-multiline)
+  :is(.paragraph-input__main, .paragraph-input__shell, .paragraph-input__view-text, textarea.ant-input) {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
