@@ -1,7 +1,6 @@
 /**
- * Gemini 모집 공고 「정보 수정」 — 일반 프로그램 모집 탭과 동일.
- * 기관 모집 시작 시각(`startAt`과 같은 applicationPeriodStart)부터 잠그고,
- * 같은 안내 모달을 띄운다. 모집 마감일이 기준이 아니다.
+ * JA-45: Gemini 모집 공고는 연수 요청 가능 기간의 저장된 시작일부터 잠근다.
+ * 조회 DTO의 날짜 전용 값은 서울 달력의 00:00부터 시작한다.
  */
 
 import {
@@ -10,11 +9,27 @@ import {
 } from '@/shared/lib/program-edit-window-error-message'
 import { isRecruitmentStartLocked } from '@/features/program/shared/lib/program-edit-window'
 
+function isGeminiDateWindowLocked(value: string | null | undefined, now: Date): boolean {
+  const start = value?.trim()
+  const normalized = start && /^\d{4}-\d{2}-\d{2}$/.test(start)
+    ? start + 'T00:00:00+09:00'
+    : start
+  return isRecruitmentStartLocked(normalized, now)
+}
+
 export function canGeminiRecruitmentInfoEdit(
+  trainingRequestPeriodStart: string | null | undefined,
+  now: Date = new Date()
+): boolean {
+  return !isGeminiDateWindowLocked(trainingRequestPeriodStart, now)
+}
+
+/** Recruitment dates still follow the independent, existing participant-row protection. */
+export function isGeminiApplicationPeriodLocked(
   applicationPeriodStart: string | null | undefined,
   now: Date = new Date()
 ): boolean {
-  return !isRecruitmentStartLocked(applicationPeriodStart, now)
+  return isGeminiDateWindowLocked(applicationPeriodStart, now)
 }
 
 export function getGeminiRecruitmentInfoEditBlockedAlertTitle(): string {

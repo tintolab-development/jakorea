@@ -1,3 +1,11 @@
+export type RecruitTypedInterviewBridgeScope = {
+  programId: string
+  namespace: string
+  formControl: object
+}
+
+let recruitTypedInterviewBridgeLease: symbol | null = null
+let recruitTypedInterviewBridgeScope: RecruitTypedInterviewBridgeScope | null = null
 let recruitTypedInterviewBridgeRecord: Record<string, unknown> | null = null
 let recruitTypedInterviewBridgeOnChange:
   | ((record: Record<string, unknown>) => void)
@@ -11,11 +19,38 @@ function notifyRecruitTypedInterviewBridge(): void {
 /** 활성 UJAT 모집 편집 — 전역 Overlay store 대신 행 interviewConfig 브리지. */
 export function setRecruitTypedInterviewRecordBridge(
   record: Record<string, unknown> | null,
-  onChange?: ((record: Record<string, unknown>) => void) | null
-): void {
+  onChange?: ((record: Record<string, unknown>) => void) | null,
+  scope?: RecruitTypedInterviewBridgeScope
+): symbol | null {
   recruitTypedInterviewBridgeRecord = record
   recruitTypedInterviewBridgeOnChange = record == null ? null : onChange ?? null
+  recruitTypedInterviewBridgeLease = record == null ? null : Symbol('recruit-interview-editor')
+  recruitTypedInterviewBridgeScope = record == null ? null : scope ?? null
+  const lease = recruitTypedInterviewBridgeLease
   notifyRecruitTypedInterviewBridge()
+  return lease
+}
+
+/** Read only the current program, half and RHF instance's live record. */
+export function getRecruitTypedInterviewRecordForScope(
+  scope: RecruitTypedInterviewBridgeScope
+): Record<string, unknown> | null {
+  const active = recruitTypedInterviewBridgeScope
+  if (!active ||
+      active.programId !== scope.programId ||
+      active.namespace !== scope.namespace ||
+      active.formControl !== scope.formControl) return null
+  return recruitTypedInterviewBridgeRecord
+}
+
+/** A stale cleanup must not consume or clear a replacement editor's live record. */
+export function releaseRecruitTypedInterviewRecordBridge(
+  lease: symbol | null
+): Record<string, unknown> | null {
+  if (lease == null || lease !== recruitTypedInterviewBridgeLease) return null
+  const record = recruitTypedInterviewBridgeRecord
+  setRecruitTypedInterviewRecordBridge(null)
+  return record
 }
 
 export function getRecruitTypedInterviewRecord(): Record<string, unknown> | null {

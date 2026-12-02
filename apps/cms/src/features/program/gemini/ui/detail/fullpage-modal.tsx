@@ -212,7 +212,7 @@ function GeminiRecruitmentDetailFullPageModalContent({
   }, [])
 
   const handleInfoEditClick = useCallback(() => {
-    if (!canGeminiRecruitmentInfoEdit(detail?.applicationPeriodStart)) {
+    if (!canGeminiRecruitmentInfoEdit(detail?.trainingRequestPeriodStart)) {
       void showAlert({
         title: getGeminiRecruitmentInfoEditBlockedAlertTitle(),
         content: getGeminiRecruitmentInfoEditBlockedAlertMessage(),
@@ -220,11 +220,11 @@ function GeminiRecruitmentDetailFullPageModalContent({
       return
     }
     handleInfoEdit()
-  }, [detail?.applicationPeriodStart, handleInfoEdit, showAlert])
+  }, [detail?.trainingRequestPeriodStart, handleInfoEdit, showAlert])
 
   const handleInfoSaveClick = useCallback(async () => {
     if (!isEditModeInfo || infoDraft == null) return
-    if (!canGeminiRecruitmentInfoEdit(detail?.applicationPeriodStart)) {
+    if (!canGeminiRecruitmentInfoEdit(detail?.trainingRequestPeriodStart)) {
       void showAlert({
         title: getGeminiRecruitmentInfoEditBlockedAlertTitle(),
         content: getGeminiRecruitmentInfoEditBlockedAlertMessage(),
@@ -246,7 +246,7 @@ function GeminiRecruitmentDetailFullPageModalContent({
       })
     }
   }, [
-    detail?.applicationPeriodStart,
+    detail?.trainingRequestPeriodStart,
     handleInfoCancel,
     handleInfoSave,
     infoDraft,

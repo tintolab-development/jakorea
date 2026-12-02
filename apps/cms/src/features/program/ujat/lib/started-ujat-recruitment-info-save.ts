@@ -1,0 +1,141 @@
+import type { Program } from '@/types/domain'
+import type { ProgramRecruitmentRequest } from '@/shared/api/generated/dashboard/schemas/programRecruitmentRequest'
+import { patchProgramRecruitment } from '@/features/program/shared/api/program-recruitment-rows'
+import {
+  canUjatRecruitmentInfoEdit,
+  isStartedUjatRecruitmentInfoOnly,
+  resolveUjatRecruitmentInfoRow,
+  type UjatRecruitmentInfoTab,
+} from '../ui/detail-modal/info/ujat-program-info-edit'
+
+export type StartedUjatRecruitmentSession = {
+  programId: string
+  tab: UjatRecruitmentInfoTab
+  rowId: number
+  revision: number
+}
+
+export type StartedUjatRecruitmentInfoPlan = {
+  rowId: number
+  body: ProgramRecruitmentRequest
+}
+
+type PlanResult = { ok: true; plan: StartedUjatRecruitmentInfoPlan | null } | { ok: false; message: string }
+
+/** Pin the row identity and revision at form entry, not at save after a background refetch. */
+export function captureStartedUjatRecruitmentSession(
+  program: Program,
+  tab: UjatRecruitmentInfoTab,
+  now: Date = new Date()
+): StartedUjatRecruitmentSession | null {
+  const row = resolveUjatRecruitmentInfoRow(program, tab)
+  if (!isStartedUjatRecruitmentInfoOnly(program, tab, now) ||
+      !canUjatRecruitmentInfoEdit(program, tab, now) ||
+      row?.id == null || typeof row.contentRevision !== 'number') return null
+  return { programId: program.id, tab, rowId: row.id, revision: row.contentRevision }
+}
+
+export function buildStartedUjatRecruitmentInfoPlan(args: {
+  program: Program
+  tab: UjatRecruitmentInfoTab
+  session: StartedUjatRecruitmentSession | null
+  values: object
+  defaults: object | undefined
+  now?: Date
+}): PlanResult {
+  const { program, tab, session, now } = args
+  const row = resolveUjatRecruitmentInfoRow(program, tab)
+  if (!args.defaults || !session || !row || session.programId !== program.id || session.tab !== tab ||
+      row.id !== session.rowId || row.contentRevision !== session.revision ||
+      !isStartedUjatRecruitmentInfoOnly(program, tab, now) ||
+      !canUjatRecruitmentInfoEdit(program, tab, now)) {
+    return { ok: false, message: '모집 정보 및 수정 가능 기간을 다시 확인해 주세요.' }
+  }
+
+  const institution = tab === 'recruit_participant'
+  const end = institution ? 'applicationEndDate' : 'volunteerApplicationEndDate'
+  const published = institution ? 'participantRecruitmentAnnouncementPublished' : 'volunteerRecruitmentAnnouncementPublished'
+  const notesNA = institution ? 'participantRecruitmentNotesNotApplicable' : 'volunteerRecruitmentNotesNotApplicable'
+  const contact = institution ? 'recruitmentContactOrganizationName' : 'volunteerRecruitmentContactOrganizationName'
+  type TextField = 'announcementTitle' | 'programDescription' | 'recruitmentGuide' | 'applicationMethod' |
+    'learningSupportContent' | 'additionalContentHtml' | 'otherMatters' | 'contactName' | 'contactPhone' | 'contactEmail'
+  const mappings: Array<[string, TextField]> = [
+    ['announcementTitle', 'announcementTitle'],
+    ['description', 'programDescription'],
+    ['recruitmentGuide', 'recruitmentGuide'],
+    ['applicationMethod', 'applicationMethod'],
+    ['additionalContentHtml', 'additionalContentHtml'],
+    [contact, 'contactName'],
+    ['contactPhone', 'contactPhone'],
+    ['contactEmail', 'contactEmail'],
+    institution ? ['learningSupportContent', 'learningSupportContent'] : ['otherNotes', 'otherMatters'],
+  ]
+  const allowed = new Set([...mappings.map(([key]) => key), end, published, notesNA, 'oneLineIntroduction'])
+  // Attachment names are display-only; the existing GET refreshes them even in read mode.
+  const displayOnly = new Set(['attachmentFileNames'])
+  const values = args.values as Record<string, unknown>
+  const defaults = args.defaults as Record<string, unknown>
+  const changed = (key: string) => JSON.stringify(values[key]) !== JSON.stringify(defaults[key])
+  for (const key of new Set([...Object.keys(values), ...Object.keys(defaults)])) {
+    if (!allowed.has(key) && !displayOnly.has(key) && changed(key)) {
+      return { ok: false, message: '모집 시작 이후에는 신청 및 면접 관련 설정을 수정할 수 없습니다. 수정 취소 후 다시 시도해 주세요.' }
+    }
+  }
+
+  const body: ProgramRecruitmentRequest = {
+    recruitmentType: institution ? 'PARTICIPANT' : 'VOLUNTEER',
+  }
+  const clearFields: string[] = []
+  for (const [key, wire] of mappings) {
+    if (!changed(key)) continue
+    const raw = values[key]
+    if (raw != null && typeof raw !== 'string') return { ok: false, message: '입력값을 확인해 주세요.' }
+    const next = typeof raw === 'string' ? raw.trim() : ''
+    if (next) body[wire] = next
+    else clearFields.push(wire)
+  }
+  if (changed(end)) {
+    const value = values[end]
+    const text = typeof value === 'string' ? value.trim() : ''
+    const endMs = /^\d{4}-\d{2}-\d{2}$/.test(text)
+      ? Date.parse(text + 'T23:59:59.999+09:00') : Date.parse(text)
+    const startMs = Date.parse(row.startAt ?? '')
+    if (!Number.isFinite(endMs) || !Number.isFinite(startMs) || endMs < startMs) {
+      return { ok: false, message: '모집 종료일을 확인해 주세요.' }
+    }
+    body.endAt = text
+  }
+  if (changed(published)) {
+    const choice = values[published]
+    if (choice !== 'published' && choice !== 'unpublished') return { ok: false, message: '공고 게시 여부를 확인해 주세요.' }
+    body.announcementPublished = choice === 'published'
+  }
+  if (changed(notesNA) || changed('oneLineIntroduction')) {
+    const choice = values[notesNA]
+    if (choice !== 'applicable' && choice !== 'not_applicable') return { ok: false, message: '입력값을 확인해 주세요.' }
+    const notApplicable = choice === 'not_applicable'
+    const raw = values.oneLineIntroduction
+    const notes = !notApplicable && typeof raw === 'string' ? raw.trim() : ''
+    if (notes) body.remarks = notes
+    else clearFields.push('remarks')
+    body.remarksNotApplicable = notApplicable
+  }
+  if (clearFields.length) body.clearFields = clearFields
+  if (Object.keys(body).length === 1) return { ok: true, plan: null }
+  body.expectedRevision = session.revision
+  return { ok: true, plan: { rowId: session.rowId, body } }
+}
+
+/** Never fall back to a program-wide PATCH or a different recruitment row. */
+export async function persistStartedUjatRecruitmentInfo(args: {
+  program: Program
+  plan: StartedUjatRecruitmentInfoPlan
+  refetchProgram: (id: string) => Promise<Program>
+}): Promise<Program> {
+  const id = Number(args.program.id)
+  if (!Number.isSafeInteger(id) || id <= 0 || !Number.isSafeInteger(args.plan.rowId) || args.plan.rowId <= 0) {
+    throw new Error('모집 정보를 다시 조회해 주세요.')
+  }
+  await patchProgramRecruitment(id, args.plan.rowId, args.plan.body)
+  return args.refetchProgram(args.program.id)
+}

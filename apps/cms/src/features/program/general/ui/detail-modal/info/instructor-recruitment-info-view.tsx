@@ -43,15 +43,17 @@ export function GeneralProgramInstructorRecruitmentInfoView({
   form,
   isEdit,
   variant = 'default',
+  legacyInfoOnly = false,
 }: {
   program: Program
   form?: UseFormReturn<ProgramDetailEditFormValues>
   isEdit: boolean
   /** `general`: 일반 프로그램 상세 시안 문구·구성. 생략 시 기존(1사1교·교육받은 교사 등) 유지 */
   variant?: 'default' | 'general'
+  legacyInfoOnly?: boolean
 }) {
   const display = resolveGeneralProgramInstructorRecruitmentDisplay(program)
-  const infoOnly = isStartedGeneralRecruitmentInfoOnly(program, 'INSTRUCTOR')
+  const infoOnly = legacyInfoOnly || isStartedGeneralRecruitmentInfoOnly(program, 'INSTRUCTOR')
 
   const formMode = isEdit && form ? 'edit' : 'view'
   const lifecycle = display.recruitmentStatusLifecycle
@@ -217,16 +219,17 @@ export function GeneralProgramInstructorRecruitmentInfoView({
           <DetailInfoForm.Row type="double">
             <DetailInfoForm.Field
               label="강사 모집 기간"
+              readOnlyDisplay={legacyInfoOnly}
               validationKey="recruit.instructor.recruitRangeSeal"
               view={display.recruitmentPeriodLabel}
               edit={
-                isEdit && form && infoOnly ? (
+                isEdit && form && !legacyInfoOnly && infoOnly ? (
                   <StartedRecruitmentEndDateField
                     form={form}
                     name="instructorApplicationEndDate"
                     periodLabel={display.recruitmentPeriodLabel}
                   />
-                ) : isEdit && form ? (
+                ) : isEdit && form && !legacyInfoOnly ? (
                   <Controller
                     name="instructorApplicationStartDate"
                     control={form.control}

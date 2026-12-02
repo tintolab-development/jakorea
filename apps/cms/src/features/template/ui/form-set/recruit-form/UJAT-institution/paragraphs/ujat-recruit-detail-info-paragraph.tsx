@@ -70,6 +70,7 @@ export function UjatRecruitDetailInfoParagraph(props: UjatRecruitParagraphProps 
       <DetailInfoSection
         program={props.program}
         isEditMode={mode === 'edit'}
+        mediaReadOnly={props.startedInfoOnly}
         form={props.form}
         onRegisterGetAdditionalContentHtml={props.onRegisterGetAdditionalContentHtml}
         showThumbnail

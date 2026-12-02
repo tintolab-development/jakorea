@@ -71,10 +71,7 @@ export function buildUjatRecruitInstitutionOverlayFromProgram(
     [OVERLAY_KEYS.programRange]: toRangeSeal(program.startDate, program.endDate),
     [OVERLAY_KEYS.targetLevels]: program.targetLevels ?? [],
     [OVERLAY_KEYS.district]:
-      program.district?.trim() ||
-      program.educationTargetDetail?.trim() ||
-      participant?.educationTargetDetail?.trim() ||
-      '',
+      (program.educationTargetDetail ?? participant?.educationTargetDetail ?? '').trim(),
     [OVERLAY_KEYS.recruitRange]: toRangeSeal(
       program.applicationStartDate,
       program.applicationEndDate
@@ -120,7 +117,7 @@ export function buildUjatRecruitInstitutionOverlayFromDetailEditValues(
     [OVERLAY_KEYS.programRange]: toRangeSeal(values.startDate, values.endDate),
     [OVERLAY_KEYS.targetLevels]: values.targetLevels ?? [],
     [OVERLAY_KEYS.district]:
-      values.educationTargetDetail?.trim() || values.district?.trim() || '',
+      values.educationTargetDetail?.trim() ?? values.district?.trim() ?? '',
     [OVERLAY_KEYS.recruitRange]: toRangeSeal(
       values.applicationStartDate,
       values.applicationEndDate
@@ -281,7 +278,8 @@ export function applyUjatRecruitInstitutionTemplateDefaults(program: Program): P
       program.targetLevel ??
       ((overlayStringList(overlay, OVERLAY_KEYS.targetLevels)?.[0] as Program['targetLevel']) ??
         program.targetLevel),
-    district: coalesceString(program.district, overlayString(overlay, OVERLAY_KEYS.district)),
+    educationTargetDetail: program.educationTargetDetail ??
+      overlayString(overlay, OVERLAY_KEYS.district),
     applicationStartDate: coalesceIsoDate(
       program.applicationStartDate,
       recruitRange?.start ?? undefined

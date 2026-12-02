@@ -11,6 +11,8 @@ export type UjatRecruitParagraphProps = {
   program?: Program
   sponsorName?: string
   form?: UseFormReturn<ProgramDetailEditFormValues>
+  /** 기존 모집행 일반정보 편집: 보호 설정과 별도 미디어 저장은 조회 모드 유지. */
+  startedInfoOnly?: boolean
   volunteerHalf?: UjatVolunteerRecruitHalf
   onRegisterGetAdditionalContentHtml?: (getter: () => string) => void
   /** 면접 일정 — 단락 헤더「예외 일정 추가」와 연동 */

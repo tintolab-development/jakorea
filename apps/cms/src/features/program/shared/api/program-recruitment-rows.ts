@@ -44,17 +44,40 @@ export function programRecruitmentThumbnailOwner(recruitmentId: number): AdminFi
   return programRecruitmentFileOwner(recruitmentId, ADMIN_FILE_PURPOSE.PROGRAM_THUMBNAIL)
 }
 
+/** Existing row PATCH contract extension; not part of create or program-wide requests. */
+export type ProgramRecruitmentRowPatchRequest = ProgramRecruitmentRequest & {
+  educationTargetDetail?: string
+  expectedProgramUpdatedAt?: string
+}
+
 /** PATCH …/recruitments/{recruitmentId} — 보낸 필드만 바꾼다. `""`는 비움, null·생략은 유지 */
 export async function patchProgramRecruitment(
   programId: number,
   recruitmentId: number,
-  body: ProgramRecruitmentRequest
+  body: ProgramRecruitmentRowPatchRequest
 ): Promise<ProgramRecruitmentResponse> {
   const updated = unwrapApiBody<ProgramRecruitmentResponse>(
     await customInstance({ url: rowPath(programId, recruitmentId), method: 'PATCH', data: body })
   )
   await syncProgramInlineImages(programId, [body, updated])
   return updated
+}
+
+/** 1사1교·교육받은 교사 기존 모집행의 일반 정보만 수정. 실패 시 전체 PATCH로 우회하지 않는다. */
+export async function patchLegacyRecruitmentInfo(
+  programId: number,
+  recruitmentId: number,
+  expectedUpdatedAt: string,
+  body: ProgramRecruitmentRequest
+): Promise<ProgramRecruitmentResponse> {
+  return unwrapApiBody<ProgramRecruitmentResponse>(
+    await customInstance({
+      url: `${rowPath(programId, recruitmentId)}/legacy-info`,
+      method: 'PATCH',
+      headers: { 'If-Match': `"${expectedUpdatedAt}"` },
+      data: body,
+    })
+  )
 }
 
 /** DELETE …/recruitments/{recruitmentId}. 신청자 409 RECRUITMENT_HAS_APPLICATIONS, 구조 잠금 409 PROGRAM_STRUCTURE_EDIT_PERIOD_ENDED. 실패 시 행을 지우지 않는다. */

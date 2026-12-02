@@ -291,6 +291,21 @@ export async function updateGeminiRecruitmentRemote(
   )
 }
 
+/** Ordinary information editor; registration media adoption retains the original PATCH. */
+export async function updateGeminiRecruitmentInfoRemote(
+  programId: string,
+  body: ProgramUpdateRequest
+): Promise<ProgramResponse> {
+  return unwrapApiBody<ProgramResponse>(
+    await customInstance({
+      url: `${BASE}/recruitments/${encodeURIComponent(programId)}/info`,
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      data: body,
+    })
+  )
+}
+
 /** 실패 안내(409 삭제 불가 포함)는 호출 화면이 띄운다 — 전역 알림과 겹치지 않게 끈다. */
 export async function deleteGeminiRecruitmentRemote(programId: string): Promise<void> {
   await customInstance(
