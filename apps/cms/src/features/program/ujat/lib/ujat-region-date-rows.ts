@@ -19,8 +19,14 @@ export function ujatRegionSelectValue(
   current: readonly string[],
   active: readonly string[]
 ): string[] {
-  const selected = concreteRegionCodes(current)
   const available = concreteRegionCodes(active)
+  // 지역 표시 순서는 고른 순서가 아니라 지역 관리 순서(active 순서). 비활성 지역은 뒤에 둔다.
+  const order = available.map(code => code.toLowerCase())
+  const rank = (code: string) => {
+    const index = order.indexOf(code.toLowerCase())
+    return index < 0 ? order.length : index
+  }
+  const selected = concreteRegionCodes(current).slice().sort((a, b) => rank(a) - rank(b))
   return available.length > 0 && available.every(code => selected.includes(code))
     ? [UJAT_SELECT_ALL_REGIONS, ...selected]
     : selected
