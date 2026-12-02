@@ -8,6 +8,7 @@ import { buildCompanySchoolScheduleUnitByScheduleId } from '@/features/program/1
 import { organizationRequestedSchedulesQueryOptions } from '@/features/program/general/api/organization-requested-schedules-query'
 import { fetchGeneralParticipantEducationScope } from '@/features/program/general/api/admin-program-progress-service'
 import { companySchoolQueryKeys } from '@/features/program/1c-1s/api/query-keys'
+import { invalidateCompanySchoolAssignmentProgress } from '@/features/program/1c-1s/lib/company-school-assignment-progress-cache'
 import { generalProgramProgressQueryKeys } from '@/features/program/general/api/general-applications-query-keys'
 import {
   useIsCompanySchoolProgramsSurface,
@@ -287,6 +288,10 @@ export function useParticipatingInstructorInstitutionAssignment(input: {
   ])
 
   const invalidate = async () => {
+    if (useCompanySchoolBoard) {
+      await invalidateCompanySchoolAssignmentProgress(queryClient, input.programId)
+      return
+    }
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: assignmentQueryKey }),
       participantId
