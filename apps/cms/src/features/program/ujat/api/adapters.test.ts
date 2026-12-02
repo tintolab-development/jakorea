@@ -255,6 +255,26 @@ describe('UJAT program adapters', () => {
     expect(mapped.startTime).toBe('09:00')
   })
 
+  it('상세 진행 현황은 응답 루트 ujatProgressStatus를 저장 스냅샷보다 우선한다 (BE #240)', () => {
+    const request = toCreateRequest(program)
+    const base = {
+      id: program.id,
+      title: program.title,
+      serviceDetailJson: request.serviceDetailJson,
+    }
+    expect(
+      fromDetail({ ...base, ujatProgressStatus: 'EDUCATION_IN_PROGRESS' } as ProgramResponse)
+        .ujatProgressStatus
+    ).toBe('EDUCATION_IN_PROGRESS')
+    // 키가 오고 null이면 스냅샷(VOLUNTEER_RECRUITING)으로 대체하지 않는다
+    expect(
+      fromDetail({ ...base, ujatProgressStatus: null } as unknown as ProgramResponse)
+        .ujatProgressStatus
+    ).toBeUndefined()
+    // 키가 없는 구버전 서버는 기존 해석 유지
+    expect(fromDetail(base as ProgramResponse).ujatProgressStatus).toBe('VOLUNTEER_RECRUITING')
+  })
+
   it('maps createdByName and updatedByName from detail JSON', () => {
     const mapped = fromDetail({
       id: program.id,
