@@ -280,13 +280,10 @@ export function buildScheduleIdByIsoDateMap(
   return map
 }
 
-/** 임시 배정 PUT은 동일 서울 날짜의 하루 EDUCATION 행만 사용한다.
- * 동일 날짜에 여러 행이 있다면 확인된 희망 ID가 하나인 경우만 선택한다.
- */
-export function buildUjatScheduleAssignScheduleIdMap(
-  schedules: readonly ProgramScheduleListItem[],
-  preferredByIso: Readonly<Record<string, number>> = {}
-): Map<string, number> {
+/** 동일 서울 날짜의 유효한 하루 교육 일정 후보. 쓰기·조회가 같은 필터를 사용한다. */
+function collectUjatScheduleAssignCandidates(
+  schedules: readonly ProgramScheduleListItem[]
+): Map<string, Set<number>> {
   const candidates = new Map<string, Set<number>>()
   for (const item of schedules) {
     if (item.scheduleRole && item.scheduleRole !== 'EDUCATION') continue
@@ -300,8 +297,41 @@ export function buildUjatScheduleAssignScheduleIdMap(
     ids.add(id)
     candidates.set(range.start, ids)
   }
+  return candidates
+}
+
+/** 기존 배정 조회용: 같은 날짜에 여러 ID가 있어도 모든 유효한 ID를 복원한다.
+ * 동일 ID가 서로 다른 날짜에 나타난 비정상 응답은 임의 날짜로 매핑하지 않는다.
+ */
+export function buildUjatScheduleAssignIsoDateByScheduleIdMap(
+  schedules: readonly ProgramScheduleListItem[]
+): Map<number, string> {
+  const result = new Map<number, string>()
+  const ambiguousIds = new Set<number>()
+  for (const [iso, ids] of collectUjatScheduleAssignCandidates(schedules)) {
+    for (const id of ids) {
+      if (ambiguousIds.has(id)) continue
+      const previous = result.get(id)
+      if (previous != null && previous !== iso) {
+        result.delete(id)
+        ambiguousIds.add(id)
+      } else {
+        result.set(id, iso)
+      }
+    }
+  }
+  return result
+}
+
+/** 임시 배정 PUT은 동일 서울 날짜의 하루 EDUCATION 행만 사용한다.
+ * 동일 날짜에 여러 행이 있다면 확인된 희망 ID가 하나인 경우만 선택한다.
+ */
+export function buildUjatScheduleAssignScheduleIdMap(
+  schedules: readonly ProgramScheduleListItem[],
+  preferredByIso: Readonly<Record<string, number>> = {}
+): Map<string, number> {
   const result = new Map<string, number>()
-  for (const [iso, ids] of candidates) {
+  for (const [iso, ids] of collectUjatScheduleAssignCandidates(schedules)) {
     const preferred = preferredByIso[iso]
     if (ids.has(preferred)) result.set(iso, preferred)
     else if (ids.size === 1) result.set(iso, [...ids][0]!)

@@ -5,7 +5,7 @@ import { listUjatInstitutionApplicationsPage } from '@/features/program/ujat/api
 import { shouldUseUjatApplicationsRemoteApi } from '@/features/program/ujat/api/applications-remote-capabilities'
 import { queryKeys as ujatQueryKeys } from '@/features/program/ujat/api/query-keys'
 import {
-  buildUjatScheduleAssignScheduleIdMap,
+  buildUjatScheduleAssignIsoDateByScheduleIdMap,
   fetchProgramSchedulesLoose,
   fetchUjatOrganizationScheduleAssignments,
 } from '@/features/program/ujat/api/temporary-schedule-api'
@@ -150,8 +150,8 @@ export function UjatInstitutionScheduleSheetPreviewModal({
     typedDetail: typedDetailQuery.data,
     schedules: schedulesQuery.data,
   })
-  const scheduleIdByIsoDate = useMemo(
-    () => buildUjatScheduleAssignScheduleIdMap(schedulesQuery.data ?? []),
+  const isoDateByScheduleId = useMemo(
+    () => buildUjatScheduleAssignIsoDateByScheduleIdMap(schedulesQuery.data ?? []),
     [schedulesQuery.data]
   )
 
@@ -162,9 +162,9 @@ export function UjatInstitutionScheduleSheetPreviewModal({
       slots: assignmentsQuery.data?.content ?? [],
       applicationRows,
       registeredIsoDates: calendar.dates.map(date => date.isoDate),
-      scheduleIdByIsoDate,
+      isoDateByScheduleId,
     })
-  }, [applicationRows, assignmentsQuery.data, calendar.dates, remoteEnabled, scheduleIdByIsoDate])
+  }, [applicationRows, assignmentsQuery.data, calendar.dates, remoteEnabled, isoDateByScheduleId])
 
   const [exporting, setExporting] = useState(false)
 

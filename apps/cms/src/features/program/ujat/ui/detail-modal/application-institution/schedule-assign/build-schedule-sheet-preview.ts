@@ -121,16 +121,11 @@ export function buildScheduleSheetPreviewFromAssignments(input: {
   slots: readonly UjatOrganizationScheduleSlotResponse[]
   applicationRows: readonly UjatInstitutionApplicationRow[]
   registeredIsoDates: readonly string[]
-  /** iso ← scheduleId (프로그램 하루 일정). scheduleStartAt 누락 슬롯 복원용 */
-  scheduleIdByIsoDate?: ReadonlyMap<string, number>
+  /** 모든 유효한 하루 일정 ID → 서울 날짜. scheduleStartAt 누락 슬롯 복원용 */
+  isoDateByScheduleId?: ReadonlyMap<number, string>
 }): ScheduleSheetPreviewRegion[] {
   const rowById = new Map(input.applicationRows.map(row => [row.id, row]))
-  const isoByScheduleId = new Map<number, string>()
-  if (input.scheduleIdByIsoDate) {
-    for (const [iso, scheduleId] of input.scheduleIdByIsoDate) {
-      isoByScheduleId.set(scheduleId, iso)
-    }
-  }
+  const isoByScheduleId = input.isoDateByScheduleId ?? new Map<number, string>()
   const slotsByRegionIsoApp = new Map<
     string,
     Map<string, Map<string, UjatOrganizationScheduleSlotResponse[]>>
