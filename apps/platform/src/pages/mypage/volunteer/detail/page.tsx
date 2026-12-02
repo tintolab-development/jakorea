@@ -184,9 +184,11 @@ export function MypageVolunteerDetailPage() {
     ? remoteApplicationQuery.isLoading || remoteProgramQuery.isLoading
     : false
   const isUjatVolunteer = application?.detailCase === 'ujat-volunteer'
+  // 일정은 포기 상태 화면을 고를 때만 쓴다. 미선정 상태에서 조회하면 403이 난다.
+  const needsUjatSchedules = isUjatVolunteer && application?.displayStatus === 'withdrawn'
   const ujatSchedulesQuery = useApplicationSchedulesQuery(
-    isUjatVolunteer ? routeApplicationType : null,
-    isUjatVolunteer ? applicationId : null,
+    needsUjatSchedules ? routeApplicationType : null,
+    needsUjatSchedules ? applicationId : null,
   )
   const ujatWithdrawnView = resolveUjatVolunteerWithdrawnDetailView({
     isUjatVolunteer: Boolean(isUjatVolunteer),
@@ -195,6 +197,7 @@ export function MypageVolunteerDetailPage() {
       enabled: ujatSchedulesQuery.enabled,
       isLoading: ujatSchedulesQuery.isLoading,
       isError: ujatSchedulesQuery.isError,
+      errorCode: ujatSchedulesQuery.errorCode,
       items: ujatSchedulesQuery.items,
     },
   })

@@ -107,11 +107,15 @@ export function resolveUjatVolunteerWithdrawnDetailView(input: {
     enabled: boolean
     isLoading: boolean
     isError: boolean
+    errorCode?: string | null
     items: readonly ScheduleActionItem[]
   }
 }): UjatVolunteerWithdrawnDetailView | null {
   if (!input.isUjatVolunteer || input.displayStatus !== 'withdrawn') return null
-  if (input.schedulesQuery.isError) return 'error'
+  // 선정 전에 포기하면 일정 조회가 403 PARTICIPATION_REQUIRED다. 참여 이력이 없는 것으로 본다.
+  if (input.schedulesQuery.isError) {
+    return input.schedulesQuery.errorCode === 'PARTICIPATION_REQUIRED' ? 'applied' : 'error'
+  }
   if (input.schedulesQuery.enabled && input.schedulesQuery.isLoading) return 'loading'
   if (input.schedulesQuery.items.some(hasQueryableUjatEducationHistory)) return 'history'
   return 'applied'

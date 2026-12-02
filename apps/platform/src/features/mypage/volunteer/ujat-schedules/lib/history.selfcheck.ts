@@ -41,6 +41,7 @@ function schedulesQuery(
     enabled: boolean
     isLoading: boolean
     isError: boolean
+    errorCode: string | null
     items: EducationScheduleItem[]
   }>,
 ) {
@@ -57,6 +58,22 @@ const withdrawnBase = {
   isUjatVolunteer: true as const,
   displayStatus: 'withdrawn' as const,
 }
+
+// 선정 전 포기: 일정 조회 403 PARTICIPATION_REQUIRED는 오류가 아니라 이력 없음이다.
+assert.equal(
+  resolveUjatVolunteerWithdrawnDetailView({
+    ...withdrawnBase,
+    schedulesQuery: schedulesQuery({ isError: true, errorCode: 'PARTICIPATION_REQUIRED' }),
+  }),
+  'applied',
+)
+assert.equal(
+  resolveUjatVolunteerWithdrawnDetailView({
+    ...withdrawnBase,
+    schedulesQuery: schedulesQuery({ isError: true, errorCode: 'INTERNAL_ERROR' }),
+  }),
+  'error',
+)
 
 // WD-FE-01
 assert.equal(
