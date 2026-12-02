@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Program, ProgramRecruitmentWindow } from '@/types/domain'
-import { DetailInfoForm } from '@/shared/components/detail-info-form'
+import { DetailInfoForm, type DetailInfoFormFieldProps } from '@/shared/components/detail-info-form'
 import { CmsButton } from '@/shared/ui/cms-button'
 import { FileSelectField } from '@/shared/ui/file-select-field'
 import { ThumbnailUploadField } from '@/shared/ui/thumbnail-upload-field'
@@ -34,7 +34,7 @@ type MediaProps = {
   target: GuardedUjatMediaTarget
   editable: boolean
   guideLines: string[]
-  labelWidth: number
+  labelWidth: NonNullable<DetailInfoFormFieldProps['labelWidth']>
 }
 
 function errorMessage(error: unknown) {
