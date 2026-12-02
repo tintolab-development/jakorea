@@ -3,11 +3,7 @@ name: CMS 신청 정보 단락 선택 스타일 격리 검증
 on:
   push:
     branches: [fix/cms-registration-application-paragraph-ui-20261203]
-    paths:
-      - '.github/workflows/cms-registration-application-paragraph-20261203.yml'
-      - 'apps/cms/src/features/program/**/ui/registration/**'
-      - 'apps/cms/src/features/template/**'
-      - 'apps/cms/tests/e2e-isolated/registration-application-paragraph-style.isolated.spec.ts'
+    # 모든 전용 브랜치 push를 검사한다. 변경 파일 제한은 아래 source guard에서 확인.
 
 permissions:
   contents: read
