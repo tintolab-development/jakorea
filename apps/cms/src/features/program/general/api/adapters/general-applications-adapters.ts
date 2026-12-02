@@ -27,7 +27,6 @@ import {
 import { resolveIndividualApplicationTeamDetail } from '@/features/program/general/lib/individual-application-team-detail'
 import { toGenderLabelOrRaw } from '@/features/user/api/map-member-gender-birth'
 import { toSchoolEnrollmentStatusLabelOrRaw } from '@/features/user/api/map-school-enrollment-status'
-import { formatDateDotWithWeekday } from '@/shared/utils/date'
 import type { InstructorApplicationDetailResponse } from '@/shared/api/generated/dashboard/schemas/instructorApplicationDetailResponse'
 import type { GeneralIndividualApplicantRow } from '@/features/program/general/model/individual-applicant'
 import type { GeneralVolunteerApplicantRow } from '@/features/program/general/model/volunteer-applicant'
@@ -1312,29 +1311,23 @@ function formatAssignedInterviewFromIso(
   if (!startAt?.trim()) return {}
   const start = new Date(startAt)
   if (Number.isNaN(start.getTime())) return {}
-  const y = start.getFullYear()
-  const m = String(start.getMonth() + 1).padStart(2, '0')
-  const d = String(start.getDate()).padStart(2, '0')
-  const hh = String(start.getHours()).padStart(2, '0')
-  const mm = String(start.getMinutes()).padStart(2, '0')
-  const startLabel = `${hh}:${mm}`
+  const startLabel = formatKoreanInterviewTime(start)
   let timeRange = startLabel
   if (endAt?.trim()) {
     const end = new Date(endAt)
     if (!Number.isNaN(end.getTime())) {
-      const eh = String(end.getHours()).padStart(2, '0')
-      const em = String(end.getMinutes()).padStart(2, '0')
-      timeRange = `${startLabel} ~ ${eh}:${em}`
+      timeRange = `${startLabel} ~ ${formatKoreanInterviewTime(end)}`
     }
   }
   return {
-    assignedInterviewDateLabel: `${y}.${m}.${d}`,
+    assignedInterviewDateLabel: formatPreferredScheduleDate(start).date,
     assignedInterviewTime: timeRange,
   }
 }
 
 function formatKoreanInterviewDate(date: Date): string {
-  return formatDateDotWithWeekday(date)
+  const { date: label, dayOfWeek } = formatPreferredScheduleDate(date)
+  return `${label}(${dayOfWeek})`
 }
 
 function formatKoreanInterviewTime(date: Date): string {

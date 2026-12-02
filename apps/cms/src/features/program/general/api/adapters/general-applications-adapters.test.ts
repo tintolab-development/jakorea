@@ -1741,6 +1741,31 @@ describe('general-applications-adapters', () => {
     expect(row.educationGrade).toBe('')
   })
 
+  it('uses Seoul calendar days and clocks for assigned and available interview slots across UTC midnight', () => {
+    const row = mapIndividualApplicationToApplicantRow(
+      asOpenApiFixture<IndividualApplicationListItemEnriched>({
+        id: 55,
+        programId: 5001,
+        memberName: '테스트 회원',
+        assignedInterviewStartAt: '2026-04-09T15:00:00Z',
+        assignedInterviewEndAt: '2026-04-10T00:30:00+09:00',
+        interviewAvailabilitySlots: [
+          { startAt: '2026-04-09T14:00:00Z', endAt: '2026-04-09T14:30:00Z' },
+          { startAt: '2026-04-09T15:00:00Z', endAt: '2026-04-09T15:30:00Z' },
+          { startAt: '2026-04-10T00:00:00+09:00', endAt: '2026-04-10T00:30:00+09:00' },
+        ],
+      }),
+      0,
+      '5001'
+    )
+    expect(row.assignedInterviewDateLabel).toBe('2026.04.10')
+    expect(row.assignedInterviewTime).toBe('00:00 ~ 00:30')
+    expect(row.detail?.interviewAvailability).toEqual([
+      { dateLabel: '2026.04.09(목)', slots: ['23:00 ~ 23:30'] },
+      { dateLabel: '2026.04.10(금)', slots: ['00:00 ~ 00:30'] },
+    ])
+  })
+
   it('maps individual application list item with screening fields', () => {
     const row = mapIndividualApplicationToApplicantRow(
       asOpenApiFixture<IndividualApplicationListItemEnriched>({
@@ -1816,7 +1841,7 @@ describe('general-applications-adapters', () => {
     expect(row.managerAEvaluation).toBe('unreviewed')
     expect(row.managerBEvaluation).toBe('pass')
     expect(row.assignedInterviewDateLabel).toBe('2026.04.10')
-    expect(row.assignedInterviewTime).toContain('10:00')
+    expect(row.assignedInterviewTime).toBe('10:00 ~ 11:00')
     expect(row.interviewSlotCount).toBe(3)
     expect(row.detail?.interviewAvailability).toEqual([
       {
