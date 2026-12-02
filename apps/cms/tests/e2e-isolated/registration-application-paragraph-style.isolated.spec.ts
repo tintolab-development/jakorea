@@ -202,8 +202,11 @@ test('일반 신규 등록 신청 정보: UJAT 전용 스타일 미적용', asyn
     row => row.audience === 'organization' && row.structure === 'curriculum' && row.session === 'single'
   )
   if (!regCase) throw new Error('기관 커리큘럼 케이스 없음')
-  await page.goto('/programs/general')
-  await expect(page.getByRole('button', { name: /신규 등록/ })).toBeVisible({ timeout: 45_000 })
+  // A cold Vite graph on a Windows runner can exceed the default 45s load timeout.
+  // DOMContentLoaded + the actual registration button gate avoids waiting for unrelated assets.
+  const response = await page.goto('/programs/general', { waitUntil: 'domcontentloaded', timeout: 120_000 })
+  expect(response?.ok()).toBe(true)
+  await expect(page.getByRole('button', { name: /신규 등록/ })).toBeVisible({ timeout: 120_000 })
   const registration = new GeneralProgramRegistrationPage(page, regCase, {
     skipOptionalUploads: true,
     safeWagePaymentItems: true,
