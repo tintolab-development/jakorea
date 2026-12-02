@@ -3,6 +3,7 @@ on:
   push:
     branches: ['fix/ja62-administrative-consent-write-20261203']
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [sub]
     paths:
       - 'apps/platform/src/features/mypage/instructor-apply/consent/**'
@@ -86,7 +87,7 @@ jobs:
           const r = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
           const suites = ['notice-subject-birth-range.test.ts', 'prepare-frozen-notice-draft.test.ts', 'assigned-institution-crime-check.test.ts', 'notice-create-payload.test.ts'];
           const results = r.testResults || [];
-          if (r.success !== true || r.numTotalTests < 19 || r.numPassedTests !== r.numTotalTests ||
+          if (r.success !== true || r.numTotalTests < 23 || r.numPassedTests !== r.numTotalTests ||
               r.numFailedTests !== 0 || r.numPendingTests !== 0 ||
               suites.some(name => !results.some(s => s.name.endsWith('/' + name) && s.status === 'passed'))) {
             throw new Error('JA62 regression evidence incomplete');
@@ -97,5 +98,5 @@ jobs:
       - name: Platform typecheck and changed-file lint
         run: |
           pnpm --filter platform typecheck
-          pnpm --filter platform exec eslint src/features/mypage/instructor-apply/consent/notice-subject-birth-range.ts src/features/mypage/instructor-apply/consent/consent-short-essay-fill-fields.tsx src/features/mypage/instructor-apply/consent/write-form.tsx src/features/mypage/instructor-apply/consent/id-type-with-input-fields.tsx src/features/mypage/instructor-apply/consent/prepare-frozen-notice-draft.ts tests/notice-subject-birth-range.test.ts tests/prepare-frozen-notice-draft.test.ts
+          pnpm --filter platform exec eslint src/features/mypage/instructor-apply/consent/notice-subject-birth-range.ts src/features/mypage/instructor-apply/consent/consent-short-essay-fill-fields.tsx src/features/mypage/instructor-apply/consent/write-form.tsx src/features/mypage/instructor-apply/consent/id-type-with-input-fields.tsx src/features/mypage/instructor-apply/consent/prepare-frozen-notice-draft.ts src/features/mypage/instructor-apply/consent/portal-consent-version-recovery.ts tests/notice-subject-birth-range.test.ts tests/prepare-frozen-notice-draft.test.ts
           echo 'JA62_NOTICE_CONSENT=PASS|DEPLOYMENT=NONE'
