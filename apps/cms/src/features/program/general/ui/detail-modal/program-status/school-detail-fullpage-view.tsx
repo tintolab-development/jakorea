@@ -103,7 +103,11 @@ import { companySchoolQueryKeys } from '@/features/program/1c-1s/api/query-keys'
 import { fetchCompanySchoolAssignmentBoard } from '@/features/program/1c-1s/api/instructor-assignment-conflict-service'
 import { fetchGeneralInstructorAssignmentBoard } from '@/features/program/general/api/instructor-assignment-board-service'
 import { resolveInstructorAssignmentScheduleId } from '@/features/program/general/lib/resolve-instructor-assignment-schedule-id'
-import { collectCompanySchoolConfirmedScheduleIds } from '@/features/program/1c-1s/lib/company-school-assignment-policy'
+import {
+  assertCompanySchoolAssignmentDatesCurrent,
+  collectCompanySchoolConfirmedScheduleIds,
+  COMPANY_SCHOOL_PAST_ASSIGNMENT_DATE_MESSAGE,
+} from '@/features/program/1c-1s/lib/company-school-assignment-policy'
 import { invalidateCompanySchoolAssignmentProgress } from '@/features/program/1c-1s/lib/company-school-assignment-progress-cache'
 import {
   buildCompanySchoolWaitingInstructorRows,
@@ -1855,6 +1859,10 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
         assignInFlightRef.current = true
         setAssignSubmitting(true)
         try {
+          const dateOf = (waitingRow: WaitingInstructorRow) => ({
+            date: waitingRow.hopeDate ?? waitingRow.hopeScheduleLine,
+          })
+          if (isCompanySchool) assertCompanySchoolAssignmentDatesCurrent(rows.map(dateOf))
           let leadAssigned = currentAssignedCount > 0 && assignedRows.some(i => i.role === 'lead')
           for (const waitingRow of rows) {
             const memberIdRaw =
@@ -1910,6 +1918,7 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
               pendingAssignNotifyRef.current?.manualNotifyAt,
               { allowOnAnnouncement: !isCompanySchool }
             )
+            if (isCompanySchool) assertCompanySchoolAssignmentDatesCurrent([dateOf(waitingRow)])
             await createInstructorAssignmentRemote(programId, {
               instructorMemberId: memberId,
               ...scheduleTarget,
@@ -1938,6 +1947,13 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
             showApprovalAlarmSection,
           })
         } catch (error) {
+          if (isCompanySchool && error instanceof Error &&
+              error.message === COMPANY_SCHOOL_PAST_ASSIGNMENT_DATE_MESSAGE) {
+            await invalidateAssignmentBoard()
+            setSelectedWaitingKeys([])
+            showAlert({ title: '배정 실패', content: COMPANY_SCHOOL_PAST_ASSIGNMENT_DATE_MESSAGE })
+            return
+          }
           const code =
             error && typeof error === 'object' && 'response' in error
               ? String(
@@ -2371,6 +2387,7 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
       setAssignSubmitting(true)
       pendingAssignNotifyRef.current = payload
       try {
+        if (isCompanySchool) assertCompanySchoolAssignmentDatesCurrent(selectedSessions)
         const assignmentNotify = toInstructorAssignmentCreateNotifyTiming(
           payload.notifyTiming,
           payload.manualNotifyAt,
@@ -2406,6 +2423,7 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
             })
             return
           }
+          if (isCompanySchool) assertCompanySchoolAssignmentDatesCurrent([session])
           await createInstructorAssignmentRemote(programId, {
             instructorMemberId: memberId,
             ...scheduleTarget,
@@ -2428,6 +2446,15 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
           showApprovalAlarmSection: meta?.isNewApproval ?? false,
         })
       } catch (error) {
+        if (isCompanySchool && error instanceof Error &&
+            error.message === COMPANY_SCHOOL_PAST_ASSIGNMENT_DATE_MESSAGE) {
+          await invalidateAssignmentBoard()
+          pendingAddAssignRef.current = null
+          setAddAssignModalOpen(false)
+          setAddModalOpenedFromOverflow(false)
+          showAlert({ title: '배정 실패', content: COMPANY_SCHOOL_PAST_ASSIGNMENT_DATE_MESSAGE })
+          return
+        }
         const code =
           error && typeof error === 'object' && 'response' in error
             ? String(
