@@ -241,10 +241,10 @@ export function mergeScheduleSheetPreviewRegions(
 }
 
 /** 편집 중(draft)에 학급 배정이 있는지 — 미저장 empty 안내 구분용 */
-export function hasDraftScheduleSheetAssignments(): boolean {
+export function hasDraftScheduleSheetAssignments(programId?: string | null): boolean {
   for (const region of listUjatEducationRegionsActive()) {
     const draft = getUjatScheduleAssignDraftRegionState(
-      region.key as UjatInstitutionApplicationRegionKey
+      region.key as UjatInstitutionApplicationRegionKey, programId
     )
     for (const day of Object.values(draft.days)) {
       if (day.rows.some(row => row.institutionRowId && row.gradeValues.length > 0)) {

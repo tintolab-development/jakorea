@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  ensureUjatScheduleAssignDays,
   getUjatScheduleAssignDraftRegionState,
   getUjatScheduleAssignRegionState,
   removeUjatScheduleAssignInstitutionRows,
@@ -38,5 +39,16 @@ describe('removeUjatScheduleAssignInstitutionRows', () => {
       expect(state.days['2026-04-10']?.rows).toHaveLength(1)
       expect(state.days['2026-04-10']?.rows[0]?.institutionRowId).toBeNull()
     }
+  })
+})
+
+
+describe('program scoped calendar draft', () => {
+  it('같은 지역의 두 프로그램은 날짜와 배정 상태를 공유하지 않는다', () => {
+    ensureUjatScheduleAssignDays('seoul', ['2027-04-30', '2027-05-07'], 'program-a')
+    ensureUjatScheduleAssignDays('seoul', ['2027-09-10'], 'program-b')
+    expect(Object.keys(getUjatScheduleAssignDraftRegionState('seoul', 'program-a').days)).toEqual(['2027-04-30', '2027-05-07'])
+    expect(Object.keys(getUjatScheduleAssignDraftRegionState('seoul', 'program-b').days)).toEqual(['2027-09-10'])
+    expect(getUjatScheduleAssignDraftRegionState('seoul', 'program-a').days['2027-04-30']?.rows[0]?.institutionRowId).toBeNull()
   })
 })

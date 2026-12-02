@@ -54,6 +54,7 @@ export function useUjatInstitutionScheduleAssign(
   programId?: string | null
 ) {
   const remoteEnabled = shouldUseUjatApplicationsRemoteApi() && Boolean(programId)
+  const scopeProgramId = remoteEnabled ? programId : undefined
   const queryClient = useQueryClient()
   const [version, setVersion] = useState(0)
   // remote 활성 시 첫 paint부터 로딩 — 탭 전환 empty → content 시프트 방지
@@ -172,7 +173,7 @@ export function useUjatInstitutionScheduleAssign(
     void (async () => {
       setHydrating(true)
       try {
-        let draft = getUjatScheduleAssignDraftRegionState(regionKey)
+        let draft = getUjatScheduleAssignDraftRegionState(regionKey, scopeProgramId)
         const assignmentList = await fetchUjatOrganizationScheduleAssignments(String(programId), {
           educationRegionCode,
         })
@@ -277,7 +278,7 @@ export function useUjatInstitutionScheduleAssign(
             )
           }
           hydratedSignatureByInstitutionRef.current = signatures
-          replaceUjatScheduleAssignRegionState(regionKey, draft)
+          replaceUjatScheduleAssignRegionState(regionKey, draft, scopeProgramId)
           hydratedKeyRef.current = hydrateKey
           setVersion(v => v + 1)
         }
@@ -297,6 +298,7 @@ export function useUjatInstitutionScheduleAssign(
     assignDates,
     calendarLoading,
     calendarError,
+    scopeProgramId,
     programId,
     regionKey,
     remoteEnabled,
@@ -309,8 +311,8 @@ export function useUjatInstitutionScheduleAssign(
 
   const regionState = useMemo(() => {
     void version
-    return getUjatScheduleAssignDraftRegionState(regionKey)
-  }, [regionKey, version])
+    return getUjatScheduleAssignDraftRegionState(regionKey, scopeProgramId)
+  }, [regionKey, scopeProgramId, version])
 
   /**
    * 화면용 기관명 — 이미 배정 일정이 있는 기관(서버 일정 응답)만 있으면 새로 배정하는 기관은
@@ -335,10 +337,11 @@ export function useUjatInstitutionScheduleAssign(
     if (assignDates.length === 0) return
     ensureUjatScheduleAssignDays(
       regionKey,
-      assignDates.map(entry => entry.isoDate)
+      assignDates.map(entry => entry.isoDate),
+      scopeProgramId
     )
     setVersion(v => v + 1)
-  }, [assignDates, hydrating, calendarLoading, calendarError, hydrationError, regionKey])
+  }, [assignDates, hydrating, calendarLoading, calendarError, hydrationError, regionKey, scopeProgramId])
 
   const schoolsByDate = useMemo(() => {
     const map: Record<string, ReturnType<typeof listAssignableSchoolsForDate>> = {}
@@ -366,10 +369,10 @@ export function useUjatInstitutionScheduleAssign(
       patchUjatScheduleAssignDay(regionKey, isoDate, day => ({
         ...day,
         rows: [...day.rows, createEmptyRow()],
-      }))
+      }), scopeProgramId)
       bump()
     },
-    [regionKey, bump]
+    [regionKey, scopeProgramId, bump]
   )
 
   const updateAssignmentRow = useCallback(
@@ -377,10 +380,10 @@ export function useUjatInstitutionScheduleAssign(
       patchUjatScheduleAssignDay(regionKey, isoDate, day => ({
         ...day,
         rows: day.rows.map(row => (row.id === rowId ? { ...row, ...patch } : row)),
-      }))
+      }), scopeProgramId)
       bump()
     },
-    [regionKey, bump]
+    [regionKey, scopeProgramId, bump]
   )
 
   const removeAssignmentRow = useCallback(
@@ -391,28 +394,28 @@ export function useUjatInstitutionScheduleAssign(
           ...day,
           rows: day.rows.filter(row => row.id !== rowId),
         }
-      })
+      }, scopeProgramId)
       bump()
     },
-    [regionKey, bump]
+    [regionKey, scopeProgramId, bump]
   )
 
   const setMaxClassesPerDay = useCallback(
     (semester: UjatInstitutionEducationSemesterKey, value: string) => {
-      patchUjatScheduleAssignMaxClassesPerDay(regionKey, semester, value.replace(/\D/g, ''))
+      patchUjatScheduleAssignMaxClassesPerDay(regionKey, semester, value.replace(/\D/g, ''), scopeProgramId)
       bump()
     },
-    [regionKey, bump]
+    [regionKey, scopeProgramId, bump]
   )
 
   const setExpectedVolunteerCount = useCallback(
     (semester: UjatInstitutionEducationSemesterKey, value: string) => {
       patchUjatScheduleAssignEstimation(regionKey, semester, {
         expectedVolunteerCount: value.replace(/\D/g, ''),
-      })
+      }, scopeProgramId)
       bump()
     },
-    [regionKey, bump]
+    [regionKey, scopeProgramId, bump]
   )
 
   const semesterClassTotals = useMemo(() => {
@@ -456,7 +459,7 @@ export function useUjatInstitutionScheduleAssign(
     }
     setSaving(true)
     try {
-      const draft = getUjatScheduleAssignDraftRegionState(regionKey)
+      const draft = getUjatScheduleAssignDraftRegionState(regionKey, scopeProgramId)
       const unmapped = Object.values(draft.days).filter(day =>
         !scheduleIdByIsoDate.has(day.isoDate) && day.rows.some(row => row.institutionRowId && row.gradeValues.length > 0)
       ).map(day => day.isoDate)
@@ -617,6 +620,7 @@ export function useUjatInstitutionScheduleAssign(
     programId,
     queryClient,
     regionKey,
+    scopeProgramId,
     remoteEnabled,
     scheduleIdByIsoDate,
     calendarLoading,

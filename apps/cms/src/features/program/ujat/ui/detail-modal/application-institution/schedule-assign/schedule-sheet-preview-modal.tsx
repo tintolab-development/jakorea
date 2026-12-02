@@ -183,7 +183,7 @@ export function UjatInstitutionScheduleSheetPreviewModal({
     ? assignmentsQuery.error ?? schedulesQuery.error ?? typedDetailQuery.error ?? calendar.error ?? applicationsQuery.error
     : null
 
-  const emptyMessage = hasDraftScheduleSheetAssignments()
+  const emptyMessage = hasDraftScheduleSheetAssignments(remoteEnabled ? programId : undefined)
     ? '화면에 작성 중인 임시 배정이 있습니다. 임시 배정 저장 후 다시 확인해 주세요.'
     : '배정된 지역이 없습니다. 임시 배정을 저장한 뒤 다시 확인해 주세요.'
 
