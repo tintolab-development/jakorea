@@ -207,6 +207,7 @@ import {
   getUjatInterviewSelectedSlotConflict,
   type UjatInterviewSelectedSlot,
 } from '@/features/program/ujat/api/interview-selected-slots'
+import { isGuardedUjatMediaBusy } from '@/features/program/ujat/api/guarded-recruitment-media'
 import { getRecruitTypedInterviewRecordForScope } from '@/features/program/shared/lib/recruit-typed-interview-record-bridge'
 import { ujatVolunteerRecruitInterviewNamespace } from '@/features/program/ujat/lib/ujat-recruit-volunteer-half-overlay'
 import { beginBlockingOverlay } from '@/shared/ui/blocking-overlay-store'
@@ -1253,14 +1254,14 @@ function UjatProgramDetailFullPageModalContent({
   }, [detailRequiredHighlight, displayProgram, educationScheduleForm, infoResetToProgram, setEditMode])
 
   const isEditModeRecruitParticipant =
-    open &&
+    open && canWrite &&
     activeRecruitTab === 'recruit_participant' &&
     editTab === 'recruit_participant' &&
     !!displayProgram &&
     canUjatRecruitmentInfoEdit(displayProgram, 'recruit_participant')
 
   const isEditModeRecruitVolunteer =
-    open &&
+    open && canWrite &&
     !!activeRecruitTab &&
     (activeRecruitTab === 'recruit_volunteer_h1' || activeRecruitTab === 'recruit_volunteer_h2') &&
     editTab === activeRecruitTab &&
@@ -1656,6 +1657,11 @@ function UjatProgramDetailFullPageModalContent({
 
   const handleRecruitmentSave = useCallback(async () => {
     if (!activeRecruitTab || !displayProgram || !canWrite || !isRecruitEditMode) return
+    const activeRow = resolveUjatRecruitmentInfoRow(displayProgram, activeRecruitTab)
+    if (activeRow?.id != null && isGuardedUjatMediaBusy(Number(displayProgram.id), activeRow.id)) {
+      void showAlert({ title: '파일 저장 중', content: '파일 저장을 마친 뒤 모집 정보를 수정해 주세요.' })
+      return
+    }
     if (!canUjatRecruitmentInfoEdit(displayProgram, activeRecruitTab)) {
       void showAlert({
         title: PROGRAM_RECRUITMENT_INFO_EDIT_BLOCKED_ALERT_TITLE,

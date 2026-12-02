@@ -50,7 +50,13 @@ export function parseUjatRecruitmentInfoWindow(value: unknown): UjatRecruitmentI
     const date = new Date(first + 'T00:00:00Z')
     if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== first) return null
   }
-  return { firstEducationDate: first, editable: row.editable }
+  return {
+    firstEducationDate: first,
+    editable: row.editable,
+    ...(typeof row.mediaPreconditionsSupported === 'boolean'
+      ? { mediaPreconditionsSupported: row.mediaPreconditionsSupported }
+      : {}),
+  }
 }
 
 function typedRecruitmentWindowFields(

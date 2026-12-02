@@ -7,6 +7,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Program } from '@/types/domain'
+import { resolveGuardedUjatMediaTarget } from '@/features/program/ujat/api/guarded-recruitment-media'
+import { GuardedUjatAttachmentField, GuardedUjatThumbnailField } from '@/features/program/ujat/ui/detail-modal/info/ujat-guarded-recruitment-media-fields'
 import { Controller } from 'react-hook-form'
 import type { ControllerRenderProps, FieldPath, UseFormReturn } from 'react-hook-form'
 import type { ProgramDetailEditFormValues } from '@/features/program/shared/model/program-detail-edit-schema'
@@ -487,7 +489,8 @@ function useDetailInfoEditorBlock(
   program: Program,
   isEditMode: boolean,
   form: UseFormReturn<ProgramDetailEditFormValues> | undefined,
-  onRegisterGetAdditionalContentHtml?: (getter: () => string) => void
+  onRegisterGetAdditionalContentHtml?: (getter: () => string) => void,
+  guardedUjatMedia = false
 ) {
   const [uploadingThumbnail, setUploadingThumbnail] = useState(false)
   const [thumbnailPreviewBlobUrl, setThumbnailPreviewBlobUrl] = useState<string | null>(null)
@@ -533,7 +536,7 @@ function useDetailInfoEditorBlock(
     typedDraftMedia && isFormEdit ? form!.watch('recruitmentThumbnailFileName') : undefined
 
   useEffect(() => {
-    if (!hasProgramMediaTarget(program)) {
+    if (guardedUjatMedia || !hasProgramMediaTarget(program)) {
       return
     }
     let cancelled = false
@@ -562,13 +565,14 @@ function useDetailInfoEditorBlock(
     }
     // form identity는 렌더마다 바뀔 수 있어 program.id·모집 행 기준으로만 동기화
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sync from attachments API SSOT
-  }, [program.id, program.activeRecruitmentId])
+  }, [program.id, program.activeRecruitmentId, guardedUjatMedia])
 
   const activeRowThumbnailId = program.programRecruitments?.find(
     row => row.id != null && row.id === program.activeRecruitmentId
   )?.thumbnailFileObjectId
 
   useEffect(() => {
+    if (guardedUjatMedia) return
     let cancelled = false
     let createdUrl: string | null = null
     void (async () => {
@@ -626,6 +630,7 @@ function useDetailInfoEditorBlock(
     program.id,
     program.activeRecruitmentId,
     activeRowThumbnailId,
+    guardedUjatMedia,
     typedDraftMedia,
     draftThumbId,
     draftThumbName,
@@ -1111,6 +1116,7 @@ export function DetailInfoSection({
   thumbnailButtonLabel,
   resizeInScrollableContainer,
 }: DetailInfoSectionProps) {
+  const guardedMedia = resolveGuardedUjatMediaTarget(program)
   const variantCopy = resolveDetailInfoVariantCopy(variant)
   const resizeEditorsInScrollableContainer = resizeInScrollableContainer ?? variant === 'general'
   const {
@@ -1130,7 +1136,8 @@ export function DetailInfoSection({
     program,
     isEditMode,
     form,
-    onRegisterGetAdditionalContentHtml
+    onRegisterGetAdditionalContentHtml,
+    guardedMedia !== null
   )
 
   const headerDescription = !isFormEdit
@@ -1152,7 +1159,15 @@ export function DetailInfoSection({
         className="project-info-detail-info-section__frame"
       >
         {showThumbnail ? (
-          <ThumbnailImageField
+          guardedMedia ? (
+            <GuardedUjatThumbnailField
+              key={`${guardedMedia.programId}:${guardedMedia.recruitmentId}:thumbnail:${isFormEdit}`}
+              target={guardedMedia} editable={isFormEdit && !legacyInfoOnly} title={program.title}
+              labelWidth={DETAIL_INFO_FIELD_LABEL_WIDTH} guideLines={variantCopy.thumbnailGuideLines}
+              buttonLabel={thumbnailButtonLabel}
+            />
+          ) : (
+            <ThumbnailImageField
             program={program}
             isEditMode={isEditMode && !mediaReadOnly && !legacyInfoOnly}
             isFormEdit={isFormEdit && !mediaReadOnly && !legacyInfoOnly}
@@ -1167,6 +1182,7 @@ export function DetailInfoSection({
             showRequiredStar={false}
             buttonLabel={thumbnailButtonLabel}
           />
+          )
         ) : null}
         <ProgramDetailTextAreaField
           label="프로그램 설명"
@@ -1244,7 +1260,16 @@ export function DetailInfoSection({
           placeholder={placeholderOverrides?.additionalContent ?? '내용을 작성하세요'}
           readContent={additionalContentReadContent(program, emptyReadDisplay)}
         />
-        <AttachmentDetailField
+        {guardedMedia ? (
+          <GuardedUjatAttachmentField
+            key={`${guardedMedia.programId}:${guardedMedia.recruitmentId}:attachments:${isFormEdit}`}
+            target={guardedMedia} editable={isFormEdit && !legacyInfoOnly}
+            labelWidth={DETAIL_INFO_FIELD_LABEL_WIDTH} guideLines={variantCopy.attachmentGuideLines}
+            accept={variantCopy.attachmentAccept} maxFileCount={variantCopy.attachmentMaxCount}
+            maxTotalBytes={variantCopy.attachmentMaxTotalBytes}
+          />
+        ) : (
+          <AttachmentDetailField
           program={program}
           isEditMode={isEditMode && !mediaReadOnly && !legacyInfoOnly}
           isFormEdit={isFormEdit && !mediaReadOnly && !legacyInfoOnly}
@@ -1259,6 +1284,7 @@ export function DetailInfoSection({
           maxFileCount={variantCopy.attachmentMaxCount}
           maxTotalBytes={variantCopy.attachmentMaxTotalBytes}
         />
+        )}
       </DetailInfoForm>
     </>
   )
@@ -1461,6 +1487,7 @@ export function VolunteerDetailInfoSection({
   thumbnailButtonLabel,
   resizeInScrollableContainer,
 }: VolunteerDetailInfoSectionProps) {
+  const guardedMedia = resolveGuardedUjatMediaTarget(program)
   const variantCopy = resolveDetailInfoVariantCopy(variant)
   const resizeEditorsInScrollableContainer = resizeInScrollableContainer ?? variant === 'general'
   const {
@@ -1480,7 +1507,8 @@ export function VolunteerDetailInfoSection({
     program,
     isEditMode,
     form,
-    onRegisterGetAdditionalContentHtml
+    onRegisterGetAdditionalContentHtml,
+    guardedMedia !== null
   )
 
   const applicationMethod = resolveTextReadContent(
@@ -1507,7 +1535,15 @@ export function VolunteerDetailInfoSection({
         mode={isFormEdit ? 'edit' : 'view'}
         className="project-info-detail-info-section__frame"
       >
-        <ThumbnailImageField
+        {guardedMedia ? (
+            <GuardedUjatThumbnailField
+              key={`${guardedMedia.programId}:${guardedMedia.recruitmentId}:thumbnail:${isFormEdit}`}
+              target={guardedMedia} editable={isFormEdit} title={program.title}
+              labelWidth={DETAIL_INFO_FIELD_LABEL_WIDTH} guideLines={variantCopy.thumbnailGuideLines}
+              buttonLabel={thumbnailButtonLabel}
+            />
+          ) : (
+            <ThumbnailImageField
           program={program}
           isEditMode={isEditMode && !mediaReadOnly}
           isFormEdit={isFormEdit && !mediaReadOnly}
@@ -1522,6 +1558,7 @@ export function VolunteerDetailInfoSection({
           showRequiredStar={false}
           buttonLabel={thumbnailButtonLabel}
         />
+          )}
         <ProgramDetailTextAreaField
           label="프로그램 설명"
           showRequiredStar={false}
@@ -1587,7 +1624,16 @@ export function VolunteerDetailInfoSection({
           placeholder={placeholderOverrides?.otherNotes ?? '기타사항'}
           readContent={otherNotes}
         />
-        <AttachmentDetailField
+        {guardedMedia ? (
+          <GuardedUjatAttachmentField
+            key={`${guardedMedia.programId}:${guardedMedia.recruitmentId}:attachments:${isFormEdit}`}
+            target={guardedMedia} editable={isFormEdit}
+            labelWidth={DETAIL_INFO_FIELD_LABEL_WIDTH} guideLines={variantCopy.attachmentGuideLines}
+            accept={variantCopy.attachmentAccept} maxFileCount={variantCopy.attachmentMaxCount}
+            maxTotalBytes={variantCopy.attachmentMaxTotalBytes}
+          />
+        ) : (
+          <AttachmentDetailField
           program={program}
           isEditMode={isEditMode && !mediaReadOnly}
           isFormEdit={isFormEdit && !mediaReadOnly}
@@ -1602,6 +1648,7 @@ export function VolunteerDetailInfoSection({
           maxFileCount={variantCopy.attachmentMaxCount}
           maxTotalBytes={variantCopy.attachmentMaxTotalBytes}
         />
+        )}
       </DetailInfoForm>
     </>
   )

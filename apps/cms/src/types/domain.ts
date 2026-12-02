@@ -533,6 +533,8 @@ export type RecruitmentInterviewConfig = {
 export type UjatRecruitmentInfoWindow = Readonly<{
   firstEducationDate: string | null
   editable: boolean
+  /** Optional on old servers; only true enables guarded media editing. */
+  mediaPreconditionsSupported?: boolean
 }>
 
 export interface ProgramRecruitmentWindow {
