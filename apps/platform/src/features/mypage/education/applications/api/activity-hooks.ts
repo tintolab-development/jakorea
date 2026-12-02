@@ -33,6 +33,7 @@ import { buildAssignedSettlementItems } from '../../settlements/lib/assigned-set
 import { getAllLectureReportAssignments } from '../../schedules/api/lecture-report-client'
 import { asAssignmentDisplayText } from '../../schedules/lib/instructor-assignment-support'
 import { mapPortalFormListItem } from '../../surveys/lib/map-portal-form-list-item'
+import { buildNoticeCreatePayload } from '../../notices/lib/notice-create-payload'
 import {
   isPortalSatisfactionFormType,
   isPortalSurveyFormType,
@@ -435,7 +436,6 @@ export type CreateApplicationNoticeInput = {
   title?: string
   content: string
   visibilityType: string
-  organizationApplicationId?: number
   attachmentFiles?: File[]
   inlineImageFileObjectIds?: number[]
 }
@@ -450,6 +450,7 @@ export function useCreateApplicationNoticeMutation(
       if (!applicationType || !applicationId) {
         throw new Error('application scope is required')
       }
+      const payload = buildNoticeCreatePayload(applicationType, applicationId, input)
       const files = input.attachmentFiles ?? []
       const fileObjectIds =
         files.length > 0
@@ -463,17 +464,13 @@ export function useCreateApplicationNoticeMutation(
             )
           : []
 
-      const created = await createApplicationNotice(applicationType, applicationId, {
-        title: input.title?.trim() ?? '',
-        content: input.content,
-        visibilityType: input.visibilityType,
-        organizationApplicationId: input.organizationApplicationId,
-      })
+      const created = await createApplicationNotice(applicationType, applicationId, payload)
       const postId = created.postId
       if (postId == null) {
         throw new Error('PORTAL_NOTICE_CREATE_MISSING_POST_ID')
       }
-      if (input.inlineImageFileObjectIds) {
+      // A new text-only post has no image bindings to replace.
+      if (input.inlineImageFileObjectIds?.length) {
         await putApplicationNoticeInlineImages(
           applicationType,
           applicationId,

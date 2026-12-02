@@ -203,12 +203,6 @@ export function EducationProgramNoticeWriteModal({
 
     const title = deriveNoticeTitleFromHtml(content)
     const visibilityType = buildPostWriteVisibilityType(audience)
-    const organizationApplicationId =
-      program.programAudience === 'organization' ? Number(applicationId) : undefined
-    const orgId =
-      organizationApplicationId != null && !Number.isNaN(organizationApplicationId)
-        ? organizationApplicationId
-        : undefined
 
     if (!isRemoteApiConfigured()) {
       setAlert(educationNoticeAlert('API가 설정되지 않아 등록할 수 없습니다.'))
@@ -229,7 +223,6 @@ export function EducationProgramNoticeWriteModal({
           title,
           content,
           visibilityType,
-          organizationApplicationId: orgId,
           attachmentFiles: attachments.map(item => item.file),
           inlineImageFileObjectIds,
         })
