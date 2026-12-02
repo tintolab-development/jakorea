@@ -10,9 +10,10 @@ vi.mock('@/features/program/ujat/api/applications-remote-capabilities', () => ({
 vi.mock('@/features/program/ujat/api/applications-service', () => ({
   listUjatInstitutionApplicationsPage: vi.fn(),
 }))
-vi.mock('@/features/program/ujat/api/typed-detail-client', () => ({
-  fetchUjatTypedDetailRemote: vi.fn(),
-}))
+vi.mock('@/features/program/ujat/api/typed-detail-client', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/features/program/ujat/api/typed-detail-client')>()
+  return { ...actual, fetchUjatTypedDetailRemote: vi.fn() }
+})
 vi.mock('@/features/program/ujat/api/korean-public-holidays', () => ({
   fetchKoreanPublicHolidays: vi.fn(),
 }))
@@ -84,10 +85,15 @@ describe('UJAT registered assignment calendar hook', () => {
     expect(replaceUjatPlanningEstimates).not.toHaveBeenCalled()
   })
 
-  it('신청 기관의 희망일과 관계없이 전체 날짜를 유지하되 학교 후보는 기존 정책대로 구분한다', async () => {
+  it.each([
+    ['evaluation_pending', true],
+    ['temp_assigned', true],
+    ['temp_rejected', false],
+    ['application_rejected', false],
+  ] as const)('기관 상태 %s에서도 날짜는 유지하고 학교 후보만 기존 정책으로 제한한다', async (status, assignable) => {
     vi.mocked(listUjatInstitutionApplicationsPage).mockResolvedValue({
       rows: [{ id: '123', no: 1, institutionName: '테스트 학교', regionKey: 'seoul',
-        tempAssignmentStatus: 'evaluation_pending', gradeClassCounts: [{ gradeLabel: '1학년', classCount: 1 }],
+        tempAssignmentStatus: status, gradeClassCounts: [{ gradeLabel: '1학년', classCount: 1 }],
         totalClassCount: 1, scheduleSlots: { '2027-04-30': 'O' }, preferredScheduleIdByIso: { '2027-04-30': 11 },
         sessionIsoDates: [], teacherName: '-' }],
       page: 0, size: 20, totalElements: 1, hasMore: false,
@@ -97,7 +103,7 @@ describe('UJAT registered assignment calendar hook', () => {
     await waitFor(() => {
       expect(result.current.contentLoading).toBe(false)
       expect(result.current.assignDates).toHaveLength(3)
-      expect(result.current.schoolsByDate['2027-04-30']?.map(row => row.id)).toEqual(['123'])
+      expect(result.current.schoolsByDate['2027-04-30']?.map(row => row.id)).toEqual(assignable ? ['123'] : [])
     })
     expect(result.current.schoolsByDate['2027-05-14']).toEqual([])
     expect(result.current.scheduleIdByIsoDate.get('2027-04-30')).toBe(11)

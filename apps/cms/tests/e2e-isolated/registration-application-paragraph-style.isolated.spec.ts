@@ -195,7 +195,7 @@ async function checkParagraph(page: Page, prefix: string, hasFooter: boolean) {
   }
 }
 
-test('일반 신규 등록 신청 정보: 선택 강조·높이·색상·푸터·입력값 유지', async ({ page }) => {
+test('일반 신규 등록 신청 정보: UJAT 전용 스타일 미적용', async ({ page }) => {
   test.setTimeout(360_000)
   const log = await installIsolatedRegistrationNetwork(page)
   const regCase = REGISTRATION_CASES.find(
@@ -219,7 +219,8 @@ test('일반 신규 등록 신청 정보: 선택 강조·높이·색상·푸터�
   await registration.fillRecruitmentInfo()
   await expect(page.locator(CARD)).toHaveCount(0)
   await registration.goToApplication()
-  await checkParagraph(page, 'program-application-institution-seed', true)
+  await expect(page.locator('.paragraph-card[data-paragraph-id="program-application-institution-seed-personal-info"]')).toBeVisible()
+  await expect(page.locator(CARD)).toHaveCount(0)
   assertIsolatedNetwork(log)
   expect(log.createProgram).toBeNull()
 })

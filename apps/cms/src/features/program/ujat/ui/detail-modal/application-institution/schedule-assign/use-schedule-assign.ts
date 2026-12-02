@@ -67,6 +67,8 @@ export function useUjatInstitutionScheduleAssign(
   const hydratedKeyRef = useRef<string | null>(null)
   const studentCountByClassRef = useRef<Map<string, number>>(new Map())
   const hydratedSignatureByInstitutionRef = useRef<Map<string, string>>(new Map())
+  const hydratedProjectionByInstitutionRef = useRef<Map<string, string>>(new Map())
+  const unresolvedInstitutionIdsRef = useRef<Set<string>>(new Set())
   const educationRegionCode = toUjatEducationRegionCode(regionKey)
   const listQuery = useMemo(
     () => ({ educationRegionCode }),
@@ -251,20 +253,14 @@ export function useUjatInstitutionScheduleAssign(
         if (!cancelled) {
           setHydrationError(null)
           const signatures = new Map<string, string>()
+          const projections = new Map<string, string>()
+          const unresolved = new Set<string>()
           const institutionIds = new Set<string>([
             ...byApp.keys(),
             ...regionAppIds,
           ])
           for (const institutionId of institutionIds) {
             const remoteSlots = remoteSlotsByApp.get(institutionId) ?? []
-            if (remoteSlots.length > 0) {
-              // 서버 응답 studentCount(hydrate 포함) 서명
-              signatures.set(
-                institutionId,
-                serializeRemoteTemporaryScheduleSlots(remoteSlots)
-              )
-              continue
-            }
             const body = buildTemporaryScheduleSaveRequest({
               regionKey,
               regionState: draft,
@@ -272,12 +268,22 @@ export function useUjatInstitutionScheduleAssign(
               scheduleIdByIsoDate,
               studentCountByClass: studentCountByClassRef.current,
             })
-            signatures.set(
-              institutionId,
-              body ? serializeTemporaryScheduleSlots(body.slots) : ''
-            )
+            const projected = body ? serializeTemporaryScheduleSlots(body.slots) : ''
+            projections.set(institutionId, projected)
+            if (remoteSlots.length > 0) {
+              const serverSignature = serializeRemoteTemporaryScheduleSlots(remoteSlots)
+              signatures.set(institutionId, serverSignature)
+              // 화면에서 온전히 복원할 수 없는 기존 슬롯은 수정하지 않는다.
+              if (serverSignature !== projected || body?.slots.length !== remoteSlots.length) {
+                unresolved.add(institutionId)
+              }
+            } else {
+              signatures.set(institutionId, projected)
+            }
           }
           hydratedSignatureByInstitutionRef.current = signatures
+          hydratedProjectionByInstitutionRef.current = projections
+          unresolvedInstitutionIdsRef.current = unresolved
           replaceUjatScheduleAssignRegionState(regionKey, draft, scopeProgramId)
           hydratedKeyRef.current = hydrateKey
           setVersion(v => v + 1)
@@ -484,6 +490,23 @@ export function useUjatInstitutionScheduleAssign(
         applicationRows.map(row => [row.id, row.institutionName?.trim() || ''])
       )
 
+      // 한 기관의 기존 슬롯이 모두 복원되지 않았으면 변경된 해당 기관의 전체 교체를 금지한다.
+      // 다른 기관을 먼저 저장한 뒤 오류를 발견하지 않도록 모든 기관을 선검증한다.
+      for (const institutionId of institutionIds) {
+        if (!unresolvedInstitutionIdsRef.current.has(institutionId)) continue
+        const body = buildTemporaryScheduleSaveRequest({
+          regionKey,
+          regionState: draft,
+          institutionRowId: institutionId,
+          scheduleIdByIsoDate,
+          studentCountByClass: studentCountByClassRef.current,
+        })
+        const next = body ? serializeTemporaryScheduleSlots(body.slots) : ''
+        if (next !== hydratedProjectionByInstitutionRef.current.get(institutionId)) {
+          return { ok: false as const, message: '기존 배정 일정 중 복원되지 않은 슬롯이 있습니다. 해당 기관 일정을 다시 확인해 주세요.' }
+        }
+      }
+
       for (const institutionId of institutionIds) {
         const name =
           organizationNamesByApplicationId[institutionId]?.trim() ||
@@ -499,7 +522,7 @@ export function useUjatInstitutionScheduleAssign(
         const nextSignature = body ? serializeTemporaryScheduleSlots(body.slots) : ''
         const previousSignature =
           hydratedSignatureByInstitutionRef.current.get(institutionId) ?? ''
-        if (nextSignature === previousSignature) continue
+        if (nextSignature === previousSignature || nextSignature === hydratedProjectionByInstitutionRef.current.get(institutionId)) continue
         if (!body) {
           results.push({
             institutionId,
@@ -517,6 +540,7 @@ export function useUjatInstitutionScheduleAssign(
           for (const [key, value] of savedCounts) {
             studentCountByClassRef.current.set(key, value)
           }
+          hydratedProjectionByInstitutionRef.current.set(institutionId, nextSignature)
           hydratedSignatureByInstitutionRef.current.set(
             institutionId,
             savedSlots.length > 0
