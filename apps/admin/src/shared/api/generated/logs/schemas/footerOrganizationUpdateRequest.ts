@@ -25,6 +25,7 @@ export interface FooterOrganizationUpdateRequest {
   /**
      * @minLength 0
      * @maxLength 20
+     * @pattern ^\d{5}$
      */
   postalCode: string;
   /**
@@ -35,6 +36,7 @@ export interface FooterOrganizationUpdateRequest {
   /**
      * @minLength 0
      * @maxLength 50
+     * @pattern ^\d{3}-\d{2}-\d{5}$
      */
   businessRegistrationNumber: string;
   /**

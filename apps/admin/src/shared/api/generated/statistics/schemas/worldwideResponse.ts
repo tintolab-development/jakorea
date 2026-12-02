@@ -11,4 +11,5 @@ export interface WorldwideResponse {
   guidanceText?: string;
   settingVersion?: number;
   links?: WorldwideLinkResponse[];
+  statNumber?: number;
 }

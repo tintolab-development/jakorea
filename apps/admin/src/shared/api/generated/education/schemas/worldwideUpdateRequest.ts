@@ -19,4 +19,6 @@ export interface WorldwideUpdateRequest {
      * @maxItems 7
      */
   links: WorldwideLinkUpdateItem[];
+  /** @maximum 9007199254740991 */
+  statNumber?: number;
 }

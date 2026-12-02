@@ -10,4 +10,5 @@ import type { PublicWorldwideLinkResponse } from './publicWorldwideLinkResponse'
 export interface PublicWorldwideResponse {
   guidanceText?: string;
   links?: PublicWorldwideLinkResponse[];
+  statNumber?: number;
 }
