@@ -348,10 +348,23 @@ export type UjatEducationDocumentGuide = {
   message: string
 }
 
+/** 마감 시각(`deadlineAt`, 없으면 `deadlineDate` 24:00 Asia/Seoul)이 지났는지 */
+export function isUjatEducationDocumentDeadlinePassed(
+  slot: Pick<UjatEducationDocumentSlot, 'deadlineAt' | 'deadlineDate'>,
+  nowMs: number = Date.now(),
+): boolean {
+  let deadlineMs = slot.deadlineAt ? Date.parse(slot.deadlineAt) : Number.NaN
+  if (!Number.isFinite(deadlineMs) && slot.deadlineDate && /^\d{4}-\d{2}-\d{2}$/.test(slot.deadlineDate)) {
+    deadlineMs = Date.parse(`${slot.deadlineDate}T00:00:00+09:00`) + 24 * 60 * 60 * 1000
+  }
+  return Number.isFinite(deadlineMs) && nowMs >= deadlineMs
+}
+
 export function resolveUjatEducationDocumentGuide(
   kind: UjatEducationDocumentKind,
   slot: UjatEducationDocumentSlot,
   setup: UjatEducationDocumentTemplateSetup | null,
+  nowMs: number = Date.now(),
 ): UjatEducationDocumentGuide {
   const title = ujatEducationDocumentTitle(kind)
   if (!canEnterUjatEducationDocumentWrite(slot) && !slot.formResponseId) {
@@ -409,6 +422,14 @@ export function resolveUjatEducationDocumentGuide(
       message: `${title} 제출 기한이 마감되었어요`,
     }
   }
+  // 마감이 지난 미제출(늦게 제출은 가능): 서버 상태가 아직 미제출이어도 「마감」으로 안내한다.
+  if (slot.formResponseId == null && isUjatEducationDocumentDeadlinePassed(slot, nowMs)) {
+    return {
+      statusLabel: '미제출',
+      statusTone: 'unsubmitted',
+      message: `${title} 제출 기한이 마감되었어요`,
+    }
+  }
   return { message: `기한 내에 ${title}를 제출해 주세요` }
 }
 
@@ -450,4 +471,36 @@ export function indexUjatEducationDocumentsByScheduleId(
     map.set(item.scheduleId, item)
   }
   return map
+}
+
+/**
+ * 교육계획서·교육일지 「봉사자 정보」 칸 값 — CMS 과제 관리 미리보기(`buildVolunteerUserInfoPreviewValues`)와 같은 키·출처.
+ * 값이 없으면 `-`. 지역은 배정 일정에 지역 값이 없어 신청서의 희망 교육 활동 지역을 쓴다.
+ */
+export function buildUjatEducationDocumentUserInfoValues(input: {
+  volunteerName?: string | null
+  regionLabel?: string | null
+  institutionName?: string | null
+  classLabel?: string | null
+}): Record<string, string> {
+  const text = (value: string | null | undefined) => value?.trim() || '-'
+  return {
+    name: text(input.volunteerName),
+    gender: '-',
+    birthDate: '-',
+    phone: '-',
+    email: '-',
+    addressRegion: text(input.regionLabel),
+    addressDetail: '-',
+    affiliation: text(input.institutionName),
+    applicantType: '-',
+    programName: '-',
+    period: '-',
+    institutionName: text(input.institutionName),
+    institutionRegion: text(input.regionLabel),
+    educationTarget: '-',
+    educationGrade: text(input.classLabel),
+    teamName: '-',
+    teamPartnerName: '-',
+  }
 }

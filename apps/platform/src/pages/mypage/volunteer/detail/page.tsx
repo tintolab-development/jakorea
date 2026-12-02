@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { readScopedApplicationTypeFromRoute } from '@/features/mypage/education/applications/lib/education-application-route'
 import { useAdminRegisteredNoticeRedirect } from '@/features/auth/admin-registered'
+import { usePortalMeQuery } from '@/features/auth'
 import {
   buildInProgressDetailTabItems,
   buildWithdrawnDuringDetailTabItems,
@@ -184,6 +185,8 @@ export function MypageVolunteerDetailPage() {
     ? remoteApplicationQuery.isLoading || remoteProgramQuery.isLoading
     : false
   const isUjatVolunteer = application?.detailCase === 'ujat-volunteer'
+  // 교육계획서·교육일지 「봉사자 정보」 이름 — 세션 회원(캐시 공유)
+  const portalMeQuery = usePortalMeQuery({ enabled: isUjatVolunteer })
   // 일정은 포기 상태 화면을 고를 때만 쓴다. 미선정 상태에서 조회하면 403이 난다.
   const needsUjatSchedules = isUjatVolunteer && application?.displayStatus === 'withdrawn'
   const ujatSchedulesQuery = useApplicationSchedulesQuery(
@@ -496,6 +499,8 @@ export function MypageVolunteerDetailPage() {
             applicationId={application.id}
             listTitle="배정 및 출결 현황"
             readOnly={application.displayStatus === 'withdrawn'}
+            volunteerName={portalMeQuery.data?.name}
+            volunteerRegionLabel={application.ujatVolunteerApplicationContent?.preferredRegion}
           />
         )
       }

@@ -26,6 +26,7 @@ import {
 } from '../lib/history'
 import { useUjatEducationDocumentsQuery } from '../api/education-documents-hooks'
 import {
+  buildUjatEducationDocumentUserInfoValues,
   indexUjatEducationDocumentsByScheduleId,
   ujatEducationDocumentSetupMessage,
   type UjatEducationDayDocuments,
@@ -43,6 +44,10 @@ type UjatVolunteerSchedulePanelProps = {
   applicationId?: string | null
   listTitle?: string
   readOnly?: boolean
+  /** 교육계획서·교육일지 「봉사자 정보」 — 로그인 회원 이름 */
+  volunteerName?: string | null
+  /** 교육계획서·교육일지 「봉사자 정보」 — 지역(신청서 희망 교육 활동 지역) */
+  volunteerRegionLabel?: string | null
 }
 
 export function UjatVolunteerSchedulePanel({
@@ -50,6 +55,8 @@ export function UjatVolunteerSchedulePanel({
   applicationId,
   listTitle = '배정 및 출결 현황',
   readOnly = false,
+  volunteerName,
+  volunteerRegionLabel,
 }: UjatVolunteerSchedulePanelProps) {
   const [attendanceSchedule, setAttendanceSchedule] = useState<EducationScheduleItem | null>(null)
   const [checkInSchedule, setCheckInSchedule] = useState<EducationScheduleItem | null>(null)
@@ -106,6 +113,20 @@ export function UjatVolunteerSchedulePanel({
       : fillTarget.kind === 'JOURNAL'
         ? fillTarget.documents.journal
         : fillTarget.documents.plan
+  const fillScheduleItem =
+    fillTarget == null
+      ? undefined
+      : ownItems.find(item => item.scheduleId === fillTarget.documents.scheduleId)
+  const fillUserInfoValues =
+    fillTarget == null
+      ? undefined
+      : buildUjatEducationDocumentUserInfoValues({
+          volunteerName,
+          regionLabel: volunteerRegionLabel,
+          institutionName:
+            fillScheduleItem?.organizationName?.trim() || fillScheduleItem?.locationName,
+          classLabel: fillTarget.documents.classLabel || fillScheduleItem?.classLabel,
+        })
   const feedbackBody = useMemo(() => {
     const items = feedbackQuery.data?.feedbacks ?? []
     if (items.length === 0) {
@@ -314,6 +335,7 @@ export function UjatVolunteerSchedulePanel({
         scheduleId={fillTarget?.documents.scheduleId ?? null}
         applicationType={applicationType}
         applicationId={applicationId}
+        userInfoValues={fillUserInfoValues}
         onClose={() => setFillTarget(null)}
       />
       {readOnly ? null : (
