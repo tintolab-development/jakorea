@@ -31,6 +31,35 @@ export function setRecruitTypedInterviewRecordBridge(
   return lease
 }
 
+/** 레코드를 통째로 바꾼 횟수. 예외 일정 블록 목록처럼 마운트 때만 읽는 값을 다시 읽게 한다. */
+let recruitTypedInterviewBridgeGeneration = 0
+
+export function getRecruitTypedInterviewBridgeGeneration(): number {
+  return recruitTypedInterviewBridgeGeneration
+}
+
+/**
+ * 이 RHF 폼에 붙은 활성 편집기의 레코드를 통째로 바꾼다(lease·scope는 유지).
+ * 초안 복원이 편집기 마운트보다 늦게 끝나면 편집기는 복원 전 값을 들고 있다가
+ * 닫힐 때 그 값을 RHF에 되돌려 써 복원값을 덮는다. 복원 직후 이 함수로 맞춘다.
+ */
+export function replaceRecruitTypedInterviewRecordForControl(
+  formControl: object,
+  record: Record<string, unknown>
+): boolean {
+  if (
+    recruitTypedInterviewBridgeRecord == null ||
+    recruitTypedInterviewBridgeScope?.formControl !== formControl
+  ) {
+    return false
+  }
+  recruitTypedInterviewBridgeRecord = { ...record }
+  recruitTypedInterviewBridgeGeneration += 1
+  recruitTypedInterviewBridgeOnChange?.({ ...recruitTypedInterviewBridgeRecord })
+  notifyRecruitTypedInterviewBridge()
+  return true
+}
+
 /** Read only the current program, half and RHF instance's live record. */
 export function getRecruitTypedInterviewRecordForScope(
   scope: RecruitTypedInterviewBridgeScope

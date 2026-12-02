@@ -4,7 +4,12 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ujatVolunteerRecruitInterviewNamespace } from '@/features/program/ujat/lib/ujat-recruit-volunteer-half-overlay'
-import { setRecruitTypedInterviewRecordBridge } from '@/features/program/shared/lib/recruit-typed-interview-record-bridge'
+import {
+  getRecruitTypedInterviewRecord,
+  releaseRecruitTypedInterviewRecordBridge,
+  replaceRecruitTypedInterviewRecordForControl,
+  setRecruitTypedInterviewRecordBridge,
+} from '@/features/program/shared/lib/recruit-typed-interview-record-bridge'
 import { resetGeneralRecruitOverlayStoreForTests } from '@/features/template/ui/form-set/recruit-form/shared/general-recruit-overlay-sync'
 import { VolunteerInterviewAvailableScheduleParagraph } from './volunteer-interview-available-schedule-paragraph'
 
@@ -94,5 +99,36 @@ describe('면접 예외 일정 — 위저드 편집(typed 브리지)에서 모�
     expect(exceptionTitles()).toHaveLength(0)
     add()
     expect(exceptionTitles()).toHaveLength(1)
+  })
+})
+
+describe('면접 예외 일정 — 초안 복원이 편집기보다 늦게 끝날 때', () => {
+  it('복원값으로 브리지를 바꾸면 저장된 예외 일정 블록을 다시 읽고, 닫힐 때도 복원값을 돌려준다', () => {
+    const ns = ujatVolunteerRecruitInterviewNamespace('h1')
+    const formControl = {}
+    const lease = setRecruitTypedInterviewRecordBridge({ [`${ns}.selectedSlotKeys`]: ['1-2'] }, null, {
+      programId: 'p',
+      namespace: ns,
+      formControl,
+    })
+    render(<Harness />)
+    expect(exceptionTitles()).toHaveLength(0)
+    const restored = {
+      [`${ns}.selectedSlotKeys`]: ['1-2'],
+      [`${ns}.interviewTimeRange`]: ['2026-12-02T22:00:00.000Z', '2026-12-03T01:00:00.000Z'],
+      [`${ns}.exception.111.exceptionDate`]: '2026-12-10',
+      [`${ns}.exception.111.selectedSlotKeys`]: ['1-2'],
+    }
+    expect(replaceRecruitTypedInterviewRecordForControl({}, restored)).toBe(false)
+    act(() => {
+      expect(replaceRecruitTypedInterviewRecordForControl(formControl, restored)).toBe(true)
+    })
+    expect(exceptionTitles()).toHaveLength(1)
+    expect(getRecruitTypedInterviewRecord()?.[`${ns}.interviewTimeRange`]).toEqual(
+      restored[`${ns}.interviewTimeRange`]
+    )
+    expect(releaseRecruitTypedInterviewRecordBridge(lease)?.[`${ns}.interviewTimeRange`]).toEqual(
+      restored[`${ns}.interviewTimeRange`]
+    )
   })
 })

@@ -217,13 +217,43 @@ export function interviewConfigToLegacyOverlayRecord(
 }
 
 /** Preserve an explicit empty RHF or canonical row value; only absence permits legacy fallback. */
+function isBlankInterviewException(exception: RecruitmentInterviewException): boolean {
+  const date = (exception as { exceptionDate?: unknown }).exceptionDate
+  const slots = (exception as { selectedSlotKeys?: unknown }).selectedSlotKeys
+  const hasDate = date != null && String(date).trim() !== ''
+  const hasSlots =
+    Array.isArray(slots) && slots.some(slot => slot != null && String(slot).trim() !== '')
+  return !hasDate && !hasSlots
+}
+
+/**
+ * 저장된(불러오는) 면접 설정에서 날짜도 슬롯도 없는 예외 일정을 뺀다.
+ * 편집 화면은 이런 예외 일정을 그리지 않아 지울 수 없는데, 검증은 「날짜 없음」으로 막는다.
+ * 담긴 값이 없으므로 불러올 때 버린다. 화면에서 방금 추가한 빈 블록은 여기를 거치지 않아 계속 검증된다.
+ */
+export function dropBlankInterviewExceptions<T>(config: T): T {
+  if (config == null || typeof config !== 'object' || Array.isArray(config)) return config
+  const exceptions = (config as { exceptions?: unknown }).exceptions
+  if (!Array.isArray(exceptions)) return config
+  const kept = exceptions.filter(
+    item =>
+      item == null ||
+      typeof item !== 'object' ||
+      Array.isArray(item) ||
+      !isBlankInterviewException(item as RecruitmentInterviewException)
+  )
+  return kept.length === exceptions.length ? config : { ...config, exceptions: kept }
+}
+
 export function resolveUjatRecruitmentEditInterviewSeed(
   formConfig: unknown,
   rowConfig: RecruitmentInterviewConfig | null | undefined,
   legacyConfig: RecruitmentInterviewConfig | null | undefined
 ): RecruitmentInterviewConfig | null | undefined {
   const fromForm = parseRecruitmentInterviewConfig(formConfig)
-  return fromForm !== undefined ? fromForm : rowConfig !== undefined ? rowConfig : legacyConfig
+  return dropBlankInterviewExceptions(
+    fromForm !== undefined ? fromForm : rowConfig !== undefined ? rowConfig : legacyConfig
+  )
 }
 
 export function overlayRecordToInterviewConfig(
