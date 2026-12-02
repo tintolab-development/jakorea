@@ -46,6 +46,7 @@ import {
   resolveGeminiDeleteGuideModalCopy,
 } from '../../lib/delete-guide'
 import { DeleteBlockedGuideModal } from '@/shared/ui/delete-blocked-guide-modal'
+import { isProgramHardDeleteBlockedError } from '@/features/program/shared/lib/program-delete-guide'
 import { peekGeminiRecruitmentAddDraftOverwrite } from '../../lib/recruitment/add-local-save'
 import { useGeminiRecruitmentDetailUrl } from '../detail/recruitment-detail-url'
 import { useGeminiRecruitmentAddUrl } from './recruitment-add-url'
@@ -198,8 +199,24 @@ export function GeminiRecruitmentList() {
         )
       }
       showDeleteCompletedAlert()
-    } catch {
-      showRemoteMutationUnavailable()
+    } catch (error) {
+      if (!isProgramHardDeleteBlockedError(error)) {
+        showRemoteMutationUnavailable()
+        return
+      }
+      // 일괄 삭제 부분 성공 — 지워진 공고가 있을 수 있어 선택을 풀고 목록을 다시 받는다.
+      const selectedCount = selectedRowKeys.length
+      setSelectedRowKeys([])
+      setDeleteTargetNames([])
+      setDeleteModalOpen(false)
+      if (remoteEnabled && error.successCount > 0) {
+        void refetchInfiniteQueryFirstPage(
+          queryClient,
+          geminiVisitingTrainingQueryKeys.recruitmentList()
+        )
+      }
+      setDeleteBlockedCopy(resolveGeminiDeleteBlockedModalCopy('공고', selectedCount))
+      setDeleteBlockedOpen(true)
     }
   }, [queryClient, remoteEnabled, selectedRowKeys, showRemoteMutationUnavailable])
 

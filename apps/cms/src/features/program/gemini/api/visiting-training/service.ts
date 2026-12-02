@@ -25,6 +25,11 @@ import {
   putProgramAttachments,
 } from '@/features/program/shared/api/program-attachments'
 import { putProgramThumbnail } from '@/features/program/shared/api/program-thumbnail'
+import {
+  PROGRAM_HARD_DELETE_BLOCKED_CODE,
+  ProgramHardDeleteBlockedError,
+} from '@/features/program/shared/lib/program-delete-guide'
+import { getApiErrorCode } from '@/shared/lib/extract-api-error-message'
 import { assertRecruitmentThumbnailReady } from '@/features/program/shared/lib/recruitment-thumbnail-selection'
 import {
   pickProgramInlineImageHtmlPatch,
@@ -379,10 +384,34 @@ export async function deleteGeminiRecruitments(ids: string[]): Promise<void> {
     throw new Error('삭제할 모집 공고 ID가 올바르지 않습니다.')
   }
   if (numericIds.length === 1) {
-    await deleteGeminiRecruitmentRemote(String(numericIds[0]))
+    try {
+      await deleteGeminiRecruitmentRemote(String(numericIds[0]))
+    } catch (error) {
+      // 단건은 막히면 409 `PROGRAM_HARD_DELETE_BLOCKED` — 일괄 삭제 실패와 같은 오류로 바꿔 화면이 삭제 불가 안내를 띄우게 한다.
+      if (getApiErrorCode(error) === PROGRAM_HARD_DELETE_BLOCKED_CODE) {
+        throw new ProgramHardDeleteBlockedError(1)
+      }
+      throw error
+    }
     return
   }
-  await bulkDeleteGeminiRecruitmentsRemote(numericIds)
+  const result = await bulkDeleteGeminiRecruitmentsRemote(numericIds)
+  const failureCount = result?.failureCount ?? 0
+  if (failureCount < 1) return
+  const blocked = result?.failures?.find(
+    failure => failure.code === PROGRAM_HARD_DELETE_BLOCKED_CODE
+  )
+  if (blocked) {
+    throw new ProgramHardDeleteBlockedError(
+      result?.requestedCount ?? numericIds.length,
+      blocked.message,
+      result?.successCount ?? 0
+    )
+  }
+  throw new Error(
+    result?.failures?.[0]?.message?.trim() ||
+      `선택한 모집 공고 중 ${failureCount}건을 삭제하지 못했습니다.`
+  )
 }
 
 export type GeminiApprovedTrainingsDeleteResult = {
