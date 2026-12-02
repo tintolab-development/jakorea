@@ -70,6 +70,7 @@ export function UjatRecruitVolunteerDetailInfoParagraph(props: UjatRecruitParagr
       <VolunteerDetailInfoSection
         program={props.program}
         isEditMode={mode === 'edit'}
+        mediaReadOnly={props.startedInfoOnly}
         form={props.form}
         onRegisterGetAdditionalContentHtml={props.onRegisterGetAdditionalContentHtml}
         sectionTitle={props.sectionTitle}

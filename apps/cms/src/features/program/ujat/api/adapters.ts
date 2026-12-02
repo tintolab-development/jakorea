@@ -904,6 +904,26 @@ export function fromListItem(dto: AdminProgramListItemDto): Program {
   })
 }
 
+/** Read legacy canonical detail fields only when the GET field is absent; never read a region or template overlay. */
+function readLegacyEducationTargetDetail(serviceDetailJson: string | undefined): string | undefined {
+  if (!serviceDetailJson) return undefined
+  try {
+    const root = recordOf(JSON.parse(serviceDetailJson) as unknown)
+    const program = recordOf(root?.program)
+    const common = recordOf(program?.generalCommonInfo) ?? recordOf(root?.generalCommonInfo)
+    const participant = recordOf(common?.participantRecruitmentInfo)
+    for (const source of [root, program, participant]) {
+      if (!source || !Object.prototype.hasOwnProperty.call(source, 'educationTargetDetail')) continue
+      const value = source.educationTargetDetail
+      if (value === null) return ''
+      if (typeof value === 'string') return value.trim()
+    }
+  } catch {
+    // An invalid or missing legacy snapshot is not an authoritative value.
+  }
+  return undefined
+}
+
 export function fromDetail(
   dto: ProgramResponse,
   typedDetail?: UjatTypedDetail
@@ -1105,6 +1125,9 @@ export function fromDetail(
       textbookNameEn: dto.textbookNameEn,
       schoolId: dto.schoolId,
       district: dto.district,
+      educationTargetDetail: Object.prototype.hasOwnProperty.call(dto, 'educationTargetDetail')
+        ? dto.educationTargetDetail?.trim() ?? ''
+        : readLegacyEducationTargetDetail(dto.serviceDetailJson),
       targetLevel: persistedTargetLevels[0],
       targetLevels:
         columnSource !== undefined || persistedTargetLevels.length > 0

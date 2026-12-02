@@ -85,6 +85,7 @@ export function UjatRecruitFormPeriodDatePicker({
   placeholder,
   clearToUndefined = false,
   dateOnly = false,
+  lockStart = false,
 }: {
   form: UseFormReturn<ProgramDetailEditFormValues>
   startName: FieldPath<ProgramDetailEditFormValues>
@@ -93,6 +94,7 @@ export function UjatRecruitFormPeriodDatePicker({
   clearToUndefined?: boolean
   /** true: 모집 기간 등 — 시간 토글/표시 없이 날짜만 */
   dateOnly?: boolean
+  lockStart?: boolean
 }) {
   const startIso = form.watch(startName) as string | undefined
   const endIso = form.watch(endName) as string | undefined
@@ -118,6 +120,30 @@ export function UjatRecruitFormPeriodDatePicker({
   )
   const emit = (d: Dayjs | null) =>
     dateOnly ? toDateOnly(d, clearToUndefined) : toIso(d, clearToUndefined)
+  if (lockStart) {
+    const fixedStart = toDayjs(startIso)
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%' }}>
+        <span style={{ flexShrink: 0 }}>{fixedStart?.format('YYYY-MM-DD') ?? '-'}</span>
+        <span aria-hidden>~</span>
+        <ParagraphDatePicker
+          inputSize="small"
+          mode="single"
+          presetMode="date"
+          value={toDayjs(endIso)}
+          width="100%"
+          placeholder={placeholder}
+          suppressAutoTodayWhenEmpty
+          disabledDate={date => fixedStart != null && date.isBefore(fixedStart, 'day')}
+          onChange={next => form.setValue(
+            endName,
+            emit(next) as PathValue<ProgramDetailEditFormValues, typeof endName>,
+            { shouldDirty: true }
+          )}
+        />
+      </div>
+    )
+  }
   return (
     <ParagraphDatePicker
       key={`${formStampRef.current.stamp}:${startName}:${endName}`}

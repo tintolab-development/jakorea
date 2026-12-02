@@ -1,0 +1,157 @@
+name: JA-45 UJAT started recruitment info frontend regression
+
+on:
+  push:
+    branches: [fix/ja45-ujat-started-recruitment-info-fe-20261202]
+    paths:
+      - 'apps/cms/src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.ts'
+      - 'apps/cms/src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.test.ts'
+      - 'apps/cms/src/features/program/ujat/lib/started-ujat-recruitment-info-save.ts'
+      - 'apps/cms/src/features/program/ujat/lib/started-ujat-recruitment-info-save.test.ts'
+      - 'apps/cms/src/features/program/ujat/ui/detail-modal/info/ujat-program-recruitment-panels.tsx'
+      - 'apps/cms/src/features/program/ujat/ui/detail-modal/info/ujat-recruit-paragraph-props.ts'
+      - 'apps/cms/src/features/program/ujat/ui/detail-modal/info/recruit-paragraph-views/participant-info-program.tsx'
+      - 'apps/cms/src/features/program/ujat/ui/detail-modal/info/recruit-paragraph-views/volunteer-info-program.tsx'
+      - 'apps/cms/src/features/program/ujat/ui/detail-modal/info/recruit-lib/ujat-recruit-form-fields.tsx'
+      - 'apps/cms/src/features/template/ui/form-set/recruit-form/UJAT-institution/paragraphs/ujat-recruit-participant-info-paragraph.tsx'
+      - 'apps/cms/src/features/template/ui/form-set/recruit-form/UJAT-volunteer/paragraphs/ujat-recruit-volunteer-info-paragraph.tsx'
+      - 'apps/cms/src/features/template/ui/form-set/recruit-form/UJAT-institution/paragraphs/ujat-recruit-detail-info-paragraph.tsx'
+      - 'apps/cms/src/features/template/ui/form-set/recruit-form/UJAT-volunteer/paragraphs/ujat-recruit-volunteer-detail-info-paragraph.tsx'
+      - 'apps/cms/src/features/program/shared/ui/program-detail/project-info/detail-info/project-info-detail-info-section.tsx'
+      - 'apps/cms/src/features/program/ujat/ui/detail-modal/ujat-program-detail-fullpage-modal.tsx'
+      - '.github/workflows/ja45-ujat-started-recruitment-info-fe-20261202.yml'
+
+permissions:
+  contents: read
+concurrency:
+  group: ja45-ujat-info-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HUSKY: '0'
+  TZ: Asia/Seoul
+  GIT_CONFIG_COUNT: '1'
+  GIT_CONFIG_KEY_0: core.longpaths
+  GIT_CONFIG_VALUE_0: 'true'
+  npm_config_virtual_store_dir_max_length: '40'
+  NODE_OPTIONS: --max-old-space-size=5120
+  VITE_API_BASE_URL: https://example.invalid
+  VITE_HOMEPAGE_API_BASE_URL: https://example.invalid
+  VITE_OAUTH_BACKEND_ORIGIN: https://example.invalid
+  VITE_PLATFORM_PUBLIC_ORIGIN: https://example.invalid
+  VITE_ADDRESS_API_KEY: ci-placeholder
+  VITE_NEIS_API_KEY: ci-placeholder
+  VITE_CAREER_NET_API_KEY: ci-placeholder
+
+jobs:
+  focused:
+    if: github.repository == 'tintolab-development/jakorea' && github.ref == 'refs/heads/fix/ja45-ujat-started-recruitment-info-fe-20261202' && github.event_name == 'push'
+    runs-on: [self-hosted, windows, x64]
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: 'powershell -NoProfile -ExecutionPolicy Bypass -Command ". ''{0}''"'
+        working-directory: ja45ujatinfo-ci
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: ja45ujatinfo-ci
+          fetch-depth: 0
+          clean: true
+          persist-credentials: false
+      - name: Guard exact revision and source-only scope
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:GITHUB_REPOSITORY -ne 'tintolab-development/jakorea' -or $env:GITHUB_REF -ne 'refs/heads/fix/ja45-ujat-started-recruitment-info-fe-20261202' -or $env:GITHUB_EVENT_NAME -ne 'push') { throw 'Unexpected repository, branch or event' }
+          foreach ($key in @('AWS_ACCESS_KEY_ID','AWS_SECRET_ACCESS_KEY','AWS_SESSION_TOKEN','AWS_PROFILE','AWS_WEB_IDENTITY_TOKEN_FILE','DATABASE_URL','DB_PASSWORD')) {
+            if ([Environment]::GetEnvironmentVariable($key)) { throw "Unsafe environment: $key" }
+          }
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'Commit mismatch' }
+          if (git status --porcelain --untracked-files=normal) { throw 'Unexpected worktree changes' }
+          git diff --check 084f33b79b9856423d3ea673954b70baa2d23b9d HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Invalid diff' }
+          $allowed = @(
+            'apps/cms/src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.ts',
+            'apps/cms/src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.test.ts',
+            'apps/cms/src/features/program/ujat/lib/started-ujat-recruitment-info-save.ts',
+            'apps/cms/src/features/program/ujat/lib/started-ujat-recruitment-info-save.test.ts',
+            'apps/cms/src/features/program/ujat/ui/detail-modal/info/ujat-program-recruitment-panels.tsx',
+            'apps/cms/src/features/program/ujat/ui/detail-modal/info/ujat-recruit-paragraph-props.ts',
+            'apps/cms/src/features/program/ujat/ui/detail-modal/info/recruit-paragraph-views/participant-info-program.tsx',
+            'apps/cms/src/features/program/ujat/ui/detail-modal/info/recruit-paragraph-views/volunteer-info-program.tsx',
+            'apps/cms/src/features/program/ujat/ui/detail-modal/info/recruit-lib/ujat-recruit-form-fields.tsx',
+            'apps/cms/src/features/template/ui/form-set/recruit-form/UJAT-institution/paragraphs/ujat-recruit-participant-info-paragraph.tsx',
+            'apps/cms/src/features/template/ui/form-set/recruit-form/UJAT-volunteer/paragraphs/ujat-recruit-volunteer-info-paragraph.tsx',
+            'apps/cms/src/features/template/ui/form-set/recruit-form/UJAT-institution/paragraphs/ujat-recruit-detail-info-paragraph.tsx',
+            'apps/cms/src/features/template/ui/form-set/recruit-form/UJAT-volunteer/paragraphs/ujat-recruit-volunteer-detail-info-paragraph.tsx',
+            'apps/cms/src/features/program/shared/ui/program-detail/project-info/detail-info/project-info-detail-info-section.tsx',
+            'apps/cms/src/features/program/ujat/ui/detail-modal/ujat-program-detail-fullpage-modal.tsx',
+            '.github/workflows/ja45-ujat-started-recruitment-info-fe-20261202.yml'
+          )
+          $changed = @(git diff --name-only 084f33b79b9856423d3ea673954b70baa2d23b9d HEAD)
+          if ($LASTEXITCODE -ne 0 -or $changed.Count -ne $allowed.Count -or @(Compare-Object $allowed $changed).Count -ne 0) { throw 'Unexpected change scope' }
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.3
+          run_install: false
+          package_json_file: ja45ujatinfo-ci/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: ja45ujatinfo-ci/pnpm-lock.yaml
+      - name: Install locked dependencies and build workspace packages
+        id: install
+        run: |
+          pnpm install --frozen-lockfile --config.virtual-store-dir-max-length=40
+          if ($LASTEXITCODE -ne 0) { throw 'Install failed' }
+          pnpm --filter cms build:workspace-deps
+          if ($LASTEXITCODE -ne 0) { throw 'Workspace build failed' }
+      - name: Focused started row save and existing UJAT regressions
+        run: |
+          $reportPath = 'apps/cms/ja45ujatinfo-results.json'
+          if (Test-Path -LiteralPath $reportPath) { Remove-Item -LiteralPath $reportPath -Force }
+          Push-Location apps/cms
+          try {
+            node node_modules/vitest/vitest.mjs run src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.test.ts src/features/program/ujat/lib/started-ujat-recruitment-info-save.test.ts src/features/program/ujat/lib/ujat-recruit-template-form-overlay.test.ts src/features/program/ujat/lib/ujat-program-registration-required-fields.test.ts src/features/template/ui/form-set/shared/unavailable-dates-calendar-range.test.ts --reporter=json --outputFile=ja45ujatinfo-results.json
+            $vitestExit = $LASTEXITCODE
+          } finally {
+            Pop-Location
+          }
+          if (-not (Test-Path -LiteralPath $reportPath)) { throw 'Missing fresh report' }
+          @'
+          const assert = require('node:assert/strict');
+          const report = JSON.parse(require('node:fs').readFileSync('apps/cms/ja45ujatinfo-results.json','utf8'));
+          const expected = ["src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.test.ts","src/features/program/ujat/lib/started-ujat-recruitment-info-save.test.ts","src/features/program/ujat/lib/ujat-recruit-template-form-overlay.test.ts","src/features/program/ujat/lib/ujat-program-registration-required-fields.test.ts","src/features/template/ui/form-set/shared/unavailable-dates-calendar-range.test.ts"];
+          console.log('JA45_UJAT_INFO_RECEIPT|' + JSON.stringify({success:report.success,total:report.numTotalTests,passed:report.numPassedTests,failed:report.numFailedTests,pending:report.numPendingTests,todo:report.numTodoTests}));
+          for (const f of report.testResults ?? []) {
+            console.log('JA45_UJAT_INFO_FILE|' + JSON.stringify({name:f.name,status:f.status,tests:f.assertionResults?.length}));
+            for (const t of f.assertionResults ?? []) if(t.status!=='passed') console.error(JSON.stringify({title:t.fullName,status:t.status,messages:t.failureMessages}));
+          }
+          assert.equal(report.success,true);
+          for (const key of ['numFailedTests','numPendingTests','numTodoTests','numFailedTestSuites','numPendingTestSuites']) assert.equal(report[key],0,key);
+          assert.equal(report.testResults.length,expected.length);
+          for(const file of expected) {
+            const matches=report.testResults.filter(f=>f.name.replaceAll('\\','/').endsWith('/apps/cms/'+file));
+            assert.equal(matches.length,1,file);
+            assert.equal(matches[0].status,'passed');
+            assert.ok(matches[0].assertionResults.length>0);
+            assert.ok(matches[0].assertionResults.every(a=>a.status==='passed'));
+          }
+          const assertions=report.testResults.flatMap(f=>f.assertionResults);
+          assert.equal(assertions.length,report.numTotalTests);
+          assert.equal(assertions.length,report.numPassedTests);
+          assert.equal(assertions.filter(a=>String(a.fullName).includes('JA-45 started UJAT row plan')).length,14);
+          assert.equal(assertions.filter(a=>String(a.fullName).includes('JA-45 UJAT started information window')).length,4);
+          console.log('JA45_UJAT_INFO_FOCUSED_TESTS=PASS|FILES=5|TESTS='+assertions.length+'|NEW=18|DEPLOYMENT=NONE');
+          '@ | node
+          if ($LASTEXITCODE -ne 0 -or $vitestExit -ne 0) { throw 'Focused regressions failed' }
+      - name: CMS typecheck and changed-file lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          pnpm --filter cms typecheck
+          if ($LASTEXITCODE -ne 0) { throw 'CMS typecheck failed' }
+          pnpm --filter cms exec eslint src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.ts src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.test.ts src/features/program/ujat/lib/started-ujat-recruitment-info-save.ts src/features/program/ujat/lib/started-ujat-recruitment-info-save.test.ts src/features/program/ujat/ui/detail-modal/info/ujat-program-recruitment-panels.tsx src/features/program/ujat/ui/detail-modal/info/ujat-recruit-paragraph-props.ts src/features/program/ujat/ui/detail-modal/info/recruit-paragraph-views/participant-info-program.tsx src/features/program/ujat/ui/detail-modal/info/recruit-paragraph-views/volunteer-info-program.tsx src/features/program/ujat/ui/detail-modal/info/recruit-lib/ujat-recruit-form-fields.tsx src/features/template/ui/form-set/recruit-form/UJAT-institution/paragraphs/ujat-recruit-participant-info-paragraph.tsx src/features/template/ui/form-set/recruit-form/UJAT-volunteer/paragraphs/ujat-recruit-volunteer-info-paragraph.tsx src/features/template/ui/form-set/recruit-form/UJAT-institution/paragraphs/ujat-recruit-detail-info-paragraph.tsx src/features/template/ui/form-set/recruit-form/UJAT-volunteer/paragraphs/ujat-recruit-volunteer-detail-info-paragraph.tsx src/features/program/shared/ui/program-detail/project-info/detail-info/project-info-detail-info-section.tsx src/features/program/ujat/ui/detail-modal/ujat-program-detail-fullpage-modal.tsx
+          if ($LASTEXITCODE -ne 0) { throw 'Changed-file lint failed' }
+          Write-Host 'JA45_UJAT_INFO_TYPECHECK_LINT=PASS|DEPLOYMENT=NONE'

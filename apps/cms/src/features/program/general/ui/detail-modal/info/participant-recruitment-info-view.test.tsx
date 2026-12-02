@@ -40,8 +40,10 @@ function Harness({
   formRef,
   source = program,
   View = GeneralProgramParticipantRecruitmentInfoView,
+  legacyInfoOnly = false,
 }: {
   source?: Program
+  legacyInfoOnly?: boolean
   View?: typeof GeneralProgramParticipantRecruitmentInfoView
   formRef: { current: ReturnType<typeof useForm<ProgramDetailEditFormValues>> | null }
 }) {
@@ -50,7 +52,7 @@ function Harness({
   })
   formRef.current = form
   return (
-    <View program={source} form={form} isEdit />
+    <View program={source} form={form} isEdit legacyInfoOnly={legacyInfoOnly} />
   )
 }
 
@@ -115,6 +117,30 @@ describe('GeneralProgramParticipantRecruitmentInfoView', () => {
     expect(triggers[0]?.getAttribute('aria-disabled')).toBe('false')
     expect(period.querySelector('.paragraph-date-picker__trigger--dual-shell')).toBeNull()
     expect(field('문의처').querySelector('input')).not.toBeNull()
+  })
+
+  it.each([
+    ['COMPANY_SCHOOL', 'PARTICIPANT', '참여자', GeneralProgramParticipantRecruitmentInfoView],
+    ['ONE_COMPANY_ONE_SCHOOL', 'INSTRUCTOR', '강사', GeneralProgramInstructorRecruitmentInfoView],
+    ['TRAINED_TEACHER', 'PARTICIPANT', '참여자', GeneralProgramParticipantRecruitmentInfoView],
+  ] as const)('JA-45 legacy scoped view protects both periods for %s %s', (backendProgramType, recruitmentType, label, View) => {
+    const source = {
+      ...program,
+      backendProgramType,
+      programRecruitments: [{ id: 11, recruitmentType, startAt: '2000-01-01T00:00:00Z', endAt: '2099-01-01T14:59:59Z', contentRevision: 1 }],
+    } as Program
+    const formRef = { current: null }
+    render(<Harness formRef={formRef} source={source} View={View} legacyInfoOnly />)
+    const field = (name: string) => {
+      const node = screen.getByText(name, { selector: '.detail-info-form__field-label-text' }).closest('.detail-info-form__field')
+      if (!node) throw new Error('Missing field: ' + name)
+      return node
+    }
+    const pickerSelector = '.paragraph-date-picker__trigger[role="button"]'
+    expect(field('프로그램 운영 기간').querySelector(pickerSelector)).toBeNull()
+    expect(field(label + ' 모집 기간').querySelector(pickerSelector)).toBeNull()
+    expect(field('문의처').querySelector('input')).not.toBeNull()
+    expect(field('비고').querySelector('input')).not.toBeNull()
   })
 
   describe('개인 프로그램 「참여자 면접 유무」', () => {

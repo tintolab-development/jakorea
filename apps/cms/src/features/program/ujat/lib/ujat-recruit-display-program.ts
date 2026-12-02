@@ -352,6 +352,12 @@ export function programToUjatRecruitCanonicalFormValues(
 ): ProgramDetailEditFormValues {
   const canonical = resolveUjatRecruitCanonicalDisplayProgram(program, kind)
   const values = programToDetailEditValues(canonical)
+  if (kind === 'institution') {
+    values.educationTargetDetail = (
+      canonical.educationTargetDetail ??
+      canonical.generalCommonInfo?.participantRecruitmentInfo?.educationTargetDetail ?? ''
+    ).trim()
+  }
   const half = volunteerHalfFromRecruitDisplayKind(kind)
   const row =
     kind === 'institution'
@@ -415,9 +421,6 @@ export function programToUjatRecruitCanonicalFormValues(
             : {}),
           ...(hasOwnField(row, 'finalPassAnnouncementMethod')
             ? { resultAnnouncementMethod: row.finalPassAnnouncementMethod ?? '' }
-            : {}),
-          ...(canonical.educationTargetDetail != null
-            ? { educationTargetDetail: canonical.educationTargetDetail }
             : {}),
         }
       : {
@@ -589,7 +592,8 @@ export function applyUjatRecruitFormValuesToProgram(
     ...program,
     ...(isInstitution
       ? {
-          educationTargetDetail: values.educationTargetDetail?.trim() || undefined,
+          educationTargetDetail: values.educationTargetDetail == null
+            ? program.educationTargetDetail : values.educationTargetDetail.trim(),
           remarks: values.oneLineIntroduction?.trim() || program.remarks,
         }
       : {}),

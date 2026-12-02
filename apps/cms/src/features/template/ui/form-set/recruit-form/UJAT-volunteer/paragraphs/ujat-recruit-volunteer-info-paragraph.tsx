@@ -135,6 +135,7 @@ export function UjatRecruitVolunteerInfoParagraph(props: UjatRecruitParagraphPro
         sponsorName={props.sponsorName}
         form={props.form}
         isEdit={mode === 'edit'}
+        startedInfoOnly={props.startedInfoOnly}
         volunteerHalf={half}
         showNoticeExposure={half === 'h2'}
         sectionTitle={props.sectionTitle}

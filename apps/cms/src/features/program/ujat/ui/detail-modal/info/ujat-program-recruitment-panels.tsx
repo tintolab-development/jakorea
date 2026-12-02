@@ -68,6 +68,7 @@ export function UjatProgramRecruitmentPanels({
   sponsorName,
   activeRecruitTab,
   isEditMode,
+  startedInfoOnly = false,
   institutionsForm,
   volunteersForm,
   registerInstitutionsAdditionalHtml,
@@ -77,6 +78,7 @@ export function UjatProgramRecruitmentPanels({
   sponsorName?: string
   activeRecruitTab: UjatRecruitTabKey
   isEditMode: boolean
+  startedInfoOnly?: boolean
   institutionsForm?: UseFormReturn<ProgramDetailEditFormValues>
   volunteersForm?: UseFormReturn<ProgramDetailEditFormValues>
   registerInstitutionsAdditionalHtml?: (getter: () => string) => void
@@ -109,6 +111,7 @@ export function UjatProgramRecruitmentPanels({
       }),
       program: recruitDisplayProgram,
       sponsorName,
+      startedInfoOnly,
       form: institutionsForm,
       onRegisterGetAdditionalContentHtml: registerInstitutionsAdditionalHtml,
     }
@@ -137,6 +140,7 @@ export function UjatProgramRecruitmentPanels({
     }),
     program: recruitDisplayProgram,
     sponsorName,
+    startedInfoOnly,
     form: volunteersForm,
     volunteerHalf: volunteerHalf ?? 'h1',
     onRegisterGetAdditionalContentHtml: registerVolunteersAdditionalHtml,
@@ -148,7 +152,13 @@ export function UjatProgramRecruitmentPanels({
         if (p.kind !== 'single_item' || p.variant !== 'horizontal_table') return null
         const body = renderVolunteerParagraph(
           p,
-          volunteerParagraphRenderOptions(baseOptions, p, activeRecruitTab)
+          volunteerParagraphRenderOptions(
+            startedInfoOnly && p.id === UJAT_RECRUIT_FORM_VOLUNTEER_IDS.interviewSchedule
+              ? { ...baseOptions, mode: 'view', form: undefined }
+              : baseOptions,
+            p,
+            activeRecruitTab
+          )
         )
         if (!body) return null
         return (
