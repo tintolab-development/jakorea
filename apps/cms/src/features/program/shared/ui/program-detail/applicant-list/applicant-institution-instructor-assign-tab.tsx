@@ -92,6 +92,7 @@ export function ApplicantInstitutionInstructorAssignTab({
       sessions,
       approvedInstructors: boardQuery.data.approvedInstructorApplications,
       assignedInstructorMemberIds: assignedMemberIds,
+      organizationApplicationId,
       // 확정 본교육 일정만 추가 배정 가능. 취소 배정 행은 기존 정책대로 제외.
       companySchoolAssignmentPolicy: {
         confirmedScheduleIds: collectCompanySchoolConfirmedScheduleIds(

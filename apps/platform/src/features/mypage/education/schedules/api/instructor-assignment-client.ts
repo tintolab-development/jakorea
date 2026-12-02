@@ -22,6 +22,8 @@ export type InstructorAssignmentRole = 'LEAD' | 'ASSISTANT'
 
 export type InstructorAssignmentItem = {
   assignmentId: number
+  /** 원본 강사 신청 ID. 검증정보 조회는 이 ID와 실제 배정 ID를 함께 사용한다. */
+  instructorApplicationId?: number | null
   /** lecture-report-assignments에는 없음 — 기관 묶음은 institutionName 사용 */
   organizationApplicationId: number | null
   scheduleId: number
@@ -101,6 +103,7 @@ export function mapLectureReportAssignmentToInstructorItem(
       : null
   return {
     assignmentId: row.assignmentId,
+    instructorApplicationId: row.instructorApplicationId,
     organizationApplicationId: null,
     scheduleId: row.scheduleId,
     institutionName: row.institutionName,

@@ -104,7 +104,7 @@ function formatWaitingInstructorDistance(
   return formatDistanceKm(km)
 }
 
-/** 일반 기관형 — 이 기관 신청까지의 거리만 쓴다. 없으면 표시하지 않는다(다른 기관 거리 대체 금지). */
+/** 기관형·1사1교 — 현재 기관 신청까지의 거리만 쓴다. 다른 기관 거리 대체 금지. */
 function formatWaitingInstructorOrganizationDistance(
   app: InstructorApplicationListItemResponse,
   organizationApplicationId: string
@@ -213,8 +213,8 @@ export function buildCompanySchoolWaitingInstructorRows(input: {
   assignedInstructorSchedulePairs?: ReadonlySet<string> | null
   occupiedLectureDatesByInstructorId?: Map<string, Set<string>> | null
   /**
-   * 일반 기관형만 넘긴다. 있으면 「기관과의 거리」를 강사 신청의 기관별 거리에서 이 기관 신청 id로 찾는다.
-   * 없으면(1사1교) 기존처럼 신청 단위 distanceKm를 쓴다.
+   * 기관형·1사1교에서 현재 기관 신청 id를 넘긴다. 기관별 거리에서 정확히 해당 id만 찾는다.
+   * 기관 범위가 없는 기존 호출은 신청 단위 distanceKm를 유지한다.
    */
   organizationApplicationId?: string | null
   /**
