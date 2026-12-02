@@ -129,7 +129,7 @@
 
 /* 마지막 개행도 textarea와 동일한 줄 수로 유지한다. */
 .form-editor-card.paragraph-card.paragraph-card--registration-application
-  :is(.paragraph-input--description-multiline, .paragraph-input--explanation-body-multiline):is(.paragraph-card__header .paragraph-input, .paragraph-input--explanation-body, .form-editor-horizontal-table__bottom-input, .form-editor-vertical-table__bottom-input)
+  :is(.paragraph-input--description-multiline, .paragraph-input--explanation-body-multiline).paragraph-input--filled:is(.paragraph-card__header .paragraph-input, .paragraph-input--explanation-body, .form-editor-horizontal-table__bottom-input, .form-editor-vertical-table__bottom-input)
   .paragraph-input__view-text::after {
   content: '\200b';
 }
