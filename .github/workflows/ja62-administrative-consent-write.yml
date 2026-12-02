@@ -77,7 +77,7 @@ jobs:
       - name: Consent regression UTC and KST
         run: |
           for zone in UTC Asia/Seoul; do
-            TZ="$zone" pnpm --filter cms exec vitest run --environment node --root ../platform tests/notice-subject-birth-range.test.ts tests/prepare-frozen-notice-draft.test.ts tests/assigned-institution-crime-check.test.ts
+            TZ="$zone" pnpm --filter cms exec vitest run --environment node --root ../platform tests/notice-subject-birth-range.test.ts tests/prepare-frozen-notice-draft.test.ts tests/assigned-institution-crime-check.test.ts tests/notice-create-payload.test.ts
           done
       - name: Platform typecheck and changed-file lint
         run: |
