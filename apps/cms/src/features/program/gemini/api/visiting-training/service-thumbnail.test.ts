@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { rememberProgramInlineImageDraft, resetProgramInlineImageDraftsForTests, takeProgramInlineImageDraft } from '@/shared/lib/admin-file-upload/inline-image'
 import { createDefaultGeminiRecruitmentAddFormSnapshot } from '../../lib/recruitment/add-local-save'
 
 const mocks = vi.hoisted(() => ({
@@ -6,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   thumbnail: vi.fn(),
   remove: vi.fn(),
   inlineImages: vi.fn(),
+  boundImages: vi.fn(),
+  mapCreate: vi.fn(),
   detail: vi.fn(),
 }))
 vi.mock('./capabilities', () => ({ shouldUseGeminiVisitingTrainingRemoteApi: () => true }))
@@ -17,7 +20,7 @@ vi.mock('./client', async importOriginal => ({
 }))
 vi.mock('./adapters', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  mapGeminiRecruitmentSnapshotToCreateRequest: () => ({}),
+  mapGeminiRecruitmentSnapshotToCreateRequest: (...args: unknown[]) => mocks.mapCreate(...args),
 }))
 vi.mock('@/features/program/shared/api/program-thumbnail', () => ({
   putProgramThumbnail: (...args: unknown[]) => mocks.thumbnail(...args),
@@ -25,6 +28,7 @@ vi.mock('@/features/program/shared/api/program-thumbnail', () => ({
 vi.mock('@/features/program/shared/api/program-inline-images', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   syncProgramInlineImagesKeepProgram: (...args: unknown[]) => mocks.inlineImages(...args),
+  getProgramInlineImages: (...args: unknown[]) => mocks.boundImages(...args),
 }))
 vi.mock('@/features/program/shared/api/program-attachments', () => ({
   fetchProgramAttachments: vi.fn(async () => []),
@@ -36,6 +40,9 @@ import { createGeminiRecruitment } from './service'
 describe('Gemini recruitment creation thumbnail guard', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    resetProgramInlineImageDraftsForTests()
+    mocks.mapCreate.mockReturnValue({})
+    mocks.boundImages.mockResolvedValue(null)
     mocks.create.mockResolvedValue({ id: 42 })
     mocks.thumbnail.mockResolvedValue(undefined)
     mocks.remove.mockResolvedValue(undefined)
@@ -73,6 +80,53 @@ describe('Gemini recruitment creation thumbnail guard', () => {
   it('keeps the thumbnail optional and does not invoke PUT for an empty selection', async () => {
     await expect(createGeminiRecruitment(createDefaultGeminiRecruitmentAddFormSnapshot()))
       .resolves.toMatchObject({ id: '42' })
+    expect(mocks.thumbnail).not.toHaveBeenCalled()
+    expect(mocks.boundImages).not.toHaveBeenCalled()
+    expect(mocks.inlineImages).not.toHaveBeenCalled()
+  })
+
+  it('JA-45 skips registration reupload only when all original image IDs are confirmed by the server', async () => {
+    const request = { description: '<img src="/api/admin/files/9/content"><img src="/api/admin/files/10/content">' }
+    mocks.mapCreate.mockReturnValue(request)
+    mocks.boundImages.mockResolvedValue([10, 9])
+    const cached = new File(['image'], 'ja45.png', { type: 'image/png' })
+    rememberProgramInlineImageDraft(9, cached)
+    rememberProgramInlineImageDraft(10, cached)
+    await expect(createGeminiRecruitment(createDefaultGeminiRecruitmentAddFormSnapshot()))
+      .resolves.toMatchObject({ id: '42' })
+    expect(mocks.create).toHaveBeenCalledWith(request)
+    expect(mocks.boundImages).toHaveBeenCalledWith('42')
+    expect(mocks.inlineImages).not.toHaveBeenCalled()
+    expect(takeProgramInlineImageDraft(9)).toBeUndefined()
+    expect(takeProgramInlineImageDraft(10)).toBeUndefined()
+    expect(mocks.remove).not.toHaveBeenCalled()
+  })
+
+  it('JA-45 retains the registration recovery flow if only some of the image IDs are confirmed', async () => {
+    const request = { description: '<img src="/api/admin/files/9/content"><img src="/api/admin/files/10/content">' }
+    mocks.mapCreate.mockReturnValue(request)
+    mocks.boundImages.mockResolvedValue([9])
+    await expect(createGeminiRecruitment(createDefaultGeminiRecruitmentAddFormSnapshot()))
+      .resolves.toMatchObject({ id: '42' })
+    expect(mocks.inlineImages).toHaveBeenCalledWith('42', request, expect.any(Function))
+  })
+
+  it('JA-45 retains registration recovery when the binding read fails', async () => {
+    const request = { description: '<img src="/api/admin/files/9/content">' }
+    mocks.mapCreate.mockReturnValue(request)
+    mocks.boundImages.mockRejectedValueOnce(new Error('binding read unavailable'))
+    await expect(createGeminiRecruitment(createDefaultGeminiRecruitmentAddFormSnapshot()))
+      .resolves.toMatchObject({ id: '42' })
+    expect(mocks.inlineImages).toHaveBeenCalledWith('42', request, expect.any(Function))
+  })
+
+  it('JA-45 does not silently report successful registration when recovery fails', async () => {
+    mocks.mapCreate.mockReturnValue({ description: '<img src="/api/admin/files/9/content">' })
+    mocks.boundImages.mockResolvedValue([])
+    mocks.inlineImages.mockRejectedValueOnce(new Error('image binding rejected'))
+    await expect(createGeminiRecruitment(createDefaultGeminiRecruitmentAddFormSnapshot()))
+      .rejects.toThrow('image binding rejected')
+    expect(mocks.remove).not.toHaveBeenCalled()
     expect(mocks.thumbnail).not.toHaveBeenCalled()
   })
 })

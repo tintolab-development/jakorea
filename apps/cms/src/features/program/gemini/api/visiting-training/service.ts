@@ -27,11 +27,14 @@ import {
 import { putProgramThumbnail } from '@/features/program/shared/api/program-thumbnail'
 import { assertRecruitmentThumbnailReady } from '@/features/program/shared/lib/recruitment-thumbnail-selection'
 import {
+  collectProgramInlineImageFileObjectIds,
+  getProgramInlineImages,
   pickProgramInlineImageHtmlPatch,
   putProgramInlineImages,
   prepareProgramInlineImageBind,
   syncProgramInlineImagesKeepProgram,
 } from '@/features/program/shared/api/program-inline-images'
+import { takeProgramInlineImageDraft } from '@/shared/lib/admin-file-upload/inline-image'
 import { resolveGeminiAttachmentFileObjectIdsForSave } from '../../lib/recruitment/attachment-file-objects'
 import {
   mapGeminiApprovedTrainingPrivacyUnmask,
@@ -307,9 +310,22 @@ export async function createGeminiRecruitment(
     throw new Error('등록된 모집 공고 번호를 확인할 수 없습니다.')
   }
   if (id) {
-    await syncProgramInlineImagesKeepProgram(id, request, rewritten =>
-      persistGeminiRecruitmentInlineHtml(id, rewritten)
-    )
+    const requestedImageIds = collectProgramInlineImageFileObjectIds(request)
+    if (requestedImageIds.length > 0) {
+      // The Gemini POST claims uploaded-first images in its own transaction.
+      // Only skip the legacy adoption flow if every requested ID is confirmed by the server.
+      // A missing/partial/failed read retains the existing registration recovery path.
+      const boundImageIds = await getProgramInlineImages(id).catch(() => null)
+      const allImagesBound = boundImageIds != null &&
+        requestedImageIds.every(fileObjectId => boundImageIds.includes(fileObjectId))
+      if (allImagesBound) {
+        requestedImageIds.forEach(fileObjectId => { takeProgramInlineImageDraft(fileObjectId) })
+      } else {
+        await syncProgramInlineImagesKeepProgram(id, request, rewritten =>
+          persistGeminiRecruitmentInlineHtml(id, rewritten)
+        )
+      }
+    }
   }
   const thumbnailFileObjectId = snapshot.thumbnailFileObjectId
   if (thumbnailFileObjectId != null) {
