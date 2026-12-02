@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef, useState } from 'react'
-import type { UseFormReturn } from 'react-hook-form'
+import { useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
+import dayjs, { type Dayjs } from 'dayjs'
+import { useWatch, type UseFormReturn } from 'react-hook-form'
 import type { Program } from '@/types/domain'
 import type { ProgramDetailEditFormValues } from '@/features/program/shared/model/program-detail-edit-schema'
 import {
@@ -192,7 +193,9 @@ export function UjatRecruitInterviewScheduleProgramView({
         />
       ) : null}
       {isFormEdit && form ? (
-        <RecruitFormVolunteerInterviewScheduleParagraph
+        <InterviewScheduleParagraphWithFormPeriod
+          form={form}
+          useFormPeriod={!isTemplateAuthoring}
           exceptionScheduleCount={
             useParagraphHeadingExceptionControl ? exceptionScheduleCount : 0
           }
@@ -218,5 +221,36 @@ export function UjatRecruitInterviewScheduleProgramView({
         <UjatVolunteerInterviewScheduleReadonly data={display} />
       )}
     </section>
+  )
+}
+
+/**
+ * 프로그램 등록·상세 편집은 봉사자 정보와 같은 RHF를 쓴다.
+ * 「2차 면접 기간」을 폼에서 바로 읽어 진행 불가일 직접 추가 가능 범위로 넘긴다
+ * (overlay seal 동기화는 템플릿 편집 화면에만 있어 프로그램 화면에선 비어 있음).
+ */
+function InterviewScheduleParagraphWithFormPeriod({
+  form,
+  useFormPeriod,
+  ...props
+}: Omit<ComponentProps<typeof RecruitFormVolunteerInterviewScheduleParagraph>, 'interviewPeriodRange'> & {
+  form: UseFormReturn<ProgramDetailEditFormValues>
+  useFormPeriod: boolean
+}) {
+  const [startRaw, endRaw] = useWatch({
+    control: form.control,
+    name: ['interviewStartDate', 'interviewEndDate'],
+  })
+  const interviewPeriodRange = useMemo((): [Dayjs, Dayjs] | undefined => {
+    if (!useFormPeriod || !startRaw || !endRaw) return undefined
+    const start = dayjs(startRaw)
+    const end = dayjs(endRaw)
+    return start.isValid() && end.isValid() ? [start, end] : undefined
+  }, [useFormPeriod, startRaw, endRaw])
+  return (
+    <RecruitFormVolunteerInterviewScheduleParagraph
+      {...props}
+      interviewPeriodRange={interviewPeriodRange}
+    />
   )
 }
