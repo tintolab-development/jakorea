@@ -1,0 +1,135 @@
+name: CMS 신청 정보 단락 선택 스타일 격리 검증
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/cms-registration-application-paragraph-20261203.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cms-registration-application-paragraph-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  HUSKY: '0'
+  TZ: Asia/Seoul
+  GIT_CONFIG_COUNT: '1'
+  GIT_CONFIG_KEY_0: core.longpaths
+  GIT_CONFIG_VALUE_0: 'true'
+  npm_config_virtual_store_dir_max_length: '40'
+  NODE_OPTIONS: --max-old-space-size=5120
+  VITE_API_BASE_URL: https://example.invalid
+  VITE_HOMEPAGE_API_BASE_URL: https://example.invalid
+  VITE_OAUTH_BACKEND_ORIGIN: https://example.invalid
+  VITE_PLATFORM_PUBLIC_ORIGIN: https://example.invalid
+  VITE_ADDRESS_API_KEY: ci-placeholder
+  VITE_NEIS_API_KEY: ci-placeholder
+  VITE_CAREER_NET_API_KEY: ci-placeholder
+
+jobs:
+  focused:
+    if: github.repository == 'tintolab-development/jakorea' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/cms-registration-application-paragraph-ui-20261203' && github.base_ref == 'main'
+    runs-on: [self-hosted, windows, x64]
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: 'powershell -NoProfile -ExecutionPolicy Bypass -Command ". ''{0}''"'
+        working-directory: application-paragraph-ci
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: application-paragraph-ci
+          fetch-depth: 0
+          clean: true
+          persist-credentials: false
+      - name: Guard exact source and isolated environment
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($key in @('AWS_ACCESS_KEY_ID','AWS_SECRET_ACCESS_KEY','AWS_SESSION_TOKEN','AWS_PROFILE','AWS_WEB_IDENTITY_TOKEN_FILE','DATABASE_URL','DB_PASSWORD')) {
+            if ([Environment]::GetEnvironmentVariable($key)) { throw "Unsafe environment: $key" }
+          }
+          if ((git rev-parse HEAD).Trim() -ne $env:EXPECTED_HEAD) { throw 'Commit mismatch' }
+          if (git status --porcelain --untracked-files=normal) { throw 'Unexpected worktree changes' }
+          git diff --check 8a9d2702f662c6080d4fce2d3673ee42cd17b2d9 HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Invalid diff' }
+          $allowed = @(
+            '.github/workflows/cms-registration-application-paragraph-20261203.yml',
+            'apps/cms/src/features/program/general/ui/registration/registration-fullpage-modal.tsx',
+            'apps/cms/src/features/program/ujat/ui/registration/ujat-program-registration-fullpage-modal.tsx',
+            'apps/cms/src/features/template/context/paragraph-selection-chrome-context.tsx',
+            'apps/cms/src/features/template/ui/form-editor/form-editor-registration-application.css',
+            'apps/cms/src/features/template/ui/form-editor/form-editor.css',
+            'apps/cms/src/features/template/ui/form-editor/left-panel/form-editor-left-panel-cards.tsx',
+            'apps/cms/src/features/template/ui/paragraph/shared/paragraph-card.tsx',
+            'apps/cms/tests/e2e-isolated/registration-application-paragraph-style.isolated.spec.ts'
+          )
+          $changed = @(git diff --name-only 8a9d2702f662c6080d4fce2d3673ee42cd17b2d9 HEAD)
+          if ($LASTEXITCODE -ne 0 -or $changed.Count -ne $allowed.Count -or @(Compare-Object $allowed $changed).Count -ne 0) { throw 'Unexpected change scope' }
+          Write-Host "APPLICATION_PARAGRAPH_SOURCE_PIN=PASS|HEAD=$env:EXPECTED_HEAD|DEPLOYMENT=NONE"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.3
+          run_install: false
+          package_json_file: application-paragraph-ci/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: application-paragraph-ci/pnpm-lock.yaml
+      - name: Install locked dependencies and build workspace packages
+        run: |
+          pnpm install --frozen-lockfile --config.virtual-store-dir-max-length=40
+          if ($LASTEXITCODE -ne 0) { throw 'Install failed' }
+          pnpm --filter cms build:workspace-deps
+          if ($LASTEXITCODE -ne 0) { throw 'Workspace build failed' }
+      - name: CMS typecheck and changed-file lint
+        run: |
+          pnpm --filter cms typecheck
+          if ($LASTEXITCODE -ne 0) { throw 'CMS typecheck failed' }
+          pnpm --filter cms exec eslint src/features/program/general/ui/registration/registration-fullpage-modal.tsx src/features/program/ujat/ui/registration/ujat-program-registration-fullpage-modal.tsx src/features/template/context/paragraph-selection-chrome-context.tsx src/features/template/ui/form-editor/left-panel/form-editor-left-panel-cards.tsx src/features/template/ui/paragraph/shared/paragraph-card.tsx tests/e2e-isolated/registration-application-paragraph-style.isolated.spec.ts
+          if ($LASTEXITCODE -ne 0) { throw 'Changed-file lint failed' }
+      - name: Isolated Chromium real registration paragraph regressions
+        env:
+          CMS_ISOLATED_E2E_PORT: '3217'
+        run: |
+          pnpm --filter cms exec playwright install chromium
+          if ($LASTEXITCODE -ne 0) { throw 'Chromium installation failed' }
+          $env:PLAYWRIGHT_JSON_OUTPUT_FILE = Join-Path (Get-Location).Path 'apps/cms/application-paragraph-browser-results.json'
+          if (Test-Path -LiteralPath $env:PLAYWRIGHT_JSON_OUTPUT_FILE) {
+            Remove-Item -LiteralPath $env:PLAYWRIGHT_JSON_OUTPUT_FILE -Force
+          }
+          pnpm --filter cms exec playwright test -c playwright.registration-isolated.config.ts tests/e2e-isolated/registration-application-paragraph-style.isolated.spec.ts --project=chromium-isolated --reporter=list,json
+          $browserExit = $LASTEXITCODE
+          if (-not (Test-Path -LiteralPath $env:PLAYWRIGHT_JSON_OUTPUT_FILE)) { throw 'Missing fresh browser report' }
+          @'
+          const assert = require('node:assert/strict');
+          const report = JSON.parse(require('node:fs').readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE,'utf8'));
+          const specs = [];
+          function walk(suite) {
+            specs.push(...(suite.specs || []));
+            for (const child of suite.suites || []) walk(child);
+          }
+          for (const suite of report.suites || []) walk(suite);
+          console.log('APPLICATION_PARAGRAPH_BROWSER_RECEIPT|' + JSON.stringify(report.stats));
+          assert.equal(specs.length,2);
+          assert.equal(report.stats.expected,2);
+          assert.equal(report.stats.unexpected,0);
+          assert.equal(report.stats.flaky,0);
+          assert.equal(report.stats.skipped,0);
+          console.log('APPLICATION_PARAGRAPH_BROWSER=PASS|CASES=2|DEPLOYMENT=NONE');
+          '@ | node
+          if ($LASTEXITCODE -ne 0 -or $browserExit -ne 0) { throw 'Browser regressions failed' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: application-paragraph-results-${{ github.event.pull_request.head.sha }}
+          path: |
+            application-paragraph-ci/apps/cms/application-paragraph-browser-results.json
+            application-paragraph-ci/apps/cms/test-results/
+          if-no-files-found: ignore
