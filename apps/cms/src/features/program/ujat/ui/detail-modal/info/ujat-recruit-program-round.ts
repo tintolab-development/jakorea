@@ -36,7 +36,19 @@ export function resolveUjatVolunteerActivityTermCanonicalDisplay(
   program: Program,
   half: UjatVolunteerRecruitHalf
 ): string {
-  return getUjatVolunteerRound(program, half)?.curriculum?.trim() || '-'
+  return readUjatVolunteerActivityTerm(program, half) ?? '-'
+}
+
+/**
+ * 활동 기수 정본 — BE 모집 행 `activityTerm` 추가 전까지는 값이 없다(undefined).
+ * `program.rounds`는 BE `program_schedule`(교육 일정명)이라 기수로 읽으면
+ * 「상반기 사전교육(발대식)」 같은 일정명이 노출된다 → rounds에서 읽지 않는다.
+ */
+export function readUjatVolunteerActivityTerm(
+  _program: Program,
+  _half: UjatVolunteerRecruitHalf
+): string | undefined {
+  return undefined
 }
 
 export function getUjatVolunteerRecruitPeriod(

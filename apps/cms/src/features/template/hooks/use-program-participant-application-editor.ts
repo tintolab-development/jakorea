@@ -257,7 +257,7 @@ import {
   subscribeRegistrationWizardApplicationDraft,
 } from '@/features/program/general/lib/registration-wizard-session-drafts'
 import { isRegistrationWizardVisitEnding } from '@/features/program/general/lib/registration-wizard-visit'
-import { getUjatVolunteerRound } from '@/features/program/ujat/ui/detail-modal/info/ujat-recruit-program-round'
+import { readUjatVolunteerActivityTerm } from '@/features/program/ujat/ui/detail-modal/info/ujat-recruit-program-round'
 import { resolveUjatVolunteerHiddenParagraphIds } from '@/features/template/lib/ujat-volunteer-application-form-visibility'
 import {
   buildUjatRecruitTemplateSettingsJson,
@@ -2099,7 +2099,7 @@ export function useProgramParticipantApplicationEditor(
   const ujatVolunteerRecruitCohortLabel = useMemo(() => {
     if (variant !== 'ujat-application-volunteer' || linkedProgram == null) return undefined
     const half = editorOptions?.ujatRecruitParagraphProps?.volunteerHalf ?? 'h2'
-    return getUjatVolunteerRound(linkedProgram, half)?.curriculum?.trim() || undefined
+    return readUjatVolunteerActivityTerm(linkedProgram, half)
   }, [variant, linkedProgram, editorOptions?.ujatRecruitParagraphProps?.volunteerHalf])
 
   const ujatProgramApplicationFormVolunteerOptions = useMemo<UjatProgramApplicationVolunteerBodyOptions>(
