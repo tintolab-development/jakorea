@@ -215,8 +215,14 @@ test('일반 신규 등록 신청 정보: UJAT 전용 스타일 미적용', asyn
     sponsorManagerLabel: ISOLATED_GENERAL_FIXTURE.contactName,
     paymentItemLabel: ISOLATED_GENERAL_FIXTURE.paymentItemName,
   })
-  await registration.openNewRegistration()
+  // The general wizard derives the next phase from selected participant types.
+  // Do not wait for a recruitment action before the common-info fields are set.
+  await page.getByRole('button', { name: /^(프로그램 )?신규 등록$/ }).click()
+  await expect(page).toHaveURL(/\/programs\/general\?.*new=1/)
+  await expect(page.getByText('일반 프로그램 등록', { exact: true })).toBeVisible()
+  await expect(page.getByRole('checkbox', { name: '학교/기관' }).first()).toBeVisible({ timeout: 45_000 })
   await registration.fillCommonInfo()
+  await expect(page.getByRole('button', { name: '모집 정보 작성하기' })).toBeVisible({ timeout: 30_000 })
   await expect(page.locator(CARD)).toHaveCount(0)
   await registration.goToRecruitment()
   await registration.fillRecruitmentInfo()
