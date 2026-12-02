@@ -68,3 +68,25 @@ export function assertCompanySchoolAssignmentDatesCurrent(
     throw new Error(COMPANY_SCHOOL_PAST_ASSIGNMENT_DATE_MESSAGE)
   }
 }
+
+export const COMPANY_SCHOOL_SINGLE_ASSIGNMENT_SCHEDULE_MESSAGE =
+  '한 기관에는 하나의 교육 일정만 배정할 수 있습니다. 같은 지망의 강사만 선택해 주세요.'
+
+/** Before the first mutation, a batch must target exactly one canonical education schedule. */
+export function assertCompanySchoolSingleAssignmentSchedule(
+  sessions: readonly { resolvedScheduleId?: number | null; requestedScheduleId?: number | null }[]
+): void {
+  if (sessions.length <= 1) return
+  const ids = sessions.map(session => {
+    if (session.resolvedScheduleId != null && session.resolvedScheduleId > 0) {
+      return `schedule:${session.resolvedScheduleId}`
+    }
+    if (session.requestedScheduleId != null && session.requestedScheduleId > 0) {
+      return `requested:${session.requestedScheduleId}`
+    }
+    return null
+  })
+  if (ids.some(id => id == null) || new Set(ids).size !== 1) {
+    throw new Error(COMPANY_SCHOOL_SINGLE_ASSIGNMENT_SCHEDULE_MESSAGE)
+  }
+}
