@@ -184,7 +184,8 @@ import { useCmsAlert, showUpdateCompletedAlert } from '@/shared/ui'
 import { extractApiErrorMessage, getApiErrorCode } from '@/shared/lib/extract-api-error-message'
 import { UJAT_NOTICE_EXPOSURE_TIMING_INVALID_CODE } from '@/features/template/lib/ujat-volunteer-notice-exposure'
 import { resolveUjatRecruitmentEditInterviewConfig } from '@/features/program/ujat/lib/recruitment-typed-contract'
-import { getRecruitTypedInterviewRecord } from '@/features/template/ui/form-set/application-form/volunteer/lib/interview-schedule-overlay-sync'
+import { getRecruitTypedInterviewRecordForScope } from '@/features/program/shared/lib/recruit-typed-interview-record-bridge'
+import { ujatVolunteerRecruitInterviewNamespace } from '@/features/program/ujat/lib/ujat-recruit-volunteer-half-overlay'
 import { beginBlockingOverlay } from '@/shared/ui/blocking-overlay-store'
 import { ProgramEditInfoActions } from '@/features/program/shared/ui/program-edit-info-actions'
 import { useUjatCanWrite } from '@/features/program/ujat/lib/use-can-write'
@@ -1303,7 +1304,7 @@ function UjatProgramDetailFullPageModalContent({
                   content:
                     'UJAT 봉사자 모집은 면접이 필수입니다. 유효한 2차 면접 기간을 입력한 뒤 저장해 주세요.',
                 })
-                return
+                throw new Error('UJAT_VOLUNTEER_INTERVIEW_REQUIRED')
               }
               const volunteerKind = volunteerRecruitKindRef.current
               const volunteerHalf =
@@ -1594,7 +1595,11 @@ function UjatProgramDetailFullPageModalContent({
           volunteerInterviewConfig: resolveUjatRecruitmentEditInterviewConfig(
             volunteerValues.volunteerInterviewConfig,
             recruitHalf,
-            getRecruitTypedInterviewRecord()
+            getRecruitTypedInterviewRecordForScope({
+              programId: String(displayProgram.id),
+              namespace: ujatVolunteerRecruitInterviewNamespace(recruitHalf),
+              formControl: volunteersForm.control,
+            })
           ),
         }
       : null

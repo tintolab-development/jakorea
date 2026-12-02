@@ -216,6 +216,16 @@ export function interviewConfigToLegacyOverlayRecord(
   return out
 }
 
+/** Preserve an explicit empty RHF or canonical row value; only absence permits legacy fallback. */
+export function resolveUjatRecruitmentEditInterviewSeed(
+  formConfig: unknown,
+  rowConfig: RecruitmentInterviewConfig | null | undefined,
+  legacyConfig: RecruitmentInterviewConfig | null | undefined
+): RecruitmentInterviewConfig | null | undefined {
+  const fromForm = parseRecruitmentInterviewConfig(formConfig)
+  return fromForm !== undefined ? fromForm : rowConfig !== undefined ? rowConfig : legacyConfig
+}
+
 export function overlayRecordToInterviewConfig(
   record: Record<string, unknown>,
   namespace: string

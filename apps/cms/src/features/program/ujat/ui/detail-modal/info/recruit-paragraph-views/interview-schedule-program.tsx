@@ -14,17 +14,21 @@ import {
   ujatVolunteerRecruitInterviewRangeSealKey,
 } from '@/features/program/ujat/lib/ujat-recruit-volunteer-half-overlay'
 import {
-  getRecruitTypedInterviewRecord,
   hydrateMissingVolunteerInterviewOverlay,
   listFilledVolunteerInterviewExceptionBlockIds,
-  setRecruitTypedInterviewRecordBridge,
 } from '@/features/template/ui/form-set/application-form/volunteer/lib/interview-schedule-overlay-sync'
+import {
+  releaseRecruitTypedInterviewRecordBridge,
+  setRecruitTypedInterviewRecordBridge,
+} from '@/features/program/shared/lib/recruit-typed-interview-record-bridge'
 import { pickUjatVolunteerRecruitmentRow } from '@/features/program/ujat/lib/ujat-recruit-display-program'
 import {
   interviewConfigFromLegacyOverlay,
   interviewConfigToLegacyOverlayRecord,
   overlayRecordToInterviewConfig,
+  resolveUjatRecruitmentEditInterviewConfig,
   parseRecruitmentInterviewConfig,
+  resolveUjatRecruitmentEditInterviewSeed,
 } from '@/features/program/ujat/lib/recruitment-typed-contract'
 import { RecruitFormVolunteerInterviewScheduleParagraph } from '@/features/template/ui/form-set/recruit-form/volunteer/paragraphs/recruit-form-volunteer-interview-schedule-paragraph'
 import { normalizeFormInterviewPeriod } from '@/features/template/ui/form-set/shared/unavailable-dates-calendar-range'
@@ -133,13 +137,10 @@ export function UjatRecruitInterviewScheduleProgramView({
       return
     }
 
-    if (!isEdit || !form) {
-      setRecruitTypedInterviewRecordBridge(null)
-      return
-    }
+    if (!isEdit || !form) return
 
     const ns = interviewNamespace ?? 'recruit.volunteer.interview'
-    const fromForm = parseRecruitmentInterviewConfig(form.getValues('volunteerInterviewConfig'))
+    const fromForm = form.getValues('volunteerInterviewConfig')
     const row = volunteerHalf
       ? pickUjatVolunteerRecruitmentRow(programSnapshot, volunteerHalf)
       : undefined
@@ -148,25 +149,23 @@ export function UjatRecruitInterviewScheduleProgramView({
       row && !Object.prototype.hasOwnProperty.call(row, 'interviewConfig')
         ? interviewConfigFromLegacyOverlay(programSnapshot.ujatRegistrationOverlay, ns)
         : null
-    const seed = fromForm ?? fromRow ?? fromLegacy
+    const seed = resolveUjatRecruitmentEditInterviewSeed(fromForm, fromRow, fromLegacy)
     const record = interviewConfigToLegacyOverlayRecord(seed, ns)
-    setRecruitTypedInterviewRecordBridge(record)
-    setExceptionBlockKeys(prev => {
-      if (prev.length > 0) return prev
-      const ids = listFilledVolunteerInterviewExceptionBlockIds(record, 'recruit', ns)
-      return ids.length > 0 ? ids : prev
+    const lease = setRecruitTypedInterviewRecordBridge(record, null, {
+      programId: String(programSnapshot.id),
+      namespace: ns,
+      formControl: form.control,
     })
+    setExceptionBlockKeys(listFilledVolunteerInterviewExceptionBlockIds(record, 'recruit', ns))
     return () => {
-      const live = getRecruitTypedInterviewRecord()
-      const prefix = `${ns}.`
-      const belongsToThisHalf =
-        live != null &&
-        (Object.keys(live).length === 0 || Object.keys(live).some(key => key.startsWith(prefix)))
-      if (live && belongsToThisHalf) {
-        form.setValue('volunteerInterviewConfig', overlayRecordToInterviewConfig(live, ns), {
+      const live = releaseRecruitTypedInterviewRecordBridge(lease)
+      if (live != null) {
+        const config = volunteerHalf
+          ? resolveUjatRecruitmentEditInterviewConfig(undefined, volunteerHalf, live)
+          : overlayRecordToInterviewConfig(live, ns)
+        form.setValue('volunteerInterviewConfig', parseRecruitmentInterviewConfig(config), {
           shouldDirty: true,
         })
-        setRecruitTypedInterviewRecordBridge(null)
       }
     }
   }, [
@@ -175,6 +174,7 @@ export function UjatRecruitInterviewScheduleProgramView({
     interviewRangeSealKey,
     isEdit,
     isTemplateAuthoring,
+    program.id,
     volunteerHalf,
   ])
 
