@@ -112,13 +112,14 @@ describe('Gemini recruitment creation thumbnail guard', () => {
     expect(mocks.remove).not.toHaveBeenCalled()
   })
 
-  it('JA-45 repairs only the original image bindings without changing HTML or removing observed IDs', async () => {
+  it('JA-45 rechecks partial bindings without replacing a concurrent administrator’s images', async () => {
     const request = { description: '<img src="/api/admin/files/9/content"><img src="/api/admin/files/10/content">' }
     mocks.mapCreate.mockReturnValue(request)
-    mocks.boundImages.mockResolvedValueOnce([11, 9]).mockResolvedValueOnce([11, 9, 10])
+    mocks.boundImages.mockResolvedValueOnce([11, 9]).mockResolvedValueOnce([11, 9, 10, 12])
     await expect(createGeminiRecruitment(createDefaultGeminiRecruitmentAddFormSnapshot()))
       .resolves.toMatchObject({ id: '42' })
-    expect(mocks.putImages).toHaveBeenCalledExactlyOnceWith('42', [11, 9, 10])
+    expect(mocks.boundImages).toHaveBeenCalledTimes(2)
+    expect(mocks.putImages).not.toHaveBeenCalled()
     expect(mocks.inlineImages).not.toHaveBeenCalled()
     expect(mocks.legacyPatch).not.toHaveBeenCalled()
   })
@@ -135,24 +136,28 @@ describe('Gemini recruitment creation thumbnail guard', () => {
     expect(mocks.legacyPatch).not.toHaveBeenCalled()
   })
 
-  it('JA-45 does not silently report successful registration when recovery fails', async () => {
+  it('JA-45 reports the existing program when a partial binding cannot be rechecked', async () => {
     mocks.mapCreate.mockReturnValue({ description: '<img src="/api/admin/files/9/content">' })
-    mocks.boundImages.mockResolvedValue([])
-    mocks.putImages.mockRejectedValueOnce(new Error('image binding rejected'))
+    mocks.boundImages.mockResolvedValueOnce([]).mockRejectedValueOnce(new Error('binding read unavailable'))
     await expect(createGeminiRecruitment(createDefaultGeminiRecruitmentAddFormSnapshot()))
       .rejects.toThrow('모집 공고(42)는 이미 등록되었으나 본문 이미지 연결을 확인하지 못했습니다.')
     expect(mocks.create).toHaveBeenCalledTimes(1)
     expect(mocks.remove).not.toHaveBeenCalled()
     expect(mocks.thumbnail).not.toHaveBeenCalled()
+    expect(mocks.boundImages).toHaveBeenCalledTimes(2)
+    expect(mocks.putImages).not.toHaveBeenCalled()
+    expect(mocks.inlineImages).not.toHaveBeenCalled()
     expect(mocks.legacyPatch).not.toHaveBeenCalled()
   })
 
-  it('JA-45 does not accept an incomplete recovery read as a successful connection', async () => {
+  it('JA-45 does not accept a persistently incomplete binding or overwrite it', async () => {
     mocks.mapCreate.mockReturnValue({ description: '<img src="/api/admin/files/9/content">' })
     mocks.boundImages.mockResolvedValue([])
     await expect(createGeminiRecruitment(createDefaultGeminiRecruitmentAddFormSnapshot()))
       .rejects.toThrow('중복 등록하지 말고')
-    expect(mocks.putImages).toHaveBeenCalledExactlyOnceWith('42', [9])
+    expect(mocks.boundImages).toHaveBeenCalledTimes(2)
+    expect(mocks.putImages).not.toHaveBeenCalled()
+    expect(mocks.inlineImages).not.toHaveBeenCalled()
     expect(mocks.create).toHaveBeenCalledTimes(1)
     expect(mocks.remove).not.toHaveBeenCalled()
     expect(mocks.legacyPatch).not.toHaveBeenCalled()

@@ -90,19 +90,14 @@ async function confirmGeminiRegistrationInlineImages(
   const boundImageIds = await getProgramInlineImages(programId).catch(() => null)
   if (boundImageIds != null &&
       requestedImageIds.some(fileObjectId => !boundImageIds.includes(fileObjectId))) {
-    // Only reconcile an explicit incomplete binding read; retain observed IDs.
-    // Never upload replacements or change the already committed editor HTML.
-    const mergedImageIds = [...new Set([...boundImageIds, ...requestedImageIds])]
-    try {
-      await putProgramInlineImages(programId, mergedImageIds)
-      const confirmedIds = await getProgramInlineImages(programId)
-      if (confirmedIds == null ||
-          mergedImageIds.some(fileObjectId => !confirmedIds.includes(fileObjectId))) {
-        throw new Error('등록 이미지 연결 확인 실패')
-      }
-    } catch {
-      // The program already exists. Do not recommend another registration or
-      // a metadata edit that can legitimately be blocked by the training window.
+    // PUT replaces the whole binding list. A read/modify/write recovery can
+    // remove a concurrent administrator's new attachment, even if the initially
+    // observed IDs are retained. Registration must not write it a second time.
+    const confirmedIds = await getProgramInlineImages(programId).catch(() => null)
+    if (confirmedIds == null ||
+        requestedImageIds.some(fileObjectId => !confirmedIds.includes(fileObjectId))) {
+      // The POST has already committed. Preserve the existing program and all
+      // bindings; report its ID instead of creating or rewriting it again.
       throw new Error(
         `모집 공고(${programId})는 이미 등록되었으나 본문 이미지 연결을 확인하지 못했습니다. 중복 등록하지 말고 해당 공고를 확인해 주세요.`
       )
