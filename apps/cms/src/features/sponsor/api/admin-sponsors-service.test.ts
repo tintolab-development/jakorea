@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { AxiosError } from 'axios'
 
 vi.mock('@/entities/user/api/auth-service', () => ({
   hasRemoteAdminJwt: () => true,
@@ -43,6 +44,8 @@ import {
 import {
   createSponsor,
   SponsorLogoRegistrationError,
+  SponsorCreationUnconfirmedError,
+  sponsorCreateAttemptKey,
   deleteSponsorContacts,
   deleteSponsorProgramHistories,
   getSponsorContacts,
@@ -145,13 +148,55 @@ describe('createSponsor', () => {
     expect(updateSponsorRemoteMock).not.toHaveBeenCalled()
   })
 
-  it('JA54 preserves the original POST failure without starting logo work', async () => {
-    const failure = new Error('create rejected')
+  it('JA54 preserves an explicit validation rejection without starting logo work', async () => {
+    const failure = new AxiosError('create rejected')
+    failure.response = { status: 400 } as NonNullable<AxiosError['response']>
     createSponsorRemoteMock.mockRejectedValueOnce(failure)
     await expect(createSponsor(createPayload([validLogo()]))).rejects.toBe(failure)
     expect(createSponsorRemoteMock).toHaveBeenCalledOnce()
     expect(uploadSponsorLogoFileMock).not.toHaveBeenCalled()
     expect(updateSponsorRemoteMock).not.toHaveBeenCalled()
+  })
+
+  it.each([undefined, 408, 409, 429, 500, 502, 503, 504])(
+    'JA54 treats transport or HTTP %s as an unconfirmed create, never retrying POST',
+    async status => {
+      const failure = new AxiosError('uncertain registration')
+      if (status !== undefined) {
+        failure.response = { status } as NonNullable<AxiosError['response']>
+      }
+      createSponsorRemoteMock.mockRejectedValueOnce(failure)
+      const result = createSponsor(createPayload([validLogo()]))
+      await expect(result).rejects.toBeInstanceOf(SponsorCreationUnconfirmedError)
+      await expect(result).rejects.toMatchObject({ originalError: failure })
+      expect(createSponsorRemoteMock).toHaveBeenCalledOnce()
+      expect(uploadSponsorLogoFileMock).not.toHaveBeenCalled()
+      expect(updateSponsorRemoteMock).not.toHaveBeenCalled()
+    }
+  )
+
+  it('JA54 rejects an unconfirmed no-logo response rather than reporting full success', async () => {
+    createSponsorRemoteMock.mockResolvedValueOnce({ ...existingSponsor, id: '' })
+    await expect(createSponsor(createPayload([]))).rejects.toBeInstanceOf(SponsorCreationUnconfirmedError)
+    expect(createSponsorRemoteMock).toHaveBeenCalledOnce()
+    expect(updateSponsorRemoteMock).not.toHaveBeenCalled()
+  })
+
+  it('JA54 treats a malformed response body as an unconfirmed create', async () => {
+    createSponsorRemoteMock.mockResolvedValueOnce(undefined as never)
+    await expect(createSponsor(createPayload([validLogo()]))).rejects.toBeInstanceOf(SponsorCreationUnconfirmedError)
+    expect(createSponsorRemoteMock).toHaveBeenCalledOnce()
+    expect(uploadSponsorLogoFileMock).not.toHaveBeenCalled()
+  })
+
+  it('JA54 keeps the normalized POST attempt identity even when logos or outer spaces change', () => {
+    const original = createPayload([])
+    expect(sponsorCreateAttemptKey(original)).toBe(sponsorCreateAttemptKey({
+      ...original, nameDisplayKo: '  ' + original.nameDisplayKo + '  ', logoFiles: [validLogo()],
+    }))
+    expect(sponsorCreateAttemptKey(original)).not.toBe(sponsorCreateAttemptKey({
+      ...original, nameDisplayKo: '별도 후원사',
+    }))
   })
 
   it('JA54 returns the created sponsor ID on logo upload failure without another POST', async () => {

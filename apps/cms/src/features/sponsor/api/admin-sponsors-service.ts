@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios'
 import {
   mapProgramHistoryResponse,
   mapSponsorContactResponse,
@@ -146,20 +147,47 @@ export class SponsorLogoRegistrationError extends Error {
   }
 }
 
+/** No authoritative create result: do not assume the server rolled back the POST. */
+export class SponsorCreationUnconfirmedError extends Error {
+  constructor(readonly originalError: unknown) {
+    super('후원사 등록 결과를 확인할 수 없습니다.')
+    this.name = 'SponsorCreationUnconfirmedError'
+  }
+}
+
+/** These explicit HTTP rejections do not represent an uncertain committed create. */
+function isDefiniteSponsorCreateRejection(error: unknown): boolean {
+  return isAxiosError(error) &&
+    [400, 401, 403, 404, 405, 413, 415, 422].includes(error.response?.status ?? 0)
+}
+
+/** Compare the normalized create body, excluding logo files which never belong to POST. */
+export function sponsorCreateAttemptKey(payload: SponsorRegisterPayload): string {
+  return JSON.stringify(toSponsorRequestFromRegister(payload))
+}
+
 export async function createSponsor(payload: SponsorRegisterPayload): Promise<SponsorManagementRow> {
   assertSponsorsRemoteReady()
   const validationError = validateSponsorLogoSelection(payload.logoFiles)
   if (validationError) throw new Error(validationError)
 
   const writeBody = toSponsorRequestFromRegister(payload)
-  const dto = await createSponsorRemote(writeBody)
-  const row = mapSponsorResponse(dto)
-  if (payload.logoFiles.length === 0) return row
+  let row: SponsorManagementRow
+  try {
+    const dto = await createSponsorRemote(writeBody)
+    row = mapSponsorResponse(dto)
+  } catch (error) {
+    if (isDefiniteSponsorCreateRejection(error)) throw error
+    // Timeouts, transport failures, 5xx and invalid bodies may follow a committed insert.
+    throw new SponsorCreationUnconfirmedError(error)
+  }
 
   const sponsorId = Number(row.id)
   if (!Number.isSafeInteger(sponsorId) || sponsorId < 1) {
-    throw new SponsorLogoRegistrationError(undefined, 'owner')
+    if (payload.logoFiles.length > 0) throw new SponsorLogoRegistrationError(undefined, 'owner')
+    throw new SponsorCreationUnconfirmedError(new Error('Sponsor create response ID is invalid'))
   }
+  if (payload.logoFiles.length === 0) return row
 
   let logoFileIds: number[]
   try {
