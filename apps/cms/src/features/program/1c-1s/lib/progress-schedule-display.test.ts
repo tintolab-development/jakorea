@@ -33,6 +33,32 @@ describe('1사1교 진행 현황 일정 기준', () => {
     ).toEqual([confirmed])
   })
 
+  it('실제 1지망 배정 완료 시 미선택 2지망을 진행 일정에서 제거한다', () => {
+    const first = { ...confirmed, status: 'completed' as const, deliveryScheduleStatus: 'COMPLETED' }
+    const second = { ...confirmed, date: '2026.04.29', resolvedScheduleId: 187539 }
+    expect(resolveCompanySchoolProgressDisplaySessions({
+      sessions: [first, second],
+      hopeEducationSessions: [hope],
+      instructorAssignedScheduleIds: [187538],
+    })).toEqual([first])
+  })
+
+  it('실제 배정이 없는 materialized 희망일은 완료 교육으로 간주하지 않는다', () => {
+    expect(resolveCompanySchoolProgressDisplaySessions({
+      sessions: [{ ...confirmed, status: 'completed' }],
+      hopeEducationSessions: [hope],
+      instructorAssignedScheduleIds: [],
+    })).toEqual([hope])
+  })
+
+  it('사전교육만 배정된 경우에도 본교육 확정으로 간주하지 않는다', () => {
+    const pre = { ...confirmed, scheduleRole: 'PRE_EDUCATION' }
+    expect(resolveCompanySchoolProgressDisplaySessions({
+      sessions: [pre], hopeEducationSessions: [hope],
+      instructorAssignedScheduleIds: [187538],
+    })).toEqual([hope])
+  })
+
   it('확정 일정이 없으면 희망 일정', () => {
     expect(
       resolveCompanySchoolProgressDisplaySessions({ sessions: [], hopeEducationSessions: [hope] })
