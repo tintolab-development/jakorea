@@ -1,5 +1,7 @@
 name: JA-78 79 1사1교 배정 정책 프론트 검증
 on:
+  push:
+    branches: ['fix/ja78-79-company-school-assignment-fe-20261203']
   pull_request:
     branches: [sub]
     paths:
@@ -8,7 +10,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ja78-79-fe-${{ github.event.pull_request.number }}
+  group: ja78-79-fe-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 env:
   HUSKY: '0'
@@ -22,23 +24,36 @@ env:
   VITE_CAREER_NET_API_KEY: ci-placeholder
 jobs:
   focused:
-    if: github.repository == 'tintolab-development/jakorea' && github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      github.repository == 'tintolab-development/jakorea' &&
+      ((github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'sub' &&
+        github.event.pull_request.head.repo.full_name == github.repository) ||
+       (github.event_name == 'push' && github.ref == 'refs/heads/fix/ja78-79-company-school-assignment-fe-20261203'))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - name: Guard exact revision and no deployment credentials
         shell: bash
         env:
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_BRANCH: ${{ github.event.pull_request.base.ref }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          if [[ "$EVENT_NAME" == push ]]; then
+            BASE_SHA="$(git rev-parse --verify refs/remotes/origin/sub)"
+            git merge-base --is-ancestor "$BASE_SHA" HEAD
+          else
+            test "$BASE_BRANCH" = sub
+          fi
+          printf 'SUB_ONLY|BASE_SHA=%s|HEAD_SHA=%s|EVENT=%s\n' "$BASE_SHA" "$HEAD_SHA" "$EVENT_NAME"
           for key in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE AWS_WEB_IDENTITY_TOKEN_FILE DATABASE_URL DB_PASSWORD; do
             if [[ -n "${!key:-}" ]]; then echo "Unsafe environment: $key"; exit 1; fi
           done
