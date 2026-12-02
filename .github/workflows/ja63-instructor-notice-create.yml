@@ -74,9 +74,10 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm --filter cms build:workspace-deps
           pnpm --filter platform build:workspace-deps
-      - name: Notice create request regression
+      - name: Notice create and assigned institution access regressions
         run: |
-          pnpm --filter cms exec vitest run --environment node --root ../platform tests/notice-create-payload.test.ts
+          set -euo pipefail
+          pnpm --filter cms exec vitest run --environment node --root ../platform tests/notice-create-payload.test.ts tests/assigned-institution-crime-check.test.ts
       - name: Platform typecheck and changed-file lint
         run: |
           pnpm --filter platform typecheck
