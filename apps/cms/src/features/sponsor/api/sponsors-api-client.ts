@@ -51,12 +51,8 @@ export async function fetchSponsorRemote(
   id: string,
   contactPrivacy?: SponsorContactPrivacy
 ): Promise<SponsorDetailResponse> {
-  return unwrapApiBody(
-    await getDataManagementSubsetApi().sponsor(
-      pathId(id),
-      contactPrivacy ? { contactPrivacy } : undefined
-    )
-  )
+  void contactPrivacy
+  return unwrapApiBody(await getDataManagementSubsetApi().sponsor(pathId(id)))
 }
 
 export async function createSponsorRemote(body: SponsorWriteRequest): Promise<SponsorResponse> {

@@ -118,7 +118,7 @@ describe('mapAccountPaymentListItemToRow', () => {
     expect(row.accountPaymentStatus).toBe('awaiting_confirmation')
   })
 
-  it('영수증 지급 건: payeeType·sourceType을 담고 강의 진행 차시 null은 -', () => {
+  it('영수증 지급 건: sourceType을 담고 강의 진행 차시 null은 -', () => {
     const row = mapAccountPaymentListItemToRow(
       {
         accountPaymentId: 501,
@@ -127,12 +127,11 @@ describe('mapAccountPaymentListItemToRow', () => {
         netPaymentAmount: 30000,
         paymentStatus: 'WAITING_PAYMENT',
         sourceType: 'INDIVIDUAL_SETTLEMENT',
-        payeeType: 'PARTICIPANT',
         sessionLabel: null as unknown as undefined,
       },
       0
     )
-    expect(row.payeeType).toBe('PARTICIPANT')
+    expect(row.payeeType).toBeUndefined()
     expect(row.sourceType).toBe('INDIVIDUAL_SETTLEMENT')
     expect(row.sessionLabel).toBe('-')
     expect(row.instructorName).toBe('김참여')
