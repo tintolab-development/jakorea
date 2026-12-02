@@ -28,6 +28,26 @@ describe('JA-45 started general recruitment ordinary information', () => {
     expect(Object.keys(result.plan).sort()).toEqual(['body', 'rowId'])
   })
 
+  it('publishes a previously unpublished general participant recruitment at the exact KST start', async () => {
+    const start = new Date('2026-05-01T09:00:00+09:00')
+    const defaults = { participantRecruitmentAnnouncementPublished: 'unpublished',
+      applicationStartDate: '2026-05-01T00:00:00Z',
+      applicationEndDate: '2026-06-02',
+      additionalContentHtml: '<img src="file-object:42" />' }
+    const values = { ...defaults, participantRecruitmentAnnouncementPublished: 'published' }
+    const result = buildStartedGeneralRecruitmentInfoSavePlan({ program, audience: 'participant', defaults, values, now: start })
+    if (!result.ok || !result.plan) throw new Error('missing publication plan')
+    expect(result.plan).toEqual({ rowId: 11, body: {
+      recruitmentType: 'PARTICIPANT', announcementPublished: true, expectedRevision: 5,
+    } })
+    const refetchProgram = vi.fn(async () => program)
+    await persistStartedGeneralRecruitmentInfoSave({ program, plan: result.plan, refetchProgram })
+    expect(patchProgramRecruitment).toHaveBeenLastCalledWith(101, 11, result.plan.body)
+    expect(refetchProgram).toHaveBeenCalledWith('101')
+    expect(buildStartedGeneralRecruitmentInfoSavePlan({ program, audience: 'participant', defaults,
+      values: { ...values, applicationStartDate: '2026-05-02T00:00:00Z' }, now: start }).ok).toBe(false)
+  })
+
   it('does not silently discard a protected field change', () => {
     const defaults = { volunteerApplicationStartDate: 'old', volunteerRecruitmentInterviewEnabled: 'yes' }
     for (const values of [{ ...defaults, volunteerApplicationStartDate: 'new' }, { ...defaults, volunteerRecruitmentInterviewEnabled: 'no' }]) {

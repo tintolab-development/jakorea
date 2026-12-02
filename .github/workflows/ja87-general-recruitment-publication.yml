@@ -1,0 +1,91 @@
+name: JA-87 일반프로그램 모집 게시 상태 검증
+on:
+  push:
+    branches: ['fix/ja87-general-recruitment-publication-20261203']
+  pull_request:
+    branches: [sub]
+    paths:
+      - 'apps/cms/src/features/program/shared/api/program-recruitment-rows*'
+      - 'apps/cms/src/features/program/general/lib/started-general-recruitment-info-save*'
+      - '.github/workflows/ja87-general-recruitment-publication.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ja87-fe-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+env:
+  HUSKY: '0'
+  NODE_OPTIONS: --max-old-space-size=5120
+  VITE_API_BASE_URL: https://example.invalid
+  VITE_HOMEPAGE_API_BASE_URL: https://example.invalid
+  VITE_OAUTH_BACKEND_ORIGIN: https://example.invalid
+  VITE_PLATFORM_PUBLIC_ORIGIN: https://example.invalid
+  VITE_ADDRESS_API_KEY: ci-placeholder
+  VITE_NEIS_API_KEY: ci-placeholder
+  VITE_CAREER_NET_API_KEY: ci-placeholder
+jobs:
+  focused:
+    if: >-
+      github.repository == 'tintolab-development/jakorea' &&
+      ((github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'sub' &&
+        github.event.pull_request.head.repo.full_name == github.repository) ||
+       (github.event_name == 'push' && github.ref == 'refs/heads/fix/ja87-general-recruitment-publication-20261203'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Guard exact revision and no deployment credentials
+        shell: bash
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_BRANCH: ${{ github.event.pull_request.base.ref }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          if [[ "$EVENT_NAME" == push ]]; then
+            BASE_SHA="$(git rev-parse --verify refs/remotes/origin/sub)"
+            git merge-base --is-ancestor "$BASE_SHA" HEAD
+          else
+            test "$BASE_BRANCH" = sub
+          fi
+          printf 'SUB_ONLY|BASE_SHA=%s|HEAD_SHA=%s|EVENT=%s\n' "$BASE_SHA" "$HEAD_SHA" "$EVENT_NAME"
+          for key in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE AWS_WEB_IDENTITY_TOKEN_FILE DATABASE_URL DB_PASSWORD; do
+            if [[ -n "${!key:-}" ]]; then echo "Unsafe environment: $key"; exit 1; fi
+          done
+          git diff --check "$BASE_SHA"...HEAD
+          git diff --quiet "$BASE_SHA"...HEAD -- pnpm-lock.yaml packages
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.3
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - name: Install locked dependencies and build workspace packages
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter cms build:workspace-deps
+      - name: Publication, edit-lock and media regressions UTC and KST
+        run: |
+          set -euo pipefail
+          for zone in UTC Asia/Seoul; do
+            TZ="$zone" pnpm --filter cms exec vitest run \
+              src/features/program/shared/api/program-recruitment-rows.test.ts \
+              src/features/program/general/lib/started-general-recruitment-info-save.test.ts \
+              src/features/program/general/lib/common-info-edit-policy.test.ts \
+              src/features/program/shared/api/program-inline-images.test.ts \
+              src/features/program/shared/api/program-inline-images.bind-keep.test.ts
+          done
+      - name: CMS typecheck and changed-file lint
+        run: |
+          set -euo pipefail
+          pnpm --filter cms typecheck
+          pnpm --filter cms exec eslint src/features/program/shared/api/program-recruitment-rows.ts src/features/program/shared/api/program-recruitment-rows.test.ts src/features/program/general/lib/started-general-recruitment-info-save.test.ts
+          echo 'JA87_GENERAL_RECRUITMENT_PUBLICATION=PASS|DEPLOYMENT=NONE'

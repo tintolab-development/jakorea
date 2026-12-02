@@ -50,6 +50,13 @@ export type ProgramRecruitmentRowPatchRequest = ProgramRecruitmentRequest & {
   expectedProgramUpdatedAt?: string
 }
 
+/** Explicit publication-only writes never modify inline-image ownership or content. */
+function isPublicationOnlyRecruitmentPatch(body: ProgramRecruitmentRowPatchRequest): boolean {
+  if (typeof body.announcementPublished !== 'boolean') return false
+  return Object.entries(body).every(([key, value]) => value === undefined ||
+    key === 'announcementPublished' || key === 'recruitmentType' || key === 'expectedRevision')
+}
+
 /** PATCH …/recruitments/{recruitmentId} — 보낸 필드만 바꾼다. `""`는 비움, null·생략은 유지 */
 export async function patchProgramRecruitment(
   programId: number,
@@ -59,7 +66,11 @@ export async function patchProgramRecruitment(
   const updated = unwrapApiBody<ProgramRecruitmentResponse>(
     await customInstance({ url: rowPath(programId, recruitmentId), method: 'PATCH', data: body })
   )
-  await syncProgramInlineImages(programId, [body, updated])
+  // Do not infer a media edit from the full server response. A publication toggle
+  // must not replay the existing HTML or issue a second, unrelated file write.
+  if (!isPublicationOnlyRecruitmentPatch(body)) {
+    await syncProgramInlineImages(programId, [body, updated])
+  }
   return updated
 }
 
