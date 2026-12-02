@@ -1,16 +1,8 @@
 name: CMS 신청 정보 단락 선택 스타일 격리 검증
 
 on:
-  pull_request:
-    branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - '.github/workflows/cms-registration-application-paragraph-20261203.yml'
-      - 'apps/cms/src/features/template/**'
-      - 'apps/cms/src/features/program/**/ui/registration/**'
-      - 'apps/cms/tests/e2e-isolated/registration-application-paragraph-style.isolated.spec.ts'
-      - 'apps/cms/tests/e2e/pages/ujat-program-registration.page.ts'
-      - 'apps/cms/src/features/program/ujat/**'
+  push:
+    branches: [fix/cms-registration-application-paragraph-ui-20261203]
 
 permissions:
   contents: read
@@ -37,7 +29,7 @@ env:
 
 jobs:
   focused:
-    if: github.repository == 'tintolab-development/jakorea' && github.event.pull_request.number == 239 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/cms-registration-application-paragraph-ui-20261203' && github.base_ref == 'main'
+    if: github.repository == 'tintolab-development/jakorea' && github.event_name == 'push' && github.ref == 'refs/heads/fix/cms-registration-application-paragraph-ui-20261203'
     runs-on: [self-hosted, windows, x64]
     timeout-minutes: 30
     defaults:
@@ -47,24 +39,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.sha }}
           path: application-paragraph-ci
           fetch-depth: 0
           clean: true
           persist-credentials: false
       - name: Guard exact source and isolated environment
         env:
-          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          EXPECTED_HEAD: ${{ github.sha }}
         run: |
           $ErrorActionPreference = 'Stop'
           foreach ($key in @('AWS_ACCESS_KEY_ID','AWS_SECRET_ACCESS_KEY','AWS_SESSION_TOKEN','AWS_PROFILE','AWS_WEB_IDENTITY_TOKEN_FILE','DATABASE_URL','DB_PASSWORD')) {
             if ([Environment]::GetEnvironmentVariable($key)) { throw "Unsafe environment: $key" }
           }
           if ((git rev-parse HEAD).Trim() -ne $env:EXPECTED_HEAD) { throw 'Commit mismatch' }
-          if ($env:GITHUB_EVENT_NAME -eq 'pull_request') {
-            $event = Get-Content -Raw -LiteralPath $env:GITHUB_EVENT_PATH | ConvertFrom-Json
-            if ($event.pull_request.base.sha -ne 'a945c9984fb1f62a1b7bf4bf1b52f5262011a135') { throw 'MAIN baseline changed' }
-          }
+          $mainRef = git rev-parse refs/remotes/origin/main
+          if ($LASTEXITCODE -ne 0 -or $mainRef.Trim() -ne 'a945c9984fb1f62a1b7bf4bf1b52f5262011a135') { throw 'MAIN baseline changed' }
+          git merge-base --is-ancestor 'a945c9984fb1f62a1b7bf4bf1b52f5262011a135' HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'MAIN baseline is not an ancestor' }
           if (git status --porcelain --untracked-files=normal) { throw 'Unexpected worktree changes' }
           git diff --check a945c9984fb1f62a1b7bf4bf1b52f5262011a135 HEAD
           if ($LASTEXITCODE -ne 0) { throw 'Invalid diff' }
@@ -166,7 +158,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: application-paragraph-results-${{ github.event.pull_request.head.sha || github.sha }}
+          name: application-paragraph-results-${{ github.sha }}
           path: |
             application-paragraph-ci/apps/cms/application-paragraph-browser-results.json
             application-paragraph-ci/apps/cms/test-results/
