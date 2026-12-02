@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import type { Program } from '@/types/domain'
@@ -88,8 +88,14 @@ const clients: QueryClient[] = []
 function mount(element: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
   clients.push(client)
+  // The real detail modal keeps the parent program query observed for its lifetime.
+  // Model that here: gcTime: 0 must not evict the seeded, unobserved parent cache.
   client.setQueryData(key, originalProgram)
-  const view = render(<QueryClientProvider client={client}>{element}</QueryClientProvider>)
+  function ObservedDetail({ children }: { children: ReactNode }) {
+    useQuery({ queryKey: key, queryFn: async () => originalProgram, enabled: false })
+    return <>{children}</>
+  }
+  const view = render(<QueryClientProvider client={client}><ObservedDetail>{element}</ObservedDetail></QueryClientProvider>)
   return { ...view, client }
 }
 
