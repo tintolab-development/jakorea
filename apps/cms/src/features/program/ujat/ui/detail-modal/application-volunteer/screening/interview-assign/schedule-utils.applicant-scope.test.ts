@@ -58,6 +58,17 @@ describe('UJAT applicant-specific interview assignment', () => {
     expect(result.unavailable).toHaveLength(1)
   })
 
+  it('keeps malformed or partial time strings visible but never selectable', () => {
+    const result = scopeUjatInterviewScheduleToApplicant(program(), applicant({
+      interviewAvailability: [{ dateLabel: '2026.11.30(월)', slots: ['prefix 09:00 ~ 09:30', '09:00 ~ 09:30 suffix'] }],
+    }))
+    expect(result.schedule.clickableDateKeys.size).toBe(0)
+    expect(result.unavailable).toHaveLength(2)
+    expect(buildUjatInterviewSlotTimesFromAssignPayload({
+      dateLabel: '2026.11.30(월)', timeRange: 'prefix 09:00 ~ 09:30',
+    })).toBeNull()
+  })
+
   it('opens the assigned slot and month on reopening if the slot is still eligible', () => {
     const row = applicant({ interviewAssignmentStatus: 'assigned',
       assignedInterviewDateLabel: '2026.12.03', assignedInterviewTime: '10:00-10:30' })

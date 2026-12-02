@@ -197,6 +197,11 @@ export function parseInterviewScheduleFromDisplay(
   }
 }
 
+function exactUjatInterviewTimeRange(raw: string): string | null {
+  const match = raw.match(/^\s*((?:[01]\d|2[0-3]):[0-5]\d)\s*[-~]\s*((?:[01]\d|2[0-3]):[0-5]\d)\s*$/)
+  return match && match[2] > match[1] ? match[1] + ' ~ ' + match[2] : null
+}
+
 export type UjatApplicantInterviewSelection = {
   schedule: ParsedInterviewSchedule
   selectedCount: number
@@ -215,10 +220,11 @@ export function scopeUjatInterviewScheduleToApplicant(
   for (const day of applicant.interviewAvailability ?? []) {
     const date = parseInterviewDisplayDateLabel(day.dateLabel)
     for (const raw of day.slots) {
-      const timeRange = normalizeTimeRangeKey(raw)
-      if (!timeRange || timeRange === '-') continue
-      const key = (date?.isValid() ? date.format('YYYY-MM-DD') : day.dateLabel) + '|' + timeRange
-      if (!chosen.has(key)) chosen.set(key, { dateLabel: day.dateLabel, timeRange })
+      const timeRange = exactUjatInterviewTimeRange(raw)
+      const display = timeRange ?? raw.trim()
+      if (!display || display === '-') continue
+      const key = (date?.isValid() && timeRange ? date.format('YYYY-MM-DD') : 'unavailable:' + day.dateLabel) + '|' + display
+      if (!chosen.has(key)) chosen.set(key, { dateLabel: day.dateLabel, timeRange: display })
     }
   }
 
@@ -261,11 +267,12 @@ export function buildUjatInterviewSlotTimesFromAssignPayload(params: {
   timeRange: string
 }): { slotDate: string; startAt: string; endAt: string } | null {
   const date = parseInterviewDisplayDateLabel(params.dateLabel)
-  const match = normalizeTimeRangeKey(params.timeRange).match(/^((?:[01]\d|2[0-3]):[0-5]\d) ~ ((?:[01]\d|2[0-3]):[0-5]\d)$/)
-  if (!date?.isValid() || !match) return null
+  const timeRange = exactUjatInterviewTimeRange(params.timeRange)
+  if (!date?.isValid() || !timeRange) return null
+  const [startTime, endTime] = timeRange.split(' ~ ')
   const slotDate = date.format('YYYY-MM-DD')
-  const start = Date.parse(slotDate + 'T' + match[1] + ':00+09:00')
-  const end = Date.parse(slotDate + 'T' + match[2] + ':00+09:00')
+  const start = Date.parse(slotDate + 'T' + startTime + ':00+09:00')
+  const end = Date.parse(slotDate + 'T' + endTime + ':00+09:00')
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null
   return { slotDate, startAt: new Date(start).toISOString(), endAt: new Date(end).toISOString() }
 }
