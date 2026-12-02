@@ -171,6 +171,7 @@ import {
 } from '@/shared/lib/program-edit-window-error-message'
 import { useCmsAlert } from '@/shared/ui'
 import { extractApiErrorMessage, getApiErrorCode } from '@/shared/lib/extract-api-error-message'
+import { formatUjatTypedScheduleSaveError } from '@/features/program/ujat/lib/typed-schedule-save-error'
 import { UJAT_NOTICE_EXPOSURE_TIMING_INVALID_CODE } from '@/features/template/lib/ujat-volunteer-notice-exposure'
 import { resolveUjatRecruitmentEditInterviewConfig } from '@/features/program/ujat/lib/recruitment-typed-contract'
 import { getRecruitTypedInterviewRecord } from '@/features/template/ui/form-set/application-form/volunteer/lib/interview-schedule-overlay-sync'
@@ -1022,6 +1023,15 @@ function UjatProgramDetailFullPageModalContent({
                   void showAlert({
                     title: '일정을 변경할 수 없습니다.',
                     content: '이미 교육 진행에 연결된 일정은 삭제하거나 교체할 수 없습니다. 기존 일정은 유지해 주세요.',
+                  })
+                } else if (
+                  code === 'UJAT_TYPED_SCHEDULE_DATE_MISMATCH' ||
+                  code === 'UJAT_TYPED_DETAIL_INVALID'
+                ) {
+                  // BE #241 — 서버 문구 + 문제가 된 교육 행·날짜(details)를 함께 안내한다.
+                  void showAlert({
+                    title: '교육 일정을 저장하지 못했습니다.',
+                    content: formatUjatTypedScheduleSaveError(error),
                   })
                 }
                 handleError(error, { context: 'ujatProgramDetailFullpageModal.saveEdit' })
