@@ -20,7 +20,6 @@ import {
   listVolunteerInterviewExceptionBlockIds,
   persistMissingVolunteerInterviewOverlayDefaults,
   nextVolunteerInterviewExceptionBlockKeys,
-  type VolunteerInterviewExceptionBlockSyncMark,
   removeVolunteerInterviewExceptionBlock,
   updateVolunteerInterviewOverlayKey,
   readVolunteerInterviewLiveRecord,
@@ -599,7 +598,6 @@ function VolunteerInterviewScheduleTemplateUi({
   interviewPeriodRange?: [Dayjs, Dayjs] | null
   formInterviewPeriod?: [Dayjs, Dayjs] | null
 }) {
-  const exceptionBlockSyncRef = useRef<VolunteerInterviewExceptionBlockSyncMark | null>(null)
   const blockScope = `${overlayStore}|${overlayNamespace ?? ''}`
   const readSavedBlockKeys = () =>
     listVolunteerInterviewExceptionBlockIds(
@@ -607,42 +605,44 @@ function VolunteerInterviewScheduleTemplateUi({
       overlayStore,
       overlayNamespace
     )
-  const [internalBlockState, setInternalBlockState] = useState<{ scope: string; keys: number[] }>(
-    () => ({ scope: blockScope, keys: exceptionBlockKeys != null ? [] : readSavedBlockKeys() })
-  )
-  if (exceptionBlockKeys == null && internalBlockState.scope !== blockScope) {
-    // 반기(네임스페이스)가 바뀐 첫 렌더에서 바로 맞춘다. 앞 반기 블록 id로 한 번이라도 그리면
-    // 각 블록이 새 반기에 기본값을 써 넣어 빈 예외 일정이 저장 블록으로 남는다.
-    setInternalBlockState({ scope: blockScope, keys: readSavedBlockKeys() })
+  /** keys: 화면 블록 · count: 마지막으로 반영한「예외 일정 추가」개수(부모 값) */
+  const [internalBlockState, setInternalBlockState] = useState<{
+    scope: string
+    keys: number[]
+    count: number
+  }>(() => ({
+    scope: blockScope,
+    keys: exceptionBlockKeys != null ? [] : readSavedBlockKeys(),
+    count: exceptionScheduleCount,
+  }))
+  // 블록 계산은 렌더 중 한 곳에서만 한다. 효과(effect) 두 개가 개수를 주고받으면
+  // 화면 블록 수 알림이 되돌아온 값을 「추가」로 다시 세어 한 번에 2개씩 생기고, 삭제가 되살아난다.
+  if (exceptionBlockKeys == null) {
+    if (internalBlockState.scope !== blockScope) {
+      // 반기(네임스페이스)가 바뀐 첫 렌더에서 바로 맞춘다. 앞 반기 블록 id로 한 번이라도 그리면
+      // 각 블록이 새 반기에 기본값을 써 넣어 빈 예외 일정이 저장 블록으로 남는다.
+      setInternalBlockState({
+        scope: blockScope,
+        keys: readSavedBlockKeys(),
+        count: exceptionScheduleCount,
+      })
+    } else if (internalBlockState.count !== exceptionScheduleCount) {
+      const previous = internalBlockState.keys
+      // 화면 블록 수를 알린 값이 그대로 돌아온 것이면 추가가 아니다(삭제 반영 포함)
+      const keys =
+        exceptionScheduleCount === previous.length
+          ? previous
+          : nextVolunteerInterviewExceptionBlockKeys({
+              previous,
+              saved: readSavedBlockKeys(),
+              count: exceptionScheduleCount,
+              scope: blockScope,
+              last: { scope: blockScope, count: internalBlockState.count },
+            })
+      setInternalBlockState({ scope: blockScope, keys, count: exceptionScheduleCount })
+    }
   }
   const internalBlockKeys = internalBlockState.scope === blockScope ? internalBlockState.keys : []
-
-  useEffect(() => {
-    if (exceptionBlockKeys != null) return
-    const record = readVolunteerInterviewLiveRecord(overlayStore)
-    const saved = listVolunteerInterviewExceptionBlockIds(record, overlayStore, overlayNamespace)
-    const scope = `${overlayStore}|${overlayNamespace ?? ''}`
-    const last = exceptionBlockSyncRef.current
-    exceptionBlockSyncRef.current = { scope, count: exceptionScheduleCount }
-    setInternalBlockState(prev => {
-      const previous = prev.scope === scope ? prev.keys : []
-      const next = nextVolunteerInterviewExceptionBlockKeys({
-        previous,
-        saved,
-        count: exceptionScheduleCount,
-        scope,
-        last,
-      })
-      if (
-        prev.scope === scope &&
-        next.length === prev.keys.length &&
-        next.every((id, index) => id === prev.keys[index])
-      ) {
-        return prev
-      }
-      return { scope, keys: next }
-    })
-  }, [exceptionScheduleCount, exceptionBlockKeys, overlayNamespace, overlayStore])
 
   useEffect(() => {
     if (exceptionBlockKeys != null || !onExceptionScheduleCountChange) return
