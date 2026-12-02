@@ -751,7 +751,10 @@ export function mapPortalProgramApplicationDetail(
   }
 
   if (mapped.detailCase === 'ujat-volunteer') {
-    const volunteerProfile = buildUjatVolunteerApplicationProfileFromAnswers(answers)
+    const volunteerProfile = buildUjatVolunteerApplicationProfileFromAnswers(answers, {
+      interviewAvailabilitySlots: detail.interviewAvailabilitySlots,
+      assignedInterviewStartAt: detail.assignedInterviewStartAt,
+    })
     if (volunteerProfile) mapped.ujatVolunteerApplicationContent = volunteerProfile
   }
 

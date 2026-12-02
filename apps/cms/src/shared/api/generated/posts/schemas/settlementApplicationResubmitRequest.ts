@@ -13,4 +13,10 @@ export interface SettlementApplicationResubmitRequest {
   attachmentFileIds?: number[];
   requestedItems?: SettlementApplicationRequestedItemRequest[];
   evidenceAttachments?: SettlementApplicationEvidenceAttachmentRequest[];
+  /**
+     * 강사비 정정 요청 사유(선택). 반려 후 지급조서 재신청 화면의 [강사비 정정 요청하기]로 다시 제출할 때만 보낸다. 값이 있으면 새 신청 회차를 제출하면서 같은 거래에서 지급 정정을 요청한다(최초 제출의 correctionRequestReason과 같은 동작). 비우거나 공백이면 일반 재제출이다.
+     * @minLength 0
+     * @maxLength 500
+     */
+  correctionRequestReason?: string | null;
 }

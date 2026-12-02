@@ -186,7 +186,6 @@ export async function applyTrainedTeacherTrainingEducationFormatAfterCreate(
   assertRemoteReady()
   await patchTrainedTeacherInfoDetailRemote(programId, {
     teacherTrainingEnabled: true,
-    teacherTrainingEducationFormat: format,
   })
 }
 

@@ -57,15 +57,14 @@ describe('mapSmsDeliveryToSendHistoryRow', () => {
     expect(row?.receiverInfo).toBe('010-1234-5678')
   })
 
-  it('QA-0178 발송 실패 사유는 서버 displayReason을 먼저 쓰고, 없으면 failedReason 정리값을 쓴다', () => {
-    const withDisplay = mapSmsDeliveryToSendHistoryRow({
+  it('QA-0178 발송 실패 사유는 failedReason 정리값을 쓴다', () => {
+    const withFailedReason = mapSmsDeliveryToSendHistoryRow({
       deliveryId: 92,
       sendStatus: 'SEND_FAILED',
       failedReason: 'provider failed raw',
       providerResultCode: '4001',
-      displayReason: '발송 실패(코드: 4001)',
     })
-    expect(withDisplay?.failedReason).toBe('발송 실패(코드: 4001)')
+    expect(withFailedReason?.failedReason).toBe('provider failed raw')
 
     const withoutDisplay = mapSmsDeliveryToSendHistoryRow({
       deliveryId: 93,
@@ -77,7 +76,6 @@ describe('mapSmsDeliveryToSendHistoryRow', () => {
     const sent = mapSmsDeliveryToSendHistoryRow({
       deliveryId: 94,
       sendStatus: 'SENT',
-      displayReason: '발송 실패(코드: 4002)',
     })
     expect(sent?.failedReason).toBeUndefined()
   })

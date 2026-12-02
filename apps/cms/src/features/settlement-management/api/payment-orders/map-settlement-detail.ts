@@ -10,6 +10,7 @@ import type {
   PaymentStatementListItemResponse,
   SettlementListItemResponse,
 } from '@/shared/api/generated/settlement/schemas'
+import type { SettlementListItemResponseRowType } from '@/shared/api/generated/settlement/schemas/settlementListItemResponseRowType'
 import {
   BULK_CONFIRM_PAYMENT_STATEMENT_ACTION,
   canConfirmPaymentStatement,
@@ -80,12 +81,20 @@ function sharedPaymentOrderLineFields(
 ) {
   const availableActions = item.availableActions
   const applicationLine = isSettlementApplicationListItem(item)
+  const rowType: SettlementListItemResponseRowType | undefined =
+    isIndividualSettlementApplicationListItem(item)
+      ? 'INDIVIDUAL_SETTLEMENT_APPLICATION'
+      : applicationLine
+        ? 'SETTLEMENT_APPLICATION'
+        : item.settlementId != null
+          ? 'SETTLEMENT'
+          : undefined
   return {
     id: paymentOrderLineId(item, index),
     no: index + 1,
     settlementId: item.settlementId ?? undefined,
     settlementApplicationId: item.settlementApplicationId ?? undefined,
-    rowType: item.rowType ?? undefined,
+    rowType,
     payeeType: item.payeeType ?? undefined,
     individualSettlementApplicationId: item.individualSettlementApplicationId ?? undefined,
     revisionNo: item.revisionNo ?? undefined,

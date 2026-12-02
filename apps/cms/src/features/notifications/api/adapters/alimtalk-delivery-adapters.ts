@@ -176,10 +176,8 @@ export function mapDeliveryToSendHistoryRow(
     scheduled: broadcastTiming === '예약',
   })
   const failedReasonRaw = item.failedReason?.trim() || ''
-  const displayReason = item.displayReason?.trim() || ''
-  // QA-0178: 서버 displayReason 우선, 없으면 failedReason 정리값
   const failedReason =
-    sendStatus === '발송 실패' ? resolveNotificationFailedReason(displayReason, failedReasonRaw) : ''
+    sendStatus === '발송 실패' ? resolveNotificationFailedReason('', failedReasonRaw) : ''
 
   return {
     id: String(item.deliveryId),
@@ -201,7 +199,7 @@ export function mapDeliveryToSendHistoryRow(
     sendCount: '1건',
     sendNumber: item.providerMessageId || item.providerRequestId || String(item.deliveryId),
     // 발송 실패 행은 정리된 실패 사유를 발송사 원문 메시지보다 먼저 보여 준다.
-    message: failedReason || displayReason || item.providerResultMessage || failedReasonRaw || '',
+    message: failedReason || item.providerResultMessage || failedReasonRaw || '',
     failedReason: failedReason || undefined,
     phoneTemplate: phoneTemplate ?? emptyPhoneTemplate(),
   }

@@ -4,10 +4,8 @@
  */
 
 import type { PaymentOrderCalculationBasisDetail } from '@/features/settlement/ui/payment-record/payment-order-calculation-basis-detail'
-import type {
-  SettlementListItemResponsePayeeType,
-  SettlementListItemResponseRowType,
-} from '@/shared/api/generated/settlement/schemas'
+import type { SettlementListItemResponsePayeeType } from '@/shared/api/generated/settlement/schemas'
+import type { SettlementListItemResponseRowType } from '@/shared/api/generated/settlement/schemas/settlementListItemResponseRowType'
 import { formatDateDotWithWeekday } from '@/shared/utils/date'
 
 export type PaymentOrderAdminProcessingStatus =

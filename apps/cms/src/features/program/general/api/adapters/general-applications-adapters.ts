@@ -1045,10 +1045,6 @@ function mapInstructorApplicationListScheduleFields(
   return {
     ...(availableScheduleIds.length > 0 ? { availableScheduleIds } : {}),
     ...(scheduleDistances.length > 0 ? { scheduleDistances } : {}),
-    // 구버전 응답(필드 없음)은 생략 → 뱃지 미노출
-    ...(typeof dto.activityWithdrawn === 'boolean'
-      ? { activityWithdrawn: dto.activityWithdrawn }
-      : {}),
   }
 }
 
@@ -2094,15 +2090,8 @@ export function mapVolunteerApplicationDetailToApplicantRow(
     applicationStatus: dto.applicationStatus ?? base.applicationStatus,
     documentScreeningStatus: mapApiDocumentStatusToScreeningStatus(screening?.documentStatus),
     documentRejectionReason: screening?.rejectReason?.trim() || base.documentRejectionReason,
-    // 결과 알림 실제 발송 시각 — 필드가 있으면(null 포함) 응답 값만, 없으면(구버전) 기존 값 유지
-    documentResultNotificationSentAt:
-      dto.documentResultNotificationSentAt !== undefined
-        ? formatOrganizationResultNotificationSentAt(dto.documentResultNotificationSentAt)
-        : base.documentResultNotificationSentAt,
-    finalResultNotificationSentAt:
-      dto.finalResultNotificationSentAt !== undefined
-        ? formatOrganizationResultNotificationSentAt(dto.finalResultNotificationSentAt)
-        : base.finalResultNotificationSentAt,
+    documentResultNotificationSentAt: base.documentResultNotificationSentAt,
+    finalResultNotificationSentAt: base.finalResultNotificationSentAt,
     interviewSlotCount: dto.interviewAvailabilityCount ?? base.interviewSlotCount,
     interviewAssignmentStatus,
     interviewAssignmentApiStatus:
@@ -2425,11 +2414,6 @@ export function mapParticipantToParticipatingInstructorRow(
     educationSchedules: mapParticipantSessionsToEducationSchedules(dto.sessions),
     activityWithdrawn:
       dto.giveUpAt != null || dto.participantStatus?.trim().toUpperCase() === 'GIVE_UP',
-    // 강사비 정본(A4) — 신청 있는 강사는 신청서 값, 직접 추가 강사는 참여 강사 값. null이면 미등록(필드 생략)
-    ...mapFeePolicyToLectureFeeRowFields(dto.instructorFeePolicy),
-    ...(dto.instructorFeePolicySource
-      ? { instructorFeePolicySource: dto.instructorFeePolicySource }
-      : {}),
   }
 }
 
@@ -2499,9 +2483,8 @@ export function mapParticipantToParticipatingVolunteerRow(
     age: readParticipantManAge(dto),
     activityWithdrawn:
       dto.giveUpAt != null || dto.participantStatus?.trim().toUpperCase() === 'GIVE_UP',
-    // 기관형 캘린더 우측 카드 지표 — 구버전 응답(필드 없음)은 null → '-'
-    distanceKm: dto.distanceKm ?? null,
-    programDispatchCount: dto.programDispatchCount ?? null,
-    programLongDistanceDispatchCount: dto.programLongDistanceDispatchCount ?? null,
+    distanceKm: null,
+    programDispatchCount: null,
+    programLongDistanceDispatchCount: null,
   }
 }

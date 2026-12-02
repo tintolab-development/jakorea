@@ -2478,7 +2478,7 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
         id,
         forcedSentAssignmentIds.has(id)
           ? true
-          : isInstructorAssignmentNotificationSent(assignment.assignmentNotificationStatus)
+          : isInstructorAssignmentNotificationSent(undefined)
       )
     }
     return map

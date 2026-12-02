@@ -1,10 +1,10 @@
 import { Controller } from 'react-hook-form'
+import { formatUjatRecruitPeriod } from '@/features/program/ujat/lib/ujat-recruit-period-label'
 import { useIsTemplateManagementScreen } from '@/features/template/ui/template-management/detail-view-mode-context'
 import type { UseFormReturn } from 'react-hook-form'
 import type { Program, ProgramLifecycleStatus } from '@/types/domain'
 import type { ProgramDetailEditFormValues } from '@/features/program/shared/model/program-detail-edit-schema'
 import {
-  formatDateRange,
   formatVolunteerTargetsLabel,
   getRecruitmentStatusFromDates,
   getRecruitmentStatusLabelForStatus,
@@ -194,12 +194,12 @@ export function UjatRecruitVolunteerInfoProgramView({
   const announcementPublishedLabel =
     ANNOUNCEMENT_PUBLISHED_OPTIONS.find(option => option.value === announcementPublishedValue)
       ?.label ?? '게시'
-  const volunteerPeriodLabel = formatDateRange(period.start, period.end)
+  const volunteerPeriodLabel = formatUjatRecruitPeriod(period.start, period.end)
   const interviewLine =
     program.interviewStartDate && program.interviewEndDate ? (
       <UjatInlineDividedSegments
         segments={[
-          formatDateRange(program.interviewStartDate, program.interviewEndDate),
+          formatUjatRecruitPeriod(program.interviewStartDate, program.interviewEndDate),
           resolveInterviewMethodLabel(program.interviewMethod),
         ]}
       />
@@ -258,6 +258,7 @@ export function UjatRecruitVolunteerInfoProgramView({
         <UjatRecruitSectionDescriptionHeader
           title={sectionTitle.trim()}
           highlightParagraphId={highlightParagraphId}
+          required={Boolean(isEdit && form)}
         />
       ) : null}
       <DetailInfoForm title="봉사자 모집 정보" hideHeader mode={formMode}>
@@ -358,7 +359,7 @@ export function UjatRecruitVolunteerInfoProgramView({
             label="프로그램 운영 기간"
             readOnlyDisplay={startedInfoOnly}
             validationKey={recruitKey('programRangeSeal')}
-            view={formatDateRange(program.startDate, program.endDate)}
+            view={formatUjatRecruitPeriod(program.startDate, program.endDate)}
             edit={
               isEdit && form ? (
                 <div className={UJAT_RECRUIT_FORM_MAX_SUFFIX_CLASS}>

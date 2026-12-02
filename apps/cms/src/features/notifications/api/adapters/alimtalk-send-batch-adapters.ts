@@ -49,6 +49,11 @@ export type AlimtalkTemplateVariable = {
   categoryCode?: string
   categoryLabel?: string
   sourceMode?: NotificationCatalogVariableItemSourceMode
+  /**
+   * BE: 이번 발송에서 수신자별 직접 입력으로 받는 변수인지(대상 프로그램 미선택일 때만 true 가능).
+   * 응답에 없으면(구버전 BE) undefined — 기존 sourceMode 판단을 쓴다.
+   */
+  manualInputRequired?: boolean
 }
 
 export type NotificationTemplateVariablesQuery = {
@@ -412,6 +417,9 @@ function mapCatalogVariable(
     categoryCode,
     categoryLabel,
     sourceMode: normalizeAlimtalkCatalogSourceMode(variable.sourceMode ?? undefined) ?? undefined,
+    ...(typeof variable.manualInputRequired === 'boolean'
+      ? { manualInputRequired: variable.manualInputRequired }
+      : {}),
   }
 }
 
@@ -426,6 +434,7 @@ export function buildSendBatchRecipients(
       enabled?: boolean
       requiresProgram?: boolean
       sourceMode?: 'SERVER_RESOLVED' | 'MANUAL_ALLOWED' | 'EVENT_ONLY' | null
+      manualInputRequired?: boolean | null
     }> | null
     programSelected: boolean
   }
@@ -472,6 +481,7 @@ export function buildCreateSendBatchRequest(input: {
     enabled?: boolean
     requiresProgram?: boolean
     sourceMode?: 'SERVER_RESOLVED' | 'MANUAL_ALLOWED' | 'EVENT_ONLY' | null
+    manualInputRequired?: boolean | null
   }> | null
 }): CreateRequest {
   const variables = pickNonEmptySendVariables(input.variables)

@@ -109,44 +109,19 @@ describe('UJAT DEV 자동입력 — 단계별 필드', () => {
     }
   })
 
-  it('기관·봉사자 신청 정보와 editorState를 두 신청 scope에 미리 채운다', async () => {
+  it('기관·봉사자 신청 정보는 신청자가 적는 값이라 채우지 않고, 양식 draft만 두 신청 scope에 올린다', async () => {
     await applyDevProgramRegistrationAutofill('ujat')
 
-    const institution = peekUjatApplicationInstitutionOverlayRecord('application-ujat-school')
-    expect(institution['ujatApplication.applicationRegion']).toBeTruthy()
-    expect(institution['ujatApplication.gradeDetailByBlock']).toMatchObject({
-      'ujat-dev-grade-1': { classCountInput: '2' },
-    })
-    expect(institution['ujatApplication.classTimeCheckedByBlock']).toMatchObject({
-      'ujat-dev-class-time-1': { '1': true },
-    })
-
-    const basicInfo = peekGeneralApplicationOverlayRecord('application-ujat-school')
-    expect(basicInfo['application.ujat.inst.basicInfo.detailAddress']).toBeTruthy()
-
-    const volunteer = peekUjatApplicationVolunteerOverlayRecord('application-ujat-volunteer')
-    expect(volunteer['ujatVolunteerApplication.preferredRegion']).toBeTruthy()
-    expect(volunteer['ujatVolunteerApplication.universityName']).toBe('한국대학교')
-    expect(volunteer['ujatVolunteerApplication.hasExperience']).toBe('yes')
+    expect(Object.keys(peekUjatApplicationInstitutionOverlayRecord('application-ujat-school'))).toEqual([])
+    expect(Object.keys(peekGeneralApplicationOverlayRecord('application-ujat-school'))).toEqual([])
+    expect(Object.keys(peekUjatApplicationVolunteerOverlayRecord('application-ujat-volunteer'))).toEqual([])
 
     const session = peekRegistrationWizardSessionDrafts()
-    expect(session.find(item => item.templateCode === 'application-ujat-school')?.editorState).toEqual(
-      expect.objectContaining({
-        ujatGradeApplicationBlockIds: ['ujat-dev-grade-1'],
-        ujatApplicationGradeByBlockId: { 'ujat-dev-grade-1': '1' },
-        ujatGradeClassTimeBlockIds: ['ujat-dev-class-time-1'],
-      })
-    )
-    expect(session.find(item => item.templateCode === 'application-ujat-volunteer')?.editorState).toEqual(
-      { ujatVolunteerApplicationType: 'ujat-graduate' }
-    )
-    expect(
-      session.find(item => item.templateCode === 'application-ujat-school')?.overlay
-    ).toEqual(
-      expect.objectContaining({
-        'ujatApplication.applicationRegion': expect.any(String),
-        'application.ujat.inst.basicInfo.detailAddress': expect.any(String),
-      })
-    )
+    for (const code of ['application-ujat-school', 'application-ujat-volunteer']) {
+      const entry = session.find(item => item.templateCode === code)
+      expect(entry).toBeDefined()
+      expect(entry?.editorState).toEqual({})
+      expect(entry?.overlay).toEqual({})
+    }
   })
 })

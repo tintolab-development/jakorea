@@ -8,11 +8,11 @@
 import type { ErrorInfo } from 'react'
 import { useAuthStore } from '@/features/auth/model/auth-store'
 import { customInstance } from '@/shared/api/orval-mutator'
-import type { ClientErrorReportRequest } from '@/shared/api/generated/logs/schemas'
 import { isRemoteApiConfigured } from '@/shared/lib/api-remote-env'
 import {
   CLIENT_ERROR_REPORT_PATH,
   createClientErrorReporter,
+  type ClientErrorReportPayload,
 } from '@/shared/lib/client-error-report'
 
 const MOCK_TOKEN_PREFIX = 'mock-jwt-token-'
@@ -32,7 +32,7 @@ export const reportCmsClientError = createClientErrorReporter({
         url: CLIENT_ERROR_REPORT_PATH,
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        data: payload satisfies ClientErrorReportRequest,
+        data: payload satisfies ClientErrorReportPayload<'CMS'>,
       },
       // 보고 실패가 전역 알림·토큰 갱신·로그아웃으로 이어지지 않게 한다
       { skipGlobalErrorAlert: true, skipRefresh: true }

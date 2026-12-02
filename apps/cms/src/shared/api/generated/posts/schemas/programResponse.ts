@@ -12,6 +12,7 @@ import type { ProgramResponseLifecycleStatus } from './programResponseLifecycleS
 import type { ProgramResponsePeriodStatus } from './programResponsePeriodStatus';
 import type { ProgramResponseProgramType } from './programResponseProgramType';
 import type { ProgramResponseTargetLevel } from './programResponseTargetLevel';
+import type { ProgramResponseUjatProgressStatus } from './programResponseUjatProgressStatus';
 import type { ProgramRoundResponse } from './programRoundResponse';
 import type { ProgramScheduleResponse } from './programScheduleResponse';
 import type { ProgramSettlementPolicyResponse } from './programSettlementPolicyResponse';
@@ -36,6 +37,8 @@ export interface ProgramResponse {
   periodStatus?: ProgramResponsePeriodStatus;
   /** typed 진행 현황. periodStatus와 동일 UI 버킷을 가리킨다. */
   lifecycleStatus?: ProgramResponseLifecycleStatus;
+  /** Asia/Seoul 기준 canonical UJAT 교육·모집 일정으로 계산한 진행 현황. 목록 GET과 같은 계산식(UjatProgressStatusPolicy)을 쓴다. UJAT 계열만 반환하며, 근거 데이터가 부족하면 null. */
+  ujatProgressStatus?: ProgramResponseUjatProgressStatus;
   businessArea?: string;
   /** 교육 진행 구조 */
   educationStructure?: ProgramResponseEducationStructure;

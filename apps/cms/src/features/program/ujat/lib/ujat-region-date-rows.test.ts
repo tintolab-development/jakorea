@@ -59,6 +59,11 @@ describe('JA-35 region selection', () => {
     expect(result.rows.every(r => r.educationMethod === 'offline')).toBe(true)
     expect(ujatRegionSelectValue(selected, active)).toEqual([all, ...active])
   })
+  it('shows selected regions in region-management order, not selection order', () => {
+    expect(ujatRegionSelectValue(['DAEGU', 'SEOUL'], active)).toEqual(['SEOUL', 'DAEGU'])
+    expect(ujatRegionSelectValue(['DAEGU', 'INCHEON', 'SEOUL'], active)).toEqual([all, ...active])
+    expect(ujatRegionSelectValue(['OLD', 'INCHEON', 'seoul'], active)).toEqual(['seoul', 'INCHEON', 'OLD'])
+  })
   it('allows individual deselection and clears active regions only on all deselection', () => {
     expect(resolveUjatRegionSelectChange(active, [all, 'SEOUL', 'DAEGU'], active)).toEqual(['SEOUL', 'DAEGU'])
     expect(resolveUjatRegionSelectChange([...active, 'OLD'], [...active, 'OLD'], active)).toEqual(['OLD'])

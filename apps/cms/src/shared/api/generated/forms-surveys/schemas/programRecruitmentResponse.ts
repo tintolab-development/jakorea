@@ -88,6 +88,12 @@ export interface ProgramRecruitmentResponse {
   interviewMethod?: string | null;
   /** 봉사자 모집 대상 상세. 이 모집 행 typed 컬럼만. 없으면 null. overlay·프로그램 컬럼·다른 반기 행으로 채우지 않는다. VOLUNTEER가 아니면 null. */
   volunteerTargetDetail?: string | null;
+  /**
+     * UJAT 계열 봉사자 모집 행 활동 기수. 숫자만(최대 3자리, 예: 36). UJAT 계열 봉사자 모집 행 외에는 null.
+     * @maxLength 3
+     * @pattern ^[0-9]{1,3}$
+     */
+  activityTerm?: string | null;
   /** 행 내용 수정 revision. PATCH expectedRevision 과 비교한다. */
   contentRevision?: number | null;
 }

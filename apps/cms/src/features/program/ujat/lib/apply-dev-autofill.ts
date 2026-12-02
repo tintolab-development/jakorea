@@ -152,29 +152,29 @@ function byId(a: { id?: unknown }, b: { id?: unknown }): number {
 }
 
 /**
- * id 오름차순으로 담당자가 있는 첫 후원사.
- * 등록 필수값은 「전체」를 허용하지 않으므로, 실후원사·담당자가 없으면 실패한다.
+ * id 오름차순으로 담당자가 있는 첫 후원사 → 없으면 첫 후원사(담당자 비움) → 없으면 비움.
+ * 후원사·담당자가 없어도 자동입력은 중단하지 않고 「직접 입력 필요」로 남긴다.
  */
 async function resolveSponsor(): Promise<ResolvedUjatDevDependencies['sponsor']> {
-  if (!shouldUseSponsorsRemoteApi()) {
-    throw new UjatDevAutofillError(
-      'SPONSORS_EMPTY',
-      '후원사 API가 비활성화되어 있습니다. VITE_API_SERVER를 연결하거나 후원사를 먼저 등록해 주세요.'
-    )
+  const empty = { sponsorId: '', contactId: '' }
+  if (!shouldUseSponsorsRemoteApi()) return empty
+  try {
+    const sponsors = [...(await getSponsorOptionsList())]
+      .filter(row => row?.id && String(row.id).trim() !== UJAT_SPONSOR_ALL_VALUE)
+      .sort(byId)
+    for (const sponsor of sponsors) {
+      const sponsorId = String(sponsor.id).trim()
+      const contacts = [...(await getSponsorContacts(sponsorId, undefined, { contactPrivacy: 'MASKED' }))]
+        .filter(row => row?.id)
+        .sort(byId)
+      const contact = contacts[0]
+      if (contact) return { sponsorId, contactId: String(contact.id).trim() }
+    }
+    const first = sponsors[0]
+    return first ? { sponsorId: String(first.id).trim(), contactId: '' } : empty
+  } catch {
+    return empty
   }
-  const sponsors = [...(await getSponsorOptionsList())]
-    .filter(row => row?.id && String(row.id).trim() !== UJAT_SPONSOR_ALL_VALUE)
-    .sort(byId)
-  for (const sponsor of sponsors) {
-    const sponsorId = String(sponsor.id).trim()
-    const contacts = [...(await getSponsorContacts(sponsorId, undefined, { contactPrivacy: 'MASKED' }))].filter(row => row?.id).sort(byId)
-    const contact = contacts[0]
-    if (contact) return { sponsorId, contactId: String(contact.id).trim() }
-  }
-  throw new UjatDevAutofillError(
-    'SPONSORS_EMPTY',
-    '담당자가 등록된 후원사가 없습니다. 후원사 관리에서 후원사·담당자를 먼저 등록해 주세요.'
-  )
 }
 
 async function resolveInstructorId(): Promise<string | null> {

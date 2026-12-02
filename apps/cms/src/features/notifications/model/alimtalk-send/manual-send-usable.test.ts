@@ -317,3 +317,44 @@ describe('canUseAlimtalkSendTemplateForManualSend', () => {
     ).toBe(true)
   })
 })
+
+describe('BE manualInputRequired — 템플릿 선택(대상 프로그램 미선택)', () => {
+  const eventOnly = (manualInputRequired?: boolean) => ({
+    key: '로그인 실패 횟수',
+    token: '#{로그인 실패 횟수}',
+    categoryCode: 'SYSTEM',
+    enabled: true,
+    requiresProgram: false,
+    sourceMode: 'EVENT_ONLY' as const,
+    ...(manualInputRequired === undefined ? {} : { manualInputRequired }),
+  })
+  const usedKeys = ['로그인 실패 횟수']
+
+  it('프로그램 미선택 + manualInputRequired=true EVENT_ONLY 키는 막지 않는다', () => {
+    expect(
+      listAlimtalkManualSendUnusableKeys({ usedKeys, catalog: [eventOnly(true)] }).eventOnly
+    ).toEqual([])
+    expect(canUseAlimtalkSendTemplateForManualSend({ usedKeys, catalog: [eventOnly(true)] })).toBe(
+      true
+    )
+  })
+
+  it('manualInputRequired가 false이거나 없으면 기존처럼 EVENT_ONLY로 막는다', () => {
+    expect(
+      listAlimtalkManualSendUnusableKeys({ usedKeys, catalog: [eventOnly(false)] }).eventOnly
+    ).toEqual(usedKeys)
+    expect(
+      listAlimtalkManualSendUnusableKeys({ usedKeys, catalog: [eventOnly()] }).eventOnly
+    ).toEqual(usedKeys)
+  })
+
+  it('프로그램을 선택하면 manualInputRequired=true가 남아 있어도 EVENT_ONLY로 막는다', () => {
+    expect(
+      listAlimtalkManualSendUnusableKeys({
+        usedKeys,
+        catalog: [eventOnly(true)],
+        programNumericId: 186679,
+      }).eventOnly
+    ).toEqual(usedKeys)
+  })
+})

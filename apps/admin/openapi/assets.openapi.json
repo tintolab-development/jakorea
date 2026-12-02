@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "http://jakorea-homepage.ngrok.app",
+      "url": "http://localhost:8081",
       "description": "Generated server url"
     }
   ],
@@ -932,7 +932,8 @@
           "postalCode": {
             "type": "string",
             "maxLength": 20,
-            "minLength": 0
+            "minLength": 0,
+            "pattern": "^\\d{5}$"
           },
           "representativeName": {
             "type": "string",
@@ -942,7 +943,8 @@
           "businessRegistrationNumber": {
             "type": "string",
             "maxLength": 50,
-            "minLength": 0
+            "minLength": 0,
+            "pattern": "^\\d{3}-\\d{2}-\\d{5}$"
           },
           "phone": {
             "type": "string",
@@ -1692,6 +1694,11 @@
             },
             "maxItems": 7,
             "minItems": 7
+          },
+          "statNumber": {
+            "type": "integer",
+            "format": "int64",
+            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -1736,6 +1743,10 @@
             "items": {
               "$ref": "#/components/schemas/WorldwideLinkResponse"
             }
+          },
+          "statNumber": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -7842,6 +7853,10 @@
             "items": {
               "$ref": "#/components/schemas/PublicWorldwideLinkResponse"
             }
+          },
+          "statNumber": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

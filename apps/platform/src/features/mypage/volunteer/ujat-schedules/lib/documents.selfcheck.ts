@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import {
+  buildUjatEducationDocumentUserInfoValues,
   canEnterUjatEducationDocumentRevise,
   canEnterUjatEducationDocumentWrite,
   canViewUjatEducationDocumentFeedback,
   formatUjatEducationDocumentDeadline,
+  isUjatEducationDocumentDeadlinePassed,
   parseUjatEducationDocumentsResponse,
   resolveUjatEducationDocumentGuide,
   ujatEducationDocumentStatusLabel,
@@ -124,10 +126,44 @@ assert.equal(
     .statusLabel,
   '교육계획서 승인 완료',
 )
+// 마감(2026-04-02T15:00Z) 전 미제출
+const beforePlanDeadline = Date.parse('2026-04-01T00:00:00Z')
 assert.equal(
-  resolveUjatEducationDocumentGuide('PLAN', parsed.items[0]!.plan, parsed.planSetup).message,
+  resolveUjatEducationDocumentGuide('PLAN', parsed.items[0]!.plan, parsed.planSetup, beforePlanDeadline)
+    .message,
   '기한 내에 교육계획서를 제출해 주세요',
 )
+// 마감 후 미제출: 서버 상태가 미제출이어도 「마감」 안내(늦게 제출 가능 여부는 canSubmit이 정한다)
+const afterPlanDeadline = resolveUjatEducationDocumentGuide(
+  'PLAN',
+  parsed.items[0]!.plan,
+  parsed.planSetup,
+  Date.parse('2026-04-02T15:00:00Z'),
+)
+assert.equal(afterPlanDeadline.message, '교육계획서 제출 기한이 마감되었어요')
+assert.equal(afterPlanDeadline.statusLabel, '미제출')
+assert.equal(
+  isUjatEducationDocumentDeadlinePassed({ deadlineAt: null, deadlineDate: '2026-04-02' }, Date.parse('2026-04-02T14:59:59Z')),
+  false,
+)
+assert.equal(
+  isUjatEducationDocumentDeadlinePassed({ deadlineAt: null, deadlineDate: '2026-04-02' }, Date.parse('2026-04-02T15:00:00Z')),
+  true,
+)
+
+// 「봉사자 정보」 칸 값 — CMS 미리보기와 같은 키
+const userInfo = buildUjatEducationDocumentUserInfoValues({
+  volunteerName: '김효연',
+  regionLabel: '서울',
+  institutionName: '계남중학교',
+  classLabel: '5학년 1반',
+})
+assert.equal(userInfo.name, '김효연')
+assert.equal(userInfo.addressRegion, '서울')
+assert.equal(userInfo.institutionRegion, '서울')
+assert.equal(userInfo.institutionName, '계남중학교')
+assert.equal(userInfo.educationGrade, '5학년 1반')
+assert.equal(buildUjatEducationDocumentUserInfoValues({}).name, '-')
 assert.equal(
   resolveUjatEducationDocumentGuide('JOURNAL', parsed.items[0]!.journal, parsed.journalSetup).message,
   '담당자의 피드백이 있어요',

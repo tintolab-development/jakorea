@@ -18,11 +18,19 @@ import {
 } from '@/features/auth/model/admin-register-api.types'
 import { checkEmailAvailability, register } from '@/entities/user/api/register-service'
 import type { AdminRegisterWizardData } from '@/types/admin-register'
-import type {
-  AdminSignupIdentityPrecheckRequest,
-  AdminSignupIdentityPrecheckResponse,
-} from '@/shared/api/generated/members/schemas'
 import { getApiErrorCode, getApiErrorHttpStatus } from '@/shared/lib/extract-api-error-message'
+
+/** 생성 스키마에서 빠졌다. 가입 본인인증 직후 사전 검사 본문. */
+type AdminSignupIdentityPrecheckRequest = {
+  identityVerificationSessionId: number
+  profileToken: string
+}
+
+type AdminSignupIdentityPrecheckResponse = {
+  alreadyRegistered?: boolean
+  registeredByAdmin?: boolean
+  maskedEmail?: string | null
+}
 
 export interface AdminRegisterCompleteResult {
   adminId?: number

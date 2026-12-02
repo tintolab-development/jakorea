@@ -1010,4 +1010,44 @@ const leftoverScheduleAnswers = buildApplicationAnswersFromDraft(strippedSchedul
 })
 assert.deepEqual(leftoverScheduleAnswers[leftoverScheduleKey], ['line:0', 'line:1'])
 
+// UJAT 교육계획서 수정 제출: 차시 문단의 items(도입·전개·마무리)를 이전 답변으로 채운다.
+const planDraft = writingFormDraftFromApplicationForm(
+  {
+    paragraphs: [
+      {
+        id: 'ujat-edu-plan-session-1',
+        kind: 'single_item',
+        variant: 'session_plan_short_essay',
+        bodyPlaceholder: '',
+        bodyText: '',
+        items: [
+          { id: 'ujat-edu-plan-session-1-intro', label: '도입', bodyText: '' },
+          { id: 'ujat-edu-plan-session-1-body', label: '전개', bodyText: '' },
+          { id: 'ujat-edu-plan-session-1-outro', label: '마무리', bodyText: '' },
+        ],
+      },
+    ],
+  },
+  {
+    'ujat-edu-plan-session-1': {
+      bodyText: '1차시 도입',
+      items: [
+        { id: 'ujat-edu-plan-session-1-intro', bodyText: '1차시 도입' },
+        { id: 'ujat-edu-plan-session-1-body', bodyText: '1차시 전개' },
+        { id: 'ujat-edu-plan-session-1-outro', bodyText: '1차시 마무리' },
+      ],
+    },
+  },
+)
+const planSession = planDraft?.paragraphs.find(p => p.id === 'ujat-edu-plan-session-1')
+assert.ok(
+  planSession &&
+    planSession.kind === 'single_item' &&
+    planSession.variant === 'session_plan_short_essay',
+)
+assert.deepEqual(
+  (planSession.items ?? []).map(item => item.bodyText),
+  ['1차시 도입', '1차시 전개', '1차시 마무리'],
+)
+
 console.log('application-form-draft.selfcheck: ok')

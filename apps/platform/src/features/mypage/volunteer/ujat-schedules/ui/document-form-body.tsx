@@ -45,10 +45,17 @@ type UjatEducationDocumentFormBodyProps = {
   readOnly?: boolean
   onDownloadFile?: (file: UjatDocumentAttachedFile) => void
   downloadingFileObjectId?: number | null
+  /** 「봉사자 정보」 칸 값(이름·지역·기관·학년). 없으면 칸이 `-`로 보인다. */
+  userInfoValues?: Record<string, string>
 }
 
 function isBodyOnlyParagraph(paragraph: WritingFormParagraph): boolean {
   return paragraph.kind === 'description' && paragraph.variant === 'closing'
+}
+
+/** 교육계획서·교육일지 설명 문단 — 관리자가 쓴 안내문이라 봉사자는 고칠 수 없다. */
+function isGuidanceTextParagraph(paragraph: WritingFormParagraph): boolean {
+  return paragraph.kind === 'single_item' && paragraph.variant === 'agreement_explanation_text'
 }
 
 export function UjatEducationDocumentFormBody({
@@ -62,6 +69,7 @@ export function UjatEducationDocumentFormBody({
   readOnly = false,
   onDownloadFile,
   downloadingFileObjectId = null,
+  userInfoValues,
 }: UjatEducationDocumentFormBodyProps) {
   const formFileQuestionKeys = new Set(
     draft.paragraphs.map(paragraph => fileQuestionKey(paragraph)).filter(Boolean),
@@ -119,7 +127,8 @@ export function UjatEducationDocumentFormBody({
                 onUpdateParagraph={onUpdateParagraph}
                 sidecar={sidecar}
                 onSidecarChange={onSidecarChange}
-                readOnly={readOnly}
+                readOnly={readOnly || isGuidanceTextParagraph(paragraph)}
+                userInfoValues={userInfoValues}
               />
             )}
           </PFFormSection>,

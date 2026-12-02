@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  alimtalkRecipientCoversPlaceholder,
   classifyAlimtalkPlaceholderKey,
   collectAlimtalkRecipientVariableGaps,
   isAlimtalkSystemVariableKey,
@@ -580,5 +581,139 @@ describe('collectAlimtalkRecipientVariableGaps', () => {
     })
     expect(gaps[0]?.unsafeManual).toEqual(['알림 링크 경로'])
     expect(gaps[0]?.manualMissing).toEqual([])
+  })
+})
+
+describe('BE manualInputRequired — 대상 프로그램 미선택 수신자별 직접 입력', () => {
+  // 로컬 8080 template-variables(programId 없음) 응답 형태 그대로
+  const programlessCatalog = [
+    {
+      key: '로그인 실패 횟수',
+      categoryCode: 'SYSTEM',
+      enabled: true,
+      requiresProgram: false,
+      sourceMode: 'EVENT_ONLY' as const,
+      manualInputRequired: true,
+    },
+    {
+      key: '사용자 이메일',
+      categoryCode: 'SYSTEM',
+      enabled: true,
+      requiresProgram: false,
+      sourceMode: 'EVENT_ONLY' as const,
+      manualInputRequired: false,
+    },
+    {
+      key: '담당교사명',
+      enabled: false,
+      requiresProgram: true,
+      sourceMode: 'SERVER_RESOLVED' as const,
+      manualInputRequired: true,
+    },
+    {
+      key: '회원명',
+      enabled: true,
+      requiresProgram: false,
+      sourceMode: 'SERVER_RESOLVED' as const,
+      manualInputRequired: false,
+    },
+    {
+      key: '알림 링크 경로',
+      enabled: true,
+      requiresProgram: false,
+      sourceMode: 'MANUAL_ALLOWED' as const,
+      manualInputRequired: false,
+    },
+  ]
+  const classify = (key: string, programSelected: boolean, recipient = member) =>
+    classifyAlimtalkPlaceholderKey({ key, catalog: programlessCatalog, recipient, programSelected })
+
+  it('프로그램 미선택이면 manualInputRequired=true 키는 EVENT_ONLY·프로그램 필수라도 직접 입력이다', () => {
+    expect(classify('로그인 실패 횟수', false)).toBe('manual')
+    expect(classify('담당교사명', false)).toBe('manual')
+    expect(classify('담당교사명', false, direct)).toBe('manual')
+  })
+
+  it('manualInputRequired=false 키는 기존 판단을 유지한다', () => {
+    expect(classify('사용자 이메일', false)).toBe('blocked')
+    expect(classify('회원명', false)).toBe('server')
+    expect(classify('회원명', false, direct)).toBe('blocked')
+    // 알림 링크 경로는 기본 경로가 없는 템플릿도 있어 계속 직접 입력으로 받는다
+    expect(classify('알림 링크 경로', false)).toBe('manual')
+  })
+
+  it('프로그램을 선택하면 manualInputRequired가 남아 있어도 적용하지 않는다', () => {
+    expect(classify('로그인 실패 횟수', true)).toBe('blocked')
+    expect(classify('담당교사명', true)).toBe('blocked')
+  })
+
+  it('필드가 없는 구버전 카탈로그는 기존처럼 막는다', () => {
+    const legacy = programlessCatalog.map(({ manualInputRequired: _ignored, ...rest }) => rest)
+    expect(
+      classifyAlimtalkPlaceholderKey({
+        key: '로그인 실패 횟수',
+        catalog: legacy,
+        recipient: member,
+        programSelected: false,
+      })
+    ).toBe('blocked')
+    expect(
+      classifyAlimtalkPlaceholderKey({
+        key: '담당교사명',
+        catalog: legacy,
+        recipient: member,
+        programSelected: false,
+      })
+    ).toBe('needs-program')
+  })
+
+  it('값이 없으면 누락, 값이 있으면 예약·SYSTEM 키라도 발송 가능하고 payload에 싣는다', () => {
+    const keys = ['로그인 실패 횟수', '담당교사명']
+    const missing = collectAlimtalkRecipientVariableGaps({
+      keys,
+      catalog: programlessCatalog,
+      recipients: [{ ...member, variables: {} }],
+      programSelected: false,
+    })
+    expect(missing[0]?.manualMissing).toEqual(keys)
+    expect(missing[0]?.blocked).toEqual([])
+    expect(missing[0]?.needsProgram).toEqual([])
+
+    const filled = { ...member, variables: { '로그인 실패 횟수': ' 3 ', 담당교사명: '김교사' } }
+    expect(
+      collectAlimtalkRecipientVariableGaps({
+        keys,
+        catalog: programlessCatalog,
+        recipients: [filled],
+        programSelected: false,
+      })
+    ).toEqual([])
+    expect(
+      alimtalkRecipientCoversPlaceholder({
+        key: '담당교사명',
+        recipient: filled,
+        catalog: programlessCatalog,
+        programSelected: false,
+      })
+    ).toBe(true)
+    expect(
+      pickAlimtalkRecipientSendVariables({
+        recipient: filled,
+        keys,
+        catalog: programlessCatalog,
+        programSelected: false,
+      })
+    ).toEqual({ '로그인 실패 횟수': '3', 담당교사명: '김교사' })
+  })
+
+  it('프로그램을 선택하면 같은 값이 있어도 EVENT_ONLY 값을 싣지 않는다', () => {
+    expect(
+      pickAlimtalkRecipientSendVariables({
+        recipient: { ...member, variables: { '로그인 실패 횟수': '3' } },
+        keys: ['로그인 실패 횟수'],
+        catalog: programlessCatalog,
+        programSelected: true,
+      })
+    ).toBeUndefined()
   })
 })

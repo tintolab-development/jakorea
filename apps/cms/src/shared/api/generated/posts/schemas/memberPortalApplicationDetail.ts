@@ -16,6 +16,7 @@ import type { MemberPortalOrganizationApplicationSnapshot } from './memberPortal
 import type { MemberPortalProgramSummary } from './memberPortalProgramSummary';
 import type { MemberPortalTeacherAssignment } from './memberPortalTeacherAssignment';
 import type { ParticipationSummary } from './participationSummary';
+import type { PortalInterviewAvailabilitySlot } from './portalInterviewAvailabilitySlot';
 import type { PreferredScheduleBlock } from './preferredScheduleBlock';
 import type { ProgramApplicationSupplement } from './programApplicationSupplement';
 
@@ -71,4 +72,6 @@ export interface MemberPortalApplicationDetail {
   applicationSource?: MemberPortalApplicationDetailApplicationSource;
   /** 강사(INSTRUCTOR) 신청 시 선택한 「강의 진행 가능 일정」 표시 행(「강사 개인 프로그램 신청 내용 팝업 조회」). 관리자 상세 availableScheduleSlots와 같은 원천에서 회차·시작·종료·표시 라벨만 노출하며, 관리자 판단용 거리·배정 가능 여부는 포함하지 않는다. 강사 외 신청 유형이거나 선택 일정이 없으면 []. */
   availableScheduleSlots?: MemberPortalInstructorAvailableScheduleSlot[];
+  /** 봉사자(VOLUNTEER)·개인 참여자(INDIVIDUAL) 신청서에서 고른 「면접 진행 가능 일정」. 관리자 신청 상세 interviewAvailability와 같은 원천(program_interview_application_slot→program_interview_slot). startAt 및 interviewSlotId 오름차순. 그 밖의 신청 유형이거나 선택이 없으면 []. */
+  interviewAvailabilitySlots?: PortalInterviewAvailabilitySlot[];
 }

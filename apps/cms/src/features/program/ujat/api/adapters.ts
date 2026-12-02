@@ -933,6 +933,8 @@ export function fromDetail(
     periodStatus?: string
     remarks?: string
     businessField?: string
+    /** BE #240 — 목록과 같은 서버 계산 진행 현황. UJAT 계열 외·근거 부족이면 null */
+    ujatProgressStatus?: string | null
   }
   const rawOverlay = applyStoredUjatTypedHalvesToOverlay(
     parseRegistrationOverlay(dto.serviceDetailJson),
@@ -1057,10 +1059,16 @@ export function fromDetail(
       : typedDetail
   const title = echoProgramManagementTitle(dto.title, dtoExt.nameKo)
   const periodStatus = dtoExt.periodStatus
-  const ujatProgressStatus = resolveUjatProgressStatus({
-    ujatProgressStatus: details.ujatProgressStatus,
-    periodStatus,
-  })
+  // 진행 현황 정본: 상세 응답 루트 `ujatProgressStatus`(목록과 같은 서버 계산값, BE #240).
+  // 키가 오면 null도 그대로 「미확정」으로 둔다(저장 스냅샷·periodStatus로 대체하지 않음).
+  // 키가 없는 구버전 서버에서만 기존 해석을 쓴다.
+  const hasRootUjatProgressStatus = Object.prototype.hasOwnProperty.call(dto, 'ujatProgressStatus')
+  const ujatProgressStatus = hasRootUjatProgressStatus
+    ? normalizeUjatProgressStatus(dtoExt.ujatProgressStatus)
+    : resolveUjatProgressStatus({
+        ujatProgressStatus: details.ujatProgressStatus,
+        periodStatus,
+      })
   const lifecycleStatus =
     toTypedProgramLifecycleStatus(dto.lifecycleStatus) ??
     mapPeriodStatusToLifecycle(periodStatus) ??

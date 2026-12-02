@@ -109,11 +109,11 @@ describe('mapSettlementsToParticipatingInstructorSettlementRows', () => {
     ).toBe('2026.10.30(금) | 10:00~12:00')
   })
 
-  it('일정 시작 일시 최신순으로 정렬하고, 같으면 회차 번호 큰 순이다', () => {
+  it('강의일 최신순으로 정렬하고, 같으면 회차 번호 큰 순이다', () => {
     const rows = mapSettlementsToParticipatingInstructorSettlementRows([
-      { instructorAssignmentId: 1, scheduleId: 11, sessionOrdinal: 4, scheduleStartAt: '2026-10-30T00:30:00Z' },
-      { instructorAssignmentId: 2, scheduleId: 12, scheduleKind: 'PRE_EDUCATION', scheduleStartAt: '2026-10-30T03:00:00Z' },
-      { instructorAssignmentId: 3, scheduleId: 13, sessionOrdinal: 5, scheduleStartAt: '2026-10-30T00:30:00Z' },
+      { instructorAssignmentId: 1, scheduleId: 11, sessionOrdinal: 4, lectureDate: '2026-10-30' },
+      { instructorAssignmentId: 2, scheduleId: 12, lectureDate: '2026-11-01' },
+      { instructorAssignmentId: 3, scheduleId: 13, sessionOrdinal: 5, lectureDate: '2026-10-30' },
       { settlementId: 9, lectureDate: '2026-10-01' },
     ])
     expect(rows.map(row => row.id)).toEqual([
@@ -197,8 +197,6 @@ describe('mapSettlementsToParticipatingInstructorSettlementRows', () => {
         grossAmount: null as unknown as undefined,
         netPaymentAmount: null as unknown as undefined,
         availableActions: [],
-        rowType: 'NOT_APPLIED',
-        lectureProgressStatus: 'COMPLETED',
       },
     ])
 
@@ -231,25 +229,13 @@ describe('mapSettlementsToParticipatingInstructorSettlementRows', () => {
     expect(rows[0]).toMatchObject({ id: 'NOT_APPLIED:7', rowType: 'NOT_APPLIED', isNotApplied: true })
   })
 
-  it('lectureProgressStatus를 일정일 추론보다 우선한다', () => {
-    expect(
-      inferParticipatingInstructorLectureProgress({
-        lectureDate: '2025-01-01',
-        lectureProgressStatus: 'SCHEDULED',
-      })
-    ).toBe('scheduled')
-    expect(
-      inferParticipatingInstructorLectureProgress({
-        lectureDate: '2099-01-01',
-        lectureProgressStatus: 'COMPLETED',
-      })
-    ).toBe('completed')
-    expect(
-      inferParticipatingInstructorLectureProgress({
-        lectureDate: '2025-01-01',
-        lectureProgressStatus: 'GAVE_UP',
-      })
-    ).toBe('activity_withdrawn')
+  it('지난 일정일은 진행 완료, 미래 일정일은 진행 예정이다', () => {
+    expect(inferParticipatingInstructorLectureProgress({ lectureDate: '2025-01-01' })).toBe(
+      'completed'
+    )
+    expect(inferParticipatingInstructorLectureProgress({ lectureDate: '2099-01-01' })).toBe(
+      'scheduled'
+    )
   })
 
   it('활동 포기 회차도 제출된 지급조서는 처리 현황을 보여 주고 다운로드 대상에 넣는다', () => {
@@ -260,12 +246,10 @@ describe('mapSettlementsToParticipatingInstructorSettlementRows', () => {
         statementStatus: 'CONFIRMED',
         paymentStatus: 'CONFIRMED',
         netPaymentAmount: 100_000,
-        rowType: 'SETTLEMENT',
-        lectureProgressStatus: 'GAVE_UP',
       },
     ])
     const row = rows[0]!
-    expect(row.lectureProgressLabel).toBe('활동 포기')
+    expect(row.lectureProgressLabel).toBe('진행 완료')
     expect(shouldShowIndividualSettlementDash(row)).toBe(false)
     expect(isIndividualInstructorPaymentStatementViewDisabled(row)).toBe(false)
     expect(filterParticipatingInstructorSettlementDownloadRows(rows).map(r => r.id)).toEqual([
@@ -275,7 +259,7 @@ describe('mapSettlementsToParticipatingInstructorSettlementRows', () => {
 
   it('진행 예정 행은 [지급조서 보기]를 비활성화한다', () => {
     const rows = mapSettlementsToParticipatingInstructorSettlementRows([
-      { settlementApplicationId: 40, lectureProgressStatus: 'SCHEDULED', statementStatus: 'WAITING_CONFIRM' },
+      { settlementApplicationId: 40, lectureDate: '2099-01-01', statementStatus: 'WAITING_CONFIRM' },
     ])
     expect(isIndividualInstructorPaymentStatementViewDisabled(rows[0]!)).toBe(true)
   })
