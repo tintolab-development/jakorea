@@ -31,6 +31,7 @@ export function RecruitFormVolunteerInterviewScheduleParagraph({
   overlayNamespace,
   interviewRangeSealKey,
   interviewPeriodRange: interviewPeriodRangeProp,
+  formInterviewPeriod,
 }: {
   exceptionScheduleCount?: number
   exceptionBlockKeys?: number[]
@@ -43,6 +44,8 @@ export function RecruitFormVolunteerInterviewScheduleParagraph({
   overlayNamespace?: string
   interviewRangeSealKey?: string
   interviewPeriodRange?: [Dayjs, Dayjs] | null
+  /** 현재 모집 RHF의 기간. 명시적 null이면 legacy seal로 대체하지 않는다. */
+  formInterviewPeriod?: [Dayjs, Dayjs] | null
 }) {
   const [interviewRangeSeal] = useGeneralRecruitOverlayKv<{ start: string; end: string } | null>(
     interviewRangeSealKey ?? 'recruit.volunteer.interviewRangeSeal',
@@ -71,6 +74,7 @@ export function RecruitFormVolunteerInterviewScheduleParagraph({
       freezeUnavailableCalendar={freezeUnavailableCalendar}
       typedTemplateAuthoring={typedTemplateAuthoring}
       interviewPeriodRange={interviewPeriodRange}
+      formInterviewPeriod={formInterviewPeriod}
     />
   )
 }

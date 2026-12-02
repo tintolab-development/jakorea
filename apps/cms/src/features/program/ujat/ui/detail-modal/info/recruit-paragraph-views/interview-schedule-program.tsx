@@ -1,5 +1,4 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
-import dayjs, { type Dayjs } from 'dayjs'
 import { useWatch, type UseFormReturn } from 'react-hook-form'
 import type { Program } from '@/types/domain'
 import type { ProgramDetailEditFormValues } from '@/features/program/shared/model/program-detail-edit-schema'
@@ -28,6 +27,7 @@ import {
   parseRecruitmentInterviewConfig,
 } from '@/features/program/ujat/lib/recruitment-typed-contract'
 import { RecruitFormVolunteerInterviewScheduleParagraph } from '@/features/template/ui/form-set/recruit-form/volunteer/paragraphs/recruit-form-volunteer-interview-schedule-paragraph'
+import { normalizeFormInterviewPeriod } from '@/features/template/ui/form-set/shared/unavailable-dates-calendar-range'
 import { FormParagraphSectionHeader } from '@/features/template/ui/shared/form-paragraph-section-header'
 import { CmsButton } from '@/shared/ui'
 import { ButtonAddIcon } from '@/shared/ui/icons/ButtonIcons'
@@ -37,6 +37,26 @@ import './interview-schedule-program.css'
 
 const INTERVIEW_SCHEDULE_EDIT_DESCRIPTION =
   '서류 합격 시 면접이 진행됩니다. 면접이 진행 가능한 일정을 모두 선택해 주세요.'
+
+/** 모집행에 연결된 현재 RHF만 사용한다. 반기 전환/기간 삭제 시 legacy seal을 읽지 않는다. */
+function UjatFormBoundInterviewSchedule({
+  form,
+  ...props
+}: Omit<ComponentProps<typeof RecruitFormVolunteerInterviewScheduleParagraph>, 'formInterviewPeriod'> & {
+  form: UseFormReturn<ProgramDetailEditFormValues>
+}) {
+  const [start, end] = useWatch({
+    control: form.control,
+    name: ['interviewStartDate', 'interviewEndDate'],
+  })
+  const formInterviewPeriod = useMemo(() => normalizeFormInterviewPeriod(start, end), [start, end])
+  return (
+    <RecruitFormVolunteerInterviewScheduleParagraph
+      {...props}
+      formInterviewPeriod={formInterviewPeriod}
+    />
+  )
+}
 
 export function UjatRecruitInterviewScheduleProgramView({
   program,
@@ -193,9 +213,8 @@ export function UjatRecruitInterviewScheduleProgramView({
         />
       ) : null}
       {isFormEdit && form ? (
-        <InterviewScheduleParagraphWithFormPeriod
+        <UjatFormBoundInterviewSchedule
           form={form}
-          useFormPeriod={!isTemplateAuthoring}
           exceptionScheduleCount={
             useParagraphHeadingExceptionControl ? exceptionScheduleCount : 0
           }
@@ -221,36 +240,5 @@ export function UjatRecruitInterviewScheduleProgramView({
         <UjatVolunteerInterviewScheduleReadonly data={display} />
       )}
     </section>
-  )
-}
-
-/**
- * 프로그램 등록·상세 편집은 봉사자 정보와 같은 RHF를 쓴다.
- * 「2차 면접 기간」을 폼에서 바로 읽어 진행 불가일 직접 추가 가능 범위로 넘긴다
- * (overlay seal 동기화는 템플릿 편집 화면에만 있어 프로그램 화면에선 비어 있음).
- */
-function InterviewScheduleParagraphWithFormPeriod({
-  form,
-  useFormPeriod,
-  ...props
-}: Omit<ComponentProps<typeof RecruitFormVolunteerInterviewScheduleParagraph>, 'interviewPeriodRange'> & {
-  form: UseFormReturn<ProgramDetailEditFormValues>
-  useFormPeriod: boolean
-}) {
-  const [startRaw, endRaw] = useWatch({
-    control: form.control,
-    name: ['interviewStartDate', 'interviewEndDate'],
-  })
-  const interviewPeriodRange = useMemo((): [Dayjs, Dayjs] | undefined => {
-    if (!useFormPeriod || !startRaw || !endRaw) return undefined
-    const start = dayjs(startRaw)
-    const end = dayjs(endRaw)
-    return start.isValid() && end.isValid() ? [start, end] : undefined
-  }, [useFormPeriod, startRaw, endRaw])
-  return (
-    <RecruitFormVolunteerInterviewScheduleParagraph
-      {...props}
-      interviewPeriodRange={interviewPeriodRange}
-    />
   )
 }
