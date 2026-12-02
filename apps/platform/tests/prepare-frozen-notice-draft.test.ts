@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { recoverPortalConsentVersion } from '../src/features/mypage/instructor-apply/consent/portal-consent-version-recovery'
 import { hasMemberConsentIncompleteRequiredFields } from '@jakorea/form-schema/consent'
 import { AGREEMENT_NOTICE_PARAGRAPH_IDS, AGREEMENT_NOTICE_SUBJECT_ITEM_IDS, createAgreementNoticeDraft, type WritingFormDraft } from '@jakorea/form-schema/writing-form'
 import { applyFrozenNoticeSubjectMemberName, prepareFrozenNoticeDraft } from '../src/features/mypage/instructor-apply/consent/prepare-frozen-notice-draft'
@@ -58,5 +59,68 @@ describe('JA-62 frozen administrative consent', () => {
       p.id === subjectId && p.kind === 'single_item' && p.variant === 'short_essay'
         ? { ...p, items: (p.items ?? []).filter(i => i.id !== ids.birth) } : p) }
     expect(prepareFrozenNoticeDraft(malformed)).toBeNull()
+  })
+})
+
+describe('JA-62 portal consent version recovery', () => {
+  it('keeps the returned promise pending until the new document has loaded', async () => {
+    let release!: () => void
+    const pending = new Promise<void>(resolve => { release = resolve })
+    let finished = false
+    const refreshExisting = vi.fn(async () => {})
+    const createLatest = vi.fn(() => pending)
+    const recovery = recoverPortalConsentVersion({
+      code: 'PORTAL_CONSENT_TEMPLATE_VERSION_CHANGED',
+      documentId: 62,
+      refreshExisting,
+      createLatest,
+    }).then(() => { finished = true })
+    await Promise.resolve()
+    expect(finished).toBe(false)
+    expect(createLatest).toHaveBeenCalledTimes(1)
+    expect(refreshExisting).not.toHaveBeenCalled()
+    release()
+    await recovery
+    expect(finished).toBe(true)
+  })
+
+  it('refreshes a mismatched existing document without creating another', async () => {
+    const refreshExisting = vi.fn(async () => {})
+    const createLatest = vi.fn(async () => {})
+    await recoverPortalConsentVersion({
+      code: 'PORTAL_CONSENT_TEMPLATE_VERSION_MISMATCH',
+      documentId: 62,
+      refreshExisting,
+      createLatest,
+    })
+    expect(refreshExisting).toHaveBeenCalledTimes(1)
+    expect(refreshExisting).toHaveBeenCalledWith(62)
+    expect(createLatest).not.toHaveBeenCalled()
+  })
+
+  it('falls back once when refreshing the existing document fails', async () => {
+    const refreshExisting = vi.fn(async () => { throw new Error('stale') })
+    const createLatest = vi.fn(async () => {})
+    await recoverPortalConsentVersion({
+      code: 'PORTAL_CONSENT_TEMPLATE_VERSION_MISMATCH',
+      documentId: 62,
+      refreshExisting,
+      createLatest,
+    })
+    expect(refreshExisting).toHaveBeenCalledTimes(1)
+    expect(createLatest).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not repeat a failed create without a document ID and propagates failure', async () => {
+    const refreshExisting = vi.fn(async () => {})
+    const createLatest = vi.fn(async () => { throw new Error('unavailable') })
+    await expect(recoverPortalConsentVersion({
+      code: 'PORTAL_CONSENT_TEMPLATE_VERSION_MISMATCH',
+      documentId: null,
+      refreshExisting,
+      createLatest,
+    })).rejects.toThrow('unavailable')
+    expect(refreshExisting).not.toHaveBeenCalled()
+    expect(createLatest).toHaveBeenCalledTimes(1)
   })
 })
