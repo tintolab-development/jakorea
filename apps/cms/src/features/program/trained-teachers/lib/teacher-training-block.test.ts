@@ -186,7 +186,7 @@ describe('B PATCH payload', () => {
     const request = mapTrainedTeacherInfoSaveToRequest({ commonInfo: slices.infoDetailCommonInfo })
     expect(request.teacherTrainingEnabled).toBe(true)
     expect(request.teacherTrainingScheduleName).toBe('교사 연수')
-    expect(request.teacherTrainingEducationFormat).toBe('OFFLINE')
+    expect(request).not.toHaveProperty('teacherTrainingEducationFormat')
     const config = parseTrainedTeacherInfoConfigJson(request.configJson)
     expect(config.generalCommonInfo?.scheduleDetails).toEqual([trainingRow])
     expect(config.generalCommonInfo?.curriculumSessions?.[0]?.sessionLabel).toBe('1차시')
@@ -233,16 +233,9 @@ describe('GET detail 매핑', () => {
     const patch = mapTrainedTeacherInfoDetailToProgramPatch({
       teacherTrainingEnabled: true,
       teacherTrainingScheduleName: '교육 연수',
-      teacherTrainingEducationFormat: 'HYBRID',
-      teacherTrainingSchedule: {
-        scheduleId: 9,
-        scheduleName: '교육 연수',
-        startAt: '2026-04-01T01:00:00Z',
-        endAt: '2026-04-01T03:00:00Z',
-      },
     })
-    expect(patch.generalCommonInfo?.teacherTrainingEducationFormat).toBe('HYBRID')
-    expect(patch.generalCommonInfo?.teacherTrainingSchedule?.scheduleId).toBe(9)
+    expect(patch.generalCommonInfo?.teacherTrainingEducationFormat).toBeUndefined()
+    expect(patch.generalCommonInfo?.teacherTrainingSchedule?.scheduleName).toBe('교육 연수')
   })
 
   it('필드가 없는 구 응답은 undefined 로 둔다', () => {

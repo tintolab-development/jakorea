@@ -9,40 +9,19 @@ import type { VolunteerAssignmentRemoteRow } from '@/features/program/general/ap
 
 describe('volunteer-assignment-notification', () => {
   const rows: VolunteerAssignmentRemoteRow[] = [
-    {
-      assignmentId: 1,
-      organizationApplicationId: 101,
-      assignmentStatus: 'ASSIGNED',
-      assignmentNotificationStatus: 'SENT',
-      assignmentNotificationSentAt: '2026-11-11T08:10:00Z',
-      assignmentNotificationScheduledAt: null,
-    },
-    {
-      assignmentId: 2,
-      organizationApplicationId: 102,
-      assignmentStatus: 'ASSIGNED',
-      assignmentNotificationStatus: 'SCHEDULED',
-      assignmentNotificationScheduledAt: '2026-11-16T08:00:00Z',
-    },
+    { assignmentId: 1, organizationApplicationId: 101, assignmentStatus: 'ASSIGNED' },
+    { assignmentId: 2, organizationApplicationId: 102, assignmentStatus: 'ASSIGNED' },
     { assignmentId: 3, organizationApplicationId: 103, assignmentStatus: 'ASSIGNED' },
   ]
 
-  it('기관 신청 id별 알림 상태를 만든다(구버전 행은 건너뜀)', () => {
+  it('배정 응답에 알림 상태가 없으면 기관별 맵을 비운다', () => {
     const map = buildVolunteerAssignmentNotificationByOrganization(rows)
-    expect(map.get('101')).toEqual({
-      status: 'SENT',
-      sentAt: '2026-11-11T08:10:00Z',
-      scheduledAt: null,
-    })
-    expect(map.get('102')?.status).toBe('SCHEDULED')
-    expect(map.has('103')).toBe(false)
+    expect(map.size).toBe(0)
   })
 
-  it('빠지는 기관 중 SENT가 있으면 발송 후, 모두 발송 전이면 발송 전, 모르면 undefined', () => {
+  it('알림 상태를 모르면 발송 여부를 undefined로 둔다', () => {
     const map = buildVolunteerAssignmentNotificationByOrganization(rows)
-    expect(resolveVolunteerUnassignNotificationSent(['101', '102'], map)).toBe(true)
-    expect(resolveVolunteerUnassignNotificationSent(['102'], map)).toBe(false)
-    expect(resolveVolunteerUnassignNotificationSent(['102', '103'], map)).toBeUndefined()
+    expect(resolveVolunteerUnassignNotificationSent(['101', '102'], map)).toBeUndefined()
     expect(resolveVolunteerUnassignNotificationSent(['101'], null)).toBeUndefined()
   })
 

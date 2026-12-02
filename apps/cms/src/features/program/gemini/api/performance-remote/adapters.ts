@@ -92,7 +92,7 @@ export function mapGeminiTrainingReportItemToRow(
           : instructorNameTrimmed
             ? 1
             : null,
-    trainingFormat: dash(dto.trainingType),
+    trainingFormat: dash(dto.deliveryType),
     trainingMethod: resolveListTrainingMethod(dto),
     contact: '',
     instructorMemberId:
@@ -100,7 +100,7 @@ export function mapGeminiTrainingReportItemToRow(
     calculatedAmount: dto.calculatedAmount ?? null,
     classCount: dto.classCount ?? null,
     paymentExclusionReason: dto.paymentExclusionReason ?? null,
-    deleteBlocked: dto.deleteBlocked === true,
+    deleteBlocked: false,
     ...(dto.accountPaymentId != null &&
     Number.isFinite(dto.accountPaymentId) &&
     dto.accountPaymentId > 0

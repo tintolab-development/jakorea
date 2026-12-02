@@ -209,12 +209,11 @@ function sanitizeScreeningResultPayload<T extends ScreeningResultNotifyFields>(p
   } as T
 }
 
-function omitFinalResultAssignments<T extends { assignments?: unknown }>(
-  payload: T
-): Omit<T, 'assignments'> {
-  const { assignments: _omitted, ...rest } = payload
+function omitFinalResultAssignments<T extends object>(payload: T): Omit<T, 'assignments'> {
+  if (!('assignments' in payload)) return payload
+  const { assignments: _omitted, ...rest } = payload as T & { assignments?: unknown }
   void _omitted
-  return rest
+  return rest as Omit<T, 'assignments'>
 }
 
 function positiveAssignmentId(value: unknown): number | undefined {

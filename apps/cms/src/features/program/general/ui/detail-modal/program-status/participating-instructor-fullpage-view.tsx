@@ -535,7 +535,7 @@ export function ParticipatingInstructorFullpageView({
         id,
         forcedSentAssignmentIds.has(id)
           ? true
-          : isInstructorAssignmentNotificationSent(item.assignmentNotificationStatus)
+          : isInstructorAssignmentNotificationSent(undefined)
       )
     }
     return map

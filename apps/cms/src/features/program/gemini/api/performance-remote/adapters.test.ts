@@ -52,21 +52,21 @@ describe('gemini performance adapters', () => {
     expect(row.trainingTopic).toBe('Gemini 아카데미')
     expect(row.assistantInstructorNames).toBe('곽도규, 김도영')
     expect(row.instructorCount).toBe(2)
-    expect(row.trainingFormat).toBe('-')
+    expect(row.trainingFormat).toBe('OFFLINE')
     expect(row.trainingMethod).toBe('OFFLINE')
   })
 
-  it('maps 연수 형태 from the server trainingType and shows - when it is blank', () => {
+  it('maps 연수 형태 from the server deliveryType and shows - when it is blank', () => {
     expect(
-      mapGeminiTrainingReportItemToRow({ trainingReportId: 9, trainingType: ' 찾아가는 연수 ' }, 0)
+      mapGeminiTrainingReportItemToRow({ trainingReportId: 9, deliveryType: ' 찾아가는 연수 ' }, 0)
         .trainingFormat
     ).toBe('찾아가는 연수')
     expect(
-      mapGeminiTrainingReportItemToRow({ trainingReportId: 10, trainingType: null }, 0)
+      mapGeminiTrainingReportItemToRow({ trainingReportId: 10, deliveryType: undefined }, 0)
         .trainingFormat
     ).toBe('-')
     expect(
-      mapGeminiTrainingReportItemToRow({ trainingReportId: 11, trainingType: '  ' }, 0)
+      mapGeminiTrainingReportItemToRow({ trainingReportId: 11, deliveryType: '  ' }, 0)
         .trainingFormat
     ).toBe('-')
   })
@@ -122,19 +122,10 @@ describe('gemini performance adapters', () => {
     expect(row.accountPaymentId).toBeUndefined()
   })
 
-  it('maps deleteBlocked from the server as is, without accountPaymentId', () => {
-    const confirmed = mapGeminiTrainingReportItemToRow(
-      { trainingReportId: 1, settlementId: 10, statementStatus: 'CONFIRMED', deleteBlocked: true },
-      0
-    )
-    expect(confirmed.deleteBlocked).toBe(true)
+  it('deleteBlocked는 목록 응답에 없으므로 항상 false다', () => {
+    const confirmed = mapGeminiTrainingReportItemToRow({ trainingReportId: 1 }, 0)
+    expect(confirmed.deleteBlocked).toBe(false)
     expect(confirmed.accountPaymentId).toBeUndefined()
-
-    const waiting = mapGeminiTrainingReportItemToRow(
-      { trainingReportId: 2, settlementId: 11, statementStatus: 'WAITING_CONFIRM', deleteBlocked: false },
-      1
-    )
-    expect(waiting.deleteBlocked).toBe(false)
 
     const missing = mapGeminiTrainingReportItemToRow({ trainingReportId: 3 }, 2)
     expect(missing.deleteBlocked).toBe(false)
