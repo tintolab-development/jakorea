@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
 import {
   GeneralProgramRegistrationPage,
   REGISTRATION_CASES,
@@ -64,7 +65,9 @@ async function snapshot(card: Locator, edit: boolean, filled: boolean) {
       opacity,
       fontSize: style.fontSize,
       fontWeight: style.fontWeight,
-      lineHeight: style.lineHeight,
+      // Chromium single-line input ::placeholder reports 'normal' even when the host
+      // input has the same explicit line-height as the view text. Compare the real line box.
+      lineHeight: getComputedStyle(text).lineHeight,
       stroke: cardStyle.borderTopColor,
       borderWidth: cardStyle.borderTopWidth,
       shadow: cardStyle.boxShadow,
@@ -235,4 +238,125 @@ test('UJAT 신규 등록 신청 정보: 숨겨진 기존 액션은 유지하고 
   await checkParagraph(page, 'ujat-program-application-institution-seed', false)
   assertIsolatedNetwork(log)
   expect(log.createProgram).toBeNull()
+})
+
+
+/** Fast browser-only regression: load the actual source CSS, without an application or API fixture. */
+test('신청 정보 CSS: 단행·다행·마무리·표 안내 44개 레이아웃 조합', async ({ page }) => {
+  test.setTimeout(60_000)
+  await page.route('**/*', route => route.abort())
+  const styles = [
+    '../../src/features/template/ui/shared/paragraph-input.css',
+    '../../src/features/template/ui/paragraph/shared/paragraph-card.css',
+    '../../src/features/template/ui/form-editor/form-editor-core.css',
+    '../../src/features/template/ui/form-editor/form-editor-horizontal-table.css',
+    '../../src/features/template/ui/form-set/payment-statement-issuance/editor.css',
+    '../../src/features/template/ui/shared/form-required-incomplete.css',
+    '../../src/features/template/ui/form-editor/form-editor-registration-application.css',
+  ].map(file => readFileSync(new URL(file, import.meta.url), 'utf8').replace(/^@import.*$/gm, ''))
+  const css = [
+    '* { box-sizing: border-box; } body { margin: 0; padding: 20px; }',
+    ':root { --ht-font: Pretendard, sans-serif; --ht-font-size: 16px; --ht-line-height: 150%; }',
+    ...styles,
+  ].join('\n')
+  const escapeHtml = (value: string) =>
+    value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;')
+  const field = (
+    kind: 'title' | 'description',
+    value: string,
+    edit: boolean,
+    extra: string,
+    multiline: boolean
+  ) => {
+    const classes = [
+      'paragraph-input',
+      'paragraph-input--' + kind,
+      edit ? 'paragraph-input--edit' : 'paragraph-input--view',
+      value.trim() && 'paragraph-input--filled',
+      multiline && 'paragraph-input--description-multiline',
+      extra,
+    ].filter(Boolean).join(' ')
+    const escaped = escapeHtml(value)
+    const input = multiline
+      ? '<textarea rows="1" class="ant-input" placeholder="Guide">' + escaped + '</textarea>'
+      : '<input class="ant-input" placeholder="Guide" value="' + escaped + '">'
+    const contents = edit
+      ? '<div class="paragraph-input__shell paragraph-input__shell--focused">' + input + '</div>'
+      : '<span class="paragraph-input__view-text">' +
+        (value.trim() ? escaped : '<span class="paragraph-input__placeholder">Guide</span>') +
+        '</span>'
+    return '<div class="' + classes + '"><div class="paragraph-input__row">' +
+      '<span class="paragraph-input__main">' + contents + '</span></div></div>'
+  }
+  const shapes = [
+    { name: 'header', kind: 'description', extra: '', multiline: true },
+    { name: 'single-header', kind: 'description', extra: 'paragraph-input-explanation-title', multiline: false },
+    { name: 'disclaimer', kind: 'description', extra: 'form-editor-horizontal-table__bottom-input', multiline: true },
+    { name: 'body', kind: 'description', extra: 'paragraph-input--explanation-body paragraph-input--explanation-body-multiline', multiline: true },
+    { name: 'closing', kind: 'title', extra: 'paragraph-input--closing-body', multiline: false },
+  ] as const
+  let count = 0
+  for (const shape of shapes) {
+    const values = shape.multiline
+      ? ['', 'Filled guide text', 'Long description line for wrapping. '.repeat(10),
+        'First line\nSecond line', 'Final line\n', 'Final line\n\n']
+      : ['', 'Filled guide text']
+    for (const value of values) {
+      for (const width of [360, 580]) {
+        const card = (edit: boolean) => {
+          const text = field(shape.kind, value, edit, shape.extra, shape.multiline)
+          const header = shape.name === 'disclaimer'
+            ? field('title', 'Section title', edit, '', false)
+            : text
+          const body = shape.name === 'disclaimer' ? text : '<div style="height:52px">Body</div>'
+          return '<section class="paragraph-card form-editor-card paragraph-card--registration-application' +
+            (edit ? ' paragraph-card--active' : '') + '" style="width:' + width + 'px">' +
+            '<div class="paragraph-card__header">' + header + '</div>' +
+            '<div class="paragraph-card__slot">' + body + '</div>' +
+            '<footer class="paragraph-card__footer" ' +
+            (edit ? '' : 'inert aria-hidden="true" style="visibility:hidden"') +
+            '><button>Action</button></footer></section>'
+        }
+        await page.setContent('<style>' + css + '</style>' + card(false) + card(true))
+        const pair = await page.locator('section').evaluateAll((nodes, { name, filled }) =>
+          nodes.map((node, index) => {
+            const root = node.querySelector(name === 'disclaimer'
+              ? '.form-editor-horizontal-table__bottom-input'
+              : '.paragraph-card__header .paragraph-input')
+            const target = root?.querySelector(index
+              ? '.ant-input'
+              : filled ? '.paragraph-input__view-text' : '.paragraph-input__placeholder')
+            if (!root || !target) throw new Error('Missing browser fixture')
+            const style = getComputedStyle(target, index && !filled ? '::placeholder' : null)
+            const cardStyle = getComputedStyle(node)
+            return {
+              height: node.getBoundingClientRect().height,
+              fieldHeight: root.getBoundingClientRect().height,
+              color: style.color,
+              fill: style.webkitTextFillColor,
+              opacity: style.opacity,
+              font: style.fontSize,
+              weight: style.fontWeight,
+              line: getComputedStyle(target).lineHeight,
+              stroke: cardStyle.borderTopColor,
+              shadow: cardStyle.boxShadow,
+            }
+          }), { name: shape.name, filled: Boolean(value.trim()) })
+        const [before, after] = pair
+        const label = shape.name + ' / ' + width + ' / ' + JSON.stringify(value)
+        expect(Math.abs(before.height - after.height), label).toBeLessThanOrEqual(1)
+        expect(Math.abs(before.fieldHeight - after.fieldHeight), label).toBeLessThanOrEqual(1)
+        for (const key of ['color', 'fill', 'opacity', 'font', 'weight', 'line'] as const) {
+          expect(after[key], label + ' / ' + key).toBe(before[key])
+        }
+        expect(after.stroke, label).not.toBe(before.stroke)
+        expect(after.shadow, label).not.toBe(before.shadow)
+        count += 1
+      }
+    }
+  }
+  expect(count).toBe(44)
+  await page.locator('section').last().evaluate(node => node.classList.add('paragraph-card--required-incomplete'))
+  await expect(page.locator('section').last()).toHaveCSS('border-top-color', 'rgb(195, 47, 74)')
+  console.log('APPLICATION_PARAGRAPH_CSS_MATRIX=PASS|CASES=' + count)
 })

@@ -122,12 +122,12 @@ jobs:
           }
           for (const suite of report.suites || []) walk(suite);
           console.log('APPLICATION_PARAGRAPH_BROWSER_RECEIPT|' + JSON.stringify(report.stats));
-          assert.equal(specs.length,2);
-          assert.equal(report.stats.expected,2);
+          assert.equal(specs.length,3);
+          assert.equal(report.stats.expected,3);
           assert.equal(report.stats.unexpected,0);
           assert.equal(report.stats.flaky,0);
           assert.equal(report.stats.skipped,0);
-          console.log('APPLICATION_PARAGRAPH_BROWSER=PASS|CASES=2|DEPLOYMENT=NONE');
+          console.log('APPLICATION_PARAGRAPH_BROWSER=PASS|CASES=3|DEPLOYMENT=NONE');
           '@ | node
           if ($LASTEXITCODE -ne 0 -or $browserExit -ne 0) { throw 'Browser regressions failed' }
       - uses: actions/upload-artifact@v4
