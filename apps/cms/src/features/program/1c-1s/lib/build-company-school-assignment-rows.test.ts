@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { asOpenApiFixture } from '@/shared/test/openapi-fixture-cast'
+import { collectCompanySchoolConfirmedScheduleIds } from './company-school-assignment-policy'
 import type { InstructorApplicationListItemResponse } from '@/shared/api/generated/dashboard/schemas/instructorApplicationListItemResponse'
 import {
   buildCompanySchoolAssignedInstructorRows,
@@ -222,7 +223,7 @@ describe('buildCompanySchoolWaitingInstructorRows', () => {
     expect(rows[0]?.hopeScheduleLine).toContain('일정 미생성')
   })
 
-  it('강사 × 일정 쌍을 넘기면 배정 완료 건만 빼고 같은 강사의 다른 희망 일정은 남긴다 (QA 1사1교 #12)', () => {
+  it('일반 공통 빌더에서 1사1교 전용 정책이 없으면 기존 강사 × 일정 쌍 제외만 유지한다', () => {
     const secondSession = { ...hopeSession, round: 2, date: '2026.11.27', classNum: '2지망', resolvedScheduleId: 9002 }
     const pairs = collectCompanySchoolAssignedInstructorSchedulePairs(
       [
@@ -239,6 +240,42 @@ describe('buildCompanySchoolWaitingInstructorRows', () => {
       assignedInstructorSchedulePairs: pairs,
     })
     expect(rows.map(row => row.resolvedScheduleId)).toEqual([9002])
+  })
+
+  it('1사1교 기관의 완료 본교육만 확정 근거로 사용하고 다른 지망은 숨긴다', () => {
+    const secondSession = { ...hopeSession, round: 2, date: '2026.11.27', resolvedScheduleId: 9002 }
+    const assignments = [
+      { organizationApplicationId: 501, instructorMemberId: 2, scheduleId: 9001, assignmentStatus: 'COMPLETED' },
+      { organizationApplicationId: 501, instructorMemberId: 3, scheduleId: 9002, assignmentStatus: 'CANCELLED' },
+      { organizationApplicationId: 501, instructorMemberId: 2, scheduleId: 9002, assignmentStatus: 'ASSIGNED', scheduleRole: 'PRE_EDUCATION' },
+      { organizationApplicationId: 999, instructorMemberId: 2, scheduleId: 9002, assignmentStatus: 'ASSIGNED' },
+    ]
+    const rows = buildCompanySchoolWaitingInstructorRows({
+      schoolName: '테스트학교',
+      sessions: [hopeSession, secondSession],
+      approvedInstructors: [generalApplication],
+      assignedInstructorMemberIds: new Set<string>(),
+      companySchoolAssignmentPolicy: {
+        confirmedScheduleIds: collectCompanySchoolConfirmedScheduleIds(assignments, '501'),
+        now: new Date('2026-11-19T00:00:00Z'),
+      },
+    })
+    expect(rows.map(row => [row.resolvedScheduleId, row.assignmentStatus])).toEqual([[9001, 'waiting']])
+  })
+
+  it('한국 자정 이후 전날은 배정 불가, 당일은 배정 가능', () => {
+    const rows = buildCompanySchoolWaitingInstructorRows({
+      schoolName: '테스트학교',
+      sessions: [hopeSession, { ...hopeSession, date: '2026.11.21', resolvedScheduleId: 9002 }],
+      approvedInstructors: [generalApplication],
+      assignedInstructorMemberIds: new Set<string>(),
+      companySchoolAssignmentPolicy: {
+        confirmedScheduleIds: new Set<string>(),
+        now: new Date('2026-11-20T15:00:00Z'),
+      },
+    })
+    expect(Object.fromEntries(rows.map(row => [row.resolvedScheduleId, row.assignmentStatus])))
+      .toEqual({ 9001: 'unavailable', 9002: 'waiting' })
   })
 })
 
