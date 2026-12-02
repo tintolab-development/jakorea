@@ -818,6 +818,18 @@ function resolveUjatEducationStructure(
   return ProgramCreateRequestEducationStructure.SCHEDULE
 }
 
+/**
+ * UJAT은 일정형 고정이다. 일정형에는 세부 프로그램을 싣지 않는다
+ * (BE·DB 모두 `SCHEDULE`이면 `detailed_program_id`가 비어 있어야 한다).
+ * 예전 초안·자동입력처럼 화면 잠금을 거치지 않은 값이 남아 있어도 요청에서 뺀다.
+ */
+export function ujatRequestDetailedProgramId(program: Program): number | undefined {
+  if (resolveUjatEducationStructure(program) === ProgramCreateRequestEducationStructure.SCHEDULE) {
+    return undefined
+  }
+  return parseDetailedProgramMasterId(program.detailedProgramId)
+}
+
 function baseProgram(partial: Partial<Program> & Pick<Program, 'id' | 'title'>): Program {
   const timestamp = now()
   return {
@@ -1347,7 +1359,8 @@ function coreRequest(
     businessArea,
     // UJAT은 실제 카탈로그를 쓰지 않는 고정형이지만, 다른 유형과 동일하게 id·name을
     // 항상 함께 반영한다 (name은 teamDivision/generalCommonInfo.detailedProgramName에 실림).
-    detailedProgramId: parseDetailedProgramMasterId(program.detailedProgramId),
+    // 일정형은 BE가 세부 프로그램을 거절한다(SCHEDULE_PROGRAM_DETAILED_PROGRAM_NOT_ALLOWED).
+    detailedProgramId: ujatRequestDetailedProgramId(program),
     titleEn: program.titleEn,
     mainTitle: program.mainTitle,
     textbookName: program.textbookName,
@@ -1478,7 +1491,7 @@ function patchRequest(
     body.businessArea = businessArea
   }
   if (has('detailedProgramId') || has('generalCommonInfo')) {
-    body.detailedProgramId = parseDetailedProgramMasterId(merged.detailedProgramId)
+    body.detailedProgramId = ujatRequestDetailedProgramId(merged)
   }
   if (has('titleEn')) body.titleEn = merged.titleEn
   if (has('mainTitle')) body.mainTitle = merged.mainTitle ?? merged.title

@@ -24,6 +24,8 @@ export function renderUjatProgramRegistrationParagraphBody(
     case UJAT_PROGRAM_REGISTRATION_IDS[0]:
       return (
         <UjatBasicInfoParagraph
+          // UJAT은 일정형 고정 — 상세 수정과 같이 세부 프로그램명을「해당없음」으로 고정한다.
+          lockDetailedProgramToNone
           infoForm={
             options?.ujatProgramRegistrationBasicInfoOverlayFree
               ? options.ujatProgramRegistrationBasicInfoForm
