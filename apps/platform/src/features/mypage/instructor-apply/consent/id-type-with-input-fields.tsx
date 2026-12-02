@@ -92,7 +92,8 @@ export function PlatformIdTypeWithInputFields({
         ? AGREEMENT_NOTICE_ID_TYPE_RESIDENT_OPTION_ID
         : paragraph.selectedOptionId,
       inputValue,
-      inputPlaceholder: placeholder,
+      // The server validates the authored placeholder, not the display-only label.
+      inputPlaceholder: lockResidentIdType ? paragraph.inputPlaceholder : placeholder,
     })
   }
 

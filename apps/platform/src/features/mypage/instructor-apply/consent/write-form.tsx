@@ -1,4 +1,5 @@
 import { getNoticeSubjectBirthRangeMessage } from './notice-subject-birth-range'
+import { prepareFrozenNoticeDraft } from './prepare-frozen-notice-draft'
 import {
   applyAgreementNoticeSubjectMemberName,
   buildPlatformConsentFillOptions,
@@ -308,8 +309,8 @@ export function SchemaConsentWriteForm({
     )
   }, [paymentStatementProfileValues, receiptLockedMember, state.paymentBasicInfo, templateId])
   const writeState = useMemo(
-    () => ({ ...state, paymentBasicInfo }),
-    [paymentBasicInfo, state]
+    () => ({ ...state, draft: readOnly ? state.draft : applyLockedNoticeSubjectName(state.draft, templateId, lockedBasic.name), paymentBasicInfo }),
+    [paymentBasicInfo, state, readOnly, templateId, lockedBasic.name]
   )
 
   const applyServerDraftDocument = useCallback(
@@ -322,16 +323,18 @@ export function SchemaConsentWriteForm({
           ? parseWritingFormDraftFromUnknown(formTemplateVersion.schemaJson)
           : null
       if (documentId == null || versionDraft == null) return
-      const normalizedServerDraft = normalizeMemberConsentWriteDraft(
-        versionDraft,
-        serverTemplateCode,
-      )
       const filledDraft = parseWritingFormDraftFromUnknown(document.filledDocument?.schemaJson)
       const answersToRestore = restoreFromDraft ?? filledDraft
-      const restoredDraft =
-        answersToRestore == null
-          ? normalizedServerDraft
+      let restoredDraft: WritingFormDraft
+      if (serverTemplateCode === 'agreement-notice') {
+        const frozenDraft = prepareFrozenNoticeDraft(versionDraft, answersToRestore)
+        if (frozenDraft == null) throw new Error('행정정보 동의서 양식의 필수 문항을 확인할 수 없습니다.')
+        restoredDraft = frozenDraft
+      } else {
+        const normalizedServerDraft = normalizeMemberConsentWriteDraft(versionDraft, serverTemplateCode)
+        restoredDraft = answersToRestore == null ? normalizedServerDraft
           : restoreCompatibleConsentDraftValues(answersToRestore, normalizedServerDraft)
+      }
       const serverDraft = applyLockedNoticeSubjectName(
         restoredDraft,
         serverTemplateCode,
@@ -340,6 +343,7 @@ export function SchemaConsentWriteForm({
       setState(prev => ({
         ...prev,
         draft: serverDraft,
+        ...(serverTemplateCode === 'agreement-notice' ? { signatures: {} } : {}),
         paymentBasicInfo:
           serverTemplateCode === 'agreement-third-party' ||
           serverTemplateCode === 'agreement-receipt-pre-consent'
@@ -410,13 +414,13 @@ export function SchemaConsentWriteForm({
   const signatureSlots = useMemo(() => resolveConsentSignatureSlots(templateId), [templateId])
   const incompleteRequiredFields = useMemo(
     () =>
-      listMemberConsentIncompleteRequiredFields(state.draft, {
+      listMemberConsentIncompleteRequiredFields(writeState.draft, {
         templateId,
         paymentStatementBasicInfo: paymentBasicInfo,
         receiptPreConsentBasicInfo:
           templateId === 'agreement-receipt-pre-consent' ? paymentBasicInfo : undefined,
       }),
-    [paymentBasicInfo, state.draft, templateId],
+    [paymentBasicInfo, writeState.draft, templateId],
   )
   const incomplete = isSchemaConsentWriteIncomplete(consentKey, writeState)
 
@@ -436,7 +440,7 @@ export function SchemaConsentWriteForm({
       return
     }
     if (incomplete) {
-      const unagreedLabels = collectMemberConsentUnagreedRequiredLabels(state.draft)
+      const unagreedLabels = collectMemberConsentUnagreedRequiredLabels(writeState.draft)
       if (unagreedLabels.length > 0) {
         // 시안 「필수 항목 미동의」 — 제목·설명 고정
         openAlertCopy(PLATFORM_ALERT_COPY.requiredNotAgreed)
@@ -452,19 +456,19 @@ export function SchemaConsentWriteForm({
       }
       return
     }
-    const contactFormatMessage = getMemberConsentInvalidNoticeSubjectContactAlertMessage(state.draft)
+    const contactFormatMessage = getMemberConsentInvalidNoticeSubjectContactAlertMessage(writeState.draft)
     if (contactFormatMessage != null) {
       openAlert(contactFormatMessage)
       return
     }
     // 생년월일 범위(오늘 이후 · 만 120세 초과) — 입력란 아래 실시간 안내와 같은 기준으로 제출을 막는다
-    const birthRangeMessage = getNoticeSubjectBirthRangeMessage(state.draft)
+    const birthRangeMessage = getNoticeSubjectBirthRangeMessage(writeState.draft)
     if (birthRangeMessage != null) {
       openAlert(birthRangeMessage)
       return
     }
     if (
-      hasMemberConsentInvalidResidentNumberFormat(state.draft, {
+      hasMemberConsentInvalidResidentNumberFormat(writeState.draft, {
         templateId,
         paymentStatementBasicInfo: paymentBasicInfo,
       })
@@ -497,7 +501,9 @@ export function SchemaConsentWriteForm({
         .catch(error => {
           const code = readPortalConsentTemplateErrorCode(error)
           if (code === 'PORTAL_CONSENT_TEMPLATE_VERSION_CHANGED') {
-            void recoverPortalDraftVersion().finally(() => {
+            void recoverPortalDraftVersion().catch(() => {
+              setServerDraftUnavailable(true)
+            }).finally(() => {
               openAlertCopy(buildRequestFailedAlertCopy(PORTAL_CONSENT_TEMPLATE_CHANGED_MESSAGE))
             })
             return
@@ -521,6 +527,7 @@ export function SchemaConsentWriteForm({
                   })
             )
               .catch(() => recoverPortalDraftVersion())
+              .catch(() => { setServerDraftUnavailable(true) })
               .finally(() => {
                 openAlertCopy(buildRequestFailedAlertCopy(PORTAL_CONSENT_TEMPLATE_CHANGED_MESSAGE))
               })

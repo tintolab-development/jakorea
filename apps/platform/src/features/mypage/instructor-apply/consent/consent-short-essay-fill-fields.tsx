@@ -9,7 +9,7 @@ import {
 import type { FormUpdateParagraph } from '@jakorea/form-template-runtime'
 import { type ChangeEvent, useEffect } from 'react'
 import { PFTextInput, PFTextarea } from '@/shared/ui'
-import { getBirthDateRangeMessage } from '@/features/auth/sign-up/lib/utils'
+import { getNoticeSubjectBirthValueRangeMessage } from './notice-subject-birth-range'
 import styles from './consent-form.module.css'
 
 type ConsentShortEssayParagraph = ShortEssayParagraph | SessionPlanShortEssayParagraph
@@ -124,7 +124,7 @@ export function ConsentShortEssayFillFields({
         /** 작성 중 실시간 — 생년월일 범위 오류(오늘 이후 · 만 120세 초과)는 입력란 아래 */
         const birthRangeError =
           isBirth && paragraph.id === AGREEMENT_NOTICE_PARAGRAPH_IDS.subject
-            ? getBirthDateRangeMessage(item.bodyText)
+            ? getNoticeSubjectBirthValueRangeMessage(item.bodyText)
             : null
         const placeholder =
           isBirth && paragraph.id === AGREEMENT_NOTICE_PARAGRAPH_IDS.subject
@@ -177,8 +177,8 @@ export function ConsentShortEssayFillFields({
               label={label}
               placeholder={placeholder}
               value={item.bodyText}
-              maxLength={isBirth ? 10 : isPhone ? 13 : maxLength}
-              inputMode={isBirth || isPhone ? 'numeric' : undefined}
+              maxLength={isPhone ? 13 : maxLength}
+              inputMode={isPhone ? 'numeric' : undefined}
               autoComplete={isPhone ? 'tel' : undefined}
               width="100%"
               error={Boolean(birthRangeError)}
@@ -206,8 +206,8 @@ export function ConsentShortEssayFillFields({
             label={label}
             placeholder={placeholder}
             value={item.bodyText}
-            maxLength={isBirth ? 10 : isPhone ? 13 : maxLength}
-            inputMode={isBirth || isPhone ? 'numeric' : undefined}
+            maxLength={isPhone ? 13 : maxLength}
+            inputMode={isPhone ? 'numeric' : undefined}
             autoComplete={isPhone ? 'tel' : undefined}
             error={Boolean(birthRangeError)}
             message={birthRangeError ?? undefined}
