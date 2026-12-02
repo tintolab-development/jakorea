@@ -166,6 +166,7 @@ export function UjatRecruitParticipantInfoProgramView({
         <UjatRecruitSectionDescriptionHeader
           title={sectionTitle.trim()}
           highlightParagraphId={highlightParagraphId}
+          required={Boolean(isEdit && form)}
         />
       ) : null}
       <DetailInfoForm title="참여 기관 모집 정보" hideHeader mode={formMode}>

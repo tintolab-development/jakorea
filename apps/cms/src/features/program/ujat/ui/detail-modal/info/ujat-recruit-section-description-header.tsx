@@ -4,9 +4,12 @@ import { FormParagraphSectionHeader } from '@/features/template/ui/shared/form-p
 export function UjatRecruitSectionDescriptionHeader({
   title,
   highlightParagraphId,
+  required = false,
 }: {
   title?: string
   highlightParagraphId?: string
+  /** 수정 모드 — 단락 전 항목 필수일 때 제목 옆 `*` (등록 양식과 동일) */
+  required?: boolean
 }) {
   if (!title?.trim()) return null
   return (
@@ -14,6 +17,7 @@ export function UjatRecruitSectionDescriptionHeader({
       title={title.trim()}
       surface="responseEntry"
       titleAligned
+      required={required}
       highlightParagraphId={highlightParagraphId}
     />
   )
