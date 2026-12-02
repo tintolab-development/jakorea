@@ -52,6 +52,7 @@ import {
 import { useUjatEducationProgressVolunteerDetail } from './progress/volunteers/detail/use-detail'
 import { UjatInstitutionScheduleConfirmDetailPage } from './application-institution/schedule-confirm/detail-page'
 import type { Program } from '@/types/domain'
+import type { ProgramDetailEditFormValues } from '@/features/program/shared/model/program-detail-edit-schema'
 import {
   isUjatVolunteerApplicantDetailTab,
   parseUjatDetailLnb,
@@ -1192,11 +1193,26 @@ function UjatProgramDetailFullPageModalContent({
               if (result.mode !== 'row') {
                 throw new Error('UJAT 참여 기관 모집 행을 찾지 못했습니다. 중복 행을 생성하지 않고 저장을 중단합니다.')
               }
+              // 「교육 대상」「교육 대상 상세」는 모집 행이 아니라 프로그램 단위 값 — 행 PATCH에 실리지 않는다.
+              const programLevelPatch = buildUjatInstitutionProgramLevelPatch(
+                displayProgram,
+                institutionsForm.getValues()
+              )
+              let savedProgram = result.program
+              if (programLevelPatch) {
+                const merged = { ...result.program, ...programLevelPatch }
+                if (onUpdateProgram) {
+                  savedProgram = await onUpdateProgram(merged.id, merged, programLevelPatch)
+                } else {
+                  await updateProgram(merged.id, merged)
+                  savedProgram = merged
+                }
+              }
               const scope = shouldUseRemoteApi() ? 'remote' : 'local'
               await syncOpenProgramDetailCache(
                 queryClient,
-                ujatProgramQueryKeys.detail(scope, result.program.id),
-                result.program,
+                ujatProgramQueryKeys.detail(scope, savedProgram.id),
+                savedProgram,
                 { refetch: false }
               )
               invalidateUjatProgramListCaches(queryClient)
@@ -2007,4 +2023,27 @@ export function UjatProgramDetailFullPageModal(props: UjatProgramDetailFullPageM
       <UjatProgramDetailFullPageModalContent {...props} />
     </ProgramDetailActionGuard>
   )
+}
+
+function sameTrimmedList(a: readonly string[] | undefined, b: readonly string[] | undefined): boolean {
+  const left = (a ?? []).map(v => v.trim()).filter(Boolean)
+  const right = (b ?? []).map(v => v.trim()).filter(Boolean)
+  return left.length === right.length && left.every((v, i) => v === right[i])
+}
+
+/** 참여 기관 모집 수정 — 프로그램 단위(교육 대상·교육 대상 상세) 변경분만. 변경 없으면 null */
+function buildUjatInstitutionProgramLevelPatch(
+  baseline: Program,
+  values: ProgramDetailEditFormValues
+): Partial<Program> | null {
+  const patch: Partial<Program> = {}
+  const nextDetail = values.educationTargetDetail?.trim() || undefined
+  if (nextDetail !== (baseline.educationTargetDetail?.trim() || undefined)) {
+    patch.educationTargetDetail = nextDetail
+  }
+  if (values.targetLevels !== undefined && !sameTrimmedList(values.targetLevels, baseline.targetLevels)) {
+    patch.targetLevels = values.targetLevels
+    patch.targetLevel = values.targetLevels[0]
+  }
+  return Object.keys(patch).length > 0 ? patch : null
 }

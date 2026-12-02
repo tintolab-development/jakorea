@@ -1105,6 +1105,7 @@ export function fromDetail(
       textbookNameEn: dto.textbookNameEn,
       schoolId: dto.schoolId,
       district: dto.district,
+      educationTargetDetail: dto.educationTargetDetail?.trim() || undefined,
       targetLevel: persistedTargetLevels[0],
       targetLevels:
         columnSource !== undefined || persistedTargetLevels.length > 0
