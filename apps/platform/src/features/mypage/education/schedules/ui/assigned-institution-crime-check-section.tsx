@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { PFButton, PFText } from '@/shared/ui'
 import { getAccessToken, getAuthGeneration } from '@/shared/lib/auth-token'
 import { DEV_AUTH_CHANGE_EVENT } from '@/shared/lib/auth-session-event'
@@ -14,11 +14,11 @@ function CrimeCheckRow({ applicationId, item }: { applicationId: string; item: I
   const [state, setState] = useState<State>('idle')
   const pending = useRef<AbortController | null>(null)
 
-  function clear() {
+  const clear = useCallback(() => {
     pending.current?.abort()
     pending.current = null
     setState('idle')
-  }
+  }, [])
 
   useEffect(() => {
     const onVisibility = () => { if (document.hidden) clear() }
@@ -32,7 +32,7 @@ function CrimeCheckRow({ applicationId, item }: { applicationId: string; item: I
       window.removeEventListener('pagehide', clear)
       document.removeEventListener('visibilitychange', onVisibility)
     }
-  }, [])
+  }, [clear])
 
   async function reveal() {
     if (!getAccessToken()) return
@@ -43,9 +43,13 @@ function CrimeCheckRow({ applicationId, item }: { applicationId: string; item: I
     setState('loading')
     try {
       const result = await fetchAssignedInstitutionCrimeCheck(applicationId, item.assignmentId, controller.signal)
-      if (!controller.signal.aborted && pending.current === controller && generation === getAuthGeneration() && getAccessToken()) setState(result)
+      if (!controller.signal.aborted && pending.current === controller) {
+        setState(generation === getAuthGeneration() && getAccessToken() ? result : 'idle')
+      }
     } catch {
-      if (!controller.signal.aborted && pending.current === controller && generation === getAuthGeneration()) setState('error')
+      if (!controller.signal.aborted && pending.current === controller) {
+        setState(generation === getAuthGeneration() ? 'error' : 'idle')
+      }
     } finally {
       if (pending.current === controller) pending.current = null
     }

@@ -1,0 +1,69 @@
+name: JA-83 배정 기관 시설검증 프론트 검증
+on:
+  pull_request:
+    branches: [sub]
+    paths:
+      - 'apps/platform/src/features/mypage/education/schedules/**'
+      - 'apps/platform/src/pages/mypage/lecture/detail/page.tsx'
+      - 'apps/platform/tests/assigned-institution-crime-check.test.ts'
+      - '.github/workflows/ja83-instructor-institution-crime-check-fe.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ja83-crime-check-fe-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+env:
+  HUSKY: '0'
+  NODE_OPTIONS: --max-old-space-size=5120
+  VITE_API_BASE_URL: https://example.invalid
+  VITE_HOMEPAGE_API_BASE_URL: https://example.invalid
+  VITE_OAUTH_BACKEND_ORIGIN: https://example.invalid
+  VITE_PLATFORM_PUBLIC_ORIGIN: https://example.invalid
+  VITE_ADDRESS_API_KEY: ci-placeholder
+  VITE_NEIS_API_KEY: ci-placeholder
+  VITE_CAREER_NET_API_KEY: ci-placeholder
+jobs:
+  focused:
+    if: github.repository == 'tintolab-development/jakorea' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Guard exact revision and no deployment credentials
+        shell: bash
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          for key in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE AWS_WEB_IDENTITY_TOKEN_FILE DATABASE_URL DB_PASSWORD; do
+            if [[ -n "${!key:-}" ]]; then echo "Unsafe environment: $key"; exit 1; fi
+          done
+          git diff --check "$BASE_SHA"...HEAD
+          git diff --quiet "$BASE_SHA"...HEAD -- pnpm-lock.yaml packages
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.3
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - name: Install locked dependencies and build workspace packages
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter cms build:workspace-deps
+          pnpm --filter platform build:workspace-deps
+      - name: Assignment identity and response regressions
+        run: |
+          pnpm --filter cms exec vitest run --environment node --root ../platform tests/assigned-institution-crime-check.test.ts
+      - name: Typecheck and changed-file lint
+        run: |
+          pnpm --filter platform typecheck
+          pnpm --filter platform exec eslint src/features/mypage/education/schedules/api/instructor-assignment-client.ts src/features/mypage/education/schedules/api/assigned-institution-crime-check-client.ts src/features/mypage/education/schedules/lib/assigned-institution-crime-check.ts src/features/mypage/education/schedules/ui/assigned-institution-crime-check-section.tsx src/features/mypage/education/schedules/ui/instructor-assignment-panel.tsx src/pages/mypage/lecture/detail/page.tsx tests/assigned-institution-crime-check.test.ts
+          echo 'JA83_ASSIGNED_INSTITUTION_CRIME_CHECK_FE=PASS|DEPLOYMENT=NONE'
