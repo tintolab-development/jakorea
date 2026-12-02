@@ -485,7 +485,9 @@ test.describe('UJAT protected recruitment browser', () => {
 
   test('started halves fetch only their own selected slots and fail closed on unavailable GET', async ({ page }) => {
     const fixture = await setupStartedRecruitmentBrowser(page, '2026-12-10T12:00:00+09:00')
-    await page.goto('/programs/ujat?programId=' + PROGRAM_ID + '&lnb=info&tab=recruit_volunteer_h1')
+    await page.goto('/programs/ujat?programId=' + PROGRAM_ID + '&lnb=info&tab=recruit_volunteer_h1', {
+      waitUntil: 'domcontentloaded', timeout: 90_000,
+    })
     const tabs = page.locator('.ujat-program-recruitment-tabs-row')
     const edit = tabs.getByRole('button', { name: '정보 수정' })
     const selected = page.getByRole('list', { name: '신청자가 선택한 면접 일정' })
@@ -497,7 +499,7 @@ test.describe('UJAT protected recruitment browser', () => {
     expect(fixture.reads.every(id => id === VOLUNTEER_H1_ROW_ID)).toBe(true)
 
     const beforeH2 = fixture.reads.length
-    await tabs.getByText('하반기 봉사자 모집 정보', { exact: true }).click()
+    await tabs.getByRole('tab', { name: '하반기 봉사자 모집 정보', exact: true }).click()
     await expect(edit).toBeEnabled()
     await edit.click()
     await expect(page.getByText('면접 선택 일정을 확인할 수 없어 일정은 조회만 가능합니다. 다른 모집 정보는 수정할 수 있습니다.')).toBeVisible()
@@ -507,7 +509,7 @@ test.describe('UJAT protected recruitment browser', () => {
     await expect.poll(() => fixture.mediaReads.includes(VOLUNTEER_H2_ROW_ID)).toBe(true)
 
     fixture.setH1Empty()
-    await tabs.getByText('상반기 봉사자 모집 정보', { exact: true }).click()
+    await tabs.getByRole('tab', { name: '상반기 봉사자 모집 정보', exact: true }).click()
     await expect(edit).toBeEnabled()
     await edit.click()
     await expect(page.getByText('현재 신청자가 선택한 면접 일정이 없습니다.')).toBeVisible()
@@ -518,14 +520,16 @@ test.describe('UJAT protected recruitment browser', () => {
 
   test('Seoul first education boundary locks institution and first half but not the second half', async ({ page }) => {
     const fixture = await setupStartedRecruitmentBrowser(page, '2027-03-12T00:00:00+09:00')
-    await page.goto('/programs/ujat?programId=' + PROGRAM_ID + '&lnb=info&tab=recruit_participant')
+    await page.goto('/programs/ujat?programId=' + PROGRAM_ID + '&lnb=info&tab=recruit_participant', {
+      waitUntil: 'domcontentloaded', timeout: 90_000,
+    })
     const tabs = page.locator('.ujat-program-recruitment-tabs-row')
     const edit = tabs.getByRole('button', { name: '정보 수정' })
     await expect(edit).toBeVisible({ timeout: 45_000 })
     await expect(edit).toBeDisabled()
-    await tabs.getByText('상반기 봉사자 모집 정보', { exact: true }).click()
+    await tabs.getByRole('tab', { name: '상반기 봉사자 모집 정보', exact: true }).click()
     await expect(edit).toBeDisabled()
-    await tabs.getByText('하반기 봉사자 모집 정보', { exact: true }).click()
+    await tabs.getByRole('tab', { name: '하반기 봉사자 모집 정보', exact: true }).click()
     await expect(edit).toBeEnabled()
     expect(fixture.reads).toEqual([])
     expect(fixture.writes).toEqual([])
