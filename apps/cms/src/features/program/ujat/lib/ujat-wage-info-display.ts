@@ -20,15 +20,17 @@ export const UJAT_WAGE_PAYMENT_ITEM_NONE_LABEL = PROGRAM_WAGE_PAYMENT_ITEM_NONE_
 export const UJAT_WAGE_DEDUCTION_LABEL = PROGRAM_WAGE_DEDUCTION_LABEL
 export const UJAT_WAGE_OVERLAY_PAYMENT_KEY = 'ujat.wage.paymentItemValues' as const
 
-/** 카탈로그 `강사 교통비` — UJAT 화면 표기 `교통비(일반)` */
+/**
+ * 지급 항목은 등록·수정·상세 모두 정산 항목 설정 카탈로그 이름(`강사 교통비`, `학생 교통비` 등)을 그대로 쓴다.
+ * UJAT 전용 표기(`교통비(일반)` 등)로 바꾸지 않는다.
+ */
 const UJAT_PAYMENT_CATALOG_LABEL_TRANSPORT_GENERAL = '강사 교통비'
-const UJAT_PAYMENT_LABEL_TRANSPORT_GENERAL = '교통비(일반)'
 
 /** 로컬 mock 카탈로그의 `강사 교통비` id */
 export const UJAT_DEFAULT_PAYMENT_ITEM_VALUES: string[] = ['p-1']
 
 /**
- * UJAT 등록 양식 기본 지급 항목 — `교통비(일반)`.
+ * UJAT 등록 양식 기본 지급 항목 — `강사 교통비`.
  * 실제 목록이 있으면 항목명으로 실제 id를 고르고, 응답 전이면 mock id(화면 진입·제출 시 교정).
  */
 export function resolveUjatDefaultPaymentItemValues(): string[] {
@@ -45,18 +47,8 @@ export type UjatWageInfoDisplay = {
   paymentItemIds: string[]
 }
 
-export function remapUjatWagePaymentItemOptions(
-  options: readonly CmsSelectMultipleOption[]
-): CmsSelectMultipleOption[] {
-  return options.map(opt =>
-    String(opt.label).trim() === UJAT_PAYMENT_CATALOG_LABEL_TRANSPORT_GENERAL
-      ? { ...opt, label: UJAT_PAYMENT_LABEL_TRANSPORT_GENERAL }
-      : opt
-  )
-}
-
-export function getUjatWagePaymentItemOptions() {
-  return remapUjatWagePaymentItemOptions(getProgramWagePaymentItemOptions())
+export function getUjatWagePaymentItemOptions(): CmsSelectMultipleOption[] {
+  return getProgramWagePaymentItemOptions()
 }
 export const isUjatPaymentNoneOnly = isProgramPaymentNoneOnly
 export const resolveUjatWageDeductionLabel = resolveProgramWageDeductionLabel

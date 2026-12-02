@@ -1,8 +1,6 @@
-import { useMemo } from 'react'
 import { Controller, type UseFormReturn } from 'react-hook-form'
 import {
   normalizeUjatPaymentItemSelection,
-  remapUjatWagePaymentItemOptions,
   resolveUjatWageDeductionLabel,
   type UjatWageInfoDisplay,
 } from '@/features/program/ujat/lib/ujat-wage-info-display'
@@ -25,10 +23,8 @@ export function UjatWageInfoFields({
 }) {
   // 지급 항목 목록(정산 설정)은 수정 모드 선택지에만 쓴다. 보기 모드는 viewDisplay 문구를 쓰므로 부르지 않는다.
   const paymentCatalog = useProgramWagePaymentItemOptionsState(mode === 'edit')
-  const paymentItemOptions = useMemo(
-    () => remapUjatWagePaymentItemOptions(paymentCatalog.options),
-    [paymentCatalog.options]
-  )
+  // 정산 카탈로그 이름(`강사 교통비`, `학생 교통비` 등)을 그대로 보여 준다 — 상세 표시와 같은 이름.
+  const paymentItemOptions = paymentCatalog.options
   const watchedIds = form?.watch('wagePaymentItemIds') ?? []
   const setPaymentItemValues = (next: string[]) => {
     form?.setValue('wagePaymentItemIds', next, { shouldDirty: true, shouldValidate: true })
