@@ -18,7 +18,8 @@ import { formatCompanySchoolScheduleUnitLabel } from './assigned-schedule-line'
 
 /** 확정 일정(미진행 제외) */
 export function resolveCompanySchoolConfirmedSessions(
-  row: Pick<ParticipatingSchoolRow, 'sessions' | 'instructorAssignedScheduleIds'>
+  row: Pick<ParticipatingSchoolRow, 'sessions' | 'instructorAssignedScheduleIds'>,
+  now: Date = new Date()
 ): ParticipatingSchoolSession[] {
   const assignedIds = row.instructorAssignedScheduleIds
   return resolveParticipatingProgressAssignedSessions(row.sessions).filter(session => {
@@ -29,6 +30,14 @@ export function resolveCompanySchoolConfirmedSessions(
     // Preserve the old API fallback only when the evidence field is absent.
     return assignedIds === undefined ||
       (session.resolvedScheduleId != null && assignedIds.includes(session.resolvedScheduleId))
+  }).map(session => {
+    // Cached SCHEDULED/IN_PROGRESS must not stay pending after the confirmed education end.
+    // This is presentation only; never infer attendance or change settlement eligibility.
+    if (assignedIds === undefined || !session.endAt || session.status === 'completed') return session
+    const endAt = Date.parse(session.endAt)
+    return Number.isFinite(endAt) && endAt <= now.getTime()
+      ? { ...session, status: 'completed', deliveryScheduleStatus: 'COMPLETED' }
+      : session
   })
 }
 
@@ -37,9 +46,10 @@ export function resolveCompanySchoolProgressDisplaySessions(
   row: Pick<
     ParticipatingSchoolRow,
     'hopeEducationSessions' | 'preferredEducationSchedules' | 'sessions' | 'programId' | 'organizationApplicationId' | 'instructorAssignedScheduleIds'
-  >
+  >,
+  now: Date = new Date()
 ): ParticipatingSchoolSession[] {
-  const confirmed = resolveCompanySchoolConfirmedSessions(row)
+  const confirmed = resolveCompanySchoolConfirmedSessions(row, now)
   if (confirmed.length > 0) return confirmed
   return resolveParticipatingSchoolHopeSessions(row).filter(session => session.status !== 'not_planned')
 }
