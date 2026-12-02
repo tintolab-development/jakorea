@@ -158,6 +158,72 @@ async function installGeminiRecruitMock(page: Page) {
   }
 }
 
+/** Record startup evidence without logging credentials, headers or request bodies. */
+function collectGeminiBrowserDiagnostics(page: Page) {
+  const failures: string[] = []
+  const pageErrors: string[] = []
+  let localResponses = 0
+  page.on('response', response => {
+    const url = new URL(response.url())
+    if (url.hostname !== '127.0.0.1') return
+    localResponses += 1
+    if (response.status() >= 400) failures.push(`HTTP ${response.status()} ${url.pathname}`)
+  })
+  page.on('requestfailed', request => {
+    const url = new URL(request.url())
+    if (url.hostname === '127.0.0.1') failures.push(`${request.failure()?.errorText ?? 'failed'} ${url.pathname}`)
+  })
+  page.on('pageerror', error => pageErrors.push(error.name))
+  return (phase: string) => {
+    console.log('JA45_BROWSER_DIAGNOSTICS|' + JSON.stringify({
+      phase, pathname: new URL(page.url()).pathname, localResponses,
+      failures: failures.slice(-30), pageErrors: pageErrors.slice(-15),
+    }))
+  }
+}
+
+// Gate cold startup separately from the timed feature assertions. The same route and
+// mock fixtures must render successfully in a disposable context before testing.
+// No feature-test retry, skip or shared browser state is introduced.
+test.beforeAll(async ({ browser }, testInfo) => {
+  testInfo.setTimeout(270_000)
+  const baseURL = testInfo.project.use.baseURL
+  if (!baseURL || !/^http:\/\/127\.0\.0\.1:\d+$/.test(baseURL)) {
+    throw new Error('JA-45 browser warmup requires the isolated loopback server')
+  }
+  const context = await browser.newContext({ baseURL, serviceWorkers: 'block' })
+  try {
+    const page = await context.newPage()
+    const report = collectGeminiBrowserDiagnostics(page)
+    try {
+      await page.clock.setFixedTime(new Date('2027-02-01T12:00:00+09:00'))
+      await installIsolatedRegistrationNetwork(page)
+      const { mutations } = await installGeminiRecruitMock(page)
+      const response = await page.goto(DETAIL_PATH, { waitUntil: 'commit', timeout: 45_000 })
+      expect(response?.ok(), 'isolated CMS document response').toBe(true)
+      await expect(page.getByRole('navigation', { name: '찾아가는 연수 상세 메뉴' })).toBeVisible({ timeout: 170_000 })
+      await expect(page.getByText('기존 상세 대상').first()).toBeVisible({ timeout: 20_000 })
+      expect(mutations).toEqual([])
+      console.log('JA45_BROWSER_COLD_START=PASS|TARGET=LOCAL_MOCK|WRITES=0')
+    } catch (error) {
+      report('cold-start')
+      throw error
+    }
+  } finally {
+    await context.close()
+  }
+})
+
+const browserReports = new WeakMap<Page, (phase: string) => void>()
+
+test.beforeEach(async ({ page }) => {
+  browserReports.set(page, collectGeminiBrowserDiagnostics(page))
+})
+
+test.afterEach(async ({ page }, testInfo) => {
+  if (testInfo.status !== testInfo.expectedStatus) browserReports.get(page)?.('functional')
+})
+
 async function dismissSaved(page: Page) {
   const saved = page.getByRole('dialog').filter({ hasText: /수정 완료|수정되었습니다/ })
   if (await saved.first().isVisible().catch(() => false)) {
@@ -169,11 +235,9 @@ test('Gemini 모집정보 1필드 수정 저장: 전용 PATCH·sidecar 유지·�
   await page.clock.setFixedTime(new Date('2027-02-01T12:00:00+09:00'))
   await installIsolatedRegistrationNetwork(page)
   const { mutations, getDetail, getSidecar } = await installGeminiRecruitMock(page)
-  // Vite cold-start compilation can outlast the document load event on the Windows runner.
-  // Wait for the navigation response, then require the actual editor navigation to render.
   await page.goto(DETAIL_PATH, { waitUntil: 'commit' })
   await expect(page.getByRole('navigation', { name: '찾아가는 연수 상세 메뉴' })).toBeVisible({
-    timeout: 90_000,
+    timeout: 45_000,
   })
   await expect(page.getByText('기존 상세 대상').first()).toBeVisible({ timeout: 20_000 })
   await page.getByRole('button', { name: '정보 수정' }).first().click()
