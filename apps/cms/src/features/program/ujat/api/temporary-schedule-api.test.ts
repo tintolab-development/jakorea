@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildScheduleIdByIsoDateMap,
+  buildUjatScheduleAssignScheduleIdMap,
   isExactDayProgramSchedule,
   resolveScheduleIdForIsoDate,
 } from './temporary-schedule-api'
@@ -73,5 +74,30 @@ describe('buildScheduleIdByIsoDateMap', () => {
       { '2027-04-30': 187220 }
     )
     expect(map.get('2027-04-30')).toBe(111)
+  })
+})
+
+
+describe('buildUjatScheduleAssignScheduleIdMap', () => {
+  it('기간, 사전·마무리, 취소 및 다른 출처의 하루 행을 제외한다', () => {
+    const map = buildUjatScheduleAssignScheduleIdMap([
+      YEAR_RANGE,
+      { ...FRIDAY_APR_30, id: 3, scheduleRole: 'PRE_EDUCATION' },
+      { ...FRIDAY_APR_30, id: 4, scheduleRole: 'CLOSING' },
+      { ...FRIDAY_APR_30, id: 5, scheduleOrigin: 'APPLICATION_MATERIALIZED' },
+      { ...FRIDAY_APR_30, id: 6, scheduleStatus: 'CANCELLED' },
+      FRIDAY_APR_30,
+    ], { '2027-04-30': 3 })
+    expect([...map]).toEqual([['2027-04-30', 111]])
+  })
+  it('다른 날짜의 희망 ID로 날짜를 덮어쓰지 않는다', () => {
+    const map = buildUjatScheduleAssignScheduleIdMap([FRIDAY_APR_30, FRIDAY_JUN_04], { '2027-04-30': 222 })
+    expect(map.get('2027-04-30')).toBe(111)
+    expect(map.get('2027-06-04')).toBe(222)
+  })
+  it('같은 날짜에 복수 물리 ID가 있으면 일치하는 희망 ID만 사용한다', () => {
+    const schedules = [FRIDAY_APR_30, { ...FRIDAY_APR_30, id: 112 }]
+    expect(buildUjatScheduleAssignScheduleIdMap(schedules).has('2027-04-30')).toBe(false)
+    expect(buildUjatScheduleAssignScheduleIdMap(schedules, { '2027-04-30': 112 }).get('2027-04-30')).toBe(112)
   })
 })

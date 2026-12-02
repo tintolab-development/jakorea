@@ -71,6 +71,19 @@ jobs:
           $allowed = @(
             '.github/workflows/cms-registration-application-paragraph-20261203.yml',
             'apps/cms/src/features/program/general/ui/registration/registration-fullpage-modal.tsx',
+            'apps/cms/src/features/program/ujat/api/temporary-schedule-api.test.ts',
+            'apps/cms/src/features/program/ujat/api/temporary-schedule-api.ts',
+            'apps/cms/src/features/program/ujat/ui/detail-modal/application-institution/education-schedule.test.ts',
+            'apps/cms/src/features/program/ujat/ui/detail-modal/application-institution/education-schedule.ts',
+            'apps/cms/src/features/program/ujat/ui/detail-modal/application-institution/schedule-assign/build-schedule-sheet-preview.test.ts',
+            'apps/cms/src/features/program/ujat/ui/detail-modal/application-institution/schedule-assign/build-schedule-sheet-preview.ts',
+            'apps/cms/src/features/program/ujat/ui/detail-modal/application-institution/schedule-assign/date-block.tsx',
+            'apps/cms/src/features/program/ujat/ui/detail-modal/application-institution/schedule-assign/schedule-sheet-preview-modal.tsx',
+            'apps/cms/src/features/program/ujat/ui/detail-modal/application-institution/schedule-assign/section.tsx',
+            'apps/cms/src/features/program/ujat/ui/detail-modal/application-institution/schedule-assign/temporary-schedule-mapper.test.ts',
+            'apps/cms/src/features/program/ujat/ui/detail-modal/application-institution/schedule-assign/temporary-schedule-mapper.ts',
+            'apps/cms/src/features/program/ujat/ui/detail-modal/application-institution/schedule-assign/use-registered-schedule-assign-dates.ts',
+            'apps/cms/src/features/program/ujat/ui/detail-modal/application-institution/schedule-assign/use-schedule-assign.ts',
             'apps/cms/src/features/program/ujat/ui/registration/ujat-program-registration-fullpage-modal.tsx',
             'apps/cms/src/features/template/context/paragraph-selection-chrome-context.tsx',
             'apps/cms/src/features/template/ui/form-editor/form-editor-registration-application.css',
@@ -104,8 +117,13 @@ jobs:
         run: |
           pnpm --filter cms typecheck
           if ($LASTEXITCODE -ne 0) { throw 'CMS typecheck failed' }
-          pnpm --filter cms exec eslint src/features/program/general/ui/registration/registration-fullpage-modal.tsx src/features/program/ujat/ui/registration/ujat-program-registration-fullpage-modal.tsx src/features/template/context/paragraph-selection-chrome-context.tsx src/features/template/ui/form-editor/left-panel/form-editor-left-panel-cards.tsx src/features/template/ui/paragraph/renderers/render-form-paragraph-body.tsx src/features/template/ui/paragraph/shared/paragraph-card.tsx src/features/template/ui/paragraph/table/horizontal-table-paragraph-body.tsx tests/e2e-isolated/registration-application-paragraph-style.isolated.spec.ts
+          pnpm --filter cms exec eslint src/features/program/general/ui/registration/registration-fullpage-modal.tsx src/features/program/ujat/api/temporary-schedule-api.test.ts src/features/program/ujat/api/temporary-schedule-api.ts src/features/program/ujat/ui/detail-modal/application-institution/education-schedule.test.ts src/features/program/ujat/ui/detail-modal/application-institution/education-schedule.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-assign/build-schedule-sheet-preview.test.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-assign/build-schedule-sheet-preview.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-assign/date-block.tsx src/features/program/ujat/ui/detail-modal/application-institution/schedule-assign/schedule-sheet-preview-modal.tsx src/features/program/ujat/ui/detail-modal/application-institution/schedule-assign/section.tsx src/features/program/ujat/ui/detail-modal/application-institution/schedule-assign/temporary-schedule-mapper.test.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-assign/temporary-schedule-mapper.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-assign/use-registered-schedule-assign-dates.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-assign/use-schedule-assign.ts src/features/program/ujat/ui/registration/ujat-program-registration-fullpage-modal.tsx src/features/template/context/paragraph-selection-chrome-context.tsx src/features/template/ui/form-editor/left-panel/form-editor-left-panel-cards.tsx src/features/template/ui/paragraph/renderers/render-form-paragraph-body.tsx src/features/template/ui/paragraph/shared/paragraph-card.tsx src/features/template/ui/paragraph/table/horizontal-table-paragraph-body.tsx tests/e2e-isolated/registration-application-paragraph-style.isolated.spec.ts
           if ($LASTEXITCODE -ne 0) { throw 'Changed-file lint failed' }
+      - name: UJAT registered calendar and assignment safety regression
+        run: |
+          pnpm --filter cms exec vitest run src/features/program/ujat/ui/detail-modal/application-institution/education-schedule.test.ts src/features/program/ujat/api/temporary-schedule-api.test.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-assign/temporary-schedule-mapper.test.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-assign/build-schedule-sheet-preview.test.ts
+          if ($LASTEXITCODE -ne 0) { throw 'UJAT calendar regressions failed' }
+          Write-Host 'UJAT_REGISTERED_ASSIGN_CALENDAR=PASS|DEPLOYMENT=NONE'
       - name: Isolated Chromium real registration paragraph regressions
         env:
           CMS_ISOLATED_E2E_PORT: '3217'

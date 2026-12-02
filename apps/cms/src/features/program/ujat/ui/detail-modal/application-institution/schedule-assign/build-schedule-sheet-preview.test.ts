@@ -43,6 +43,7 @@ function row(
 describe('buildScheduleSheetPreviewFromAssignments', () => {
   it('슬롯의 organizationName·학급을 날짜 열로 묶고, 희망일만 있는 날짜는 - 열을 둔다', () => {
     const regions = buildScheduleSheetPreviewFromAssignments({
+      registeredIsoDates: ['2026-11-06', '2026-11-13'],
       slots: [
         slot({
           organizationApplicationId: 10,
@@ -83,8 +84,20 @@ describe('buildScheduleSheetPreviewFromAssignments', () => {
     })
   })
 
+  it('등록된 미신청 날짜는 빈 열로 표시하고 신청 희망일만으로 날짜를 추가하지 않는다', () => {
+    const regions = buildScheduleSheetPreviewFromAssignments({
+      registeredIsoDates: ['2026-11-06', '2026-11-20'],
+      slots: [slot({ organizationApplicationId: 10, educationRegionCode: 'SEOUL', scheduleStartAt: '2026-11-06' })],
+      applicationRows: [row({ id: '10', scheduleSlots: { '2026-11-13': 'O' } })],
+    })
+    expect(regions[0]?.columns.map(column => [column.isoDate, column.totalClassCount])).toEqual([
+      ['2026-11-06', 1], ['2026-11-20', 0],
+    ])
+  })
+
   it('신청 행이 없어도 슬롯 organizationName으로 기관명을 표시한다', () => {
     const regions = buildScheduleSheetPreviewFromAssignments({
+      registeredIsoDates: ['2026-11-20'],
       slots: [
         slot({
           organizationApplicationId: 99,
@@ -112,6 +125,7 @@ describe('buildScheduleSheetPreviewFromAssignments', () => {
   it('scheduleStartAt이 없어도 scheduleId로 날짜를 복원한다', () => {
     const scheduleIdByIsoDate = new Map<string, number>([['2026-11-06', 501]])
     const regions = buildScheduleSheetPreviewFromAssignments({
+      registeredIsoDates: ['2026-11-06', '2026-11-13'],
       slots: [
         slot({
           organizationApplicationId: 10,
@@ -138,6 +152,7 @@ describe('buildScheduleSheetPreviewFromAssignments', () => {
 
   it('배정이 없는 지역은 미리보기에서 제외한다', () => {
     const regions = buildScheduleSheetPreviewFromAssignments({
+      registeredIsoDates: ['2026-11-06', '2026-11-13'],
       slots: [
         slot({
           organizationApplicationId: 10,
@@ -162,6 +177,7 @@ describe('buildScheduleSheetPreviewFromAssignments', () => {
 
   it('같은 날짜 복수 기관은 연속 열로 두고 날짜 그룹 colSpan용으로 묶는다', () => {
     const regions = buildScheduleSheetPreviewFromAssignments({
+      registeredIsoDates: ['2026-04-03'],
       slots: [
         slot({
           organizationApplicationId: 1,

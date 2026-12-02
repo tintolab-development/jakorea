@@ -2,8 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { UjatInstitutionApplicationRegionKey } from '../list/regions'
 import {
-  buildUjatScheduleAssignDates,
-  collectPreferredEducationIsoDates,
   resolveEducationSemesterForIsoDate,
   type UjatInstitutionEducationSemesterKey,
 } from '../education-schedule'
@@ -33,7 +31,7 @@ import {
 } from '@/features/program/ujat/api/planning-estimates-api'
 import { queryKeys as ujatQueryKeys } from '@/features/program/ujat/api/query-keys'
 import {
-  buildScheduleIdByIsoDateMap,
+  buildUjatScheduleAssignScheduleIdMap,
   fetchProgramSchedulesLoose,
   fetchUjatOrganizationScheduleAssignments,
   fetchUjatTemporarySchedule,
@@ -49,6 +47,7 @@ import {
 } from './temporary-schedule-mapper'
 import { toUjatEducationRegionCode } from '@/features/program/ujat/api/ujat-education-region-code'
 import { readApiErrorAlertMessage } from '@/shared/lib/extract-api-error-message'
+import { useRegisteredUjatScheduleAssignDates } from './use-registered-schedule-assign-dates'
 
 export function useUjatInstitutionScheduleAssign(
   regionKey: UjatInstitutionApplicationRegionKey,
@@ -60,6 +59,7 @@ export function useUjatInstitutionScheduleAssign(
   // remote 활성 시 첫 paint부터 로딩 — 탭 전환 empty → content 시프트 방지
   const [hydrating, setHydrating] = useState(() => remoteEnabled)
   const [saving, setSaving] = useState(false)
+  const [hydrationError, setHydrationError] = useState<unknown>(null)
   const [organizationNamesByApplicationId, setOrganizationNamesByApplicationId] = useState<
     Record<string, string>
   >({})
@@ -79,6 +79,7 @@ export function useUjatInstitutionScheduleAssign(
     }
     // programId 지연 주입·재조회 시 skeleton 유지
     hydratedKeyRef.current = null
+    setHydrationError(null)
     setHydrating(true)
   }, [programId, remoteEnabled])
 
@@ -113,28 +114,28 @@ export function useUjatInstitutionScheduleAssign(
     [remoteQuery.data]
   )
 
-  const preferredIsoDates = useMemo(
-    () => collectPreferredEducationIsoDates(allApplicationRows),
-    [allApplicationRows]
-  )
-
-  const preferredScheduleIdByIso = useMemo(() => {
+  const calendar = useRegisteredUjatScheduleAssignDates({
+    enabled: remoteEnabled,
+    typedDetail: typedDetailQuery.data,
+    schedules: schedulesQuery.data,
+  })
+  const assignDates = calendar.dates
+  const calendarLoading = typedDetailQuery.isLoading || schedulesQuery.isLoading || calendar.loading
+  const calendarError = typedDetailQuery.error ?? schedulesQuery.error ?? calendar.error
+  const scheduleIdByIsoDate = useMemo(() => {
     const ids: Record<string, number> = {}
+    const ambiguous = new Set<string>()
     for (const row of allApplicationRows) {
-      Object.assign(ids, row.preferredScheduleIdByIso)
+      for (const [iso, id] of Object.entries(row.preferredScheduleIdByIso)) {
+        if (ids[iso] != null && ids[iso] !== id) ambiguous.add(iso)
+        ids[iso] = id
+      }
     }
-    return ids
-  }, [allApplicationRows])
-
-  const scheduleIdByIsoDate = useMemo(
-    () =>
-      buildScheduleIdByIsoDateMap(
-        schedulesQuery.data ?? [],
-        preferredIsoDates,
-        preferredScheduleIdByIso
-      ),
-    [preferredIsoDates, preferredScheduleIdByIso, schedulesQuery.data]
-  )
+    for (const iso of ambiguous) delete ids[iso]
+    const map = buildUjatScheduleAssignScheduleIdMap(schedulesQuery.data ?? [], ids)
+    for (const iso of ambiguous) map.delete(iso)
+    return map
+  }, [allApplicationRows, schedulesQuery.data])
 
   const applicationRows = useMemo(() => {
     void version
@@ -158,13 +159,13 @@ export function useUjatInstitutionScheduleAssign(
 
   useEffect(() => {
     if (!remoteEnabled || !programId) return
-    if (schedulesQuery.isLoading || remoteQuery.isLoading || isFetchingNextPage) return
+    if (calendarLoading || calendarError || remoteQuery.isLoading || remoteQuery.error || isFetchingNextPage) return
     if (hasNextPage) return
     const appIds = allApplicationRows
       .filter(row => row.regionKey === regionKey)
       .map(row => row.id)
       .join(',')
-    const hydrateKey = `${programId}:${regionKey}:${appIds}:${preferredIsoDates.join(',')}`
+    const hydrateKey = JSON.stringify([programId, regionKey, appIds, assignDates.map(date => date.isoDate), [...scheduleIdByIsoDate]])
     if (hydratedKeyRef.current === hydrateKey) return
     let cancelled = false
 
@@ -247,6 +248,7 @@ export function useUjatInstitutionScheduleAssign(
         }
 
         if (!cancelled) {
+          setHydrationError(null)
           const signatures = new Map<string, string>()
           const institutionIds = new Set<string>([
             ...byApp.keys(),
@@ -279,6 +281,8 @@ export function useUjatInstitutionScheduleAssign(
           hydratedKeyRef.current = hydrateKey
           setVersion(v => v + 1)
         }
+      } catch (error) {
+        if (!cancelled) setHydrationError(error)
       } finally {
         if (!cancelled) setHydrating(false)
       }
@@ -290,15 +294,17 @@ export function useUjatInstitutionScheduleAssign(
   }, [
     allApplicationRows,
     educationRegionCode,
-    preferredIsoDates,
+    assignDates,
+    calendarLoading,
+    calendarError,
     programId,
     regionKey,
     remoteEnabled,
     hasNextPage,
     isFetchingNextPage,
     remoteQuery.isLoading,
+    remoteQuery.error,
     scheduleIdByIsoDate,
-    schedulesQuery.isLoading,
   ])
 
   const regionState = useMemo(() => {
@@ -324,25 +330,15 @@ export function useUjatInstitutionScheduleAssign(
 
   const bump = useCallback(() => setVersion(v => v + 1), [])
 
-  const assignDates = useMemo(
-    () =>
-      buildUjatScheduleAssignDates({
-        preferredIsoDates,
-        schedules: schedulesQuery.data ?? [],
-        typedDetail: typedDetailQuery.data,
-      }),
-    [preferredIsoDates, schedulesQuery.data, typedDetailQuery.data]
-  )
-
   useEffect(() => {
-    if (hydrating) return
+    if (hydrating || calendarLoading || calendarError || hydrationError) return
     if (assignDates.length === 0) return
     ensureUjatScheduleAssignDays(
       regionKey,
       assignDates.map(entry => entry.isoDate)
     )
     setVersion(v => v + 1)
-  }, [assignDates, hydrating, regionKey])
+  }, [assignDates, hydrating, calendarLoading, calendarError, hydrationError, regionKey])
 
   const schoolsByDate = useMemo(() => {
     const map: Record<string, ReturnType<typeof listAssignableSchoolsForDate>> = {}
@@ -455,9 +451,18 @@ export function useUjatInstitutionScheduleAssign(
     if (!remoteEnabled || !programId) {
       return { ok: false as const, message: '원격 API가 비활성 상태입니다.' }
     }
+    if (calendarLoading || calendarError || hydrationError || remoteQuery.error || hydrating || hasNextPage || isFetchingNextPage) {
+      return { ok: false as const, message: '교육 일정 또는 기관 신청 데이터를 확인한 뒤 다시 저장해 주세요.' }
+    }
     setSaving(true)
     try {
       const draft = getUjatScheduleAssignDraftRegionState(regionKey)
+      const unmapped = Object.values(draft.days).filter(day =>
+        !scheduleIdByIsoDate.has(day.isoDate) && day.rows.some(row => row.institutionRowId && row.gradeValues.length > 0)
+      ).map(day => day.isoDate)
+      if (unmapped.length > 0) {
+        return { ok: false as const, message: `저장 가능한 하루 일정이 없는 배정이 있습니다: ${unmapped.join(', ')}. 일정을 확인해 주세요.` }
+      }
       const institutionIds = new Set<string>(hydratedSignatureByInstitutionRef.current.keys())
       for (const day of Object.values(draft.days)) {
         for (const row of day.rows) {
@@ -614,16 +619,24 @@ export function useUjatInstitutionScheduleAssign(
     regionKey,
     remoteEnabled,
     scheduleIdByIsoDate,
+    calendarLoading,
+    calendarError,
+    hydrationError,
+    remoteQuery.error,
+    hydrating,
+    hasNextPage,
+    isFetchingNextPage,
   ])
 
   const daysPending =
     assignDates.length > 0 &&
     assignDates.some(({ isoDate }) => regionState.days[isoDate] == null)
 
+  const contentError = calendarError ?? remoteQuery.error ?? hydrationError
   const contentLoading =
-    remoteEnabled &&
+    remoteEnabled && !contentError &&
     (remoteQuery.isLoading ||
-      schedulesQuery.isLoading ||
+      calendarLoading ||
       Boolean(hasNextPage) ||
       isFetchingNextPage ||
       hydrating ||
@@ -631,6 +644,8 @@ export function useUjatInstitutionScheduleAssign(
 
   return {
     assignDates,
+    scheduleIdByIsoDate,
+    contentError,
     regionState,
     schoolsByDate,
     organizationNamesByApplicationId: organizationNamesByApplicationIdForView,

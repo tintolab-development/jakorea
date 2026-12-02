@@ -85,6 +85,8 @@ export type ProgramScheduleListItem = {
   half?: string | null
   semester?: string | null
   scheduleOrigin?: string | null
+  scheduleRole?: string | null
+  scheduleStatus?: string | null
 }
 
 function programPath(programId: string, suffix: string): string {
@@ -276,4 +278,33 @@ export function buildScheduleIdByIsoDateMap(
     if (id != null) map.set(iso, id)
   }
   return map
+}
+
+/** 임시 배정 PUT은 동일 서울 날짜의 하루 EDUCATION 행만 사용한다.
+ * 동일 날짜에 여러 행이 있다면 확인된 희망 ID가 하나인 경우만 선택한다.
+ */
+export function buildUjatScheduleAssignScheduleIdMap(
+  schedules: readonly ProgramScheduleListItem[],
+  preferredByIso: Readonly<Record<string, number>> = {}
+): Map<string, number> {
+  const candidates = new Map<string, Set<number>>()
+  for (const item of schedules) {
+    if (item.scheduleRole && item.scheduleRole !== 'EDUCATION') continue
+    if (item.scheduleOrigin && item.scheduleOrigin !== 'PROGRAM_DEFINED') continue
+    if (item.scheduleStatus === 'CANCELLED') continue
+    if (!isExactDayProgramSchedule(item)) continue
+    const range = scheduleCalendarRange(item)
+    const id = scheduleIdOf(item)
+    if (!range || id == null || !Number.isSafeInteger(id) || id <= 0) continue
+    const ids = candidates.get(range.start) ?? new Set<number>()
+    ids.add(id)
+    candidates.set(range.start, ids)
+  }
+  const result = new Map<string, number>()
+  for (const [iso, ids] of candidates) {
+    const preferred = preferredByIso[iso]
+    if (ids.has(preferred)) result.set(iso, preferred)
+    else if (ids.size === 1) result.set(iso, [...ids][0]!)
+  }
+  return result
 }

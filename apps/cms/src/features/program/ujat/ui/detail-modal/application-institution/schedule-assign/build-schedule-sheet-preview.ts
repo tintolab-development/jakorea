@@ -11,7 +11,6 @@ import type {
 } from '../list/regions'
 import type { UjatInstitutionApplicationRow } from '../list/types'
 import {
-  collectPreferredEducationIsoDates,
   formatScheduleColumnTitle,
 } from '../education-schedule'
 import { formatAssignedGradeClassesDisplay } from './format-assigned-grade-classes'
@@ -115,12 +114,13 @@ function resolveSlotRegionKey(
 
 /**
  * remote `organization-schedule-assignments` → 지역별 CrossTable 열.
- * 희망일(O)이 있으면 배정 없는 날짜도 `-` 열로 유지. 슬롯의 organizationName을 canonical로 쓴다.
+ * 등록된 교육일은 배정이 없어도 `-` 열로 유지. 슬롯의 organizationName을 canonical로 쓴다.
  * hydrate와 동일하게 `scheduleStartAt`이 없으면 `scheduleId`로 날짜를 복원한다.
  */
 export function buildScheduleSheetPreviewFromAssignments(input: {
   slots: readonly UjatOrganizationScheduleSlotResponse[]
   applicationRows: readonly UjatInstitutionApplicationRow[]
+  registeredIsoDates: readonly string[]
   /** iso ← scheduleId (프로그램 하루 일정). scheduleStartAt 누락 슬롯 복원용 */
   scheduleIdByIsoDate?: ReadonlyMap<string, number>
 }): ScheduleSheetPreviewRegion[] {
@@ -131,12 +131,6 @@ export function buildScheduleSheetPreviewFromAssignments(input: {
       isoByScheduleId.set(scheduleId, iso)
     }
   }
-  const preferredByRegion = new Map<string, string[]>()
-  for (const region of listUjatEducationRegionsActive()) {
-    const regionRows = input.applicationRows.filter(row => row.regionKey === region.key)
-    preferredByRegion.set(region.key, collectPreferredEducationIsoDates(regionRows))
-  }
-
   const slotsByRegionIsoApp = new Map<
     string,
     Map<string, Map<string, UjatOrganizationScheduleSlotResponse[]>>
@@ -168,8 +162,7 @@ export function buildScheduleSheetPreviewFromAssignments(input: {
     .map(region => {
       const regionKey = region.key as UjatInstitutionApplicationRegionKey
       const byIso = slotsByRegionIsoApp.get(regionKey) ?? new Map()
-      const preferred = preferredByRegion.get(regionKey) ?? []
-      const isoDates = [...new Set([...preferred, ...byIso.keys()])].sort()
+      const isoDates = [...new Set([...input.registeredIsoDates, ...byIso.keys()])].sort()
       const columns: ScheduleSheetPreviewColumn[] = []
 
       for (const isoDate of isoDates) {
