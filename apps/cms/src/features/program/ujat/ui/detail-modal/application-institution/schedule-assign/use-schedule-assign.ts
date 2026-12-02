@@ -306,7 +306,21 @@ export function useUjatInstitutionScheduleAssign(
     return getUjatScheduleAssignDraftRegionState(regionKey)
   }, [regionKey, version])
 
-  const organizationNamesByApplicationIdForView = organizationNamesByApplicationId
+  /**
+   * 화면용 기관명 — 이미 배정 일정이 있는 기관(서버 일정 응답)만 있으면 새로 배정하는 기관은
+   * 임시 배정 확인 팝업에 신청 ID(예: [1691605])가 그대로 보인다. 저장 경로처럼 신청 목록 이름으로 채운다.
+   */
+  const organizationNamesByApplicationIdForView = useMemo(() => {
+    const names: Record<string, string> = {}
+    for (const row of applicationRows) {
+      const name = row.institutionName?.trim()
+      if (name) names[row.id] = name
+    }
+    for (const [id, name] of Object.entries(organizationNamesByApplicationId)) {
+      if (name?.trim()) names[id] = name
+    }
+    return names
+  }, [applicationRows, organizationNamesByApplicationId])
 
   const bump = useCallback(() => setVersion(v => v + 1), [])
 

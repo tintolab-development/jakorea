@@ -162,6 +162,17 @@ describe('UJAT typed detail migration boundary', () => {
     })
   })
 
+  it('keeps the server revision when rebuilding from legacy overlay (일정 변경 저장 충돌 방지)', () => {
+    const typed = typedDetailFromUjatOverlay(
+      { 'ujat.basicInfo.participant.organization': true },
+      { schemaVersion: 1, halfPlans: [], common: null, revision: 7 }
+    )
+    expect(typed.revision).toBe(7)
+
+    const fresh = typedDetailFromUjatOverlay({ 'ujat.basicInfo.participant.organization': true })
+    expect(fresh).not.toHaveProperty('revision')
+  })
+
   it('keeps explicit UJAT survey and participant PATCH values in the typed document', () => {
     const next = applyUjatProgramPatchToTypedDetail(
       {

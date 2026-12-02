@@ -580,6 +580,9 @@ export function typedDetailFromUjatOverlay(
     schemaVersion: 1,
     halfPlans,
     common: Object.keys(common).length > 0 ? common : existing?.common ?? null,
+    // 서버 낙관적 잠금 버전은 기존 문서 값을 그대로 넘긴다. 빠지면 저장이 0으로 나가
+    // 「다른 관리자가 먼저 변경」 충돌이 난다(예전 Overlay 일정만 있는 프로그램의 일정 변경).
+    ...(existing?.revision != null ? { revision: existing.revision } : {}),
   }
 }
 
