@@ -18,18 +18,29 @@ import { formatCompanySchoolScheduleUnitLabel } from './assigned-schedule-line'
 
 /** 확정 일정(미진행 제외) */
 export function resolveCompanySchoolConfirmedSessions(
-  row: Pick<ParticipatingSchoolRow, 'sessions'>
+  row: Pick<ParticipatingSchoolRow, 'sessions' | 'instructorAssignedScheduleIds'>
 ): ParticipatingSchoolSession[] {
-  return resolveParticipatingProgressAssignedSessions(row.sessions).filter(
-    session => session.status !== 'not_planned'
-  )
+  const assignedIds = row.instructorAssignedScheduleIds
+  return resolveParticipatingProgressAssignedSessions(row.sessions).filter(session => {
+    if (session.status === 'not_planned') return false
+    const delivery = session.deliveryScheduleStatus?.trim().toUpperCase() ?? ''
+    if (['CANCELLED', 'CANCELED', 'DELETED', 'INACTIVE', 'VOID'].includes(delivery)) return false
+    const role = session.scheduleRole?.trim().toUpperCase() || 'EDUCATION'
+    if (role !== 'EDUCATION' && role !== 'SESSION') return false
+    // A materialized preferred schedule is not an actual assignment.
+    // Preserve the old API fallback only when the evidence field is absent.
+    return assignedIds === undefined ||
+      (session.resolvedScheduleId != null && assignedIds.includes(session.resolvedScheduleId))
+  })
+  // Keep the server's delivery/attendance state intact. An elapsed end time alone is not
+  // evidence of completed education and must never fabricate a settlement-ready status.
 }
 
 /** 참여 기관 목록·캘린더 — 확정 일정 우선, 없으면 희망 일정 */
 export function resolveCompanySchoolProgressDisplaySessions(
   row: Pick<
     ParticipatingSchoolRow,
-    'hopeEducationSessions' | 'preferredEducationSchedules' | 'sessions' | 'programId' | 'organizationApplicationId'
+    'hopeEducationSessions' | 'preferredEducationSchedules' | 'sessions' | 'programId' | 'organizationApplicationId' | 'instructorAssignedScheduleIds'
   >
 ): ParticipatingSchoolSession[] {
   const confirmed = resolveCompanySchoolConfirmedSessions(row)

@@ -816,10 +816,8 @@ export function SchemaConsentWriteForm({
       paymentBasicInfo,
       paymentStatementProfileValues,
       receiptLockedMember,
-      state.draft.paragraphs,
-      state.signatures?.final,
-      state.signatures?.mid,
-      updateParagraph,
+      receiptAffiliationDisplay,
+      state.signatures,
     ]
   )
 

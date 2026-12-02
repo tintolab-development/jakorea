@@ -14,6 +14,10 @@ import {
   type WaitingInstructorAssignmentStatus,
 } from '@/features/program/general/lib/waiting-instructor-assignment'
 import { resolveOneSchoolPerDayAssignmentStatus } from '@/features/program/1c-1s/lib/one-school-per-day-conflict'
+import {
+  filterCompanySchoolAssignmentSessions,
+  isCompanySchoolPastAssignmentDate,
+} from './company-school-assignment-policy'
 import type { InstructorAssignmentListItemEnriched } from '@/features/program/general/api/instructor-assignment-types'
 import type { InstructorApplicationListItemResponse } from '@/shared/api/generated/dashboard/schemas/instructorApplicationListItemResponse'
 import { extractLectureDateKey } from '@/features/program/1c-1s/lib/one-school-per-day-conflict'
@@ -220,11 +224,17 @@ export function buildCompanySchoolWaitingInstructorRows(input: {
   candidateApplicationStatuses?: readonly string[] | 'any'
   /** 희망 일정 순위 라벨. 기본 `round`(기존 동작). {@link CompanySchoolHopeSessionLabelMode} */
   hopeSessionLabel?: CompanySchoolHopeSessionLabelMode
+  /** 1사1교 전용. 일반 기관형 호출에는 전달하지 않는다. */
+  companySchoolAssignmentPolicy?: { confirmedScheduleIds: ReadonlySet<string>; now?: Date }
 }): CompanySchoolWaitingInstructorRow[] {
   const hopeSessionLabelMode = input.hopeSessionLabel ?? 'round'
   const organizationApplicationId = input.organizationApplicationId?.trim() || null
   const candidateStatuses = input.candidateApplicationStatuses ?? WAITING_CANDIDATE_APPROVED_STATUSES
-  const sessions = (input.sessions ?? []).filter(s => Boolean(extractLectureDateKey(s.date) || s.date))
+  const policy = input.companySchoolAssignmentPolicy
+  const candidateSessions = (input.sessions ?? []).filter(s => Boolean(extractLectureDateKey(s.date) || s.date))
+  const sessions = policy
+    ? filterCompanySchoolAssignmentSessions(candidateSessions, policy.confirmedScheduleIds)
+    : candidateSessions
   if (sessions.length === 0) return []
 
   const assignedPairs = input.assignedInstructorSchedulePairs ?? null
@@ -261,7 +271,9 @@ export function buildCompanySchoolWaitingInstructorRows(input: {
         occupied
       )
       const assignmentStatus: WaitingInstructorAssignmentStatus =
-        session.scheduleUnresolved ? 'unavailable' : conflictStatus
+        session.scheduleUnresolved || (policy != null && isCompanySchoolPastAssignmentDate(session, policy.now))
+          ? 'unavailable'
+          : conflictStatus
 
       rows.push({
         id: `${memberId}__${scheduleKey}`,
