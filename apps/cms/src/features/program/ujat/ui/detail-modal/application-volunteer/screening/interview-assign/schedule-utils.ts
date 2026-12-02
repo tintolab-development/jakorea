@@ -101,10 +101,33 @@ export type ParsedInterviewSchedule = {
   scheduleMonth: Dayjs
 }
 
+type InterviewAssignmentRange = {
+  startIso?: string | Date | null
+  endIso?: string | Date | null
+  startAtMs?: number
+  endAtMs?: number
+}
+
+/** Match the local clock-to-instant conversion of buildInterviewSlotTimesFromAssignPayload. */
+function isWithinExactInterviewWindow(
+  dateKey: string,
+  timeRange: string,
+  range?: InterviewAssignmentRange
+): boolean {
+  if (range?.startAtMs == null && range?.endAtMs == null) return true
+  const match = timeRange.match(/^((?:[01]\d|2[0-3]):[0-5]\d)\s*[-~]\s*((?:[01]\d|2[0-3]):[0-5]\d)$/)
+  if (!match) return false
+  const start = dayjs(dateKey + 'T' + match[1] + ':00').valueOf()
+  const end = dayjs(dateKey + 'T' + match[2] + ':00').valueOf()
+  return Number.isFinite(start) && Number.isFinite(end) && end > start &&
+    (range?.startAtMs == null || start >= range.startAtMs) &&
+    (range?.endAtMs == null || end <= range.endAtMs)
+}
+
 /** 모집 행 interviewConfig 표시값으로 배정 캘린더를 만든다. */
 export function parseInterviewScheduleFromDisplay(
   data: UjatVolunteerInterviewScheduleData,
-  range?: { startIso?: string | Date | null; endIso?: string | Date | null },
+  range?: InterviewAssignmentRange,
   publicHolidayDateKeys?: ReadonlySet<string>,
   options?: { enforceUjatUnavailableDays?: boolean }
 ): ParsedInterviewSchedule {
@@ -142,7 +165,7 @@ export function parseInterviewScheduleFromDisplay(
     if (!isSaturday && !isSunday && !isUnavailable && !isBlockedHoliday) {
       const configuredSlots = exceptionSlots.get(dateKey) ?? commonSlots
       const slotTimes = options?.enforceUjatUnavailableDays
-        ? configuredSlots.filter(slot => slot !== '-')
+        ? configuredSlots.filter(slot => slot !== '-' && isWithinExactInterviewWindow(dateKey, slot, range))
         : configuredSlots
       const slots: InterviewAssignSlot[] = slotTimes.map(timeRange => ({
         key: `${dateKey}|${timeRange}`,

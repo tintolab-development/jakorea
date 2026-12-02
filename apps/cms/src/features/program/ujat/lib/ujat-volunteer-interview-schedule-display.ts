@@ -179,16 +179,35 @@ function interviewCalendarDate(value: string | null | undefined): string | null 
   return Number.isFinite(timestamp.getTime()) ? getSeoulCalendarDate(timestamp) : null
 }
 
+// Preserve date-only legacy rows while retaining exact server timestamps when present.
+function interviewBoundaryMillis(value: string | null | undefined): number | undefined {
+  const text = value?.trim()
+  if (!text || /^\d{4}-\d{2}-\d{2}$/.test(text)) return undefined
+  const normalized = text.replace(' ', 'T')
+  const millis = Date.parse(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(normalized)
+    ? normalized
+    : normalized + '+09:00')
+  return Number.isFinite(millis) ? millis : undefined
+}
+
 /** Assignment period and interviewConfig must come from the same volunteer half. */
 export function resolveUjatVolunteerInterviewAssignmentRange(
   program: Program | null | undefined,
   half: UjatVolunteerRecruitHalf
-): { startIso: string; endIso: string } | null {
+): { startIso: string; endIso: string; startAtMs?: number; endAtMs?: number } | null {
   const row = program ? pickUjatVolunteerRecruitmentRow(program, half) : undefined
   const startIso = interviewCalendarDate(row?.interviewStartAt)
   const endIso = interviewCalendarDate(row?.interviewEndAt)
   if (!startIso || !endIso || startIso > endIso) return null
-  return { startIso, endIso }
+  const startAtMs = interviewBoundaryMillis(row?.interviewStartAt)
+  const endAtMs = interviewBoundaryMillis(row?.interviewEndAt)
+  if (startAtMs != null && endAtMs != null && endAtMs <= startAtMs) return null
+  return {
+    startIso,
+    endIso,
+    ...(startAtMs == null ? {} : { startAtMs }),
+    ...(endAtMs == null ? {} : { endAtMs }),
+  }
 }
 
 /**
