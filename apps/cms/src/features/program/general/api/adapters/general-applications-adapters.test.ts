@@ -631,6 +631,24 @@ describe('general-applications-adapters', () => {
     expect(sessions[0]?.scheduleLabel).toBe('2026.11.02(월)')
   })
 
+  it('maps actual assigned instructor schedule IDs without cancelled or waiting history', () => {
+    const base = { participantId: 1, organizationApplicationId: 101 }
+    const row = mapParticipantToParticipatingSchoolRow({
+      ...base,
+      assignmentInstructors: [
+        { scheduleId: 11, assignmentStatus: 'ASSIGNED' },
+        { scheduleId: 11, assignmentStatus: 'COMPLETED' },
+        { scheduleId: 12, assignmentStatus: 'CANCELLED' },
+        { scheduleId: 13, assignmentStatus: 'WAITING_ASSIGNMENT' },
+      ],
+    }, 0, '10')
+    expect(row.instructorAssignedScheduleIds).toEqual([11])
+    expect(mapParticipantToParticipatingSchoolRow({ ...base, assignmentInstructors: [] }, 0, '10')
+      .instructorAssignedScheduleIds).toEqual([])
+    expect(mapParticipantToParticipatingSchoolRow(base, 0, '10')
+      .instructorAssignedScheduleIds).toBeUndefined()
+  })
+
   it('maps ORGANIZATION participant give-up fields to participating school row', () => {
     const active = mapParticipantToParticipatingSchoolRow(
       {
