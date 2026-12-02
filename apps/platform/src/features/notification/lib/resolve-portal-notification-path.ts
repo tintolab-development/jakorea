@@ -70,19 +70,27 @@ export function resolvePortalNotificationPath(
     sourceDomain === 'VOLUNTEER_APPLICATION' ||
     hasToken(tokens, 'VOLUNTEER')
   ) {
-    return targetId != null ? volunteerApplicationDetailPath(String(targetId)) : MYPAGE_VOLUNTEER_PATH
+    return targetId != null ? volunteerApplicationDetailPath(String(targetId), 'VOLUNTEER') : MYPAGE_VOLUNTEER_PATH
   }
   if (
     linkType === 'INSTRUCTOR_APPLICATION' ||
     sourceDomain === 'INSTRUCTOR_APPLICATION' ||
     hasToken(tokens, 'INSTRUCTOR_APPLICATION')
   ) {
-    return targetId != null ? lectureApplicationDetailPath(String(targetId)) : MYPAGE_LECTURE_PATH
+    return targetId != null ? lectureApplicationDetailPath(String(targetId), 'INSTRUCTOR') : MYPAGE_LECTURE_PATH
   }
   if (linkType === 'PROGRAM_APPLICATION' || sourceDomain === 'PROGRAM_APPLICATION') {
-    return targetId != null
-      ? educationApplicationDetailPath(String(targetId))
-      : MYPAGE_EDUCATION_PATH
+    if (targetId == null) return MYPAGE_EDUCATION_PATH
+    const individual = eventType.startsWith('INDIVIDUAL_APPLICATION_') ||
+      sourceDomain === 'INDIVIDUAL_APPLICATION' || linkType === 'INDIVIDUAL_APPLICATION'
+    const organization = eventType.startsWith('ORGANIZATION_APPLICATION_') ||
+      sourceDomain === 'ORGANIZATION_APPLICATION' || linkType === 'ORGANIZATION_APPLICATION'
+    // 같은 숫자 ID가 신청 유형별로 존재할 수 있으므로 명시된 유형을 보존한다.
+    if (individual && organization) return MYPAGE_EDUCATION_PATH
+    return educationApplicationDetailPath(
+      String(targetId),
+      individual ? 'INDIVIDUAL' : organization ? 'ORGANIZATION' : undefined,
+    )
   }
   if (linkType === 'PROGRAM' || sourceDomain === 'PROGRAM') {
     return programId != null ? `/programs/${programId}` : '/programs'
