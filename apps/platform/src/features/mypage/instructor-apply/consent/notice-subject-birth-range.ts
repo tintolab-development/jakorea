@@ -11,7 +11,7 @@ import { getBirthDateRangeMessage } from '@/features/auth/sign-up/lib/utils'
 export function getNoticeSubjectBirthValueRangeMessage(value: string, now: Date = new Date()): string | null {
   const raw = value.trim()
   const compact = /^(\d{4})(\d{2})(\d{2})$/.exec(raw)
-  const separated = /^(\d{4})([.\/-])(\d{1,2})\2(\d{1,2})$/.exec(raw)
+  const separated = /^(\d{4})([./-])(\d{1,2})\2(\d{1,2})$/.exec(raw)
   const korean = /^(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일$/.exec(raw)
   const parts = compact ? [compact[1], compact[2], compact[3]]
     : separated ? [separated[1], separated[3], separated[4]]
