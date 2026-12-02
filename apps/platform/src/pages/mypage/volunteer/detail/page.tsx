@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { readScopedApplicationTypeFromRoute } from '@/features/mypage/education/applications/lib/education-application-route'
 import { useAdminRegisteredNoticeRedirect } from '@/features/auth/admin-registered'
 import {
   buildInProgressDetailTabItems,
@@ -109,10 +110,6 @@ function readSection(search = window.location.search): DetailSection {
   return 'program'
 }
 
-function readVolunteerApplicationType(value: string | undefined): ProgramApplicationType | null {
-  return value === 'VOLUNTEER' ? 'VOLUNTEER' : null
-}
-
 function assertNever(_x: never): never {
   throw new Error('unreachable')
 }
@@ -134,7 +131,7 @@ export function MypageVolunteerDetailPage() {
     applicationId: string
     applicationType?: string
   }>()
-  const routeApplicationType = readVolunteerApplicationType(applicationType)
+  const routeApplicationType = readScopedApplicationTypeFromRoute(applicationType, 'VOLUNTEER')
   const remoteDetailEnabled = isRemoteApiConfigured() && routeApplicationType != null
   const [isAuthReady, setIsAuthReady] = useState(false)
   const [section, setSection] = useState(readSection)
@@ -289,14 +286,14 @@ export function MypageVolunteerDetailPage() {
     if (!getDevAuthLoggedIn()) {
       navigate(
         resolveLoginRequiredPath(
-          volunteerApplicationDetailPath(applicationId || 'unknown', routeApplicationType ?? undefined),
+          `${volunteerApplicationDetailPath(applicationId || 'unknown', routeApplicationType ?? undefined)}${location.search}`,
         ),
       )
       return
     }
 
     setIsAuthReady(true)
-  }, [applicationId, navigate, routeApplicationType])
+  }, [applicationId, location.search, navigate, routeApplicationType])
 
   useEffect(() => {
     if (application && !isVolunteerRoleApplication(application)) {

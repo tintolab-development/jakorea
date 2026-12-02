@@ -1,0 +1,129 @@
+name: JA-47 and JA-49 application detail routing validation
+
+on:
+  push:
+    branches: [fix/ja47-ja49-application-detail-route-20261202]
+    paths:
+      - 'apps/platform/src/features/mypage/education/applications/lib/education-application-route.ts'
+      - 'apps/platform/src/features/mypage/education/applications/lib/education-incoming-deeplink-bounce.selfcheck.ts'
+      - 'apps/platform/src/features/notification/lib/resolve-portal-notification-path.selfcheck.ts'
+      - 'apps/platform/src/features/notification/lib/resolve-portal-notification-path.ts'
+      - 'apps/platform/src/pages/mypage/education/detail/page.tsx'
+      - 'apps/platform/src/pages/mypage/lecture/detail/page.tsx'
+      - 'apps/platform/src/pages/mypage/volunteer/detail/page.tsx'
+      - '.github/workflows/ja47-ja49-application-detail-route-20261202.yml'
+
+permissions:
+  contents: read
+concurrency:
+  group: ja47-ja49-route-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HUSKY: '0'
+  GIT_CONFIG_COUNT: '1'
+  GIT_CONFIG_KEY_0: core.longpaths
+  GIT_CONFIG_VALUE_0: 'true'
+  npm_config_virtual_store_dir_max_length: '40'
+  NODE_OPTIONS: --max-old-space-size=5120
+  VITE_API_BASE_URL: https://example.invalid
+  VITE_HOMEPAGE_API_BASE_URL: https://example.invalid
+  VITE_OAUTH_BACKEND_ORIGIN: https://example.invalid
+  VITE_PLATFORM_PUBLIC_ORIGIN: https://example.invalid
+  VITE_ADDRESS_API_KEY: ci-placeholder
+  VITE_NEIS_API_KEY: ci-placeholder
+  VITE_CAREER_NET_API_KEY: ci-placeholder
+
+jobs:
+  focused:
+    if: github.repository == 'tintolab-development/jakorea' && github.ref == 'refs/heads/fix/ja47-ja49-application-detail-route-20261202' && github.event_name == 'push'
+    runs-on: [self-hosted, windows, x64]
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: 'powershell -NoProfile -ExecutionPolicy Bypass -Command ". ''{0}''"'
+        working-directory: ja4749-ci
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: ja4749-ci
+          fetch-depth: 0
+          clean: true
+          persist-credentials: false
+      - name: Guard exact branch and isolated environment
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:GITHUB_REPOSITORY -ne 'tintolab-development/jakorea' -or $env:GITHUB_REF -ne 'refs/heads/fix/ja47-ja49-application-detail-route-20261202' -or $env:GITHUB_EVENT_NAME -ne 'push') { throw 'Unexpected repository, branch or event' }
+          foreach ($key in @('AWS_ACCESS_KEY_ID','AWS_SECRET_ACCESS_KEY','AWS_SESSION_TOKEN','AWS_PROFILE','AWS_WEB_IDENTITY_TOKEN_FILE','DATABASE_URL','DB_PASSWORD')) {
+            if ([Environment]::GetEnvironmentVariable($key)) { throw "Unsafe AWS environment: $key" }
+          }
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'Commit mismatch' }
+          if (git status --porcelain --untracked-files=normal) { throw 'Unexpected source tree changes' }
+          git diff --check 2691614fa7373e54829a04dec5046a7dfa6ac2c1 HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Invalid diff' }
+          $allowed = @(
+            'apps/platform/src/features/mypage/education/applications/lib/education-application-route.ts',
+            'apps/platform/src/features/mypage/education/applications/lib/education-incoming-deeplink-bounce.selfcheck.ts',
+            'apps/platform/src/features/notification/lib/resolve-portal-notification-path.selfcheck.ts',
+            'apps/platform/src/features/notification/lib/resolve-portal-notification-path.ts',
+            'apps/platform/src/pages/mypage/education/detail/page.tsx',
+            'apps/platform/src/pages/mypage/lecture/detail/page.tsx',
+            'apps/platform/src/pages/mypage/volunteer/detail/page.tsx',
+            '.github/workflows/ja47-ja49-application-detail-route-20261202.yml'
+          )
+          $changed = @(git diff --name-only 2691614fa7373e54829a04dec5046a7dfa6ac2c1 HEAD)
+          if ($LASTEXITCODE -ne 0 -or $changed.Count -ne $allowed.Count -or @(Compare-Object $allowed $changed).Count -ne 0) { throw 'Unexpected change scope' }
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.3
+          run_install: false
+          package_json_file: ja4749-ci/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: ja4749-ci/pnpm-lock.yaml
+      - name: Application notification and legacy route selfchecks
+        run: |
+          node --experimental-strip-types --experimental-transform-types apps/platform/src/features/notification/lib/resolve-portal-notification-path.selfcheck.ts
+          if ($LASTEXITCODE -ne 0) { throw 'Notification route selfcheck failed' }
+          node --experimental-strip-types --experimental-transform-types apps/platform/src/features/mypage/education/applications/lib/education-incoming-deeplink-bounce.selfcheck.ts
+          if ($LASTEXITCODE -ne 0) { throw 'Legacy route selfcheck failed' }
+          Write-Host 'JA4749_SELF_CHECKS=PASS|FILES=2'
+      - name: Install locked dependencies and build workspace packages
+        run: |
+          pnpm install --frozen-lockfile --config.virtual-store-dir-max-length=40
+          if ($LASTEXITCODE -ne 0) { throw 'Install failed' }
+          pnpm --filter platform build:workspace-deps
+          if ($LASTEXITCODE -ne 0) { throw 'Workspace build failed' }
+      - name: Focused notification API and calendar navigation regressions
+        run: |
+          pnpm --filter cms exec vitest run --environment node --root ../platform tests/notification-api.test.ts tests/mypage-schedule-event-detail-path.test.ts --reporter=json --outputFile=ja4749-results.json
+          $vitestExit = $LASTEXITCODE
+          if (-not (Test-Path -LiteralPath 'apps/platform/ja4749-results.json')) { throw 'Missing test report' }
+          @'
+          const assert = require('node:assert/strict');
+          const r = JSON.parse(require('node:fs').readFileSync('apps/platform/ja4749-results.json', 'utf8'));
+          console.log('JA4749_RECEIPT|' + JSON.stringify({success:r.success,total:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests,todo:r.numTodoTests}));
+          assert.equal(r.success,true);
+          assert.equal(r.testResults.length,2);
+          assert.equal(r.numTotalTests,13);
+          assert.equal(r.numPassedTests,13);
+          for(const key of ['numFailedTests','numPendingTests','numTodoTests','numFailedTestSuites','numPendingTestSuites']) assert.equal(r[key],0,key);
+          for(const file of ['tests/notification-api.test.ts','tests/mypage-schedule-event-detail-path.test.ts']) {
+            const matches = r.testResults.filter(t => t.name.replaceAll('\\\\','/').endsWith('/apps/platform/'+file));
+            assert.equal(matches.length,1,file);
+            assert.equal(matches[0].status,'passed',file);
+            assert.ok(matches[0].assertionResults.every(a=>a.status==='passed'));
+          }
+          console.log('JA4749_FOCUSED_TESTS=PASS|FILES=2|TESTS=13|DEPLOYMENT=NONE');
+          '@ | node
+          if ($LASTEXITCODE -ne 0 -or $vitestExit -ne 0) { throw 'Regression test failed' }
+      - name: Platform typecheck and changed-file lint
+        run: |
+          pnpm --filter platform typecheck
+          if ($LASTEXITCODE -ne 0) { throw 'Platform typecheck failed' }
+          pnpm --filter platform exec eslint src/features/mypage/education/applications/lib/education-application-route.ts src/features/mypage/education/applications/lib/education-incoming-deeplink-bounce.selfcheck.ts src/features/notification/lib/resolve-portal-notification-path.selfcheck.ts src/features/notification/lib/resolve-portal-notification-path.ts src/pages/mypage/education/detail/page.tsx src/pages/mypage/lecture/detail/page.tsx src/pages/mypage/volunteer/detail/page.tsx
+          if ($LASTEXITCODE -ne 0) { throw 'Changed-file lint failed' }
+          Write-Host 'JA4749_FOCUSED_VALIDATION=PASS|DEPLOYMENT=NONE'
