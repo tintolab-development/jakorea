@@ -1,10 +1,10 @@
 import { Controller } from 'react-hook-form'
+import { formatUjatRecruitPeriod } from '@/features/program/ujat/lib/ujat-recruit-period-label'
 import { useIsTemplateManagementScreen } from '@/features/template/ui/template-management/detail-view-mode-context'
 import type { UseFormReturn } from 'react-hook-form'
 import type { Program, ProgramLifecycleStatus } from '@/types/domain'
 import type { ProgramDetailEditFormValues } from '@/features/program/shared/model/program-detail-edit-schema'
 import {
-  formatDateRange,
   formatTargetLevelsLabel,
   TARGET_LEVEL_LABEL,
   getParticipantRecruitmentStatus,
@@ -225,7 +225,7 @@ export function UjatRecruitParticipantInfoProgramView({
           <DetailInfoForm.Field
             label="프로그램 운영 기간"
             validationKey="recruit.institution.programRangeSeal"
-            view={formatDateRange(program.startDate, program.endDate)}
+            view={formatUjatRecruitPeriod(program.startDate, program.endDate)}
             edit={
               isEdit && form ? (
                 <div className={UJAT_RECRUIT_FORM_MAX_SUFFIX_CLASS}>
@@ -312,7 +312,7 @@ export function UjatRecruitParticipantInfoProgramView({
           <DetailInfoForm.Field
             label="참여자 모집 기간"
             validationKey="recruit.institution.recruitRangeSeal"
-            view={formatDateRange(program.applicationStartDate, program.applicationEndDate)}
+            view={formatUjatRecruitPeriod(program.applicationStartDate, program.applicationEndDate)}
             edit={
               isEdit && form ? (
                 <div className={UJAT_RECRUIT_FORM_MAX_SUFFIX_CLASS}>
