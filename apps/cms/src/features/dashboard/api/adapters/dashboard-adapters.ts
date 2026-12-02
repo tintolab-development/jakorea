@@ -554,31 +554,9 @@ export function mapProgramInquiryListResponse(
   }))
 }
 
-function mapScheduleTypeFromEventType(
-  eventType: string | undefined
-): DashboardScheduleEventDto['type'] | null {
-  switch (eventType?.trim()) {
-    case 'RECRUITMENT_START':
-      return 'recruitment_start'
-    case 'RECRUITMENT_END':
-      return 'recruitment_deadline'
-    case 'BUSINESS_START':
-    case 'BUSINESS_END':
-      return 'operation'
-    case 'EDUCATION':
-    case 'EDUCATION_PERIOD':
-    case 'EVENT':
-      return 'education'
-    default:
-      return null
-  }
-}
-
 function mapScheduleType(
   item: DashboardProgramScheduleResponse
 ): DashboardScheduleEventDto['type'] {
-  const fromEventType = mapScheduleTypeFromEventType(item.eventType)
-  if (fromEventType) return fromEventType
   const name = `${item.scheduleName ?? ''} ${item.scheduleStatus ?? ''}`.toLowerCase()
   if (name.includes('모집') && name.includes('마감')) return 'recruitment_deadline'
   if (name.includes('모집') && (name.includes('시작') || name.includes('start'))) {
@@ -595,16 +573,10 @@ function formatScheduleTime(startAt: string | undefined, allDay?: boolean): stri
   return date.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false })
 }
 
-function trimmedOrEmpty(value: string | null | undefined): string {
-  return typeof value === 'string' ? value.trim() : ''
-}
-
-/** 종일(운영 시작·종료, 종일 교육)은 eventDate(Asia/Seoul)로, 시각 있는 일정은 startAt으로 날짜 칸을 정한다 */
+/** 일정 날짜는 startAt만 쓴다 */
 function resolveScheduleDateKey(item: DashboardProgramScheduleResponse): string {
-  const eventDate = trimmedOrEmpty(item.eventDate).slice(0, 10)
-  if (eventDate && (item.allDay === true || !item.startAt)) return eventDate
   if (item.startAt) return dayjs(item.startAt).format('YYYY-MM-DD')
-  return eventDate
+  return ''
 }
 
 /**
@@ -614,13 +586,11 @@ export function mapScheduleItem(
   item: DashboardProgramScheduleResponseWithOrganization
 ): DashboardScheduleEventDto | null {
   if (item.programId == null) return null
-  const eventKey = trimmedOrEmpty(item.eventKey)
-  const id = eventKey || (item.scheduleId != null ? String(item.scheduleId) : '')
+  const id = item.scheduleId != null ? String(item.scheduleId) : ''
   if (!id) return null
   const dateKey = resolveScheduleDateKey(item)
   if (!dateKey) return null
   const type = mapScheduleType(item)
-  const eventLabel = trimmedOrEmpty(item.eventLabel)
   return {
     id,
     type,
@@ -628,7 +598,6 @@ export function mapScheduleItem(
     time: formatScheduleTime(item.startAt, item.allDay),
     ...(item.allDay !== true && item.endAt ? { endTime: formatScheduleTime(item.endAt) } : {}),
     dateKey,
-    ...(eventLabel ? { eventLabel } : {}),
     programId: String(item.programId),
     programTitle: item.programNameKo ?? item.programCode ?? String(item.programId),
     lifecycleStatus: 'education_after_textbook',

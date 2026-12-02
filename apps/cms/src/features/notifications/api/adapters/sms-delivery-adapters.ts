@@ -173,10 +173,9 @@ export function mapSmsDeliveryToSendHistoryRow(
   const sendStatus = mapNotificationSendStatus(item.sendStatus, {
     scheduled: broadcastTiming === '예약',
   })
-  // QA-0178: 서버 displayReason 우선, 없으면 failedReason 정리값
   const failedReason =
     sendStatus === '발송 실패'
-      ? resolveNotificationFailedReason(item.displayReason, item.failedReason)
+      ? resolveNotificationFailedReason('', item.failedReason)
       : ''
   const attachments = previewAttachmentItems(previewRecord)
   // 목록 SSOT: renderedContentPreview (templateDisplayName fallback 금지)

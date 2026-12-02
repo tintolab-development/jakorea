@@ -134,17 +134,14 @@ export function mapMailDeliveryToSendHistoryRow(
     scheduled: broadcastTiming === '예약',
   })
   const failedReasonRaw = item.failedReason?.trim() || ''
-  // QA-0178: 서버 displayReason 우선, 없으면 failedReason 정리값
   const failedReason =
-    sendStatus === '발송 실패'
-      ? resolveNotificationFailedReason(item.displayReason, failedReasonRaw)
-      : ''
+    sendStatus === '발송 실패' ? resolveNotificationFailedReason('', failedReasonRaw) : ''
   const receiveStatus = mapNotificationReceiveStatus(item.receiptStatus)
   // 발송 성공·수신 실패: 발송 실패 사유와 별도로 응답에 있는 사유만 보여 준다 (QA-0176)
   const receiveFailedReason =
     sendStatus !== '발송 실패' && receiveStatus === '수신 실패'
       ? resolveNotificationFailedReason(
-          item.displayReason,
+          '',
           failedReasonRaw || item.providerResultMessage?.trim() || ''
         )
       : ''
