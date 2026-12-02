@@ -218,3 +218,39 @@ jobs:
           pnpm --filter cms exec eslint src/features/program/gemini/api/visiting-training/client.ts src/features/program/gemini/api/visiting-training/service-attachments.test.ts src/features/program/gemini/api/visiting-training/service.ts src/features/program/gemini/api/visiting-training/service-thumbnail.test.ts src/features/program/gemini/hooks/use-gemini-recruitment-info-edit.ts src/features/program/gemini/lib/recruitment/info-edit-policy.test.ts src/features/program/gemini/lib/recruitment/info-edit-policy.ts src/features/program/gemini/ui/detail/fullpage-modal.tsx src/features/program/gemini/ui/detail/recruitment-info-tab.tsx src/features/program/gemini/ui/recruitment/gemini-recruitment-institution-fields.tsx src/features/program/general/lib/legacy-recruitment-info-save.test.ts src/features/program/general/lib/legacy-recruitment-info-save.ts src/features/program/general/ui/detail-modal/info/instructor-recruitment-info-view.tsx src/features/program/general/ui/detail-modal/info/participant-recruitment-info-view.test.tsx src/features/program/general/ui/detail-modal/info/participant-recruitment-info-view.tsx src/features/program/general/ui/detail-modal/info/recruitment-view.tsx src/features/program/general/ui/detail-modal/program-detail-fullpage-modal.tsx src/features/program/shared/api/program-recruitment-rows.ts src/features/program/shared/ui/program-detail/project-info/detail-info/detail-info-section-recruitment-method.test.tsx src/features/program/shared/ui/program-detail/project-info/detail-info/project-info-detail-info-section.tsx src/features/program/ujat/lib/started-ujat-recruitment-info-save.test.ts src/features/program/ujat/lib/started-ujat-recruitment-info-save.ts src/features/program/ujat/ui/detail-modal/info/recruit-lib/ujat-recruit-form-fields.tsx src/features/program/ujat/ui/detail-modal/info/recruit-paragraph-views/participant-info-program.tsx src/features/program/ujat/ui/detail-modal/info/recruit-paragraph-views/volunteer-info-program.tsx src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.test.ts src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.ts src/features/program/ujat/ui/detail-modal/info/ujat-program-recruitment-panels.tsx src/features/program/ujat/ui/detail-modal/info/ujat-recruit-paragraph-props.ts src/features/program/ujat/ui/detail-modal/ujat-program-detail-fullpage-modal.tsx src/features/template/ui/form-set/recruit-form/UJAT-institution/paragraphs/ujat-recruit-detail-info-paragraph.tsx src/features/template/ui/form-set/recruit-form/UJAT-institution/paragraphs/ujat-recruit-participant-info-paragraph.tsx src/features/template/ui/form-set/recruit-form/UJAT-volunteer/paragraphs/ujat-recruit-volunteer-detail-info-paragraph.tsx src/features/template/ui/form-set/recruit-form/UJAT-volunteer/paragraphs/ujat-recruit-volunteer-info-paragraph.tsx
           if ($LASTEXITCODE -ne 0) { throw 'Changed-file lint failed' }
           Write-Host 'JA45_INTEGRATED_INFO_TYPECHECK_LINT=PASS|DEPLOYMENT=NONE'
+      - name: Isolated Chromium Gemini editor checks
+        env:
+          CMS_ISOLATED_E2E_PORT: '3199'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          pnpm --filter cms exec playwright install chromium
+          if ($LASTEXITCODE -ne 0) { throw 'Chromium installation failed' }
+          $env:PLAYWRIGHT_JSON_OUTPUT_FILE = Join-Path (Get-Location).Path 'apps/cms/ja45-browser-results.json'
+          if (Test-Path -LiteralPath $env:PLAYWRIGHT_JSON_OUTPUT_FILE) {
+            Remove-Item -LiteralPath $env:PLAYWRIGHT_JSON_OUTPUT_FILE -Force
+          }
+          pnpm --filter cms exec playwright test -c playwright.registration-isolated.config.ts tests/e2e-isolated/gemini-recruit-save.isolated.spec.ts --project=chromium-isolated --reporter=list,json
+          $browserExit = $LASTEXITCODE
+          if (-not (Test-Path -LiteralPath $env:PLAYWRIGHT_JSON_OUTPUT_FILE)) { throw 'Missing fresh browser report' }
+          @'
+          const assert = require('node:assert/strict');
+          const report = JSON.parse(require('node:fs').readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE,'utf8'));
+          const specs = [];
+          function walk(suite) {
+            specs.push(...(suite.specs || []));
+            for (const child of suite.suites || []) walk(child);
+          }
+          for (const suite of report.suites || []) walk(suite);
+          assert.equal(specs.length,3);
+          assert.equal(report.stats.expected,3);
+          assert.equal(report.stats.unexpected,0);
+          assert.equal(report.stats.flaky,0);
+          assert.equal(report.stats.skipped,0);
+          for (const spec of specs) {
+            assert.equal(spec.tests.length,1,spec.title);
+            assert.equal(spec.tests[0].results.length,1,spec.title);
+            assert.equal(spec.tests[0].results[0].status,'passed',spec.title);
+          }
+          console.log('JA45_BROWSER=PASS|TESTS=3|TARGET=LOCAL_MOCK|DEPLOYMENT=NONE');
+          '@ | node
+          if ($LASTEXITCODE -ne 0 -or $browserExit -ne 0) { throw 'Browser regressions failed' }

@@ -30,6 +30,8 @@ function seedDetail() {
     programCode: 'GEMINI-ISO-88001',
     programType: 'GEMINI_TRAINING',
     draftStatus: 'PUBLISHED',
+    id: PROGRAM_ID,
+    title: '격리 Gemini 모집',
     nameKo: '격리 Gemini 모집',
     description: '기존 프로그램 설명',
     applicationStartDate: '2027-03-01',
@@ -164,6 +166,7 @@ async function dismissSaved(page: Page) {
 }
 
 test('Gemini 모집정보 1필드 수정 저장: 전용 PATCH·sidecar 유지·기간/교육형태 유지', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-02-01T12:00:00+09:00'))
   await installIsolatedRegistrationNetwork(page)
   const { mutations, getDetail, getSidecar } = await installGeminiRecruitMock(page)
   await page.goto(DETAIL_PATH)
@@ -204,4 +207,39 @@ test('Gemini 모집정보 1필드 수정 저장: 전용 PATCH·sidecar 유지·�
   await page.goto(DETAIL_PATH)
   await expect(page.getByText('GEMINI 상세 대상 수정').first()).toBeVisible({ timeout: 20_000 })
   await expect(page.getByText('기존 프로그램 설명').first()).toBeVisible()
+})
+
+test('JA-45 Gemini 연수 시작일 정보 수정 버튼 차단 및 API 미호출', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-04-01T00:00:00+09:00'))
+  await installIsolatedRegistrationNetwork(page)
+  const { mutations } = await installGeminiRecruitMock(page)
+  const writes: string[] = []
+  page.on('request', request => {
+    const pathname = new URL(request.url()).pathname
+    if (['PATCH', 'PUT', 'DELETE'].includes(request.method()) &&
+        (pathname.startsWith(API_PREFIX) || pathname.startsWith('/api/admin/programs/'))) {
+      writes.push(request.method() + ' ' + pathname)
+    }
+  })
+  await page.goto(DETAIL_PATH)
+  await expect(page.getByRole('navigation', { name: '찾아가는 연수 상세 메뉴' })).toBeVisible()
+  await expect(page.getByText('기존 상세 대상').first()).toBeVisible()
+  await page.getByRole('button', { name: '정보 수정' }).first().click()
+  await expect(page.getByText('모집 정보 수정 불가 안내', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText('모집 시작 이후에는 모집 정보를 수정할 수 없습니다.', { exact: true }).first()).toBeVisible()
+  await expect(page).not.toHaveURL(/edit=info/)
+  expect(mutations).toEqual([])
+  expect(writes).toEqual([])
+})
+
+test('JA-45 Gemini 직접 수정 URL 접근도 시작일 이후 읽기 전용', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-04-02T12:00:00+09:00'))
+  await installIsolatedRegistrationNetwork(page)
+  const { mutations } = await installGeminiRecruitMock(page)
+  await page.goto(DETAIL_PATH + '&edit=info')
+  await expect(page.getByRole('navigation', { name: '찾아가는 연수 상세 메뉴' })).toBeVisible()
+  await expect(page.getByText('기존 상세 대상').first()).toBeVisible()
+  await expect(page.getByPlaceholder('상세 교육 대상을 입력해 주세요')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '저장', exact: true })).toHaveCount(0)
+  expect(mutations).toEqual([])
 })
