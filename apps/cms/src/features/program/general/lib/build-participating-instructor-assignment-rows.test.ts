@@ -107,12 +107,13 @@ function build(input: {
   isCompanySchool?: boolean
   maxAssignableInstructors?: number | null
   now?: Date
+  assignedSchoolIds?: Set<string>
 }) {
   return buildParticipatingInstructorWaitingSchoolRowsFromBoard({
     instructor: instructor(input.memberId),
     schoolRows: input.schoolRows ?? schoolRows,
     instructorList: [],
-    assignedSchoolIds: new Set(),
+    assignedSchoolIds: input.assignedSchoolIds ?? new Set(),
     isCompanySchool: input.isCompanySchool ?? false,
     assignments: input.assignments ?? assignments,
     instructorMemberId: input.memberId,
@@ -257,6 +258,24 @@ describe('buildParticipatingInstructorWaitingSchoolRowsFromBoard', () => {
       assignments: [assignment(1, 190076, 1691529, 187447, 'COMPLETED')],
     })
     expect(rows.map(r => [r.resolvedScheduleId, r.assignmentStatus])).toEqual([[187447, 'waiting']])
+  })
+
+  it('1사1교: 사전교육만 배정된 기관은 본교육 배정 후보에서 제외하지 않는다', () => {
+    const preEducation = {
+      ...assignment(1, 190102, 1691529, 187449),
+      scheduleRole: 'PRE_EDUCATION',
+    }
+    const input = {
+      memberId: '190102', isCompanySchool: true, schoolRows: [twoScheduleSchool],
+      assignedSchoolIds: new Set(['1695004']), assignments: [preEducation],
+      maxAssignableInstructors: 1,
+    }
+    const rows = build(input)
+    expect(rows.map(r => r.resolvedScheduleId)).toEqual([187447, 187448])
+    expect(rows.every(r => r.assignmentStatus === 'waiting' && r.assignedInstructorCountLabel === '0명')).toBe(true)
+    expect(build({
+      ...input, assignments: [preEducation, assignment(2, 190102, 1691529, 187447)],
+    })).toEqual([])
   })
 
   it('1사1교: UTC 환경과 무관하게 한국 기준 전날만 선택 불가', () => {
