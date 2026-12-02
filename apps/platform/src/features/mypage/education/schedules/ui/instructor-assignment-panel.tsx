@@ -21,6 +21,7 @@ import {
 } from '../lib/instructor-education-schedule-display'
 import { PFCategoryBadge, PFText } from '@/shared/ui'
 import styles from './instructor-assignment-panel.module.css'
+import { AssignedInstitutionCrimeCheckSection } from './assigned-institution-crime-check-section'
 
 type InstructorAssignmentPanelProps = {
   /** GET /api/portal/me/programs/{programId}/lecture-report-assignments 매핑 행 (서버 순서) */
@@ -39,6 +40,7 @@ type InstructorAssignmentPanelProps = {
    * No. / 기관명 / 기관 소재지 / 자택과의 거리 / 담당 교육 진행 일정(일시 | 차시). 역할·담당학년 열 없음.
    */
   variant?: 'default' | 'gemini'
+  crimeCheckApplicationId?: string
 }
 
 type AssignmentTableLine = {
@@ -429,6 +431,7 @@ export function InstructorAssignmentPanel({
   individual = false,
   useScheduleName = false,
   variant = 'default',
+  crimeCheckApplicationId,
 }: InstructorAssignmentPanelProps) {
   const rows = buildRows(assignedItems, individual, useScheduleName)
   const waitingRows = buildWaitingRows(waitingItems, individual, useScheduleName)
@@ -456,6 +459,13 @@ export function InstructorAssignmentPanel({
           </PFText>
         )}
       </div>
+      {crimeCheckApplicationId && !individual && variant !== 'gemini' ? (
+        <AssignedInstitutionCrimeCheckSection
+          key={crimeCheckApplicationId}
+          applicationId={crimeCheckApplicationId}
+          assignedItems={assignedItems}
+        />
+      ) : null}
       {/* 배정 대기 API 없음 — 서버 waiting items가 있을 때만 노출. 빈 목록으로 대기를 추론하지 않는다. */}
       {waitingRows.length > 0 ? (
         <div className={styles.section}>

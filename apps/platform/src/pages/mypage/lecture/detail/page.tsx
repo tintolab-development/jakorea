@@ -40,6 +40,7 @@ import {
 import { resolveGeminiOfficialDocumentFromAnswers } from '@/features/mypage/education/applications/lib/official-document-from-answers'
 import { LectureReportPanel } from '@/features/mypage/education/schedules/ui/lecture-report-panel'
 import { InstructorAssignmentPanel } from '@/features/mypage/education/schedules/ui/instructor-assignment-panel'
+import { supportsAssignedInstitutionCrimeCheck } from '@/features/mypage/education/schedules/lib/assigned-institution-crime-check'
 import { EducationSessionListSkeleton } from '@/features/mypage/shared/ui'
 import { useInstructorAssignmentStatusQuery } from '@/features/mypage/education/schedules/api/use-instructor-assignment-status-query'
 import {
@@ -534,6 +535,13 @@ export function MypageLectureDetailPage() {
         <InstructorAssignmentPanel
           assignedItems={instructorAssignmentQuery.assignedItems}
           waitingItems={instructorAssignmentQuery.waitingItems}
+          crimeCheckApplicationId={
+            routeApplicationType === 'INSTRUCTOR' &&
+            application.displayStatus === 'in_progress' && !isWithdrawnDuring &&
+            supportsAssignedInstitutionCrimeCheck(program.programType)
+              ? String(application.id)
+              : undefined
+          }
           individual={individualAssignmentProgram}
           useScheduleName={
             program.educationStructure === 'schedule' && program.sessionRound === 'multi'
@@ -547,6 +555,13 @@ export function MypageLectureDetailPage() {
         <InstructorAssignmentPanel
           assignedItems={instructorAssignmentQuery.assignedItems}
           waitingItems={instructorAssignmentQuery.waitingItems}
+          crimeCheckApplicationId={
+            routeApplicationType === 'INSTRUCTOR' &&
+            application.displayStatus === 'in_progress' && !isWithdrawnDuring &&
+            supportsAssignedInstitutionCrimeCheck(program.programType)
+              ? String(application.id)
+              : undefined
+          }
           variant={isGeminiProgram ? 'gemini' : 'default'}
           useScheduleName={
             program.educationStructure === 'schedule' && program.sessionRound === 'multi'
