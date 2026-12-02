@@ -1,7 +1,6 @@
 import { getNoticeSubjectBirthRangeMessage } from './notice-subject-birth-range'
-import { prepareFrozenNoticeDraft } from './prepare-frozen-notice-draft'
+import { applyFrozenNoticeSubjectMemberName, prepareFrozenNoticeDraft } from './prepare-frozen-notice-draft'
 import {
-  applyAgreementNoticeSubjectMemberName,
   buildPlatformConsentFillOptions,
   collectMemberConsentUnagreedRequiredLabels,
   createConsentTemplateSeedDraft,
@@ -191,7 +190,7 @@ function applyLockedNoticeSubjectName(
   memberName: string,
 ): WritingFormDraft {
   if (templateId !== 'agreement-notice') return draft
-  return applyAgreementNoticeSubjectMemberName(draft, memberName)
+  return applyFrozenNoticeSubjectMemberName(draft, memberName)
 }
 
 export function SchemaConsentWriteForm({
@@ -322,7 +321,13 @@ export function SchemaConsentWriteForm({
         formTemplateVersion?.schemaJson != null
           ? parseWritingFormDraftFromUnknown(formTemplateVersion.schemaJson)
           : null
-      if (documentId == null || versionDraft == null) return
+      if (documentId == null || versionDraft == null) {
+        if (templateId === 'agreement-notice') throw new Error('행정정보 동의서 양식을 확인할 수 없습니다.')
+        return
+      }
+      if (templateId === 'agreement-notice' && serverTemplateCode !== templateId) {
+        throw new Error('행정정보 동의서 양식 유형을 확인할 수 없습니다.')
+      }
       const filledDraft = parseWritingFormDraftFromUnknown(document.filledDocument?.schemaJson)
       const answersToRestore = restoreFromDraft ?? filledDraft
       let restoredDraft: WritingFormDraft
@@ -405,7 +410,7 @@ export function SchemaConsentWriteForm({
     const memberName = lockedBasic.name.trim()
     if (!memberName) return
     setState(prev => {
-      const nextDraft = applyAgreementNoticeSubjectMemberName(prev.draft, memberName)
+      const nextDraft = applyFrozenNoticeSubjectMemberName(prev.draft, memberName)
       if (nextDraft === prev.draft) return prev
       return { ...prev, draft: nextDraft }
     })

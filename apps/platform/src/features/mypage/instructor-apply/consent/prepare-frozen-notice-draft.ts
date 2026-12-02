@@ -1,3 +1,4 @@
+import { applyAgreementNoticeSubjectMemberName } from '@jakorea/form-schema/consent'
 import {
   AGREEMENT_NOTICE_PARAGRAPH_IDS,
   AGREEMENT_NOTICE_SUBJECT_ITEM_IDS,
@@ -5,11 +6,24 @@ import {
   type WritingFormDraft,
 } from '@jakorea/form-schema/writing-form'
 
+/** Overlay the member name only in the editable item; the paragraph body itself is frozen. */
+export function applyFrozenNoticeSubjectMemberName(draft: WritingFormDraft, memberName: string): WritingFormDraft {
+  const next = applyAgreementNoticeSubjectMemberName(draft, memberName)
+  if (next === draft) return draft
+  return { ...next, paragraphs: next.paragraphs.map((paragraph, index) => {
+    const fixed = draft.paragraphs[index]
+    if (fixed?.id !== AGREEMENT_NOTICE_PARAGRAPH_IDS.subject || fixed.kind !== 'single_item' ||
+        fixed.variant !== 'short_essay' || !fixed.items?.length || paragraph.kind !== 'single_item' ||
+        paragraph.variant !== 'short_essay') return paragraph
+    return { ...paragraph, bodyText: fixed.bodyText }
+  }) }
+}
+
 /**
  * Portal ADMINISTRATIVE_INFO_CONSENT uses a frozen server template.
  * Keep authored paragraphs, labels, placeholders and legal text exactly as published.
  * Do not inject newer seed paragraphs or restore old template content.
- * On version recovery only the three compatible subject answers are retained;
+ * On version recovery only compatible birth/phone answers are retained; the name is read from the current member;
  * consent choices and optional identification number must be entered again.
  */
 export function prepareFrozenNoticeDraft(
@@ -27,7 +41,7 @@ export function prepareFrozenNoticeDraft(
         AGREEMENT_NOTICE_SUBJECT_ITEM_IDS.phone].every(id => ids.has(id))) return null
   const old = previous?.paragraphs.find(paragraph => paragraph.id === subjectId)
   const oldItems = old?.kind === 'single_item' && old.variant === 'short_essay' ? old.items ?? [] : []
-  const restorable = new Set<string>(Object.values(AGREEMENT_NOTICE_SUBJECT_ITEM_IDS))
+  const restorable = new Set<string>([AGREEMENT_NOTICE_SUBJECT_ITEM_IDS.birth, AGREEMENT_NOTICE_SUBJECT_ITEM_IDS.phone])
   return {
     ...frozen,
     paragraphs: frozen.paragraphs.map(paragraph => {
@@ -39,9 +53,7 @@ export function prepareFrozenNoticeDraft(
           ? matches[0].bodyText : ''
         return { ...item, bodyText: value }
       })
-      // The backend explicitly permits the name-answer mirror when frozen bodyText is empty.
-      return { ...cleared, items, bodyText: cleared.bodyText === '' ?
-        items.find(item => item.id === AGREEMENT_NOTICE_SUBJECT_ITEM_IDS.name)?.bodyText ?? '' : cleared.bodyText }
+      return { ...cleared, items }
     }),
   }
 }

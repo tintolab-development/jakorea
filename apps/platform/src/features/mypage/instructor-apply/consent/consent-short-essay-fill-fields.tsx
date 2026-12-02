@@ -59,7 +59,8 @@ function commitItemBodyText(
     return {
       ...current,
       items: nextItems,
-      bodyText: nextItems[0]?.bodyText ?? current.bodyText,
+      bodyText: current.id === AGREEMENT_NOTICE_PARAGRAPH_IDS.subject
+        ? current.bodyText : nextItems[0]?.bodyText ?? current.bodyText,
     }
   })
 }

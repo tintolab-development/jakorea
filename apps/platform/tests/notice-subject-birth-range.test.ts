@@ -55,6 +55,11 @@ describe('행정정보 대상자 생년월일 범위', () => {
     expect(getNoticeSubjectBirthRangeMessage(draftWithBirth('20261112'), now)).toBeNull()
   })
 
+  it('KST 자정 직전과 직후를 같은 기준으로 검사한다', () => {
+    expect(getNoticeSubjectBirthRangeMessage(draftWithBirth('20261112'), new Date('2026-11-11T14:59:59Z'))).toBe(BIRTH_DATE_FUTURE_MESSAGE)
+    expect(getNoticeSubjectBirthRangeMessage(draftWithBirth('20261112'), new Date('2026-11-11T15:00:00Z'))).toBeNull()
+  })
+
   it('대상자 단락이 없으면 안내하지 않는다', () => {
     expect(
       getNoticeSubjectBirthRangeMessage({ paragraphs: [] } as unknown as WritingFormDraft, now)
