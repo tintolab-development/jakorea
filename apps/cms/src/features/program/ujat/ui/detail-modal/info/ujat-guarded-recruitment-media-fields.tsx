@@ -72,10 +72,35 @@ function useGuardedMediaField<T>(
   }, [])
   const ready = editable && isUjatRecruitmentInfoWindowOpen(target.window) &&
     query.isSuccess && query.isFetchedAfterMount && !query.isFetching && !busy && failure === null
+  const detailKey = queryKeys.detail('remote', String(target.programId))
+  const adoptConfirmed = async (
+    confirmed: T, auth: ReturnType<typeof captureProgramThumbnailPreviewSession>, mutation: boolean
+  ) => {
+    await client.cancelQueries({ queryKey: detailKey, exact: true })
+    await client.cancelQueries({ queryKey: prefix })
+    if (!isProgramThumbnailPreviewSessionCurrent(auth)) return
+    client.setQueryData<Program>(detailKey, old => patchConfirmedUjatMedia(old, target, patch(confirmed)))
+    client.setQueriesData<T>({ queryKey: prefix }, confirmed)
+    if (kind === 'attachments') {
+      const attachmentKey = programMediaQueryKeys.attachments(target.programId, target.recruitmentId)
+      await client.cancelQueries({ queryKey: attachmentKey, exact: true })
+      if (isProgramThumbnailPreviewSessionCurrent(auth)) client.setQueryData(attachmentKey, confirmed)
+    }
+    if (mutation && isProgramThumbnailPreviewSessionCurrent(auth)) {
+      void client.invalidateQueries({ queryKey: detailKey, exact: true, refetchType: 'none' })
+      invalidateUjatProgramListCaches(client)
+    }
+  }
   const reload = async () => {
-    if (busy) return
+    if (busy || lease.current === null) return
+    const token = lease.current
+    const auth = captureProgramThumbnailPreviewSession()
     const result = await query.refetch()
-    if (result.isSuccess && lease.current !== null) setFailure(null)
+    if (result.isSuccess && result.data !== undefined && lease.current === token &&
+        isProgramThumbnailPreviewSessionCurrent(auth)) {
+      await adoptConfirmed(result.data, auth, false)
+      if (lease.current === token && isProgramThumbnailPreviewSessionCurrent(auth)) setFailure(null)
+    }
   }
   const run = async (perform: (snapshot: T, canCommit: () => boolean) => Promise<T | undefined>) => {
     if (!ready || query.data === undefined || lease.current === null) return
@@ -87,25 +112,11 @@ function useGuardedMediaField<T>(
     const canCommit = () => current() && isUjatRecruitmentInfoWindowOpen(target.window)
     const end = beginBlockingOverlay()
     setBusy(true)
-    const detailKey = queryKeys.detail('remote', String(target.programId))
     try {
       const confirmed = await perform(query.data, canCommit)
       if (confirmed === undefined || !isProgramThumbnailPreviewSessionCurrent(auth)) return
-      // Cancel old reads before adopting the confirmed result, and merge only the addressed row.
-      await client.cancelQueries({ queryKey: detailKey, exact: true })
-      await client.cancelQueries({ queryKey: prefix })
-      if (!isProgramThumbnailPreviewSessionCurrent(auth)) return
-      client.setQueryData<Program>(detailKey, old => patchConfirmedUjatMedia(old, target, patch(confirmed)))
-      client.setQueriesData<T>({ queryKey: prefix }, confirmed)
-      if (kind === 'attachments') {
-        const attachmentKey = programMediaQueryKeys.attachments(target.programId, target.recruitmentId)
-        await client.cancelQueries({ queryKey: attachmentKey, exact: true })
-        if (isProgramThumbnailPreviewSessionCurrent(auth)) client.setQueryData(attachmentKey, confirmed)
-      }
-      if (isProgramThumbnailPreviewSessionCurrent(auth)) {
-        void client.invalidateQueries({ queryKey: detailKey, exact: true, refetchType: 'none' })
-        invalidateUjatProgramListCaches(client)
-      }
+      // Adopt only confirmed server media, even if the original panel has closed.
+      await adoptConfirmed(confirmed, auth, true)
     } catch (error) {
       // No automatic mutation retry. Preserve the last confirmed display until a fresh GET.
       if (current()) setFailure(errorMessage(error))
