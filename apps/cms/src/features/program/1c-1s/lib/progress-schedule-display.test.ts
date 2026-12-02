@@ -43,13 +43,25 @@ describe('1사1교 진행 현황 일정 기준', () => {
     })).toEqual([first])
   })
 
-  it('실제 확정 교육 종료 후 캐시의 진행 대기를 완료 표시로 보정한다', () => {
-    const first = { ...confirmed, endAt: '2026-04-27T01:30:00Z', deliveryScheduleStatus: 'SCHEDULED' }
+  it('종료시각이 지났어도 서버의 진행 상태를 완료나 정산 가능 상태로 위조하지 않는다', () => {
+    const first = { ...confirmed, endAt: '2000-04-27T01:30:00Z', deliveryScheduleStatus: 'SCHEDULED' }
     const input = { sessions: [first], instructorAssignedScheduleIds: [187538] }
-    expect(resolveCompanySchoolProgressDisplaySessions(input, new Date('2026-04-27T01:29:59Z')))
-      .toEqual([first])
-    expect(resolveCompanySchoolProgressDisplaySessions(input, new Date('2026-04-27T01:30:00Z')))
-      .toEqual([{ ...first, status: 'completed', deliveryScheduleStatus: 'COMPLETED' }])
+    const display = resolveCompanySchoolProgressDisplaySessions(input)
+    expect(display).toEqual([first])
+    expect(display[0]).toBe(first)
+    const completed = { ...first, status: 'completed' as const, deliveryScheduleStatus: 'COMPLETED' }
+    expect(resolveCompanySchoolProgressDisplaySessions({ ...input, sessions: [completed] }))
+      .toEqual([completed])
+  })
+
+  it('배정 기록이 남아 있어도 취소·비활성 교육 일정을 확정 교육으로 표시하지 않는다', () => {
+    for (const deliveryScheduleStatus of ['CANCELLED', 'CANCELED', 'DELETED', 'INACTIVE', 'VOID']) {
+      expect(resolveCompanySchoolProgressDisplaySessions({
+        sessions: [{ ...confirmed, deliveryScheduleStatus }],
+        hopeEducationSessions: [hope],
+        instructorAssignedScheduleIds: [187538],
+      })).toEqual([hope])
+    }
   })
 
   it('실제 배정이 없는 materialized 희망일은 완료 교육으로 간주하지 않는다', () => {
