@@ -104,6 +104,7 @@ import { fetchCompanySchoolAssignmentBoard } from '@/features/program/1c-1s/api/
 import { fetchGeneralInstructorAssignmentBoard } from '@/features/program/general/api/instructor-assignment-board-service'
 import { resolveInstructorAssignmentScheduleId } from '@/features/program/general/lib/resolve-instructor-assignment-schedule-id'
 import { collectCompanySchoolConfirmedScheduleIds } from '@/features/program/1c-1s/lib/company-school-assignment-policy'
+import { invalidateCompanySchoolAssignmentProgress } from '@/features/program/1c-1s/lib/company-school-assignment-progress-cache'
 import {
   buildCompanySchoolWaitingInstructorRows,
   buildCompanySchoolAssignedInstructorRows,
@@ -928,15 +929,17 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
 
   const invalidateAssignmentBoard = useCallback(async () => {
     if (isCompanySchool) {
-      await queryClient.invalidateQueries({
-        queryKey: companySchoolQueryKeys.instructorAssignmentConflicts(programId),
-      })
+      await invalidateCompanySchoolAssignmentProgress(
+        queryClient,
+        programId,
+        organizationApplicationIdForDetail || undefined
+      )
       return
     }
     await queryClient.invalidateQueries({
       queryKey: generalProgramProgressQueryKeys.instructorAssignments(programId),
     })
-  }, [isCompanySchool, programId, queryClient])
+  }, [isCompanySchool, programId, queryClient, organizationApplicationIdForDetail])
 
   /** 일반 기관 · 기간 지정 — 승인 후 희망 일정 확정(PUT requestedScheduleIds). 확정 전에는 강사 배정 불가 */
   const requestedScheduleConfirmOptions = useMemo(
