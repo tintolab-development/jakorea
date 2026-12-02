@@ -52,9 +52,9 @@ describe('UJAT DEV 자동입력 케이스 목록', () => {
     expect(Object.values(UJAT_DEV_AUTOFILL_CASE_LABELS).some(label => label.startsWith('NEG'))).toBe(false)
   })
 
-  it('기본 사업 연도는 2026으로 고정한다', () => {
-    expect(resolveUjatDevAutofillDefaultBusinessYear(new Date('2026-10-20T12:00:00'))).toBe(2026)
-    expect(resolveUjatDevAutofillDefaultBusinessYear(new Date('2027-03-02T00:00:00'))).toBe(2026)
+  it('기본 사업 연도는 2027으로 고정한다', () => {
+    expect(resolveUjatDevAutofillDefaultBusinessYear(new Date('2026-12-02T12:00:00'))).toBe(2027)
+    expect(resolveUjatDevAutofillDefaultBusinessYear(new Date('2027-03-02T00:00:00'))).toBe(2027)
   })
 })
 
