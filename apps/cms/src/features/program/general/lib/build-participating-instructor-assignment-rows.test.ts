@@ -106,6 +106,7 @@ function build(input: {
   assignments?: InstructorAssignmentListItemEnriched[]
   isCompanySchool?: boolean
   maxAssignableInstructors?: number | null
+  now?: Date
 }) {
   return buildParticipatingInstructorWaitingSchoolRowsFromBoard({
     instructor: instructor(input.memberId),
@@ -116,6 +117,7 @@ function build(input: {
     assignments: input.assignments ?? assignments,
     instructorMemberId: input.memberId,
     maxAssignableInstructors: input.maxAssignableInstructors,
+    now: input.now ?? new Date('2026-11-01T00:00:00Z'),
   })
 }
 
@@ -229,7 +231,7 @@ describe('buildParticipatingInstructorWaitingSchoolRowsFromBoard', () => {
     expect(assignedRows).toEqual([])
   })
 
-  it('1사1교: 다 찬 날짜 행만 배정 불가', () => {
+  it('1사1교: 확정한 날짜만 노출하고 정원 도달 시 배정 불가', () => {
     const rows = build({
       memberId: '190102',
       isCompanySchool: true,
@@ -243,9 +245,27 @@ describe('buildParticipatingInstructorWaitingSchoolRowsFromBoard', () => {
       assignments: [assignment(1, 190076, 1691529, 187447)],
     })
     const statusById = Object.fromEntries(rows.map(r => [r.resolvedScheduleId, r.assignmentStatus]))
-    expect(statusById).toEqual({ 187447: 'unavailable', 187448: 'waiting' })
+    expect(statusById).toEqual({ 187447: 'unavailable' })
     // 시안 「배정 강사 수」 — 기관 신청 단위 배정 강사 수
-    expect(rows.map(r => r.assignedInstructorCountLabel)).toEqual(['1명', '1명'])
+    expect(rows.map(r => r.assignedInstructorCountLabel)).toEqual(['1명'])
+  })
+
+  it('1사1교: 정원 미달이어도 확정되지 않은 다른 지망은 배정 후보에서 제외', () => {
+    const rows = build({
+      memberId: '190102', isCompanySchool: true, maxAssignableInstructors: 3,
+      schoolRows: [twoScheduleSchool],
+      assignments: [assignment(1, 190076, 1691529, 187447, 'COMPLETED')],
+    })
+    expect(rows.map(r => [r.resolvedScheduleId, r.assignmentStatus])).toEqual([[187447, 'waiting']])
+  })
+
+  it('1사1교: UTC 환경과 무관하게 한국 기준 전날만 선택 불가', () => {
+    const rows = build({
+      memberId: '190102', isCompanySchool: true, schoolRows: [twoScheduleSchool], assignments: [],
+      now: new Date('2026-11-05T15:00:00Z'),
+    })
+    expect(Object.fromEntries(rows.map(r => [r.resolvedScheduleId, r.assignmentStatus])))
+      .toEqual({ 187447: 'unavailable', 187448: 'waiting' })
   })
 
   it('취소된 배정은 최대 배정 수에 포함하지 않는다', () => {
@@ -286,6 +306,7 @@ describe('배정 대기 자택과의 거리 (기관형 · education-scope organi
         assignments,
         instructorMemberId: '190102',
         maxAssignableInstructors: 2,
+        now: new Date('2026-11-01T00:00:00Z'),
         organizationDistances: [
           { organizationId: 1, organizationApplicationId: 1691530, distanceKm: 34.5, longDistance: false },
           { organizationId: null, organizationApplicationId: 1691529, distanceKm: 231.5, longDistance: true },
