@@ -15,6 +15,7 @@ import type { InstructorRoleKey } from '@/features/program/general/model/school-
 import { shouldUseCompanySchoolApplicationsRemoteApi } from '@/features/program/1c-1s/api/capabilities'
 import { companySchoolQueryKeys } from '@/features/program/1c-1s/api/query-keys'
 import { fetchCompanySchoolAssignmentBoard } from '@/features/program/1c-1s/api/instructor-assignment-conflict-service'
+import { collectCompanySchoolConfirmedScheduleIds } from '@/features/program/1c-1s/lib/company-school-assignment-policy'
 import {
   buildCompanySchoolAssignedInstructorRows,
   buildCompanySchoolWaitingInstructorRows,
@@ -91,7 +92,12 @@ export function ApplicantInstitutionInstructorAssignTab({
       sessions,
       approvedInstructors: boardQuery.data.approvedInstructorApplications,
       assignedInstructorMemberIds: assignedMemberIds,
-      // 배정 완료(강사 × 일정) 건만 숨긴다 (QA 2026-11-13 1사1교 #12)
+      // 확정 본교육 일정만 추가 배정 가능. 취소 배정 행은 기존 정책대로 제외.
+      companySchoolAssignmentPolicy: {
+        confirmedScheduleIds: collectCompanySchoolConfirmedScheduleIds(
+          boardQuery.data.assignments, organizationApplicationId
+        ),
+      },
       assignedInstructorSchedulePairs: collectCompanySchoolAssignedInstructorSchedulePairs(
         boardQuery.data.assignments,
         organizationApplicationId
