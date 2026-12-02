@@ -14,6 +14,10 @@ import {
   type WaitingInstructorAssignmentStatus,
 } from '@/features/program/general/lib/waiting-instructor-assignment'
 import { resolveOneSchoolPerDayAssignmentStatus } from '@/features/program/1c-1s/lib/one-school-per-day-conflict'
+import {
+  filterCompanySchoolAssignmentSessions,
+  isCompanySchoolPastAssignmentDate,
+} from './company-school-assignment-policy'
 import type { InstructorAssignmentListItemEnriched } from '@/features/program/general/api/instructor-assignment-types'
 import type { InstructorApplicationListItemResponse } from '@/shared/api/generated/dashboard/schemas/instructorApplicationListItemResponse'
 import { extractLectureDateKey } from '@/features/program/1c-1s/lib/one-school-per-day-conflict'
@@ -100,7 +104,7 @@ function formatWaitingInstructorDistance(
   return formatDistanceKm(km)
 }
 
-/** 일반 기관형 — 이 기관 신청까지의 거리만 쓴다. 없으면 표시하지 않는다(다른 기관 거리 대체 금지). */
+/** 기관형·1사1교 — 현재 기관 신청까지의 거리만 쓴다. 다른 기관 거리 대체 금지. */
 function formatWaitingInstructorOrganizationDistance(
   app: InstructorApplicationListItemResponse,
   organizationApplicationId: string
@@ -209,8 +213,8 @@ export function buildCompanySchoolWaitingInstructorRows(input: {
   assignedInstructorSchedulePairs?: ReadonlySet<string> | null
   occupiedLectureDatesByInstructorId?: Map<string, Set<string>> | null
   /**
-   * 일반 기관형만 넘긴다. 있으면 「기관과의 거리」를 강사 신청의 기관별 거리에서 이 기관 신청 id로 찾는다.
-   * 없으면(1사1교) 기존처럼 신청 단위 distanceKm를 쓴다.
+   * 기관형·1사1교에서 현재 기관 신청 id를 넘긴다. 기관별 거리에서 정확히 해당 id만 찾는다.
+   * 기관 범위가 없는 기존 호출은 신청 단위 distanceKm를 유지한다.
    */
   organizationApplicationId?: string | null
   /**
@@ -220,11 +224,17 @@ export function buildCompanySchoolWaitingInstructorRows(input: {
   candidateApplicationStatuses?: readonly string[] | 'any'
   /** 희망 일정 순위 라벨. 기본 `round`(기존 동작). {@link CompanySchoolHopeSessionLabelMode} */
   hopeSessionLabel?: CompanySchoolHopeSessionLabelMode
+  /** 1사1교 전용. 일반 기관형 호출에는 전달하지 않는다. */
+  companySchoolAssignmentPolicy?: { confirmedScheduleIds: ReadonlySet<string>; now?: Date }
 }): CompanySchoolWaitingInstructorRow[] {
   const hopeSessionLabelMode = input.hopeSessionLabel ?? 'round'
   const organizationApplicationId = input.organizationApplicationId?.trim() || null
   const candidateStatuses = input.candidateApplicationStatuses ?? WAITING_CANDIDATE_APPROVED_STATUSES
-  const sessions = (input.sessions ?? []).filter(s => Boolean(extractLectureDateKey(s.date) || s.date))
+  const policy = input.companySchoolAssignmentPolicy
+  const candidateSessions = (input.sessions ?? []).filter(s => Boolean(extractLectureDateKey(s.date) || s.date))
+  const sessions = policy
+    ? filterCompanySchoolAssignmentSessions(candidateSessions, policy.confirmedScheduleIds)
+    : candidateSessions
   if (sessions.length === 0) return []
 
   const assignedPairs = input.assignedInstructorSchedulePairs ?? null
@@ -261,7 +271,9 @@ export function buildCompanySchoolWaitingInstructorRows(input: {
         occupied
       )
       const assignmentStatus: WaitingInstructorAssignmentStatus =
-        session.scheduleUnresolved ? 'unavailable' : conflictStatus
+        session.scheduleUnresolved || (policy != null && isCompanySchoolPastAssignmentDate(session, policy.now))
+          ? 'unavailable'
+          : conflictStatus
 
       rows.push({
         id: `${memberId}__${scheduleKey}`,

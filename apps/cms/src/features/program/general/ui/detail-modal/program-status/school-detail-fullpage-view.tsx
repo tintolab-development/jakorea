@@ -104,6 +104,14 @@ import { fetchCompanySchoolAssignmentBoard } from '@/features/program/1c-1s/api/
 import { fetchGeneralInstructorAssignmentBoard } from '@/features/program/general/api/instructor-assignment-board-service'
 import { resolveInstructorAssignmentScheduleId } from '@/features/program/general/lib/resolve-instructor-assignment-schedule-id'
 import {
+  assertCompanySchoolAssignmentDatesCurrent,
+  assertCompanySchoolSingleAssignmentSchedule,
+  collectCompanySchoolConfirmedScheduleIds,
+  COMPANY_SCHOOL_PAST_ASSIGNMENT_DATE_MESSAGE,
+  COMPANY_SCHOOL_SINGLE_ASSIGNMENT_SCHEDULE_MESSAGE,
+} from '@/features/program/1c-1s/lib/company-school-assignment-policy'
+import { invalidateCompanySchoolAssignmentProgress } from '@/features/program/1c-1s/lib/company-school-assignment-progress-cache'
+import {
   buildCompanySchoolWaitingInstructorRows,
   buildCompanySchoolAssignedInstructorRows,
   collectCompanySchoolAssignedInstructorSchedulePairs,
@@ -120,6 +128,7 @@ import { AffiliatedFinancialCompanyValue } from '@/features/program/1c-1s/ui/aff
 import {
   buildCompanySchoolHopeScheduleBlocks,
   resolveCompanySchoolConfirmedSessions,
+  resolveCompanySchoolProgressDisplaySessions,
 } from '@/features/program/1c-1s/lib/progress-schedule-display'
 import {
   getGeneralProgramApiErrorMessage,
@@ -855,6 +864,9 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
     organizationScheduleAssignmentsQuery.isError
 
   const applicationTabScheduleSessions = useMemo(() => {
+    if (isCompanySchool) {
+      return resolveCompanySchoolProgressDisplaySessions(row)
+    }
     return resolveParticipatingInstitutionApplicationScheduleSessions({
       isCompanySchool,
       isGeneralOrganization: isGeneralOrgProgram,
@@ -869,6 +881,7 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
     isCompanySchool,
     isGeneralOrgProgram,
     participantSessions,
+    row,
   ])
 
   const applicationTabScheduleEmptyMessage = useMemo(() => {
@@ -927,15 +940,17 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
 
   const invalidateAssignmentBoard = useCallback(async () => {
     if (isCompanySchool) {
-      await queryClient.invalidateQueries({
-        queryKey: companySchoolQueryKeys.instructorAssignmentConflicts(programId),
-      })
+      await invalidateCompanySchoolAssignmentProgress(
+        queryClient,
+        programId,
+        organizationApplicationIdForDetail || undefined
+      )
       return
     }
     await queryClient.invalidateQueries({
       queryKey: generalProgramProgressQueryKeys.instructorAssignments(programId),
     })
-  }, [isCompanySchool, programId, queryClient])
+  }, [isCompanySchool, programId, queryClient, organizationApplicationIdForDetail])
 
   /** 일반 기관 · 기간 지정 — 승인 후 희망 일정 확정(PUT requestedScheduleIds). 확정 전에는 강사 배정 불가 */
   const requestedScheduleConfirmOptions = useMemo(
@@ -1717,9 +1732,14 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
           ? [...assignmentBoard.approvedInstructorApplications, ...pendingApplications]
           : assignmentBoard.approvedInstructorApplications,
         assignedInstructorMemberIds: assignedMemberIds,
-        // 1사1교: 배정 완료(강사 × 일정) 건만 숨긴다
+        // 1사1교: 기관에서 확정한 본교육 일정에만 추가 배정한다.
         ...(isCompanySchool
           ? {
+              companySchoolAssignmentPolicy: {
+                confirmedScheduleIds: collectCompanySchoolConfirmedScheduleIds(
+                  assignmentBoard.assignments, String(row.organizationApplicationId)
+                ),
+              },
               assignedInstructorSchedulePairs: collectCompanySchoolAssignedInstructorSchedulePairs(
                 assignmentBoard.assignments,
                 String(row.organizationApplicationId)
@@ -1727,8 +1747,10 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
             }
           : {}),
         occupiedLectureDatesByInstructorId,
-        // 일반 기관형: 강사 신청의 기관별 거리에서 이 기관을 찾는다(1사1교는 기존 신청 단위 거리)
-        organizationApplicationId: isGeneralOrgProgram ? row.organizationApplicationId : null,
+        // 기관형·1사1교 모두 현재 기관 신청 ID의 거리만 사용한다.
+        organizationApplicationId: (isGeneralOrgProgram || isCompanySchool)
+          ? row.organizationApplicationId
+          : null,
         ...(includePending ? { candidateApplicationStatuses: 'any' as const } : {}),
         hopeSessionLabel: waitingHopeSessionLabel,
       })
@@ -1841,6 +1863,16 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
         assignInFlightRef.current = true
         setAssignSubmitting(true)
         try {
+          const dateOf = (waitingRow: WaitingInstructorRow) => ({
+            date: waitingRow.hopeDate ?? waitingRow.hopeScheduleLine,
+          })
+          if (isCompanySchool) {
+            assertCompanySchoolAssignmentDatesCurrent(rows.map(dateOf))
+            assertCompanySchoolSingleAssignmentSchedule(rows.map(waitingRow => ({
+              resolvedScheduleId: (waitingRow as { resolvedScheduleId?: number | null }).resolvedScheduleId,
+              requestedScheduleId: (waitingRow as { requestedScheduleId?: number }).requestedScheduleId,
+            })))
+          }
           let leadAssigned = currentAssignedCount > 0 && assignedRows.some(i => i.role === 'lead')
           for (const waitingRow of rows) {
             const memberIdRaw =
@@ -1896,6 +1928,7 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
               pendingAssignNotifyRef.current?.manualNotifyAt,
               { allowOnAnnouncement: !isCompanySchool }
             )
+            if (isCompanySchool) assertCompanySchoolAssignmentDatesCurrent([dateOf(waitingRow)])
             await createInstructorAssignmentRemote(programId, {
               instructorMemberId: memberId,
               ...scheduleTarget,
@@ -1924,6 +1957,20 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
             showApprovalAlarmSection,
           })
         } catch (error) {
+          if (isCompanySchool) {
+            // Refresh even on a later request failure: earlier requests may already have committed.
+            await invalidateAssignmentBoard()
+            setSelectedWaitingKeys([])
+            setSelectAssignConfirmOpen(false)
+            setSelectAssignOverflowOpen(false)
+            if (error instanceof Error && (
+              error.message === COMPANY_SCHOOL_PAST_ASSIGNMENT_DATE_MESSAGE ||
+              error.message === COMPANY_SCHOOL_SINGLE_ASSIGNMENT_SCHEDULE_MESSAGE
+            )) {
+              showAlert({ title: '배정 실패', content: error.message })
+              return
+            }
+          }
           const code =
             error && typeof error === 'object' && 'response' in error
               ? String(
@@ -2357,6 +2404,10 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
       setAssignSubmitting(true)
       pendingAssignNotifyRef.current = payload
       try {
+        if (isCompanySchool) {
+          assertCompanySchoolAssignmentDatesCurrent(selectedSessions)
+          assertCompanySchoolSingleAssignmentSchedule(selectedSessions)
+        }
         const assignmentNotify = toInstructorAssignmentCreateNotifyTiming(
           payload.notifyTiming,
           payload.manualNotifyAt,
@@ -2392,6 +2443,7 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
             })
             return
           }
+          if (isCompanySchool) assertCompanySchoolAssignmentDatesCurrent([session])
           await createInstructorAssignmentRemote(programId, {
             instructorMemberId: memberId,
             ...scheduleTarget,
@@ -2414,6 +2466,19 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
           showApprovalAlarmSection: meta?.isNewApproval ?? false,
         })
       } catch (error) {
+        if (isCompanySchool) {
+          await invalidateAssignmentBoard()
+          pendingAddAssignRef.current = null
+          setAddAssignModalOpen(false)
+          setAddModalOpenedFromOverflow(false)
+          if (error instanceof Error && (
+            error.message === COMPANY_SCHOOL_PAST_ASSIGNMENT_DATE_MESSAGE ||
+            error.message === COMPANY_SCHOOL_SINGLE_ASSIGNMENT_SCHEDULE_MESSAGE
+          )) {
+            showAlert({ title: '배정 실패', content: error.message })
+            return
+          }
+        }
         const code =
           error && typeof error === 'object' && 'response' in error
             ? String(

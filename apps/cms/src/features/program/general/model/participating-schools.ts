@@ -94,6 +94,8 @@ export interface ParticipatingSchoolRow {
    * 진행 현황 목록·상세 「교육 진행 일정」은 이 값(상세는 OSA 배정이 있으면 OSA)을 쓴다.
    */
   sessions?: ParticipatingSchoolSession[]
+  /** 참여자 응답의 실제 강사 배정 일정 ID. undefined는 구버전 API, []는 활성 배정 없음. */
+  instructorAssignedScheduleIds?: number[]
   /** 기관 신청 희망 일정. 진행 현황 「교육 진행 일정」 표시에는 쓰지 않는다. */
   hopeEducationSessions?: ParticipatingSchoolSession[]
   /** 기관 신청 B — organization-applications `preferredEducationSchedules` 원본 */
