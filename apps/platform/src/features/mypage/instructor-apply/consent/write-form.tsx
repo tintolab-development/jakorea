@@ -1,4 +1,5 @@
 import { getNoticeSubjectBirthRangeMessage } from './notice-subject-birth-range'
+import { recoverPortalConsentVersion } from './portal-consent-version-recovery'
 import { applyFrozenNoticeSubjectMemberName, prepareFrozenNoticeDraft } from './prepare-frozen-notice-draft'
 import {
   buildPlatformConsentFillOptions,
@@ -503,14 +504,28 @@ export function SchemaConsentWriteForm({
           }
           onComplete()
         })
-        .catch(error => {
+        .catch(async error => {
           const code = readPortalConsentTemplateErrorCode(error)
-          if (code === 'PORTAL_CONSENT_TEMPLATE_VERSION_CHANGED') {
-            void recoverPortalDraftVersion().catch(() => {
+          if (code === 'PORTAL_CONSENT_TEMPLATE_VERSION_CHANGED' ||
+              code === 'PORTAL_CONSENT_TEMPLATE_VERSION_MISMATCH') {
+            const isNotice = templateId === 'agreement-notice'
+            if (isNotice) setIsServerDraftLoading(true)
+            try {
+              await recoverPortalConsentVersion({
+                code,
+                documentId: state.portalDocument?.documentId,
+                refreshExisting: async documentId => {
+                  const document = await fetchPortalConsentDocumentDetail(documentId)
+                  applyServerDraftDocument(document, state.draft)
+                },
+                createLatest: recoverPortalDraftVersion,
+              })
+            } catch {
               setServerDraftUnavailable(true)
-            }).finally(() => {
+            } finally {
+              if (isNotice) setIsServerDraftLoading(false)
               openAlertCopy(buildRequestFailedAlertCopy(PORTAL_CONSENT_TEMPLATE_CHANGED_MESSAGE))
-            })
+            }
             return
           }
           if (code === 'PORTAL_CONSENT_REQUIRED_SIGNATURE_MISSING') {
@@ -520,22 +535,6 @@ export function SchemaConsentWriteForm({
           if (code && PORTAL_CONSENT_SUBMIT_ERROR_MESSAGES[code]) {
             // 오류 코드별 안내 — 시안 「처리 실패」 제목 아래 설명으로
             openAlertCopy(buildRequestFailedAlertCopy(PORTAL_CONSENT_SUBMIT_ERROR_MESSAGES[code]))
-            return
-          }
-          if (code === 'PORTAL_CONSENT_TEMPLATE_VERSION_MISMATCH') {
-            const documentId = state.portalDocument?.documentId
-            void (
-              documentId == null
-                ? recoverPortalDraftVersion()
-                : fetchPortalConsentDocumentDetail(documentId).then(document => {
-                    applyServerDraftDocument(document, state.draft)
-                  })
-            )
-              .catch(() => recoverPortalDraftVersion())
-              .catch(() => { setServerDraftUnavailable(true) })
-              .finally(() => {
-                openAlertCopy(buildRequestFailedAlertCopy(PORTAL_CONSENT_TEMPLATE_CHANGED_MESSAGE))
-              })
             return
           }
           openAlertCopy(resolvePlatformErrorAlert(error))
@@ -892,9 +891,9 @@ export function SchemaConsentWriteForm({
           }}
         >
           <fieldset
-            disabled={readOnly || isServerDraftLoading || serverDraftUnavailable}
+            disabled={readOnly || isServerDraftLoading || serverDraftUnavailable || (templateId === 'agreement-notice' && isSubmitting)}
             className={styles.fieldset}
-            aria-busy={isServerDraftLoading || undefined}
+            aria-busy={(isServerDraftLoading || (templateId === 'agreement-notice' && isSubmitting)) || undefined}
           >
             <PlatformConsentFormBody
               draft={state.draft}
