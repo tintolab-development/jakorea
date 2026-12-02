@@ -387,7 +387,9 @@ function UjatProgramRegistrationFullpageModalInner({
             // 범위를 가진다. 단계 키까지 포함해야 탭 왕복 시 이전 반기의 Form
             // 인스턴스를 재사용하지 않고 현재 반기 값으로 재수화한다.
             key={`${flow.activeStep}::${flow.selectedTemplateCode}::${flow.wizardDraftRevision}`}
-            value
+            // 신청 정보 단계는 일반 등록 위저드와 같이 단락 선택·제목 옆 순서 이동 아이콘을 보여
+            // 화면 안에서도 선택 후 드래그로 순서를 바꿀 수 있게 한다.
+            value={flow.phase !== 'application'}
           >
             {/* 등록폼은 템플릿 편집이 아닌 작성 — 단락 제목·설명 고정, 빈 설명 숨김 */}
             <LockParagraphHeadingContext.Provider value={flow.phase === 'program'}>
