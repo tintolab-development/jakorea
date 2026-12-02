@@ -23,6 +23,12 @@ import type {
   ParticipatingIndividualInstructorWaitingScheduleRow,
 } from '@/features/program/general/lib/participating-individual-instructor-assignment-types'
 import { extractLectureDateKey } from '@/features/program/1c-1s/lib/one-school-per-day-conflict'
+import {
+  collectCompanySchoolConfirmedScheduleIds,
+  filterCompanySchoolAssignmentSessions,
+  isCompanySchoolConfirmedEducationAssignment,
+  isCompanySchoolPastAssignmentDate,
+} from '@/features/program/1c-1s/lib/company-school-assignment-policy'
 import { getParticipatingSchoolAssignmentSessions } from '@/features/program/general/lib/participating-school-assignment-sessions'
 import { hasAssignableOrganizationInstructorSchedule } from '@/features/program/general/lib/organization-instructor-assignable-schedule'
 import { formatApiDistanceKmDisplay } from '@/shared/lib/format-api-distance-km'
@@ -350,6 +356,8 @@ export function buildParticipatingInstructorWaitingSchoolRowsFromBoard(input: {
   maxAssignableInstructors?: number | null
   /** education-scope `organizations[]` — 배정 대기 대상 기관 전체 거리(서버값). 없으면 '-' */
   organizationDistances?: WaitingOrganizationDistance[]
+  /** 1사1교 KST 날짜 기준 (회귀 테스트에서 고정 가능). */
+  now?: Date
 }): InstructorWaitingSchoolRow[] {
   const assignedBySchedule = buildAssignedInstructorsBySchedule(input.assignments)
   const maxAssignableInstructors = normalizeMaxAssignableInstructors(input.maxAssignableInstructors)
@@ -362,8 +370,7 @@ export function buildParticipatingInstructorWaitingSchoolRowsFromBoard(input: {
   for (const a of input.assignments) {
     if (a.instructorMemberId == null) continue
     if (String(a.instructorMemberId) !== input.instructorMemberId) continue
-    const status = (a.assignmentStatus ?? '').toUpperCase()
-    if (status === 'CANCELLED' || status === 'CANCELED') continue
+    if (!isCompanySchoolConfirmedEducationAssignment(a)) continue
     if (a.organizationApplicationId != null) {
       assignedOrgAppIds.add(String(a.organizationApplicationId))
     }
@@ -377,7 +384,10 @@ export function buildParticipatingInstructorWaitingSchoolRowsFromBoard(input: {
     const orgAppId = school.organizationApplicationId
     if (orgAppId && assignedOrgAppIds.has(orgAppId)) continue
 
-    const assignmentSessions = getParticipatingSchoolAssignmentSessions(school)
+    const assignmentSessions = filterCompanySchoolAssignmentSessions(
+      getParticipatingSchoolAssignmentSessions(school),
+      collectCompanySchoolConfirmedScheduleIds(input.assignments, orgAppId)
+    )
     if (assignmentSessions.length === 0) continue
     // 1사1교 시안(06-2 01) — 정원(maxAssignableInstructors)에 도달한 일정만 남으면 「배정 불가」
     const resolveStatus = (
@@ -388,6 +398,7 @@ export function buildParticipatingInstructorWaitingSchoolRowsFromBoard(input: {
       const capStatus = resolveWaitingAssignmentStatus(
         sessions.filter(
           session =>
+            !isCompanySchoolPastAssignmentDate(session, input.now) &&
             !isSessionAtInstructorCap(school, session, assignedBySchedule, maxAssignableInstructors)
         )
       )
