@@ -1105,6 +1105,9 @@ export function fromDetail(
       textbookNameEn: dto.textbookNameEn,
       schoolId: dto.schoolId,
       district: dto.district,
+      educationTargetDetail: Object.prototype.hasOwnProperty.call(dto, 'educationTargetDetail')
+        ? dto.educationTargetDetail?.trim() ?? ''
+        : details.educationTargetDetail,
       targetLevel: persistedTargetLevels[0],
       targetLevels:
         columnSource !== undefined || persistedTargetLevels.length > 0

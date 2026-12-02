@@ -44,11 +44,17 @@ export function programRecruitmentThumbnailOwner(recruitmentId: number): AdminFi
   return programRecruitmentFileOwner(recruitmentId, ADMIN_FILE_PURPOSE.PROGRAM_THUMBNAIL)
 }
 
+/** Existing row PATCH contract extension; not part of create or program-wide requests. */
+export type ProgramRecruitmentRowPatchRequest = ProgramRecruitmentRequest & {
+  educationTargetDetail?: string
+  expectedProgramUpdatedAt?: string
+}
+
 /** PATCH …/recruitments/{recruitmentId} — 보낸 필드만 바꾼다. `""`는 비움, null·생략은 유지 */
 export async function patchProgramRecruitment(
   programId: number,
   recruitmentId: number,
-  body: ProgramRecruitmentRequest
+  body: ProgramRecruitmentRowPatchRequest
 ): Promise<ProgramRecruitmentResponse> {
   const updated = unwrapApiBody<ProgramRecruitmentResponse>(
     await customInstance({ url: rowPath(programId, recruitmentId), method: 'PATCH', data: body })

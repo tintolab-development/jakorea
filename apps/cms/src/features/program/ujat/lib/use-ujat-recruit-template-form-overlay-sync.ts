@@ -48,7 +48,9 @@ const INSTITUTION_DIRTY_FIELD_KEYS: Record<string, readonly string[]> = {
   startDate: [INSTITUTION_KEYS.programRange],
   endDate: [INSTITUTION_KEYS.programRange],
   targetLevels: [INSTITUTION_KEYS.targetLevels],
+  // Retain the legacy key only for old saved template form snapshots.
   district: [INSTITUTION_KEYS.district],
+  educationTargetDetail: [INSTITUTION_KEYS.district],
   applicationStartDate: [INSTITUTION_KEYS.recruitRange],
   applicationEndDate: [INSTITUTION_KEYS.recruitRange],
   resultAnnouncementDate: [INSTITUTION_KEYS.resultAnnounce],
@@ -252,8 +254,9 @@ export function programToUjatRecruitTemplateFormValues(
     if (contact?.name?.trim()) next.recruitmentContactOrganizationName = contact.name
     if (contact?.phone?.trim()) next.contactPhone = contact.phone
     if (contact?.email?.trim()) next.contactEmail = contact.email
-    const district = overlay[INSTITUTION_KEYS.district]
-    if (typeof district === 'string' && district.trim()) next.district = district
+    const targetDetail = overlay[INSTITUTION_KEYS.district]
+    next.educationTargetDetail = typeof targetDetail === 'string'
+      ? targetDetail : next.educationTargetDetail ?? ''
     const targetLevels = readOverlayStringList(overlay, INSTITUTION_KEYS.targetLevels)
     if (targetLevels && targetLevels.length > (next.targetLevels?.length ?? 0)) {
       next.targetLevels = targetLevels as ProgramDetailEditFormValues['targetLevels']

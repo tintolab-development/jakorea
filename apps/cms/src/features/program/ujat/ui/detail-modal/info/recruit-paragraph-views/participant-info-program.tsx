@@ -287,11 +287,11 @@ export function UjatRecruitParticipantInfoProgramView({
             label="교육 대상 상세"
             readOnlyDisplay={startedInfoOnly}
             validationKey="recruit.institution.targetLevelDetail"
-            view={program.district ?? '-'}
+            view={(program.educationTargetDetail ?? program.generalCommonInfo?.participantRecruitmentInfo?.educationTargetDetail)?.trim() || '-'}
             edit={
               isEdit && form ? (
                 <Controller
-                  name="district"
+                  name="educationTargetDetail"
                   control={form.control}
                   render={({ field }) => (
                     <CmsInput

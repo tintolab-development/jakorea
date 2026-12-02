@@ -144,6 +144,11 @@ import {
   type StartedUjatRecruitmentSession,
 } from '@/features/program/ujat/lib/started-ujat-recruitment-info-save'
 import {
+  buildUjatInstitutionEducationTargetSave,
+  captureUjatInstitutionEducationTargetSession,
+  type UjatInstitutionEducationTargetSession,
+} from '@/features/program/ujat/lib/ujat-institution-education-target-save'
+import {
   defaultEducationProgressTabForHalf,
   educationProgressScreenTitle,
   EDU_PROGRESS_LEGACY_TAB_MAP,
@@ -1151,6 +1156,23 @@ function UjatProgramDetailFullPageModalContent({
     !!displayProgram &&
     canUjatRecruitmentInfoEdit(displayProgram, activeRecruitTab)
 
+  const institutionTargetSessionRef = useRef<{
+    programId: string
+    session: UjatInstitutionEducationTargetSession | null
+  } | null>(null)
+  useLayoutEffect(() => {
+    if (!isEditModeRecruitParticipant || !displayProgram) {
+      institutionTargetSessionRef.current = null
+      return
+    }
+    if (institutionTargetSessionRef.current?.programId !== displayProgram.id) {
+      institutionTargetSessionRef.current = {
+        programId: displayProgram.id,
+        session: captureUjatInstitutionEducationTargetSession(displayProgram),
+      }
+    }
+  }, [isEditModeRecruitParticipant, displayProgram])
+
   const institutionsForm = useProgramDetailEditForm({
     program: displayProgram,
     isEditMode: isEditModeRecruitParticipant,
@@ -1173,10 +1195,17 @@ function UjatProgramDetailFullPageModalContent({
     onSaveEdit: displayProgram
       ? async (draft, patch) => {
             try {
+              const values = institutionsForm.getValues()
+              const target = buildUjatInstitutionEducationTargetSave({
+                program: displayProgram,
+                session: institutionTargetSessionRef.current?.session ?? null,
+                value: values.educationTargetDetail,
+                defaultValue: institutionsForm.formState.defaultValues?.educationTargetDetail,
+              })
               const canonicalDraft = applyUjatRecruitFormValuesToProgram(
                 draft,
                 'institution',
-                institutionsForm.getValues()
+                values
               )
               const { registrationOverlay: _omitRegistrationOverlay, ...recruitPatch } = patch
               const remotePatch = omitRecruitmentTabScheduleFields({
@@ -1189,6 +1218,7 @@ function UjatProgramDetailFullPageModalContent({
                 draft: canonicalDraft,
                 patch: remotePatch,
                 audience: 'participant',
+                ujatInstitutionEducationTarget: target,
                 refetchProgram: async id => {
                   const next = await fetchUjatProgramRemoteById(id)
                   if (!next) throw new Error('UJAT 프로그램 상세를 다시 불러오지 못했습니다.')

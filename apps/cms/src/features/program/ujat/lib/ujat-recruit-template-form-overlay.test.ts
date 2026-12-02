@@ -79,7 +79,8 @@ describe('UJAT recruit form overlay', () => {
     expect(programToDetailEditValues(applied).announcementTitle).toBeUndefined()
     expect(restored.recruitmentContactOrganizationName).toBe('JA Korea 문의')
     expect(restored.contactPhone).toBe('02-6085-6028')
-    expect(restored.district).toBe('서울 지역 초등학교')
+    expect(restored.educationTargetDetail).toBe('서울 지역 초등학교')
+    expect(restored.district).toBeUndefined()
     expect(restored.applicationMethod).toBe('<p>온라인 신청서 제출</p>')
   })
 
