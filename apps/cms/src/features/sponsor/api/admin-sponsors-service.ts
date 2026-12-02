@@ -149,9 +149,12 @@ export class SponsorLogoRegistrationError extends Error {
 
 /** No authoritative create result: do not assume the server rolled back the POST. */
 export class SponsorCreationUnconfirmedError extends Error {
-  constructor(readonly originalError: unknown) {
+  readonly originalError: unknown
+
+  constructor(originalError: unknown) {
     super('후원사 등록 결과를 확인할 수 없습니다.')
     this.name = 'SponsorCreationUnconfirmedError'
+    this.originalError = originalError
   }
 }
 
