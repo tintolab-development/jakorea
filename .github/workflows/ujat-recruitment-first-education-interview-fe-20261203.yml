@@ -94,6 +94,17 @@ jobs:
           const assert = require('node:assert/strict')
           const report = JSON.parse(require('node:fs').readFileSync('apps/cms/ujatslot-fe-results.json','utf8'))
           const expected = ["src/features/program/ujat/api/interview-selected-slots.test.ts","src/features/program/ujat/lib/started-ujat-recruitment-info-save.test.ts","src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.test.ts","src/features/template/ui/form-set/recruit-form/shared/recruit-detail-info-media.test.ts","src/features/program/shared/lib/persist-recruitment-row-save.test.ts","src/features/program/ujat/lib/ujat-program-registration-required-fields.test.ts","src/features/program/ujat/api/guarded-recruitment-media.test.ts","src/features/program/ujat/ui/detail-modal/info/ujat-guarded-recruitment-media-fields.test.tsx","src/features/program/shared/ui/program-detail/project-info/detail-info/detail-info-section-recruitment-method.test.tsx"]
+          console.log('UJAT_SLOT_FE_RECEIPT|' + JSON.stringify({success:report.success,total:report.numTotalTests,passed:report.numPassedTests,failed:report.numFailedTests,pending:report.numPendingTests,todo:report.numTodoTests,failedSuites:report.numFailedTestSuites}))
+          if (report.success !== true) {
+            for (const suite of report.testResults ?? []) {
+              const failed = (suite.assertionResults ?? []).filter(test => test.status !== 'passed')
+              if (suite.status === 'passed' && !failed.length) continue
+              console.log('UJAT_SLOT_FE_FAILED_SUITE|' + JSON.stringify({file:suite.name.replaceAll('\\','/').split('/apps/cms/').pop(),status:suite.status,message:String(suite.message ?? '').slice(0,6000)}))
+              for (const test of failed) {
+                console.log('UJAT_SLOT_FE_FAILED_TEST|' + JSON.stringify({name:test.fullName,status:test.status,failures:(test.failureMessages ?? []).map(message=>String(message).slice(0,6000))}))
+              }
+            }
+          }
           assert.equal(report.success,true)
           for (const key of ['numFailedTests','numPendingTests','numTodoTests','numFailedTestSuites','numPendingTestSuites']) assert.equal(report[key],0,key)
           assert.equal(report.testResults.length,expected.length)
