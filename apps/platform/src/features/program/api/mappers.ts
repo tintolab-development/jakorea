@@ -737,12 +737,17 @@ function mapRecruitmentPhases(
     const seen = (typeSeen.get(typeKey) ?? 0) + 1
     typeSeen.set(typeKey, seen)
     const role = recruitmentRoleShort(row.recruitmentType)
-    const skipRolePrefix =
-      detailCase === 'ujat-volunteer' || detailCase === 'ujat-participant'
+    const isUjatCase = detailCase === 'ujat-volunteer' || detailCase === 'ujat-participant'
+    // UJAT 상세는 역할 접두어를 쓰지 않는다. 다만 상·하반기 봉사자 행이 함께 오면
+    // 블록이 같은 이름으로 반복되므로 반기 라벨(「상반기 봉사자」)만 붙인다(QA UJAT_봉사자 4).
+    const ujatSplitHalves = isUjatCase && (typeCounts.get(typeKey) ?? 0) > 1
+    const skipRolePrefix = isUjatCase && !ujatSplitHalves
     const halfTag = skipRolePrefix ? null : volunteerHalfRoleTag(row)
     const roleTag = skipRolePrefix
       ? null
-      : (halfTag ??
+      : ujatSplitHalves
+        ? halfTag
+        : (halfTag ??
         (qualify && (typeCounts.get(typeKey) ?? 0) > 1 ? `${role}${seen}` : qualify ? role : null))
     const selectionLabel = (base: string) => (roleTag ? `${roleTag} ${base}` : base)
     const periodLabel = halfTag

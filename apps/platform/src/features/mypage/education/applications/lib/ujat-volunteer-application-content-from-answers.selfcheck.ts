@@ -66,6 +66,23 @@ const graduate = buildUjatVolunteerApplicationProfileFromAnswers({
 assert.equal(graduate?.previousTermLabel, '8기 2025년')
 assert.equal(graduate?.interviewScheduleLabel, '2026년 4월 3일(금) 10:00 ~ 10:30')
 
+// QA UJAT_봉사자 12: 면접 선택지 내부 키(interview-option:…)는 날짜·시각 문구로 바꾸고 키 그대로 노출하지 않는다
+const optionKeys = buildUjatVolunteerApplicationProfileFromAnswers({
+  [UJAT_PROGRAM_APPLICATION_FORM_VOLUNTEER_IDS.interviewSchedule]: [
+    'interview-option:2026-11-16T04:00-04:30',
+    'interview-option:broken',
+  ],
+  'ujatVolunteerApplication.universityName': '키대학교',
+})
+assert.equal(optionKeys?.interviewScheduleLabel, '2026년 11월 16일(월) 04:00 ~ 04:30')
+const optionSummary = buildUjatVolunteerApplicationProfileFromAnswers({
+  [UJAT_PROGRAM_APPLICATION_FORM_VOLUNTEER_IDS.interviewSchedule]: {
+    summary: 'interview-option:2026-11-16T04:00-04:30 | interview-slot:9',
+  },
+  'ujatVolunteerApplication.universityName': '요약대학교',
+})
+assert.equal(optionSummary?.interviewScheduleLabel, '2026년 11월 16일(월) 04:00 ~ 04:30')
+
 assert.equal(buildUjatVolunteerApplicationProfileFromAnswers({}), undefined)
 
 console.log('ujat-volunteer-application-content-from-answers.selfcheck: ok')

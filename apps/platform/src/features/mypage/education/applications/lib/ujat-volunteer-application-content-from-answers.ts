@@ -6,6 +6,7 @@ import {
   UJAT_PROGRAM_APPLICATION_VOLUNTEER_ROUTE_OPTIONS,
   UJAT_PROGRAM_APPLICATION_VOLUNTEER_ROUTE_OTHER_VALUE,
 } from '@jakorea/form-schema/paragraph-ids/ujat-program-application-form-volunteer-draft'
+import { formatDisplayClock, formatDisplayDate } from '@/shared/lib/format-display-date'
 import type { EducationUjatVolunteerApplicationContent } from '../model/types'
 
 const OVERLAY = {
@@ -120,6 +121,24 @@ function isOpaqueScheduleToken(value: string): boolean {
   return /^(interview-slot|schedule):/i.test(trimmed)
 }
 
+/** 면접 선택지 키 `interview-option:YYYY-MM-DDTHH:mm-HH:mm` (신청 폼 시각 그대로, 시간대 변환 없음) */
+const INTERVIEW_OPTION_TOKEN = /^interview-option:(\d{4}-\d{2}-\d{2})T(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/i
+
+/**
+ * 면접 선택지 키를 「2026년 11월 16일(월) 04:00 ~ 04:30」 문구로 바꾼다.
+ * 키 형식이 아니면 그대로 두고, 해석할 수 없는 키는 빈 문자열(내부 키를 화면에 내보내지 않음).
+ */
+function formatInterviewOptionToken(value: string): string {
+  const trimmed = value.trim()
+  if (!/^interview-option:/i.test(trimmed)) return trimmed
+  const match = INTERVIEW_OPTION_TOKEN.exec(trimmed)
+  if (!match) return ''
+  const [, date, startHour, startMinute, endHour, endMinute] = match
+  const dateLabel = formatDisplayDate(date)
+  if (!dateLabel) return ''
+  return `${dateLabel} ${formatDisplayClock(Number(startHour), Number(startMinute))} ~ ${formatDisplayClock(Number(endHour), Number(endMinute))}`
+}
+
 function mapInterviewSlotToken(raw: unknown): string {
   const record = asRecord(raw)
   if (record) {
@@ -131,7 +150,7 @@ function mapInterviewSlotToken(raw: unknown): string {
   }
   const text = readTrimmed(raw)
   if (!text || isOpaqueScheduleToken(text)) return ''
-  return text
+  return formatInterviewOptionToken(text)
 }
 
 function mapInterviewScheduleLabel(raw: unknown): string {
@@ -146,10 +165,16 @@ function mapInterviewScheduleLabel(raw: unknown): string {
       .split('|')
       .map(part => part.trim())
       .filter(part => part && !isOpaqueScheduleToken(part))
+      .map(formatInterviewOptionToken)
+      .filter(Boolean)
       .join('\n')
   }
   if (Array.isArray(record.selectedLabels)) {
-    const labels = record.selectedLabels.map(item => readTrimmed(item)).filter(label => label && !isOpaqueScheduleToken(label))
+    const labels = record.selectedLabels
+      .map(item => readTrimmed(item))
+      .filter(label => label && !isOpaqueScheduleToken(label))
+      .map(formatInterviewOptionToken)
+      .filter(Boolean)
     if (labels.length > 0) return labels.join('\n')
   }
   return ''
