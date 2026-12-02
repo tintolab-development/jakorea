@@ -3,6 +3,7 @@ import {
   addSponsorContact,
   createSponsor,
   SponsorLogoRegistrationError,
+  SponsorCreationUnconfirmedError,
   deleteSponsor,
   deleteSponsorContacts,
   deleteSponsorProgramHistories,
@@ -128,8 +129,8 @@ export function useSponsorMutations() {
     mutationFn: createSponsor,
     retry: false,
     onError: error => {
-      if (error instanceof SponsorLogoRegistrationError) {
-        // POST committed before the logo step failed; refresh all sponsor lists.
+      if (error instanceof SponsorLogoRegistrationError || error instanceof SponsorCreationUnconfirmedError) {
+        // A committed sponsor may already exist even if the response was lost.
         void invalidateSponsorListCaches(queryClient)
       }
     },

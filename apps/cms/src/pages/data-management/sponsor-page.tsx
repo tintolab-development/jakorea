@@ -11,7 +11,11 @@ import { serializeSponsorListFilters } from '@/features/sponsor/api/sponsor-filt
 import { useSponsorListQuery } from '@/features/sponsor/hooks/use-sponsor-list-query'
 import { useGatedInfiniteScroll } from '@/shared/hooks/use-gated-infinite-scroll'
 import { useSponsorMutations } from '@/features/sponsor/hooks/use-sponsor-mutations'
-import { SponsorLogoRegistrationError } from '@/features/sponsor/api/admin-sponsors-service'
+import {
+  SponsorLogoRegistrationError,
+  SponsorCreationUnconfirmedError,
+  sponsorCreateAttemptKey,
+} from '@/features/sponsor/api/admin-sponsors-service'
 import { CmsDataTable } from '@/shared/ui/cms-data-table'
 import {
   donationAmountColumnWidth,
@@ -118,6 +122,7 @@ export default function SponsorPage() {
   const [bulkSponsorDeleteBlockedOpen, setBulkSponsorDeleteBlockedOpen] = useState(false)
   const [registerModalOpen, setRegisterModalOpen] = useState(false)
   const registerInFlight = useRef(false)
+  const unconfirmedCreateAttempts = useRef(new Set<string>())
   const [actionResultModalOpen, setActionResultModalOpen] = useState(false)
   const [actionResultTitle, setActionResultTitle] = useState('')
   const [actionResultMessage, setActionResultMessage] = useState('')
@@ -273,13 +278,27 @@ export default function SponsorPage() {
     async (payload: SponsorRegisterPayload) => {
       // The pending state is rendered asynchronously; guard same-tick duplicate clicks too.
       if (!canWrite || registerInFlight.current) return
+      const attemptKey = sponsorCreateAttemptKey(payload)
+      if (unconfirmedCreateAttempts.current.has(attemptKey)) {
+        setRegisterModalOpen(false)
+        setActionResultTitle('후원사 등록 결과 확인 필요')
+        setActionResultMessage('동일한 등록 요청의 처리 결과가 확인되지 않았습니다. 목록에서 기존 후원사를 확인한 후 화면을 다시 불러와 주세요.')
+        setActionResultModalOpen(true)
+        return
+      }
       registerInFlight.current = true
       try {
         await createMutation.mutateAsync(payload)
         setRegisterModalOpen(false)
         showRegisterCompletedAlert()
       } catch (error) {
-        if (error instanceof SponsorLogoRegistrationError) {
+        if (error instanceof SponsorCreationUnconfirmedError) {
+          unconfirmedCreateAttempts.current.add(attemptKey)
+          setRegisterModalOpen(false)
+          setActionResultTitle('후원사 등록 결과 확인 필요')
+          setActionResultMessage(error.message + ' 이미 등록되었을 수 있으므로 신규 등록을 다시 하지 말고 목록에서 등록 여부를 확인해 주세요.')
+        } else if (error instanceof SponsorLogoRegistrationError) {
+          unconfirmedCreateAttempts.current.add(attemptKey)
           // Never offer a second POST after the first create has already committed.
           setRegisterModalOpen(false)
           setActionResultTitle('후원사 등록 완료 / 로고 확인 필요')
