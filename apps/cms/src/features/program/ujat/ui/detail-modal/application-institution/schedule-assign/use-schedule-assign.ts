@@ -185,6 +185,7 @@ export function useUjatInstitutionScheduleAssign(
         const organizationNames: Record<string, string> = {}
         const byApp = new Map<string, typeof slots>()
         const remoteSlotsByApp = new Map<string, typeof slots>()
+        const failedDetailReads = new Set<string>()
         for (const slot of slots) {
           const appId = slot.organizationApplicationId
           if (appId == null) continue
@@ -237,7 +238,8 @@ export function useUjatInstitutionScheduleAssign(
               scheduleIdByIsoDate,
             })
           } catch {
-            // 미배정 가능
+            // GET 실패를 미배정으로 단정하면 전체 교체 PUT에서 기존 슬롯이 사라질 수 있다.
+            failedDetailReads.add(appId)
           }
         }
 
@@ -254,7 +256,7 @@ export function useUjatInstitutionScheduleAssign(
           setHydrationError(null)
           const signatures = new Map<string, string>()
           const projections = new Map<string, string>()
-          const unresolved = new Set<string>()
+          const unresolved = new Set(failedDetailReads)
           const institutionIds = new Set<string>([
             ...byApp.keys(),
             ...regionAppIds,
@@ -503,7 +505,7 @@ export function useUjatInstitutionScheduleAssign(
         })
         const next = body ? serializeTemporaryScheduleSlots(body.slots) : ''
         if (next !== hydratedProjectionByInstitutionRef.current.get(institutionId)) {
-          return { ok: false as const, message: '기존 배정 일정 중 복원되지 않은 슬롯이 있습니다. 해당 기관 일정을 다시 확인해 주세요.' }
+          return { ok: false as const, message: '기존 배정 일정을 조회하지 못했거나 복원되지 않은 슬롯이 있습니다. 해당 기관 일정을 다시 확인해 주세요.' }
         }
       }
 

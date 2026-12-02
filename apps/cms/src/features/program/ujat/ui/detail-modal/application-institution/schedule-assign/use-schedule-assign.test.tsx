@@ -111,6 +111,39 @@ describe('UJAT registered assignment calendar hook', () => {
     expect(putUjatTemporarySchedule).not.toHaveBeenCalled()
   })
 
+  it('기관별 기존 일정 조회 실패 시 날짜는 보이지만 해당 기관 전체 교체를 수행하지 않는다', async () => {
+    vi.mocked(listUjatInstitutionApplicationsPage).mockResolvedValue({
+      rows: [{ id: '123', no: 1, institutionName: '테스트 학교', regionKey: 'seoul',
+        tempAssignmentStatus: 'temp_assigned', gradeClassCounts: [{ gradeLabel: '1학년', classCount: 1 }],
+        totalClassCount: 1, scheduleSlots: { '2027-04-30': 'O' }, preferredScheduleIdByIso: { '2027-04-30': 11 },
+        sessionIsoDates: [], teacherName: '-' }],
+      page: 0, size: 20, totalElements: 1, hasMore: false,
+    })
+    vi.mocked(fetchProgramSchedulesLoose).mockResolvedValue([
+      { id: 11, startDate: '2027-04-30', endDate: '2027-04-30', scheduleRole: 'EDUCATION', scheduleOrigin: 'PROGRAM_DEFINED' },
+    ])
+    vi.mocked(fetchUjatTemporarySchedule).mockRejectedValue(new Error('existing slots unavailable'))
+    const { result } = renderHook(() => useUjatInstitutionScheduleAssign('seoul', 'calendar-detail-error'), { wrapper: createWrapper() })
+    await waitFor(() => {
+      expect(result.current.contentLoading).toBe(false)
+      expect(result.current.assignDates).toHaveLength(3)
+      expect(result.current.regionState.days['2027-04-30']?.rows).toHaveLength(1)
+    })
+    const rowId = result.current.regionState.days['2027-04-30']!.rows[0]!.id
+    act(() => {
+      result.current.updateAssignmentRow('2027-04-30', rowId, {
+        institutionRowId: '123', gradeValues: ['1학년:1'],
+      })
+    })
+    await act(async () => {
+      const saved = await result.current.saveTemporarySchedules()
+      expect(saved.ok).toBe(false)
+      expect(saved.message).toContain('기존 배정 일정')
+    })
+    expect(putUjatTemporarySchedule).not.toHaveBeenCalled()
+    expect(replaceUjatPlanningEstimates).not.toHaveBeenCalled()
+  })
+
   it('공휴일 제외 조회 실패를 빈 일정 성공으로 취급하지 않고 저장을 차단한다', async () => {
     vi.mocked(fetchUjatTypedDetailRemote).mockResolvedValue(registeredPlan(true))
     vi.mocked(fetchKoreanPublicHolidays).mockRejectedValue(new Error('holiday unavailable'))
