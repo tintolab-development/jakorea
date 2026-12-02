@@ -1,4 +1,5 @@
-import type { Program } from '@/types/domain'
+import type { Program, RecruitmentInterviewConfig } from '@/types/domain'
+import { parseRecruitmentInterviewConfig } from './recruitment-typed-contract'
 import type { ProgramRecruitmentRequest } from '@/shared/api/generated/dashboard/schemas/programRecruitmentRequest'
 import { patchProgramRecruitment } from '@/features/program/shared/api/program-recruitment-rows'
 import {
@@ -35,12 +36,44 @@ export function captureStartedUjatRecruitmentSession(
   return { programId: program.id, tab, rowId: row.id, revision: row.contentRevision }
 }
 
+/** The current interview editor stores exception block identifiers as numeric keys. */
+export function canRepresentStartedUjatInterviewConfig(config: RecruitmentInterviewConfig | null | undefined): boolean {
+  const ids = (config?.exceptions ?? []).map(exception => exception.id)
+  return ids.every(id => typeof id === 'string' && /^\d+$/.test(id) && Number.isSafeInteger(Number(id))) &&
+    new Set(ids).size === ids.length
+}
+
+function comparableInterviewConfig(value: unknown): string | null {
+  const config = parseRecruitmentInterviewConfig(value)
+  if (config == null) return null
+  const sorted = (items?: string[]) => [...(items ?? [])].sort()
+  return JSON.stringify({
+    selectedSlotKeys: sorted(config.selectedSlotKeys),
+    timeUnit: config.timeUnit ?? null,
+    interviewTimeRange: config.interviewTimeRange ?? [],
+    specificUnavailableDates: sorted(config.specificUnavailableDates),
+    appliedUnavailableDates: sorted(config.appliedUnavailableDates),
+    exclusion: [
+      config.exclusionState?.excludeSaturday === true,
+      config.exclusionState?.excludeSunday === true,
+      config.exclusionState?.excludeHoliday === true,
+    ],
+    exceptions: (config.exceptions ?? []).map(item => ({
+      id: item.id,
+      exceptionDate: item.exceptionDate ?? null,
+      selectedSlotKeys: sorted(item.selectedSlotKeys),
+    })),
+  })
+}
+
 export function buildStartedUjatRecruitmentInfoPlan(args: {
   program: Program
   tab: UjatRecruitmentInfoTab
   session: StartedUjatRecruitmentSession | null
   values: object
   defaults: object | undefined
+  /** True only for the current row's verified GET and owned live interview editor. */
+  interviewConfigVerified?: boolean
   now?: Date
 }): PlanResult {
   const { program, tab, session, now } = args
@@ -71,6 +104,9 @@ export function buildStartedUjatRecruitmentInfoPlan(args: {
     institution ? ['learningSupportContent', 'learningSupportContent'] : ['otherNotes', 'otherMatters'],
   ]
   const allowed = new Set([...mappings.map(([key]) => key), end, published, notesNA, 'oneLineIntroduction'])
+  const interviewEditable = !institution && args.interviewConfigVerified === true &&
+    canRepresentStartedUjatInterviewConfig(row.interviewConfig)
+  if (interviewEditable) allowed.add('volunteerInterviewConfig')
   // Attachment names are display-only; the existing GET refreshes them even in read mode.
   const displayOnly = new Set(['attachmentFileNames'])
   const values = args.values as Record<string, unknown>
@@ -86,6 +122,14 @@ export function buildStartedUjatRecruitmentInfoPlan(args: {
     recruitmentType: institution ? 'PARTICIPANT' : 'VOLUNTEER',
   }
   const clearFields: string[] = []
+  if (interviewEditable &&
+      comparableInterviewConfig(values.volunteerInterviewConfig) !== comparableInterviewConfig(defaults.volunteerInterviewConfig)) {
+    const config = parseRecruitmentInterviewConfig(values.volunteerInterviewConfig)
+    if (!config || !canRepresentStartedUjatInterviewConfig(config)) {
+      return { ok: false, message: '면접 진행 가능 일정을 확인해 주세요.' }
+    }
+    body.interviewConfig = config
+  }
   for (const [key, wire] of mappings) {
     if (!changed(key)) continue
     const raw = values[key]
@@ -126,6 +170,13 @@ export function buildStartedUjatRecruitmentInfoPlan(args: {
   return { ok: true, plan: { rowId: session.rowId, body } }
 }
 
+export class StartedUjatRecruitmentRefetchError extends Error {
+  constructor() {
+    super('모집 정보는 저장되었으나 최신 정보를 다시 조회하지 못했습니다.')
+    this.name = 'StartedUjatRecruitmentRefetchError'
+  }
+}
+
 /** Never fall back to a program-wide PATCH or a different recruitment row. */
 export async function persistStartedUjatRecruitmentInfo(args: {
   program: Program
@@ -136,6 +187,18 @@ export async function persistStartedUjatRecruitmentInfo(args: {
   if (!Number.isSafeInteger(id) || id <= 0 || !Number.isSafeInteger(args.plan.rowId) || args.plan.rowId <= 0) {
     throw new Error('모집 정보를 다시 조회해 주세요.')
   }
-  await patchProgramRecruitment(id, args.plan.rowId, args.plan.body)
-  return args.refetchProgram(args.program.id)
+  const inlineFields = ['programDescription', 'recruitmentGuide', 'applicationMethod',
+    'learningSupportContent', 'additionalContentHtml', 'otherMatters', 'remarks']
+  const changesInlineContent = inlineFields.some(field =>
+    Object.prototype.hasOwnProperty.call(args.plan.body, field) ||
+    args.plan.body.clearFields?.includes(field))
+  await patchProgramRecruitment(id, args.plan.rowId, args.plan.body, {
+    skipGlobalErrorAlert: true,
+    syncInlineImages: changesInlineContent,
+  })
+  try {
+    return await args.refetchProgram(args.program.id)
+  } catch {
+    throw new StartedUjatRecruitmentRefetchError()
+  }
 }

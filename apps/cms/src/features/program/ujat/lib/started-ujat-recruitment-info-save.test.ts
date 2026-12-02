@@ -5,6 +5,8 @@ import {
   buildStartedUjatRecruitmentInfoPlan,
   captureStartedUjatRecruitmentSession,
   persistStartedUjatRecruitmentInfo,
+  canRepresentStartedUjatInterviewConfig,
+  StartedUjatRecruitmentRefetchError,
 } from './started-ujat-recruitment-info-save'
 
 vi.mock('@/features/program/shared/api/program-recruitment-rows', () => ({
@@ -96,7 +98,7 @@ describe('JA-45 started UJAT row plan', () => {
     const refetch = vi.fn(async () => fetched)
     expect(await persistStartedUjatRecruitmentInfo({ program, plan: result.plan, refetchProgram: refetch })).toBe(fetched)
     expect(patchProgramRecruitment).toHaveBeenCalledTimes(1)
-    expect(patchProgramRecruitment).toHaveBeenCalledWith(8001, 13, result.plan.body)
+    expect(patchProgramRecruitment).toHaveBeenCalledWith(8001, 13, result.plan.body, { skipGlobalErrorAlert: true, syncInlineImages: false })
     expect(refetch).toHaveBeenCalledTimes(1)
     expect(refetch).toHaveBeenCalledWith('8001')
   })
@@ -109,5 +111,49 @@ describe('JA-45 started UJAT row plan', () => {
     await expect(persistStartedUjatRecruitmentInfo({ program, plan: result.plan, refetchProgram: refetch })).rejects.toThrow('Revision conflict')
     expect(patchProgramRecruitment).toHaveBeenCalledTimes(1)
     expect(refetch).not.toHaveBeenCalled()
+  })
+})
+
+describe('started UJAT verified interview edits', () => {
+  beforeEach(() => { vi.clearAllMocks() })
+
+  it('sends only the current half interview config and pinned revision after successful selected-slot verification', () => {
+    const config = { schemaVersion: 1 as const, selectedSlotKeys: ['keep', 'new'], timeUnit: 30 }
+    expect(build({ ...defaults, volunteerInterviewConfig: config }, { interviewConfigVerified: true })).toEqual({
+      ok: true, plan: { rowId: 13, body: { recruitmentType: 'VOLUNTEER', interviewConfig: config, expectedRevision: 3 } },
+    })
+    expect(build({ ...defaults, volunteerInterviewConfig: config }).ok).toBe(false)
+    expect(build({ ...defaults, volunteerInterviewConfig: config, interviewStartDate: '2026-10-01' },
+      { interviewConfigVerified: true }).ok).toBe(false)
+  })
+
+  it('does not send a replay merely because the editor supplied empty defaults or reordered a slot set', () => {
+    const baseline = { ...defaults, volunteerInterviewConfig: { selectedSlotKeys: ['a', 'b'] } }
+    const hydrated = { schemaVersion: 1, selectedSlotKeys: ['b', 'a'], exceptions: [],
+      appliedUnavailableDates: [], specificUnavailableDates: [], interviewTimeRange: [],
+      exclusionState: { excludeSaturday: false, excludeSunday: false, excludeHoliday: false } }
+    expect(build({ ...baseline, volunteerInterviewConfig: hydrated },
+      { defaults: baseline, interviewConfigVerified: true })).toEqual({ ok: true, plan: null })
+  })
+
+  it('keeps institution and unsupported legacy exception configurations protected', () => {
+    expect(canRepresentStartedUjatInterviewConfig({ exceptions: [{ id: 'legacy-id' }] })).toBe(false)
+    expect(canRepresentStartedUjatInterviewConfig({ exceptions: [{ id: '123' }, { id: '123' }] })).toBe(false)
+    expect(canRepresentStartedUjatInterviewConfig({ exceptions: [{ id: '123' }] })).toBe(true)
+    const institution = 'recruit_participant' as const
+    expect(build({ volunteerInterviewConfig: { selectedSlotKeys: ['new'] } }, {
+      tab: institution, session: captureStartedUjatRecruitmentSession(program, institution, now),
+      defaults: {}, interviewConfigVerified: true,
+    }).ok).toBe(false)
+  })
+
+  it('distinguishes a committed row followed by refetch failure and never sends a second PATCH', async () => {
+    const result = build({ ...defaults, announcementTitle: 'Changed' })
+    if (!result.ok || !result.plan) throw new Error('Expected a plan')
+    const refetch = vi.fn(async () => { throw new Error('GET failed') })
+    await expect(persistStartedUjatRecruitmentInfo({ program, plan: result.plan, refetchProgram: refetch }))
+      .rejects.toBeInstanceOf(StartedUjatRecruitmentRefetchError)
+    expect(patchProgramRecruitment).toHaveBeenCalledTimes(1)
+    expect(refetch).toHaveBeenCalledTimes(1)
   })
 })
