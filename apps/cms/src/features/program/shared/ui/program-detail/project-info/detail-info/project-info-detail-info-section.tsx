@@ -16,6 +16,7 @@ import { extractApiErrorMessage } from '@/shared/lib/extract-api-error-message'
 import { DetailInfoForm } from '@/shared/components/detail-info-form'
 import { CmsInput } from '@/shared/ui/cms-input'
 import { CmsTextArea } from '@/shared/ui/cms-textarea'
+import { hasLegacyRecruitmentEmbeddedMedia } from '@/features/program/general/lib/legacy-recruitment-info-save'
 import {
   parseFileObjectId,
   programInlineImageOwner,
@@ -847,6 +848,7 @@ function ThumbnailImageField({
     <DetailInfoForm.Row type="single">
       <DetailInfoForm.Field
         label="썸네일 이미지"
+        readOnlyDisplay={!isFormEdit}
         required={showRequiredStar}
         labelWidth={DETAIL_INFO_FIELD_LABEL_WIDTH}
         fullRow
@@ -1052,6 +1054,8 @@ export function ProjectInfoDetailInfoSection({ children }: { children: ReactNode
 export interface DetailInfoSectionProps {
   program: Program
   isEditMode?: boolean
+  /** 모집 시작 이후 파일과 본문 서식 편집은 기존 연결을 보호하기 위해 조회 전용으로 둔다. */
+  legacyInfoOnly?: boolean
   /** 수정 모드일 때만 전달 */
   form?: UseFormReturn<ProgramDetailEditFormValues>
   /** 수정 모드에서 저장 시 추가 내용 HTML 수집용 getter 등록 */
@@ -1082,6 +1086,7 @@ export interface DetailInfoSectionProps {
 export function DetailInfoSection({
   program,
   isEditMode = false,
+  legacyInfoOnly = false,
   form,
   onRegisterGetAdditionalContentHtml,
   showThumbnail = false,
@@ -1139,8 +1144,8 @@ export function DetailInfoSection({
         {showThumbnail ? (
           <ThumbnailImageField
             program={program}
-            isEditMode={isEditMode}
-            isFormEdit={isFormEdit}
+            isEditMode={isEditMode && !legacyInfoOnly}
+            isFormEdit={isFormEdit && !legacyInfoOnly}
             form={f}
             uploadingThumbnail={uploadingThumbnail}
             setUploadingThumbnail={setUploadingThumbnail}
@@ -1156,7 +1161,7 @@ export function DetailInfoSection({
         <ProgramDetailTextAreaField
           label="프로그램 설명"
           showRequiredStar={false}
-          isFormEdit={isFormEdit}
+          isFormEdit={isFormEdit && !(legacyInfoOnly && hasLegacyRecruitmentEmbeddedMedia(program.description))}
           form={f}
           name="description"
           placeholder={placeholderOverrides?.description ?? '프로그램 설명'}
@@ -1171,7 +1176,7 @@ export function DetailInfoSection({
           resizeInScrollableContainer={variant === 'general'}
           label="모집 안내"
           showRequiredStar={false}
-          isFormEdit={isFormEdit}
+          isFormEdit={isFormEdit && !legacyInfoOnly}
           form={f}
           program={program}
           name="recruitmentGuide"
@@ -1187,7 +1192,7 @@ export function DetailInfoSection({
             resizeInScrollableContainer={variant === 'general'}
             label={recruitmentMethodLabel}
             showRequiredStar={false}
-            isFormEdit={isFormEdit}
+            isFormEdit={isFormEdit && !legacyInfoOnly}
             form={f}
             program={program}
             name="applicationMethod"
@@ -1203,7 +1208,7 @@ export function DetailInfoSection({
           resizeInScrollableContainer={variant === 'general'}
           label="학습 지원 내용"
           showRequiredStar={false}
-          isFormEdit={isFormEdit}
+          isFormEdit={isFormEdit && !legacyInfoOnly}
           form={f}
           program={program}
           name="learningSupportContent"
@@ -1222,7 +1227,7 @@ export function DetailInfoSection({
           resizeInScrollableContainer={variant === 'general'}
           label="추가 내용"
           showRequiredStar={false}
-          isFormEdit={isFormEdit}
+          isFormEdit={isFormEdit && !legacyInfoOnly}
           form={f}
           program={program}
           name="additionalContentHtml"
@@ -1231,8 +1236,8 @@ export function DetailInfoSection({
         />
         <AttachmentDetailField
           program={program}
-          isEditMode={isEditMode}
-          isFormEdit={isFormEdit}
+          isEditMode={isEditMode && !legacyInfoOnly}
+          isFormEdit={isFormEdit && !legacyInfoOnly}
           form={f}
           displayFileNames={displayFileNames}
           guideLines={variantCopy.attachmentGuideLines}
@@ -1252,6 +1257,8 @@ export function DetailInfoSection({
 export interface InstructorDetailInfoSectionProps {
   program: Program
   isEditMode?: boolean
+  /** 모집 시작 이후 파일과 본문 서식 편집은 기존 연결을 보호하기 위해 조회 전용으로 둔다. */
+  legacyInfoOnly?: boolean
   form?: UseFormReturn<ProgramDetailEditFormValues>
   onRegisterGetAdditionalContentHtml?: (getter: () => string) => void
   emptyReadDisplay?: DetailInfoEmptyReadDisplay
@@ -1262,6 +1269,7 @@ export interface InstructorDetailInfoSectionProps {
 export function InstructorDetailInfoSection({
   program,
   isEditMode = false,
+  legacyInfoOnly = false,
   form,
   onRegisterGetAdditionalContentHtml,
   emptyReadDisplay = 'mock-default',
@@ -1309,8 +1317,8 @@ export function InstructorDetailInfoSection({
       >
         <ThumbnailImageField
           program={program}
-          isEditMode={isEditMode}
-          isFormEdit={isFormEdit}
+          isEditMode={isEditMode && !legacyInfoOnly}
+          isFormEdit={isFormEdit && !legacyInfoOnly}
           form={f}
           uploadingThumbnail={uploadingThumbnail}
           setUploadingThumbnail={setUploadingThumbnail}
@@ -1324,7 +1332,7 @@ export function InstructorDetailInfoSection({
         <ProgramDetailTextAreaField
           label="프로그램 설명"
           showRequiredStar={false}
-          isFormEdit={isFormEdit}
+          isFormEdit={isFormEdit && !(legacyInfoOnly && hasLegacyRecruitmentEmbeddedMedia(program.description))}
           form={f}
           name="description"
           placeholder="프로그램 설명"
@@ -1338,7 +1346,7 @@ export function InstructorDetailInfoSection({
           resizeInScrollableContainer={variant === 'general'}
           label="모집 안내"
           showRequiredStar={false}
-          isFormEdit={isFormEdit}
+          isFormEdit={isFormEdit && !legacyInfoOnly}
           form={f}
           program={program}
           name="recruitmentGuide"
@@ -1353,7 +1361,7 @@ export function InstructorDetailInfoSection({
           resizeInScrollableContainer={variant === 'general'}
           label="지원 방법"
           showRequiredStar={false}
-          isFormEdit={isFormEdit}
+          isFormEdit={isFormEdit && !legacyInfoOnly}
           form={f}
           program={program}
           name="applicationMethod"
@@ -1364,7 +1372,7 @@ export function InstructorDetailInfoSection({
           resizeInScrollableContainer={variant === 'general'}
           label="추가 내용"
           showRequiredStar={false}
-          isFormEdit={isFormEdit}
+          isFormEdit={isFormEdit && !legacyInfoOnly}
           form={f}
           program={program}
           name="additionalContentHtml"
@@ -1375,7 +1383,7 @@ export function InstructorDetailInfoSection({
           resizeInScrollableContainer={variant === 'general'}
           label="기타사항"
           showRequiredStar={false}
-          isFormEdit={isFormEdit}
+          isFormEdit={isFormEdit && !legacyInfoOnly}
           form={f}
           program={program}
           name="otherNotes"
@@ -1384,8 +1392,8 @@ export function InstructorDetailInfoSection({
         />
         <AttachmentDetailField
           program={program}
-          isEditMode={isEditMode}
-          isFormEdit={isFormEdit}
+          isEditMode={isEditMode && !legacyInfoOnly}
+          isFormEdit={isFormEdit && !legacyInfoOnly}
           form={f}
           displayFileNames={displayFileNames}
           guideLines={variantCopy.attachmentGuideLines}

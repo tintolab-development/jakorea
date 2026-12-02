@@ -121,6 +121,23 @@ import {
 } from '@/features/program/general/lib/general-program-recruitment-edit-seed'
 import { isTrainedTeachersDetailProgram } from '@/features/program/trained-teachers/lib/is-trained-teachers-detail-program'
 import { persistRecruitmentTabSave } from '@/features/program/shared/lib/persist-recruitment-row-save'
+import {
+  buildLegacyRecruitmentInfoSavePlan,
+  captureLegacyRecruitmentInfoSession,
+  resolveLegacyRecruitmentInfoMode,
+  LEGACY_INFO_RELOAD_MESSAGE,
+  type LegacyRecruitmentInfoSession,
+} from '@/features/program/general/lib/legacy-recruitment-info-save'
+import { patchLegacyRecruitmentInfo } from '@/features/program/shared/api/program-recruitment-rows'
+import { shouldUseCompanySchoolRemoteApi } from '@/features/program/1c-1s/api/capabilities'
+import { getCompanySchoolProgram } from '@/features/program/1c-1s/api/service'
+import { companySchoolQueryKeys } from '@/features/program/1c-1s/api/query-keys'
+import { trainedTeacherQueryKeys } from '@/features/program/trained-teachers/api/query-keys'
+import { syncOpenProgramDetailCache } from '@/features/program/shared/lib/program-detail-cache-after-save'
+import {
+  invalidateCompanySchoolListCaches,
+  invalidateTrainedTeacherListCaches,
+} from '@/features/program/shared/lib/invalidate-program-list-caches-after-registration'
 import { fetchGeneralProgramRemoteById } from '@/features/program/general/api/admin-general-programs-service'
 import type { ProgramDetailRecruitmentAudience } from '@/features/program/shared/lib/apply-recruitment-additional-content-html'
 import { shouldUseTrainedTeacherProgramsRemoteApi } from '@/features/program/trained-teachers/api/capabilities'
@@ -396,6 +413,15 @@ function ProgramDetailFullPageModalContent({
     shouldUseTrainedTeacherProgramsRemoteApi() &&
     (programVariant === 'trained-teachers' ||
       (displayProgram != null && isTrainedTeachersDetailProgram(displayProgram)))
+  const legacyInfoSessionRef = useRef<LegacyRecruitmentInfoSession | null>(null)
+  const legacyInfoSavingRef = useRef(false)
+  const legacyInfoModeFor = (target: Program, audience: ProgramDetailRecruitmentAudience) => {
+    if (!onUpdateProgram) return null
+    const remote = isTrainedTeachersDetailProgram(target)
+      ? strictRemoteRecruitment
+      : shouldUseCompanySchoolRemoteApi()
+    return remote ? resolveLegacyRecruitmentInfoMode(target, audience) : null
+  }
   const recruitmentEditProgram = useMemo(
     () =>
       displayProgram
@@ -445,6 +471,13 @@ function ProgramDetailFullPageModalContent({
     patch: Partial<Program>
   ) => {
     const baseline = displayProgram ?? draft
+    const legacyMode = legacyInfoModeFor(baseline, audience)
+    // 시작 경계를 넘긴 기존 수정 폼 또는 전용 수정 폼은 전체 저장 경로로 진입할 수 없다.
+    if ((legacyMode != null && legacyMode !== 'full') ||
+        (legacyInfoSessionRef.current?.programId === baseline.id &&
+          legacyInfoSessionRef.current.audience === audience)) {
+      throw new Error(LEGACY_INFO_RELOAD_MESSAGE)
+    }
     const result = await persistRecruitmentTabSave({
       baseline,
       draft,
@@ -1810,7 +1843,35 @@ function ProgramDetailFullPageModalContent({
         const recruitmentType = isCompanySchoolRecruitmentInstructorTab
           ? 'INSTRUCTOR'
           : 'PARTICIPANT'
-        if (!canGeneralProgramRecruitmentInfoEdit(displayProgram, recruitmentType)) {
+        const audience = isCompanySchoolRecruitmentInstructorTab ? 'instructor' : 'participant'
+        const legacyMode = legacyInfoModeFor(displayProgram, audience)
+        legacyInfoSessionRef.current = null
+        if (legacyMode === 'blocked') {
+          void showAlert({ title: '정보 수정 불가 안내', content: LEGACY_INFO_RELOAD_MESSAGE })
+          return
+        }
+        if (legacyMode === 'scoped') {
+          const source = recruitmentEditProgram ?? displayProgram
+          const defaults = audience === 'instructor'
+            ? mapInstructorRecruitmentEditValues(source)
+            : mapParticipantRecruitmentEditValues(source)
+          const session = captureLegacyRecruitmentInfoSession(displayProgram, audience, defaults)
+          if (!session) {
+            void showAlert({ title: '정보 수정 불가 안내', content: LEGACY_INFO_RELOAD_MESSAGE })
+            return
+          }
+          legacyInfoSessionRef.current = session
+          // 제한 수정 모드에서는 등록 위저드 overlay를 재생성하지 않는다.
+          if (audience === 'instructor') {
+            instructorsResetToProgram()
+            setEditMode('instructors')
+          } else {
+            institutionsResetToProgram()
+            setEditMode('institutions')
+          }
+          return
+        }
+        if (legacyMode == null && !canGeneralProgramRecruitmentInfoEdit(displayProgram, recruitmentType)) {
           void showAlert({
             title: getGeneralProgramRecruitmentInfoEditBlockedAlertTitle(),
             content: getGeneralProgramRecruitmentInfoEditBlockedAlertMessage(displayProgram),
@@ -1885,6 +1946,7 @@ function ProgramDetailFullPageModalContent({
   }
 
   const handleEditCancel = () => {
+    legacyInfoSessionRef.current = null
     if (editTab === 'info') {
       if (isCompanySchoolDetail && !isTrainedTeachersDetail && displayProgram) {
         seedEconomyRegistrationOverlayFromProgram(displayProgram)
@@ -1950,6 +2012,7 @@ function ProgramDetailFullPageModalContent({
 
   const handleCompanySchoolRecruitTabChange = (tab: GeneralRecruitTabKey) => {
     if (tab === 'volunteers') return
+    legacyInfoSessionRef.current = null
     setEditingTab(null)
     const next = new URLSearchParams(searchParams)
     next.set(LNB_PARAM, 'info')
@@ -1961,6 +2024,67 @@ function ProgramDetailFullPageModalContent({
     setSearchParams(next, { replace: true })
   }
   const handleCompanySchoolRecruitSave = async () => {
+    if (legacyInfoSavingRef.current) return
+    if (displayProgram) {
+      const audience = activeCompanySchoolRecruitTab === 'instructors' ? 'instructor' : 'participant'
+      const legacyMode = legacyInfoModeFor(displayProgram, audience)
+      const session = legacyInfoSessionRef.current
+      if ((legacyMode != null && legacyMode !== 'full') || session != null) {
+        if (!session || legacyMode !== 'scoped') {
+          void showAlert({ title: '정보 수정 불가 안내', content: LEGACY_INFO_RELOAD_MESSAGE })
+          return
+        }
+        const form = audience === 'instructor' ? instructorsForm : institutionsForm
+        const result = buildLegacyRecruitmentInfoSavePlan({
+          program: displayProgram, session, audience, values: form.getValues(),
+        })
+        if (!result.ok) {
+          void showAlert({ title: '입력 확인', content: result.message })
+          return
+        }
+        if (!result.body) {
+          legacyInfoSessionRef.current = null
+          detailRequiredHighlight.clear()
+          setEditMode(null)
+          return
+        }
+        legacyInfoSavingRef.current = true
+        const endOverlay = beginBlockingOverlay()
+        let committed = false
+        const trained = isTrainedTeachersDetailProgram(displayProgram)
+        const detailKey = trained
+          ? trainedTeacherQueryKeys.detail(session.programId)
+          : companySchoolQueryKeys.detail(session.programId)
+        try {
+          await patchLegacyRecruitmentInfo(
+            Number(session.programId), session.rowId, session.expectedUpdatedAt, result.body
+          )
+          committed = true
+          // 저장이 성공한 뒤 조회가 실패해도 같은 수정 요청을 다시 보내지 않는다.
+          if (legacyInfoSessionRef.current === session) {
+            legacyInfoSessionRef.current = null
+            detailRequiredHighlight.clear()
+            setEditMode(null)
+          }
+          const next = await (trained ? getTrainedTeacherProgram : getCompanySchoolProgram)(session.programId)
+          await syncOpenProgramDetailCache(queryClient, detailKey, next, { refetch: false })
+          if (trained) invalidateTrainedTeacherListCaches(queryClient)
+          else invalidateCompanySchoolListCaches(queryClient)
+          showUpdateCompletedAlert()
+        } catch (error) {
+          if (committed) {
+            void queryClient.invalidateQueries({ queryKey: detailKey })
+            void showAlert({ title: '안내', content: '정보는 저장되었으나 상세 정보를 다시 불러오지 못했습니다. 상세 화면을 다시 열어 확인해 주세요.' })
+          } else {
+            handleError(error, { context: 'programDetailFullpageModal.saveLegacyRecruitmentInfo' })
+          }
+        } finally {
+          legacyInfoSavingRef.current = false
+          endOverlay()
+        }
+        return
+      }
+    }
     if (displayProgram) {
       const audience =
         activeCompanySchoolRecruitTab === 'instructors' ? 'instructor' : 'participant'
@@ -2179,6 +2303,7 @@ function ProgramDetailFullPageModalContent({
             <GeneralProgramRecruitmentView
               program={recruitmentEditProgram ?? displayProgram}
               remoteStrict={strictRemoteRecruitment}
+              legacyInfoMode={legacyInfoModeFor(displayProgram, activeCompanySchoolRecruitTab === 'instructors' ? 'instructor' : 'participant')}
               activeRecruitTab={activeCompanySchoolRecruitTab}
               remoteUnavailableReason={
                 strictRemoteRecruitment && displayProgram
