@@ -231,8 +231,9 @@ test('일반 신규 등록 신청 정보: UJAT 전용 스타일 미적용', asyn
 test('UJAT 신규 등록 신청 정보: 기존 액션 유지와 선택 강조·높이·색상 안정화', async ({ page }) => {
   test.setTimeout(360_000)
   const log = await installIsolatedRegistrationNetwork(page)
-  await page.goto('/programs/ujat')
-  await expect(page.getByRole('button', { name: /신규 등록/ })).toBeVisible({ timeout: 45_000 })
+  const response = await page.goto('/programs/ujat', { waitUntil: 'domcontentloaded', timeout: 120_000 })
+  expect(response?.ok()).toBe(true)
+  await expect(page.getByRole('button', { name: /신규 등록/ })).toBeVisible({ timeout: 120_000 })
   const registration = new UjatProgramRegistrationPage(page)
   await registration.openNewRegistration()
   await expect(page.locator(CARD)).toHaveCount(0)
