@@ -27,4 +27,8 @@ export interface GeminiRecruitmentItem {
   organizationApplicationCount?: number;
   approvedOrganizationApplicationCount?: number;
   updatedAt?: string;
+  /** 지금 DELETE /api/admin/gemini/trainings/recruitments/{programId}를 호출하면 삭제 가드를 통과하는지. 프로그램 목록 deletable과 같은 판정(현재 유효한 신청 없음 + 교육·활동 이력 없음)이며 권한은 판정에 넣지 않는다. organizationApplicationCount와 달리 취소·반려된 신청은 막지 않는다. 판정하지 못하면 null. */
+  deletable?: boolean | null;
+  /** 삭제할 수 없는 이유 코드. 삭제 API 409 PROGRAM_HARD_DELETE_BLOCKED의 blockers와 같은 코드·순서. 삭제할 수 있으면 []. 판정하지 못하면 null. */
+  deleteBlockers?: string[] | null;
 }

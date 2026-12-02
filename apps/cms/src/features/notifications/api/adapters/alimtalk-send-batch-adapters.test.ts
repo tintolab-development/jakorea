@@ -275,6 +275,7 @@ describe('alimtalk-send-batch-adapters placeholders', () => {
               participantTypes: [],
               memberTypes: ['GENERAL'],
               sourceMode: 'SERVER_RESOLVED',
+              manualInputRequired: false,
             },
             {
               key: '프로그램명',
@@ -287,6 +288,7 @@ describe('alimtalk-send-batch-adapters placeholders', () => {
               participantTypes: [],
               memberTypes: [],
               sourceMode: 'SERVER_RESOLVED',
+              manualInputRequired: false,
             },
             {
               key: '알림 링크 경로',
@@ -299,6 +301,7 @@ describe('alimtalk-send-batch-adapters placeholders', () => {
               participantTypes: [],
               memberTypes: [],
               sourceMode: 'MANUAL_ALLOWED',
+              manualInputRequired: false,
             },
             {
               key: '서비스 탈퇴일시',
@@ -311,6 +314,7 @@ describe('alimtalk-send-batch-adapters placeholders', () => {
               participantTypes: [],
               memberTypes: [],
               sourceMode: 'EVENT_ONLY',
+              manualInputRequired: false,
             },
           ],
         },

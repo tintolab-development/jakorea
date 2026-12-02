@@ -5,13 +5,15 @@
  * Filtered for CMS performance (education-record) Orval codegen.
  * OpenAPI spec version: v9
  */
+import type { DetailApplicationType } from './detailApplicationType';
 import type { Revision } from './revision';
 
 export interface Detail {
   settlementApplicationId?: number;
   programId?: number;
   programName?: string;
-  individualApplicationId?: number;
+  /** INDIVIDUAL 신청만. VOLUNTEER 신청은 null. */
+  individualApplicationId?: number | null;
   applicationStatus?: string;
   participantId?: number;
   memberId?: number;
@@ -24,4 +26,11 @@ export interface Detail {
   latestRevisionNo?: number;
   revisions?: Revision[];
   availableActions?: string[];
+  applicationType?: DetailApplicationType;
+  /** VOLUNTEER 신청의 program_volunteer_application.id */
+  volunteerApplicationId?: number | null;
+  /** 최신 Revision 제출 시점의 참여 기관명(document_context_snapshot.institutionName). 정산 목록 기관명과 같은 기준(배정 기관 → 일정 단일 기관 → 일정 장소명)으로 제출 때 저장한 값이며 프로그램명·주소로 대신 채우지 않는다. 개인형(GENERAL_INDIVIDUAL) 프로그램은 항상 null(화면에서 열 숨김), 기관형에서 저장된 값이 없으면 null(화면 "-"). */
+  institutionName?: string | null;
+  /** 지급(이체) 예정일(YYYY-MM-DD). 승인 때 보낸 scheduledPaymentDate로 만든 계좌 지급 건(sourceType=INDIVIDUAL_SETTLEMENT, sourceId=settlementApplicationId)의 expected_transfer_date 현재 값이다. 승인 전·반려 등 계좌 지급 건이 없으면 null(화면 "-"). */
+  scheduledPaymentDate?: string | null;
 }

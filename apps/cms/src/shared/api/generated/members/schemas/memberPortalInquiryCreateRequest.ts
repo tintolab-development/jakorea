@@ -9,7 +9,7 @@
 export interface MemberPortalInquiryCreateRequest {
   /**
      * @minLength 0
-     * @maxLength 100
+     * @maxLength 255
      */
   category: string;
   programId?: number;

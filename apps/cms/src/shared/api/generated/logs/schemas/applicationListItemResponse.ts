@@ -5,7 +5,10 @@
  * Filtered for CMS logs management Orval codegen.
  * OpenAPI spec version: v9
  */
+import type { ApplicationListItemResponseApplicationSource } from './applicationListItemResponseApplicationSource';
 import type { ApplicationListItemResponseDisplayStatus } from './applicationListItemResponseDisplayStatus';
+import type { ApplicationListItemResponseEducationForm } from './applicationListItemResponseEducationForm';
+import type { ApplicationListItemResponseEducationFormScheduleDetail } from './applicationListItemResponseEducationFormScheduleDetail';
 import type { ApplicationListItemResponseRecruitTerm } from './applicationListItemResponseRecruitTerm';
 import type { ProgramApplicationSupplement } from './programApplicationSupplement';
 
@@ -43,4 +46,14 @@ export interface ApplicationListItemResponse {
   recruitmentStartAt?: string | null;
   /** 모집 종료 시각. 모집 일정이 없으면 null. 교육 진행 기간과 다른 값입니다. */
   recruitmentEndAt?: string | null;
+  /** 교육대상 코드 배열(QA-0210). 공개 프로그램 상세 GET /api/portal/programs/{programId}의 educationTargets와 같은 값·같은 순서이며 신청한 모집 행과 무관합니다. 없으면 빈 배열. */
+  educationTargets?: string[];
+  /** 교육형태 코드(QA-0210). 프로그램 상세 educationForm과 같은 값. 없으면 null. */
+  educationForm?: ApplicationListItemResponseEducationForm;
+  /** 교육형태 한글 라벨. 프로그램 상세 educationFormLabel과 같은 값. educationFormScheduleDetail=perSchedule(일정별 상이)이면 상세와 같이 null. */
+  educationFormLabel?: string | null;
+  /** 교육형태 일정 공통/일정 별 상이. 프로그램 상세 educationFormScheduleDetail과 같은 값. */
+  educationFormScheduleDetail?: ApplicationListItemResponseEducationFormScheduleDetail;
+  /** 강사(INSTRUCTOR) 신청의 출처. MEMBER_SUBMITTED=회원이 직접 신청, ADMIN_REGISTERED=CMS 관리자가 참여 강사로 직접 등록(신청 행 자동 생성). ADMIN_REGISTERED이면 FE는 안내사항 [신청 정보] 버튼을 숨긴다(USER-FUNC-0252). 승인 완료 상태라 '신청 내용' 탭은 노출되지 않으며, 기관별 강의 가능 일정에 '-' 같은 대체 표시나 별도 문구를 만들지 않는다. 강사 외 신청 유형은 null. */
+  applicationSource?: ApplicationListItemResponseApplicationSource;
 }

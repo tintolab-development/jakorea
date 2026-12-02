@@ -5,6 +5,8 @@
  * Filtered for CMS data management Orval codegen.
  * OpenAPI spec version: v9
  */
+import type { NotificationCatalogVariableItemMemberTypesItem } from './notificationCatalogVariableItemMemberTypesItem';
+import type { NotificationCatalogVariableItemParticipantTypesItem } from './notificationCatalogVariableItemParticipantTypesItem';
 import type { NotificationCatalogVariableItemSourceMode } from './notificationCatalogVariableItemSourceMode';
 
 /**
@@ -12,23 +14,25 @@ import type { NotificationCatalogVariableItemSourceMode } from './notificationCa
  */
 export interface NotificationCatalogVariableItem {
   /** 카탈로그 key = #{…} 안쪽 라벨. fail-closed 메시지 키와 동일. */
-  key?: string;
+  key: string;
   /** 본문 삽입용 토큰. 예: #{교육 진행 수업 시간}. FE는 key가 아니라 token을 삽입. */
-  token?: string;
+  token: string;
   /** 보조 설명. 시스템 전용 키는 「CMS Admin 수동 발송 불가」 안내. 없으면 null */
   description?: string | null;
   /** true이면 programId 없이 enabled=false. */
-  requiresProgram?: boolean;
+  requiresProgram: boolean;
   /** 삽입 허용 SSOT(값 존재와 무관). FE 재계산 금지. true여도 원천 데이터 없으면 발송 실패 가능. */
-  enabled?: boolean;
+  enabled: boolean;
   /** 허용 프로그램 유형 그룹. 비면 제한 없음 */
-  programGroups?: string[];
+  programGroups: string[];
   /** 필요 모집 유형 PARTICIPANT|INSTRUCTOR|VOLUNTEER. 비면 제한 없음 */
-  recruitmentTypes?: string[];
+  recruitmentTypes: string[];
   /** 허용 참여 유형. 비면 제한 없음. PARTICIPANT|INSTRUCTOR|VOLUNTEER. */
-  participantTypes?: string[];
+  participantTypes: NotificationCatalogVariableItemParticipantTypesItem[];
   /** 허용 회원 유형. 비면 제한 없음. GENERAL|SCHOOL_TEACHER|INSTRUCTOR|TEACHER_AND_INSTRUCTOR|ADMIN. */
-  memberTypes?: string[];
+  memberTypes: NotificationCatalogVariableItemMemberTypesItem[];
   /** 값 소스. SERVER_RESOLVED=서버 정본(요청 덮어쓰기 불가), MANUAL_ALLOWED=CMS 수동 발송 입력 허용, EVENT_ONLY=자동 이벤트 전용. enabled와 독립. */
   sourceMode?: NotificationCatalogVariableItemSourceMode;
+  /** 이번 발송에서 수신자별 직접 입력으로 받는 변수인지. programId 미전달(대상 프로그램 미선택)일 때만 true가 될 수 있다: EVENT_ONLY 또는 requiresProgram=true인 SERVER_RESOLVED 키(수신자 정보로 서버가 채우는 키 제외). programId가 있으면 항상 false(기존 검사·치환 그대로). FE는 템플릿 본문 키 중 이 값이 true인 키만 수신자 설정 입력 칼럼으로 그린다. 알림 링크 경로(MANUAL_ALLOWED)는 false: 칼럼 없이 보내면 서버가 템플릿별 기본 마이페이지 목록 경로(/mypage/education|lectures|volunteer, /mypage/settings?tab=consents)를 쓰고, 요청 값이 있으면 요청 값이 우선. 경로표에 없는 템플릿은 기존처럼 필수 누락 실패 */
+  manualInputRequired: boolean;
 }

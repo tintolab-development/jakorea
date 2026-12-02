@@ -83,7 +83,7 @@ export interface ProgramRecruitmentRequest {
   volunteerTargets?: string[] | null;
   /** 비고 해당 없음. null 유지. */
   remarksNotApplicable?: boolean | null;
-  /** 봉사자 면접 슬롯 설정. VOLUNTEER만. 객체 생략(null)은 기존 유지, 빈 객체는 명시적 빈 typed 값. */
+  /** 면접 진행 가능 일정. VOLUNTEER와 일반 프로그램 개인 PARTICIPANT 행. 객체 생략(null)은 기존 유지, 빈 객체는 명시적 빈 typed 값. 기관 참여자 행은 거절. */
   interviewConfig?: RecruitmentInterviewConfig | null;
   /** 1차 서류 발표 방법. 이 모집 행만 저장. null 생략은 기존 유지, "" 또는 clearFields 항목은 해당 행만 비움. UJAT VOLUNTEER는 recruitTerm이 다른 행으로 복사하지 않는다. */
   documentPassAnnouncementMethod?: string | null;
@@ -93,12 +93,18 @@ export interface ProgramRecruitmentRequest {
   interviewMethod?: string | null;
   /** 봉사자 모집 대상 상세. 이 모집 행만 저장. null 생략은 기존 유지, "" 또는 clearFields 항목은 해당 행만 비움. UJAT VOLUNTEER는 recruitTerm이 다른 행으로 복사하지 않는다. */
   volunteerTargetDetail?: string | null;
+  /** UJAT 계열 봉사자 활동 기수. 공백 제거 후 숫자 1~3자리. null/생략은 유지, 빈 문자열 또는 clearFields의 activityTerm은 비움. 다른 모집 유형에는 저장하지 않는다. */
+  activityTerm?: string | null;
   /** 동시 수정 검증용. 조회 응답 contentRevision 과 같아야 한다. 생략하면 검사하지 않는다. */
   expectedRevision?: number | null;
-  /** null 로 비울 필드 이름. 예: ["maxCount","remarks","interviewConfig"] */
+  /** null 로 비울 필드 이름. 예: ["maxCount","remarks","interviewConfig","activityTerm"] */
   clearFields?: string[] | null;
   /** 프로그램 신규 등록 시 이 모집 행에 연결할 대표 이미지 fileObjectId. 생성 트랜잭션에서만 사용하며, 기존 모집 수정 API에서는 사용하지 않습니다. */
   thumbnailFileObjectId?: number | null;
   /** 프로그램 신규 등록 시 이 모집 행에 연결할 첨부파일 fileObjectId 목록. 요청 순서가 표시 순서이며, 생성 트랜잭션에서만 사용합니다. */
   attachmentFileObjectIds?: number[] | null;
+  /** UJAT 참여기관 기존 모집행 PATCH 전용 교육 대상 상세. 모집 시작 전, expectedRevision 및 expectedProgramUpdatedAt과 함께 전송. 등록/프로그램 전체 PATCH에서는 기존 최상위 교육 대상 상세 필드를 사용한다. */
+  educationTargetDetail?: string | null;
+  /** UJAT 참여기관 교육 대상 상세 수정 전용 프로그램 GET updatedAt 동시성 토큰. */
+  expectedProgramUpdatedAt?: string | null;
 }
