@@ -8,6 +8,7 @@ import {
   mapUjatVolunteerTargetsToApi,
   overlayRecordToInterviewConfig,
   parseRecruitmentInterviewConfig,
+  resolveUjatRecruitmentEditInterviewSeed,
   typedFieldsFromRecruitmentFormValues,
 } from './recruitment-typed-contract'
 import type { ProgramDetailEditFormValues } from '@/features/program/shared/model/program-detail-edit-schema'
@@ -120,5 +121,26 @@ describe('interviewConfig roundtrip', () => {
   it('명시적 빈 selectedSlotKeys와 빈 객체를 유지한다', () => {
     expect(parseRecruitmentInterviewConfig({ selectedSlotKeys: [] })?.selectedSlotKeys).toEqual([])
     expect(parseRecruitmentInterviewConfig({})).toEqual({ schemaVersion: 1 })
+  })
+})
+
+describe('JA60 canonical interview edit seed', () => {
+  const saved = { schemaVersion: 1 as const, selectedSlotKeys: ['111-222'] }
+  const legacy = { schemaVersion: 1 as const, selectedSlotKeys: ['333-444'] }
+
+  it('keeps an explicit RHF null rather than resurrecting saved or legacy slots', () => {
+    expect(resolveUjatRecruitmentEditInterviewSeed(null, saved, legacy)).toBeNull()
+  })
+
+  it('keeps canonical row null and falls back only when both typed values are absent', () => {
+    expect(resolveUjatRecruitmentEditInterviewSeed(undefined, null, legacy)).toBeNull()
+    expect(resolveUjatRecruitmentEditInterviewSeed(undefined, undefined, legacy)).toBe(legacy)
+  })
+
+  it('keeps typed clear and edited selections instead of the saved config', () => {
+    expect(resolveUjatRecruitmentEditInterviewSeed({ selectedSlotKeys: [] }, saved, legacy))
+      .toEqual({ schemaVersion: 1, selectedSlotKeys: [] })
+    expect(resolveUjatRecruitmentEditInterviewSeed({ selectedSlotKeys: ['555-666'] }, saved, legacy))
+      .toEqual({ schemaVersion: 1, selectedSlotKeys: ['555-666'] })
   })
 })
