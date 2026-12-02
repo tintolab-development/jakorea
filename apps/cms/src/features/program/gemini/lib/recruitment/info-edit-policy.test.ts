@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   canGeminiRecruitmentInfoEdit,
+  isGeminiApplicationPeriodLocked,
   getGeminiRecruitmentInfoEditBlockedAlertMessage,
   getGeminiRecruitmentInfoEditBlockedAlertTitle,
 } from './info-edit-policy'
@@ -33,7 +34,7 @@ describe('canGeminiRecruitmentInfoEdit', () => {
   it('모집이 시작했어도 연수 요청 가능 기간 시작 전이면 연다', () => {
     const detail = { applicationPeriodStart: '2026-09-01', trainingRequestPeriodStart: '2026-10-01' }
     const now = new Date('2026-09-15T00:00:00+09:00')
-    expect(canGeminiRecruitmentInfoEdit(detail.applicationPeriodStart, now)).toBe(false)
+    expect(isGeminiApplicationPeriodLocked(detail.applicationPeriodStart, now)).toBe(true)
     expect(canGeminiRecruitmentInfoEdit(detail.trainingRequestPeriodStart, now)).toBe(true)
   })
 
@@ -49,5 +50,14 @@ describe('getGeminiRecruitmentInfoEditBlockedAlertMessage', () => {
     expect(getGeminiRecruitmentInfoEditBlockedAlertMessage()).toBe(
       '모집 시작 이후에는 모집 정보를 수정할 수 없습니다.'
     )
+  })
+})
+
+describe('JA-45 independent application date protection', () => {
+  it('locks application dates at Seoul midnight without locking the future training information window', () => {
+    const now = new Date('2026-09-30T15:00:00.000Z')
+    expect(isGeminiApplicationPeriodLocked('2026-10-01', now)).toBe(true)
+    expect(isGeminiApplicationPeriodLocked('2026-10-02', now)).toBe(false)
+    expect(canGeminiRecruitmentInfoEdit('2026-11-01', now)).toBe(true)
   })
 })

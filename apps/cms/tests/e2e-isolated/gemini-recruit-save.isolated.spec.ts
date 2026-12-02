@@ -125,7 +125,7 @@ async function installGeminiRecruitMock(page: Page) {
       body = req.postData()
     }
     mutations.push({ method, path: pathname, body })
-    if (method === 'PATCH' && pathname === `${API_PREFIX}/${PROGRAM_ID}` && body && typeof body === 'object') {
+    if (method === 'PATCH' && pathname === `${API_PREFIX}/${PROGRAM_ID}/info` && body && typeof body === 'object') {
       sidecar = deepMerge(sidecar, parseJson(body.serviceDetailJson))
       const persist = parseJson(body.serviceDetailJson).geminiRecruitment ?? {}
       if (typeof body.title === 'string') detail.nameKo = body.title
@@ -184,7 +184,7 @@ test('Gemini 모집정보 1필드 수정 저장: 전용 PATCH·sidecar 유지·�
   await dismissSaved(page)
 
   const patches = mutations.slice(before).filter(m => m.method === 'PATCH')
-  expect(patches.map(p => p.path)).toEqual([`${API_PREFIX}/${PROGRAM_ID}`])
+  expect(patches.map(p => p.path)).toEqual([`${API_PREFIX}/${PROGRAM_ID}/info`])
   const body = patches[0].body as Record<string, any>
   expect(JSON.stringify(body)).toContain('GEMINI 상세 대상 수정')
   expect(body.educationForm, '교육 형태 불필요 변경 없음').toBe('offline')

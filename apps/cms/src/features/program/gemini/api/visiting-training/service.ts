@@ -39,7 +39,7 @@ import {
   type GeminiApprovedTrainingPrivacyUnmasked,
 } from '../../lib/approved/privacy-unmask'
 import { shouldUseGeminiVisitingTrainingRemoteApi } from './capabilities'
-import { canGeminiRecruitmentInfoEdit, getGeminiRecruitmentInfoEditBlockedAlertMessage } from '../../lib/recruitment/info-edit-policy'
+import { canGeminiRecruitmentInfoEdit, getGeminiRecruitmentInfoEditBlockedAlertMessage, isGeminiApplicationPeriodLocked } from '../../lib/recruitment/info-edit-policy'
 import {
   approveGeminiInstructorApplicationRemote,
   approveGeminiOrganizationApplicationRemote,
@@ -63,6 +63,7 @@ import {
   resendGeminiOrganizationApplicationNotificationRemote,
   unmaskGeminiApprovedTrainingPrivacyRemote,
   updateGeminiRecruitmentRemote,
+  updateGeminiRecruitmentInfoRemote,
   type GeminiApprovedTrainingRemoteFilters,
   type GeminiInstructorApplicationRemoteFilters,
   type GeminiInstructorNotificationResendPayload,
@@ -344,17 +345,22 @@ export async function createGeminiRecruitment(
 export async function updateGeminiRecruitment(
   programId: string,
   draft: GeminiRecruitmentInfoEditDraft,
-  options: { existingTrainingRequestPeriodStart: string | null | undefined }
+  options: {
+    existingTrainingRequestPeriodStart: string | null | undefined
+    existingApplicationPeriodStart: string | null | undefined
+  }
 ): Promise<GeminiRecruitmentDetail | null> {
   assertRemoteReady()
   // Evaluate the persisted value, never the edited date. Reject before any upload or PATCH.
   if (!canGeminiRecruitmentInfoEdit(options.existingTrainingRequestPeriodStart)) {
     throw new Error(getGeminiRecruitmentInfoEditBlockedAlertMessage())
   }
-  const request = mapGeminiRecruitmentDetailToUpdateRequest(draft)
+  const request = mapGeminiRecruitmentDetailToUpdateRequest(draft, {
+    recruitmentWindowLocked: isGeminiApplicationPeriodLocked(options.existingApplicationPeriodStart),
+  })
   const prepared = await prepareProgramInlineImageBind(programId, request)
   const body = (prepared.didAdopt ? prepared.rewritten : request) as ProgramUpdateRequest
-  await updateGeminiRecruitmentRemote(programId, body)
+  await updateGeminiRecruitmentInfoRemote(programId, body)
   if (prepared.fileObjectIds.length > 0) {
     await putProgramInlineImages(programId, prepared.fileObjectIds)
   }

@@ -15,7 +15,7 @@ import type {
 } from '../../lib/recruitment/add-form-options'
 import type { GeminiRecruitmentInfoEditDraft } from '../../model/recruitment/info-edit-draft'
 import { toDateRangeValue } from '../../model/recruitment/info-edit-draft'
-import { canGeminiRecruitmentInfoEdit } from '../../lib/recruitment/info-edit-policy'
+import { canGeminiRecruitmentInfoEdit, isGeminiApplicationPeriodLocked } from '../../lib/recruitment/info-edit-policy'
 import { GeminiRecruitmentInstitutionFields } from '../recruitment/gemini-recruitment-institution-fields'
 import { GeminiRecruitmentDetailFields } from '../recruitment/gemini-recruitment-detail-fields'
 import '@/features/posts/ui/notice-register-modal.css'
@@ -184,6 +184,7 @@ export function GeminiRecruitmentInfoTab({
               showAnnouncementRow={false}
               deferTextCommit
               applicationPeriod={applicationPeriod}
+              applicationPeriodReadOnly={isGeminiApplicationPeriodLocked(detail.applicationPeriodStart)}
               onApplicationPeriodChange={dates =>
                 commitDateRange(dates, (start, end) =>
                   onDraftChange({

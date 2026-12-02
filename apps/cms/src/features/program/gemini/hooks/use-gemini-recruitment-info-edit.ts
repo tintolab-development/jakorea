@@ -15,7 +15,7 @@ import { shouldUseGeminiVisitingTrainingRemoteApi } from '../api/visiting-traini
 import { useGeminiRecruitmentDetailQuery } from '../api/visiting-training/hooks'
 import { geminiVisitingTrainingQueryKeys } from '../api/visiting-training/query-keys'
 import { updateGeminiRecruitment } from '../api/visiting-training/service'
-import { canGeminiRecruitmentInfoEdit, getGeminiRecruitmentInfoEditBlockedAlertMessage } from '../lib/recruitment/info-edit-policy'
+import { canGeminiRecruitmentInfoEdit, getGeminiRecruitmentInfoEditBlockedAlertMessage, isGeminiApplicationPeriodLocked } from '../lib/recruitment/info-edit-policy'
 import { useGeminiRecruitmentRichTextGetters } from './use-gemini-recruitment-rich-text-getters'
 import {
   GEMINI_RECRUITMENT_EDIT_INFO_VALUE,
@@ -119,12 +119,16 @@ export function useGeminiRecruitmentInfoEdit(
     if (!canGeminiRecruitmentInfoEdit(detail.trainingRequestPeriodStart)) {
       throw new Error(getGeminiRecruitmentInfoEditBlockedAlertMessage())
     }
-    const nextDraft = overlayRichText(currentDraft)
+    const edited = overlayRichText(currentDraft)
+    const nextDraft = isGeminiApplicationPeriodLocked(detail.applicationPeriodStart)
+      ? { ...edited, applicationPeriodStart: detail.applicationPeriodStart, applicationPeriodEnd: detail.applicationPeriodEnd }
+      : edited
     const endOverlay = beginBlockingOverlay()
     try {
       if (remoteEnabled) {
         const saved = await updateGeminiRecruitment(recruitmentId, nextDraft, {
           existingTrainingRequestPeriodStart: detail.trainingRequestPeriodStart,
+          existingApplicationPeriodStart: detail.applicationPeriodStart,
         })
         const detailKey = geminiVisitingTrainingQueryKeys.recruitmentDetail(recruitmentId)
         await queryClient.cancelQueries({ queryKey: detailKey })
@@ -166,6 +170,7 @@ export function useGeminiRecruitmentInfoEdit(
     if (!import.meta.env.DEV) return
     const snapshot = buildGeminiRecruitmentDevAutofillSnapshot()
     const recruitmentWindowLocked = !canGeminiRecruitmentInfoEdit(detail?.trainingRequestPeriodStart)
+    const applicationPeriodLocked = isGeminiApplicationPeriodLocked(detail?.applicationPeriodStart)
     setDraft(prev => {
       if (prev == null) return prev
       if (recruitmentWindowLocked) {
@@ -184,8 +189,8 @@ export function useGeminiRecruitmentInfoEdit(
         announcementPublished: snapshot.announcementPublished,
         educationTargetLevels: snapshot.educationTargetLevels,
         educationTargetDetail: snapshot.educationTargetDetail,
-        applicationPeriodStart: snapshot.applicationPeriodStart ?? prev.applicationPeriodStart,
-        applicationPeriodEnd: snapshot.applicationPeriodEnd ?? prev.applicationPeriodEnd,
+        applicationPeriodStart: applicationPeriodLocked ? prev.applicationPeriodStart : snapshot.applicationPeriodStart ?? prev.applicationPeriodStart,
+        applicationPeriodEnd: applicationPeriodLocked ? prev.applicationPeriodEnd : snapshot.applicationPeriodEnd ?? prev.applicationPeriodEnd,
         trainingRequestPeriodStart:
           snapshot.trainingRequestPeriodStart ?? prev.trainingRequestPeriodStart,
         trainingRequestPeriodEnd:
@@ -205,7 +210,7 @@ export function useGeminiRecruitmentInfoEdit(
         additionalContentMarkdown: snapshot.additionalContentMarkdown,
       }
     })
-  }, [detail?.trainingRequestPeriodStart])
+  }, [detail?.trainingRequestPeriodStart, detail?.applicationPeriodStart])
 
   // displayDetail는 미리보기/저장 merge용. 수정 타이핑 경로에서는 쓰지 않음.
   const displayDetail = useMemo((): GeminiRecruitmentDetail | null => {

@@ -11,6 +11,9 @@ on:
       - 'apps/cms/src/features/program/gemini/ui/detail/recruitment-info-tab.tsx'
       - 'apps/cms/src/features/program/gemini/api/visiting-training/service.ts'
       - 'apps/cms/src/features/program/gemini/api/visiting-training/service-attachments.test.ts'
+      - 'apps/cms/src/features/program/gemini/ui/recruitment/gemini-recruitment-institution-fields.tsx'
+      - 'apps/cms/src/features/program/gemini/api/visiting-training/client.ts'
+      - 'apps/cms/tests/e2e-isolated/gemini-recruit-save.isolated.spec.ts'
       - '.github/workflows/ja45-gemini-training-request-edit-window-20261202.yml'
 
 permissions:
@@ -71,6 +74,9 @@ jobs:
             'apps/cms/src/features/program/gemini/ui/detail/recruitment-info-tab.tsx',
             'apps/cms/src/features/program/gemini/api/visiting-training/service.ts',
             'apps/cms/src/features/program/gemini/api/visiting-training/service-attachments.test.ts',
+            'apps/cms/src/features/program/gemini/ui/recruitment/gemini-recruitment-institution-fields.tsx',
+            'apps/cms/src/features/program/gemini/api/visiting-training/client.ts',
+            'apps/cms/tests/e2e-isolated/gemini-recruit-save.isolated.spec.ts',
             '.github/workflows/ja45-gemini-training-request-edit-window-20261202.yml'
           )
           $changed = @(git diff --name-only 084f33b79b9856423d3ea673954b70baa2d23b9d HEAD)
@@ -128,7 +134,9 @@ jobs:
           assert.equal(assertions.length,report.numPassedTests);
           assert.equal(assertions.filter(a=>String(a.fullName).includes('JA-45 Gemini persisted training request window')).length,3);
           assert.equal(assertions.filter(a=>String(a.fullName).includes('canGeminiRecruitmentInfoEdit')).length,5);
-          console.log('JA45_GEMINI_WINDOW_FOCUSED_TESTS=PASS|FILES=3|TESTS='+assertions.length+'|NEW=5|DEPLOYMENT=NONE');
+          assert.equal(assertions.filter(a=>String(a.fullName).includes('JA-45 independent application date protection')).length,1);
+          assert.equal(assertions.filter(a=>String(a.fullName).includes('JA-45 guarded editor transport')).length,1);
+          console.log('JA45_GEMINI_WINDOW_FOCUSED_TESTS=PASS|FILES=3|TESTS='+assertions.length+'|NEW=7|DEPLOYMENT=NONE');
           '@ | node
           if ($LASTEXITCODE -ne 0 -or $vitestExit -ne 0) { throw 'Focused regressions failed' }
       - name: CMS typecheck and changed-file lint
@@ -136,6 +144,6 @@ jobs:
         run: |
           pnpm --filter cms typecheck
           if ($LASTEXITCODE -ne 0) { throw 'CMS typecheck failed' }
-          pnpm --filter cms exec eslint src/features/program/gemini/lib/recruitment/info-edit-policy.ts src/features/program/gemini/lib/recruitment/info-edit-policy.test.ts src/features/program/gemini/hooks/use-gemini-recruitment-info-edit.ts src/features/program/gemini/ui/detail/fullpage-modal.tsx src/features/program/gemini/ui/detail/recruitment-info-tab.tsx src/features/program/gemini/api/visiting-training/service.ts src/features/program/gemini/api/visiting-training/service-attachments.test.ts
+          pnpm --filter cms exec eslint src/features/program/gemini/lib/recruitment/info-edit-policy.ts src/features/program/gemini/lib/recruitment/info-edit-policy.test.ts src/features/program/gemini/hooks/use-gemini-recruitment-info-edit.ts src/features/program/gemini/ui/detail/fullpage-modal.tsx src/features/program/gemini/ui/detail/recruitment-info-tab.tsx src/features/program/gemini/api/visiting-training/service.ts src/features/program/gemini/api/visiting-training/service-attachments.test.ts src/features/program/gemini/ui/recruitment/gemini-recruitment-institution-fields.tsx src/features/program/gemini/api/visiting-training/client.ts
           if ($LASTEXITCODE -ne 0) { throw 'Changed-file lint failed' }
           Write-Host 'JA45_GEMINI_WINDOW_TYPECHECK_LINT=PASS|DEPLOYMENT=NONE'
