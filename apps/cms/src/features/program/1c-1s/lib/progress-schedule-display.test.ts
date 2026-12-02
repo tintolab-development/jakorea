@@ -43,6 +43,15 @@ describe('1사1교 진행 현황 일정 기준', () => {
     })).toEqual([first])
   })
 
+  it('실제 확정 교육 종료 후 캐시의 진행 대기를 완료 표시로 보정한다', () => {
+    const first = { ...confirmed, endAt: '2026-04-27T01:30:00Z', deliveryScheduleStatus: 'SCHEDULED' }
+    const input = { sessions: [first], instructorAssignedScheduleIds: [187538] }
+    expect(resolveCompanySchoolProgressDisplaySessions(input, new Date('2026-04-27T01:29:59Z')))
+      .toEqual([first])
+    expect(resolveCompanySchoolProgressDisplaySessions(input, new Date('2026-04-27T01:30:00Z')))
+      .toEqual([{ ...first, status: 'completed', deliveryScheduleStatus: 'COMPLETED' }])
+  })
+
   it('실제 배정이 없는 materialized 희망일은 완료 교육으로 간주하지 않는다', () => {
     expect(resolveCompanySchoolProgressDisplaySessions({
       sessions: [{ ...confirmed, status: 'completed' }],
