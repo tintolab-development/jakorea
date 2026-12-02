@@ -2,9 +2,10 @@ import { PFFormField, PFFormFieldRow, PFFormFieldTable, PFText } from '@/shared/
 import type { EducationUjatVolunteerApplicationContent } from '../../model/types'
 import { hasUjatVolunteerApplicationProfile } from '../../lib/ujat-volunteer-application-content-from-answers'
 import { filterBlankMypagePreferredScheduleLines } from '../../lib/mypage-preferred-schedule-lines'
-import type {
-  VolunteerApplicationInfoField,
-  VolunteerApplicationTextSection,
+import {
+  groupScheduleLabelsByDate,
+  type VolunteerApplicationInfoField,
+  type VolunteerApplicationTextSection,
 } from '../../lib/volunteer-application-extras-from-answers'
 import { EducationApplicationContent } from '../content'
 import { PipeSeparatedFieldValue } from '../teacher-application-content/pipe-separated-field-value'
@@ -52,28 +53,47 @@ export function UjatVolunteerApplicationContent({
     )
   }
 
+  // 시안(Figma 11005:340552): 표는 대학교·전공·지원 경로·지원 형태, 그 아래 라벨·값 항목, 면접 일정 카드, 자유 작성 항목 순
+  const profileInfoFields: VolunteerApplicationInfoField[] =
+    showProfile && profile
+      ? [
+          ...(profile.previousTermLabel.trim()
+            ? [{ key: 'previous-term', label: '이전 UJAT 활동 기수', value: profile.previousTermLabel }]
+            : []),
+          { key: 'preferred-region', label: '희망 교육 활동 지역', value: display(profile.preferredRegion) },
+          {
+            key: 'education-experience',
+            label: '교육 진행 경험 여부',
+            value: display(profile.educationExperienceLabel),
+          },
+        ]
+      : []
+  const interviewLines = (profile?.interviewScheduleLabel ?? '')
+    .split('\n')
+    .map(line => line.trim())
+    .filter(Boolean)
+  const interviewGroups = groupScheduleLabelsByDate(
+    interviewLines,
+    profile?.interviewAssignedLabel,
+  )
+  const contentInfoFields = [...profileInfoFields, ...(infoFields ?? [])]
+
   return (
     <div className={styles.root}>
       {showProfile && profile ? (
         <section className={styles.section} aria-label="봉사자 신청 기본 정보">
           <PFFormFieldTable>
-            <PFFormFieldRow type="double">
-              <PFFormField label="희망 교육 활동 지역">
-                <p className={styles.fieldValue}>{display(profile.preferredRegion)}</p>
-              </PFFormField>
-              <PFFormField label="교육 진행 경험 여부">
-                <p className={styles.fieldValue}>{display(profile.educationExperienceLabel)}</p>
-              </PFFormField>
-            </PFFormFieldRow>
-            <PFFormFieldRow type="double">
-              <PFFormField label="대학교 및 학년">
+            <PFFormFieldRow>
+              <PFFormField label="대학교 및 학년" fullWidth>
                 {universityGrade ? (
                   <PipeSeparatedFieldValue value={universityGrade} />
                 ) : (
                   <p className={styles.fieldValue}>-</p>
                 )}
               </PFFormField>
-              <PFFormField label="대학 전공">
+            </PFFormFieldRow>
+            <PFFormFieldRow>
+              <PFFormField label="대학 전공" fullWidth>
                 <p className={styles.fieldValue}>{display(profile.major)}</p>
               </PFFormField>
             </PFFormFieldRow>
@@ -82,40 +102,28 @@ export function UjatVolunteerApplicationContent({
                 <p className={styles.fieldValue}>{display(profile.applicationRouteLabel)}</p>
               </PFFormField>
             </PFFormFieldRow>
-            {profile.previousTermLabel.trim() ? (
-              <PFFormFieldRow>
-                <PFFormField label="이전 UJAT 활동 기수" fullWidth>
-                  <p className={styles.fieldValue}>{display(profile.previousTermLabel)}</p>
-                </PFFormField>
-              </PFFormFieldRow>
-            ) : null}
-            {profile.interviewScheduleLabel.trim() ? (
-              <PFFormFieldRow>
-                <PFFormField label="면접 진행 가능 일정" fullWidth>
-                  {profile.interviewScheduleLabel
-                    .split('\n')
-                    .map(line => line.trim())
-                    .filter(Boolean)
-                    .map(line => (
-                      <p key={line} className={styles.fieldValue}>
-                        {line}
-                      </p>
-                    ))}
-                </PFFormField>
-              </PFFormFieldRow>
-            ) : null}
+            <PFFormFieldRow>
+              <PFFormField label="지원 형태" fullWidth>
+                <p className={styles.fieldValue}>{display(profile.applicationTypeLabel)}</p>
+              </PFFormField>
+            </PFFormFieldRow>
           </PFFormFieldTable>
         </section>
       ) : null}
 
-      {hasIntro || hasSchedule || hasExtras ? (
+      {contentInfoFields.length > 0 || interviewGroups.length > 0 || hasIntro || hasSchedule || hasExtras ? (
         <EducationApplicationContent
           selfIntroMotivation={selfIntroMotivation}
           preferredEducationScheduleLabel={preferredEducationScheduleLabel}
           preferredEducationScheduleLines={scheduleLines}
           alwaysShowPreferredSchedule={alwaysShowPreferredSchedule && scheduleLines.length > 0}
           freeTextSections={freeTextSections}
-          infoFields={infoFields}
+          infoFields={contentInfoFields}
+          dateGroupCard={
+            interviewGroups.length > 0
+              ? { title: '면접 진행 가능 일정', groups: interviewGroups }
+              : undefined
+          }
         />
       ) : null}
     </div>

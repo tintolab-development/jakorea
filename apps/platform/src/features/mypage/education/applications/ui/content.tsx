@@ -1,6 +1,7 @@
 import { PFFormField, PFFormFieldRow, PFFormFieldTable, PFText } from '@/shared/ui'
 import type { GeminiOfficialDocumentDisplay } from '../lib/official-document-from-answers'
 import type {
+  ScheduleDateGroup,
   VolunteerApplicationInfoField,
   VolunteerApplicationTextSection,
 } from '../lib/volunteer-application-extras-from-answers'
@@ -30,6 +31,11 @@ type EducationApplicationContentProps = {
    * 제목 + 일정 줄 목록 단일 카드. 미지정이면 기존 카드 목록 그대로.
    */
   scheduleSummaryTitle?: string
+  /**
+   * 봉사 신청 — 「면접 진행 가능 일정」 회색 카드. 라벨·값 항목과 자유 작성 항목 사이에 둔다.
+   * 같은 날짜는 한 줄(`날짜, 시간, 시간`), 강조 항목은 primary 색.
+   */
+  dateGroupCard?: { title: string; groups: readonly ScheduleDateGroup[] }
 }
 
 function resolvePreferredScheduleLines(label: string | undefined): string[] {
@@ -52,6 +58,7 @@ export function EducationApplicationContent({
   officialDocument,
   freeTextSections,
   infoFields,
+  dateGroupCard,
   scheduleSummaryTitle,
 }: EducationApplicationContentProps) {
   const intro = selfIntroMotivation?.trim() ?? ''
@@ -80,8 +87,16 @@ export function EducationApplicationContent({
   const hasSchedule = alwaysShowPreferredSchedule || displayScheduleLines.length > 0
 
   const hasOfficialDocument = Boolean(officialDocument)
+  const hasDateGroupCard = (dateGroupCard?.groups.length ?? 0) > 0
 
-  if (!hasIntro && !hasInfoRows && !hasSchedule && !hasInstructorSchedule && !hasOfficialDocument) {
+  if (
+    !hasIntro &&
+    !hasInfoRows &&
+    !hasSchedule &&
+    !hasInstructorSchedule &&
+    !hasOfficialDocument &&
+    !hasDateGroupCard
+  ) {
     return (
       <PFText as="p" typo="bd-md-rg" color="neutral-cool-600" className={styles.empty}>
         신청 내용이 없습니다.
@@ -100,15 +115,42 @@ export function EducationApplicationContent({
         </PFFormFieldTable>
       ) : null}
 
-      {[...infoRows, ...textSections].map(section => (
-        <section key={section.key} className={styles.intro}>
-          <PFText as="h2" typo="bd-sm-rg" color="neutral-cool-600" className={styles.introTitle}>
-            {section.title}
+      {infoRows.map(section => (
+        <TextSection key={section.key} section={section} />
+      ))}
+
+      {hasDateGroupCard && dateGroupCard ? (
+        <section
+          className={[styles.scheduleCard, styles.scheduleSummaryCard].join(' ')}
+          aria-label={dateGroupCard.title}
+        >
+          <PFText as="h2" typo="bd-md-sb" color="black" className={styles.scheduleCardTitle}>
+            {dateGroupCard.title}
           </PFText>
-          <PFText as="p" typo="bd-md-md" color="black" className={styles.introBody}>
-            {section.body}
-          </PFText>
+          <div className={styles.scheduleSummaryLines}>
+            {dateGroupCard.groups.map(group => (
+              <PFText
+                key={group.key}
+                as="p"
+                typo="bd-md-rg"
+                color="black"
+                className={styles.scheduleSummaryLine}
+              >
+                <DateGroupPart text={group.dateText} highlighted={group.highlighted} />
+                {group.times.map(time => (
+                  <span key={time.text}>
+                    {', '}
+                    <DateGroupPart text={time.text} highlighted={time.highlighted} />
+                  </span>
+                ))}
+              </PFText>
+            ))}
+          </div>
         </section>
+      ) : null}
+
+      {textSections.map(section => (
+        <TextSection key={section.key} section={section} />
       ))}
 
       {hasInstructorSchedule ? (
@@ -167,5 +209,27 @@ export function EducationApplicationContent({
         </div>
       ) : null}
     </div>
+  )
+}
+
+function TextSection({ section }: { section: VolunteerApplicationTextSection }) {
+  return (
+    <section className={styles.intro}>
+      <PFText as="h2" typo="bd-sm-rg" color="neutral-cool-600" className={styles.introTitle}>
+        {section.title}
+      </PFText>
+      <PFText as="p" typo="bd-md-md" color="black" className={styles.introBody}>
+        {section.body}
+      </PFText>
+    </section>
+  )
+}
+
+function DateGroupPart({ text, highlighted }: { text: string; highlighted: boolean }) {
+  if (!highlighted) return text
+  return (
+    <PFText as="span" typo="bd-md-sb" color="primary-500">
+      {text}
+    </PFText>
   )
 }

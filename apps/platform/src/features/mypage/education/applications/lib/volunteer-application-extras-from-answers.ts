@@ -151,28 +151,71 @@ export function resolveVolunteerApplicationExtrasFromAnswers(
 
 const TRAILING_TIME_RANGE_RE = /\s+\d{1,2}:\d{2}(?:\s*~\s*\d{1,2}:\d{2})?$/
 
+export type ScheduleDateGroupTime = { text: string; highlighted: boolean }
+
+export type ScheduleDateGroup = {
+  key: string
+  dateText: string
+  /** 묶인 시간 중 하나라도 강조 대상이면 날짜도 강조 */
+  highlighted: boolean
+  times: ScheduleDateGroupTime[]
+}
+
 /**
- * Figma 「… 가능 일정」 카드 — 같은 날짜의 시간대를 한 줄로 묶는다.
- * `2026년 10월 31일(토) 09:30 ~ 11:30` + `… 13:30 ~ 15:30` → `2026년 10월 31일(토), 09:30 ~ 11:30, 13:30 ~ 15:30`
+ * Figma 「… 가능 일정」 카드 — 같은 날짜의 시간대를 한 묶음으로 만든다.
+ * `2026년 10월 31일(토) 09:30 ~ 11:30` + `… 13:30 ~ 15:30` → 날짜 1개 + 시간 2개
  * 날짜는 서버(제출) 순서상 처음 나온 위치, 시간은 제출 순서 그대로. 해석 못 하는 줄(`|` 포함 등)은 그대로 둔다.
+ * `highlightedLine`과 같은 줄의 날짜·시간은 강조 표시(예: 배정된 면접 시각).
  */
-export function groupScheduleLinesByDate(lines: readonly string[]): string[] {
-  const out: Array<{ dateKey?: string; dateText: string; times: string[] }> = []
+export function groupScheduleLabelsByDate(
+  lines: readonly string[],
+  highlightedLine?: string,
+): ScheduleDateGroup[] {
+  const highlight = highlightedLine?.trim() ?? ''
+  const out: Array<{
+    dateKey?: string
+    dateText: string
+    highlighted: boolean
+    times: ScheduleDateGroupTime[]
+  }> = []
   for (const raw of lines) {
     const line = raw.trim()
     if (!line) continue
+    const isHighlighted = highlight !== '' && line === highlight
     const parsed = line.includes('|') ? {} : parseScheduleDisplayLabel(line)
     const dateText = parsed.timeRange ? line.replace(TRAILING_TIME_RANGE_RE, '').trim() : ''
     if (!parsed.dateKey || !parsed.timeRange || !dateText || dateText === line) {
-      out.push({ dateText: line, times: [] })
+      out.push({ dateText: line, highlighted: isHighlighted, times: [] })
       continue
     }
     const existing = out.find(row => row.dateKey === parsed.dateKey)
     if (existing) {
-      if (!existing.times.includes(parsed.timeRange)) existing.times.push(parsed.timeRange)
+      const time = existing.times.find(item => item.text === parsed.timeRange)
+      if (time) time.highlighted = time.highlighted || isHighlighted
+      else existing.times.push({ text: parsed.timeRange, highlighted: isHighlighted })
+      existing.highlighted = existing.highlighted || isHighlighted
       continue
     }
-    out.push({ dateKey: parsed.dateKey, dateText, times: [parsed.timeRange] })
+    out.push({
+      dateKey: parsed.dateKey,
+      dateText,
+      highlighted: isHighlighted,
+      times: [{ text: parsed.timeRange, highlighted: isHighlighted }],
+    })
   }
-  return out.map(row => (row.times.length > 0 ? [row.dateText, ...row.times].join(', ') : row.dateText))
+  return out.map((row, index) => ({
+    key: row.dateKey ?? `line-${index}`,
+    dateText: row.dateText,
+    highlighted: row.highlighted,
+    times: row.times,
+  }))
+}
+
+/** `groupScheduleLabelsByDate`의 한 줄 문구 버전 — `날짜, 시간, 시간` */
+export function groupScheduleLinesByDate(lines: readonly string[]): string[] {
+  return groupScheduleLabelsByDate(lines).map(group =>
+    group.times.length > 0
+      ? [group.dateText, ...group.times.map(time => time.text)].join(', ')
+      : group.dateText,
+  )
 }
