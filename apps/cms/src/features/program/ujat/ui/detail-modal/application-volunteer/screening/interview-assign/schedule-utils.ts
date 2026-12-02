@@ -232,7 +232,11 @@ export function scopeUjatInterviewScheduleToApplicant(
       validKeys.add(key)
       return true
     })
-    if (matches.length) slotsByDateKey.set(dateKey, matches)
+    if (matches.length) slotsByDateKey.set(dateKey, matches.map(slot => ({
+      ...slot,
+      timeRange: normalizeTimeRangeKey(slot.timeRange),
+      key: dateKey + '|' + normalizeTimeRangeKey(slot.timeRange),
+    })))
   }
   const clickableDateKeys = new Set([...slotsByDateKey.keys()].sort())
   const unavailable = [...chosen.entries()].filter(([key]) => !validKeys.has(key)).map(([, value]) => value)

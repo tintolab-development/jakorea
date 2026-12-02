@@ -152,11 +152,11 @@ export function UjatVolunteerInterviewAssignModal({
     () => (date: Dayjs) => {
       const key = date.format('YYYY-MM-DD')
       if (scheduleNotReady || !schedule.clickableDateKeys.has(key)) return true
-      /** 시간대 선택 후 다른 날짜 비활성 — 선택 해제 시 다시 변경 가능 */
-      if (selectedSlotKey != null && !date.isSame(selectedDate, 'day')) return true
+      /** Shared legacy modal retains its selection lock; UJAT keeps every chosen date navigable. */
+      if (!isUjatApplicantScope && selectedSlotKey != null && !date.isSame(selectedDate, 'day')) return true
       return false
     },
-    [schedule.clickableDateKeys, selectedDate, selectedSlotKey, scheduleNotReady]
+    [schedule.clickableDateKeys, selectedDate, selectedSlotKey, scheduleNotReady, isUjatApplicantScope]
   )
 
   const scheduleTopRef = useRef<HTMLDivElement>(null)
@@ -204,8 +204,12 @@ export function UjatVolunteerInterviewAssignModal({
 
   const handleSelectDate = (date: Dayjs) => {
     if (disabledDate(date)) return
-    setSelectedDate(date)
-    setSelectedSlotKey(null)
+    if (!date.isSame(selectedDate, 'day')) {
+      setSelectedDate(date)
+      setSelectedSlotKey(null)
+    } else if (!isUjatApplicantScope) {
+      setSelectedSlotKey(null)
+    }
   }
 
   const handleSelectSlot = (slot: InterviewAssignSlot) => {
@@ -340,7 +344,8 @@ export function UjatVolunteerInterviewAssignModal({
                     )
                     const isSelected = selectedSlotKey === slot.key
                     /** 시간대 선택 시 나머지 항목 비활성화(재클릭으로 선택 해제) */
-                    const isDisabledBySiblingSelection = selectedSlotKey != null && !isSelected
+                    const isDisabledBySiblingSelection =
+                      !isUjatApplicantScope && selectedSlotKey != null && !isSelected
                     const isApplicantAssignedSlot = applicantAssignedSlotKey === slot.key
                     return (
                       <ParagraphChip
