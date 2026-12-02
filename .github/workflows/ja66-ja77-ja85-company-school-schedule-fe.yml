@@ -1,0 +1,79 @@
+name: JA-66 77 85 1사1교 프론트 교육 일정 검증
+on:
+  pull_request:
+    branches: [sub]
+    paths:
+      - 'apps/cms/src/features/program/1c-1s/lib/instructor-available-schedule-lines*'
+      - 'apps/platform/src/features/program/lib/portal-confirmed-osa-schedule*'
+      - '.github/workflows/ja66-ja77-ja85-company-school-schedule-fe.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ja66-77-85-fe-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+env:
+  HUSKY: '0'
+  NODE_OPTIONS: --max-old-space-size=5120
+  VITE_API_BASE_URL: https://example.invalid
+  VITE_HOMEPAGE_API_BASE_URL: https://example.invalid
+  VITE_OAUTH_BACKEND_ORIGIN: https://example.invalid
+  VITE_PLATFORM_PUBLIC_ORIGIN: https://example.invalid
+  VITE_ADDRESS_API_KEY: ci-placeholder
+  VITE_NEIS_API_KEY: ci-placeholder
+  VITE_CAREER_NET_API_KEY: ci-placeholder
+jobs:
+  focused:
+    if: github.repository == 'tintolab-development/jakorea' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Guard exact revision and no deployment credentials
+        shell: bash
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          for key in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE AWS_WEB_IDENTITY_TOKEN_FILE DATABASE_URL DB_PASSWORD; do
+            if [[ -n "${!key:-}" ]]; then echo "Unsafe environment: $key"; exit 1; fi
+          done
+          git diff --check "$BASE_SHA"...HEAD
+          git diff --quiet "$BASE_SHA"...HEAD -- pnpm-lock.yaml packages
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.3
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - name: Install locked dependencies and build workspace packages
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter cms build:workspace-deps
+          pnpm --filter platform build:workspace-deps
+      - name: CMS schedule regression in UTC and Seoul
+        run: |
+          for zone in UTC Asia/Seoul; do
+            TZ="$zone" pnpm --filter cms exec vitest run src/features/program/1c-1s/lib/instructor-available-schedule-lines.test.ts
+          done
+      - name: Portal scoped option and schedule rendering regressions
+        run: |
+          (
+            cd apps/platform
+            node --experimental-strip-types --experimental-transform-types --import ./scripts/register-selfcheck-alias.mjs src/features/program/lib/portal-confirmed-osa-schedule.selfcheck.ts
+          )
+          pnpm --filter cms exec vitest run --environment node --root ../platform tests/instructor-available-schedule.test.ts tests/instructor-available-schedule-mypage.test.ts
+      - name: Typecheck and changed-file lint
+        run: |
+          pnpm --filter cms typecheck
+          pnpm --filter platform typecheck
+          pnpm --filter cms exec eslint src/features/program/1c-1s/lib/instructor-available-schedule-lines.ts src/features/program/1c-1s/lib/instructor-available-schedule-lines.test.ts
+          pnpm --filter platform exec eslint src/features/program/lib/portal-confirmed-osa-schedule.ts src/features/program/lib/portal-confirmed-osa-schedule.selfcheck.ts
+          echo 'JA66_77_85_COMPANY_SCHOOL_FE=PASS|DEPLOYMENT=NONE'

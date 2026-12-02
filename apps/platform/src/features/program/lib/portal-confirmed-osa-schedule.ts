@@ -19,6 +19,8 @@ export function isGeneralOrganizationProgram(program?: {
 }
 
 const COMPANY_SCHOOL_PROGRAM_TYPES = new Set(['COMPANY_SCHOOL', 'ONE_COMPANY_ONE_SCHOOL', 'ECONOMY'])
+const SCOPED_COMPANY_SCHOOL_TYPES = new Set(['COMPANY_SCHOOL', 'ONE_COMPANY_ONE_SCHOOL'])
+const COMPANY_SCHOOL_ORGANIZATION_SLOT = /^schedule:[1-9]\d*:organization-application:[1-9]\d*$/i
 
 /** 1사1교 프로그램 (apply-form-case `isEconomyProgram`의 programType 기준과 같다) */
 export function isCompanySchoolProgramType(program?: {
@@ -46,7 +48,8 @@ export function isEducationPeriodScheduleOptionValue(id: string): boolean {
 }
 
 /**
- * 1사1교 강사 「강의 진행 가능 일정」 — 승인된 기관의 희망 일정만 남긴다(교육 기간 선택지 제외).
+ * 1사1교 강사 「강의 진행 가능 일정」 — 승인된 기관의 식별자가 있는 런타임 일정만 남긴다.
+ * 구버전 ECONOMY 유형은 기존 교육 기간 제외 규칙을 유지한다.
  * 그 외 유형은 그대로 돌려준다.
  */
 export function filterCompanySchoolInstructorScheduleSlots<T extends { id: string }>(
@@ -58,6 +61,10 @@ export function filterCompanySchoolInstructorScheduleSlots<T extends { id: strin
 ): T[] {
   if (!isCompanySchoolProgramType(input.program) || input.applyCase !== 'instructor') {
     return [...slots]
+  }
+  const type = (input.program?.programType ?? '').trim().toUpperCase()
+  if (SCOPED_COMPANY_SCHOOL_TYPES.has(type)) {
+    return slots.filter(slot => COMPANY_SCHOOL_ORGANIZATION_SLOT.test(slot.id))
   }
   return slots.filter(slot => !isEducationPeriodScheduleOptionValue(slot.id))
 }

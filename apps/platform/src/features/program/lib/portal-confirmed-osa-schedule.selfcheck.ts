@@ -66,10 +66,31 @@ assert.equal(
 )
 assert.deepEqual(
   filterCompanySchoolInstructorScheduleSlots(
-    [{ id: 'schedule:1:organization-application:2' }, { id: 'program:9:education-period:0' }],
+    [
+      { id: 'schedule:1:organization-application:2' },
+      { id: 'schedule:1:organization-application:3' },
+      { id: 'schedule:1' },
+      { id: 'line:0' },
+      { id: 'program:9:education-period:0' },
+      { id: 'schedule:1:organization-application:2:education-period:0' },
+    ],
     { program: { programType: 'COMPANY_SCHOOL' }, applyCase: 'instructor' },
   ).map(slot => slot.id),
+  ['schedule:1:organization-application:2', 'schedule:1:organization-application:3'],
+)
+assert.deepEqual(
+  filterCompanySchoolInstructorScheduleSlots(
+    [{ id: 'schedule:1' }, { id: 'schedule:1:organization-application:2' }],
+    { program: { programType: 'ONE_COMPANY_ONE_SCHOOL' }, applyCase: 'instructor' },
+  ).map(slot => slot.id),
   ['schedule:1:organization-application:2'],
+)
+assert.deepEqual(
+  filterCompanySchoolInstructorScheduleSlots(
+    [{ id: 'schedule:1' }, { id: 'schedule:1:education-period:0' }],
+    { program: { programType: 'ECONOMY' }, applyCase: 'instructor' },
+  ).map(slot => slot.id),
+  ['schedule:1'],
 )
 assert.equal(
   filterCompanySchoolInstructorScheduleSlots([{ id: 'program:9:education-period:0' }], {
