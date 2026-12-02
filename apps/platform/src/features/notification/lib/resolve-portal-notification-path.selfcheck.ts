@@ -97,4 +97,39 @@ assert.equal(
 )
 assert.equal(resolvePortalNotificationPath({ linkType: 'VOLUNTEER_APPLICATION' }), '/mypage/volunteer')
 assert.equal(resolvePortalNotificationPath({ linkType: 'INSTRUCTOR_APPLICATION' }), '/mypage/lectures')
+// The backend's actual PROGRAM_APPLICATION_SUBMITTED/CANCELLED linkType is the
+// bare application type, not necessarily a *_APPLICATION domain.
+for (const [type, surface] of [
+  ['ORGANIZATION', 'education'],
+  ['INDIVIDUAL', 'education'],
+  ['VOLUNTEER', 'volunteer'],
+  ['INSTRUCTOR', 'lectures'],
+] as const) {
+  for (const eventType of ['PROGRAM_APPLICATION_SUBMITTED', 'PROGRAM_APPLICATION_CANCELLED']) {
+    assert.equal(
+      resolvePortalNotificationPath({
+        eventType, sourceDomain: 'PROGRAM_APPLICATION', sourceId: 7010, linkType: type, linkId: 7010, programId: 120,
+      }),
+      `/mypage/${surface}/${type}/7010`,
+    )
+  }
+}
+assert.equal(
+  resolvePortalNotificationPath({ eventType: 'INDIVIDUAL_DOCUMENT_PASSED', sourceDomain: 'PROGRAM_APPLICATION', sourceId: 7010, linkType: 'PROGRAM_APPLICATION' }),
+  '/mypage/education/INDIVIDUAL/7010',
+)
+for (const eventType of ['UJAT_ORGANIZATION_SCHEDULE_SUBMITTED', 'UJAT_ORGANIZATION_SCHEDULE_APPROVED']) {
+  assert.equal(
+    resolvePortalNotificationPath({ eventType, sourceDomain: 'PROGRAM_APPLICATION', sourceId: 7010, linkType: 'PROGRAM_APPLICATION' }),
+    '/mypage/education/ORGANIZATION/7010',
+  )
+}
+assert.equal(
+  resolvePortalNotificationPath({ eventType: 'VOLUNTEER_DOCUMENT_PASSED', sourceDomain: 'PROGRAM_APPLICATION', linkId: 7010, linkType: 'ORGANIZATION' }),
+  '/mypage/education',
+)
+assert.equal(
+  resolvePortalNotificationPath({ eventType: 'PROGRAM_APPLICATION_SUBMITTED', sourceDomain: 'PROGRAM_APPLICATION', programId: 120, linkType: 'ORGANIZATION' }),
+  '/mypage/education',
+)
 console.log('resolve-portal-notification-path.selfcheck: ok')
