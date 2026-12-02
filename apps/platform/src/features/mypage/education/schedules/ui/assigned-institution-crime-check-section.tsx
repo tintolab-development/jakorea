@@ -4,7 +4,7 @@ import { getAccessToken, getAuthGeneration } from '@/shared/lib/auth-token'
 import { DEV_AUTH_CHANGE_EVENT } from '@/shared/lib/auth-session-event'
 import type { InstructorAssignmentItem } from '../api/instructor-assignment-client'
 import { fetchAssignedInstitutionCrimeCheck } from '../api/assigned-institution-crime-check-client'
-import { getAssignedInstitutionCrimeCheckTargets, type InstitutionCrimeCheck } from '../lib/assigned-institution-crime-check'
+import { assignedInstitutionCrimeCheckTargetKey, getAssignedInstitutionCrimeCheckTargets, type InstitutionCrimeCheck } from '../lib/assigned-institution-crime-check'
 import { formatInstructorEducationScheduleLine } from '../lib/instructor-education-schedule-display'
 import styles from './instructor-assignment-panel.module.css'
 
@@ -89,7 +89,7 @@ export function AssignedInstitutionCrimeCheckSection({ applicationId, assignedIt
   return (
     <div className={styles.section}>
       <h2 className={styles.sectionTitle}>기관 온라인 성범죄 경력 조회</h2>
-      {targets.map(item => <CrimeCheckRow key={`${applicationId}:${item.assignmentId}`} applicationId={applicationId} item={item} />)}
+      {targets.map(item => <CrimeCheckRow key={assignedInstitutionCrimeCheckTargetKey(applicationId, item)} applicationId={applicationId} item={item} />)}
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getAssignedInstitutionCrimeCheckTargets, parseCrimeCheckApplicationId, parseInstitutionCrimeCheck, supportsAssignedInstitutionCrimeCheck } from '../src/features/mypage/education/schedules/lib/assigned-institution-crime-check'
+import { assignedInstitutionCrimeCheckTargetKey, getAssignedInstitutionCrimeCheckTargets, parseCrimeCheckApplicationId, parseInstitutionCrimeCheck, supportsAssignedInstitutionCrimeCheck } from '../src/features/mypage/education/schedules/lib/assigned-institution-crime-check'
 import { mapLectureReportAssignmentToInstructorItem, type InstructorAssignmentItem } from '../src/features/mypage/education/schedules/api/instructor-assignment-client'
 import type { LectureReportAssignment } from '../src/features/mypage/education/schedules/api/lecture-report-client'
 
@@ -16,6 +16,26 @@ describe('83번 본인 배정 기관 조회 경계', () => {
     expect(getAssignedInstitutionCrimeCheckTargets([row(1, 20), row(1, 20), row(2, 21), row(3, null), row(0, 20), row(4, 20)], '20').map(item => item.assignmentId)).toEqual([1, 4])
     expect(getAssignedInstitutionCrimeCheckTargets([row(1, 20)], 'invalid')).toEqual([])
     expect(parseCrimeCheckApplicationId('9007199254740992')).toBeNull()
+  })
+  it('본교육 일정만 조회 후보이며 사전교육과 일정 미정은 제외한다', () => {
+    const items = [
+      { ...row(1, 20), scheduleKind: 'PRE_EDUCATION' },
+      { ...row(2, 20), scheduleRole: 'PRE_EDUCATION' },
+      { ...row(3, 20), scheduleKind: 'INTERVIEW' },
+      { ...row(4, 20), scheduleId: 0 },
+      { ...row(5, 20), scheduleKind: 'SESSION' },
+      { ...row(6, 20), scheduleKind: 'EDUCATION' },
+      row(7, 20),
+    ]
+    expect(getAssignedInstitutionCrimeCheckTargets(items, '20').map(item => item.assignmentId)).toEqual([5, 6, 7])
+  })
+  it('같은 배정 ID라도 기관이나 일정 변경 시 이전 조회 정보를 재사용하지 않는다', () => {
+    const original = row(1, 20)
+    const key = assignedInstitutionCrimeCheckTargetKey('20', original)
+    expect(assignedInstitutionCrimeCheckTargetKey('20', { ...original })).toBe(key)
+    expect(assignedInstitutionCrimeCheckTargetKey('20', { ...original, scheduleId: 11 })).not.toBe(key)
+    expect(assignedInstitutionCrimeCheckTargetKey('20', { ...original, institutionName: '변경 기관' })).not.toBe(key)
+    expect(assignedInstitutionCrimeCheckTargetKey('21', original)).not.toBe(key)
   })
   it('지원하는 기관형 프로그램만 노출한다', () => {
     expect(supportsAssignedInstitutionCrimeCheck('COMPANY_SCHOOL')).toBe(true)

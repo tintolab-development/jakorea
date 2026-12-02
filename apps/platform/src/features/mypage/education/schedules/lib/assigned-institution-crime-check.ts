@@ -1,4 +1,5 @@
 import type { InstructorAssignmentItem } from '../api/instructor-assignment-client'
+import { isCanonicalPreEducationSchedule } from './instructor-education-schedule-display'
 
 export type InstitutionCrimeCheck =
   | { available: false; institutionId: null; verificationNumber: null }
@@ -25,10 +26,23 @@ export function getAssignedInstitutionCrimeCheckTargets(
   if (id == null) return []
   const seen = new Set<number>()
   return items.filter(item => {
-    if (item.instructorApplicationId !== id || !Number.isSafeInteger(item.assignmentId) || item.assignmentId <= 0 || seen.has(item.assignmentId) || !item.institutionName?.trim()) return false
+    const scheduleKind = item.scheduleKind?.trim().toUpperCase() || 'EDUCATION'
+    if (
+      item.instructorApplicationId !== id ||
+      !Number.isSafeInteger(item.assignmentId) || item.assignmentId <= 0 ||
+      !Number.isSafeInteger(item.scheduleId) || item.scheduleId <= 0 ||
+      seen.has(item.assignmentId) || !item.institutionName?.trim() ||
+      isCanonicalPreEducationSchedule(item) ||
+      (scheduleKind !== 'EDUCATION' && scheduleKind !== 'SESSION')
+    ) return false
     seen.add(item.assignmentId)
     return true
   })
+}
+
+/** Reset transient disclosure whenever the assignment's known institution or schedule changes. */
+export function assignedInstitutionCrimeCheckTargetKey(applicationId: string, item: InstructorAssignmentItem): string {
+  return JSON.stringify([applicationId, item.assignmentId, item.organizationApplicationId, item.scheduleId, item.institutionName])
 }
 
 function record(value: unknown): value is Record<string, unknown> {
