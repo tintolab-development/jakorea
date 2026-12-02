@@ -135,4 +135,12 @@ const teacherSaved = applyTeacherSettingsEditToSnapshot(MOCK_TEACHER_SETTINGS_PR
 })
 assert.equal(teacherSaved.teacherEmploymentStatus, 'ON_LEAVE')
 
+for (const grade of ['5학년', '6학년', '졸업예정', '졸업유예']) {
+  const profile = { ...MOCK_SETTINGS_PROFILE, schoolName: '한국대학교', grade }
+  const edit = mapProfileToSettingsEditForm(profile)
+  assert.equal(edit.grade, grade)
+  assert.equal(isSettingsEditValid(edit), true)
+  assert.equal(applySettingsEditToSnapshot(profile, edit).grade, grade)
+}
+
 console.log('map-edit.selfcheck: ok')

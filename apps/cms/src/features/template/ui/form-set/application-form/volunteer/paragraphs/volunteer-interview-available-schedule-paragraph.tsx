@@ -32,7 +32,7 @@ import { useIsGeneralRegistrationWizard } from '@/features/template/context/gene
 import { useIsTemplateManagementScreen } from '@/features/template/ui/template-management/detail-view-mode-context'
 import {
   isOutsideInclusiveLocalDayRange,
-  normalizeRangeSealToLocalDayBounds,
+  resolveInterviewCalendarDayBounds,
 } from '@/features/template/ui/form-set/shared/unavailable-dates-calendar-range'
 import './volunteer-interview-available-schedule-paragraph.css'
 
@@ -154,6 +154,7 @@ function VolunteerInterviewScheduleBlock({
   freezeUnavailableCalendar = false,
   typedTemplateAuthoring = false,
   interviewPeriodRange: interviewPeriodFromParent,
+  formInterviewPeriod,
 }: {
   /** 예외 일정이 있을 때만 공통 블록에 전달 */
   title?: string
@@ -167,6 +168,7 @@ function VolunteerInterviewScheduleBlock({
   freezeUnavailableCalendar?: boolean
   typedTemplateAuthoring?: boolean
   interviewPeriodRange?: [Dayjs, Dayjs] | null
+  formInterviewPeriod?: [Dayjs, Dayjs] | null
 }) {
   const { showAlert } = useCmsAlert()
   const participantRecruitInterview =
@@ -186,14 +188,12 @@ function VolunteerInterviewScheduleBlock({
   const applyInterviewPeriodConstraint = overlayStore === 'recruit' && !freezeUnavailableCalendar
   const interviewPeriodRange = useMemo((): [Dayjs, Dayjs] | null => {
     if (!applyInterviewPeriodConstraint) return null
-    if (interviewPeriodFromParent != null) {
-      const [a, b] = interviewPeriodFromParent
-      const start = a.startOf('day')
-      const end = b.startOf('day')
-      return start.isAfter(end, 'day') ? [end, start] : [start, end]
-    }
-    return normalizeRangeSealToLocalDayBounds(interviewRangeSeal)
-  }, [applyInterviewPeriodConstraint, interviewPeriodFromParent, interviewRangeSeal])
+    return resolveInterviewCalendarDayBounds(
+      formInterviewPeriod,
+      interviewPeriodFromParent,
+      interviewRangeSeal
+    )
+  }, [applyInterviewPeriodConstraint, formInterviewPeriod, interviewPeriodFromParent, interviewRangeSeal])
   const interviewPeriodComplete = interviewPeriodRange != null
   const disableOutsideInterviewPeriod = useCallback(
     (date: Dayjs) => {
@@ -580,6 +580,7 @@ function VolunteerInterviewScheduleTemplateUi({
   freezeUnavailableCalendar = false,
   typedTemplateAuthoring = false,
   interviewPeriodRange,
+  formInterviewPeriod,
 }: {
   exceptionScheduleCount?: number
   exceptionBlockKeys?: number[]
@@ -592,6 +593,7 @@ function VolunteerInterviewScheduleTemplateUi({
   freezeUnavailableCalendar?: boolean
   typedTemplateAuthoring?: boolean
   interviewPeriodRange?: [Dayjs, Dayjs] | null
+  formInterviewPeriod?: [Dayjs, Dayjs] | null
 }) {
   const [internalBlockKeys, setInternalBlockKeys] = useState<number[]>(() => {
     if (exceptionBlockKeys != null) return []
@@ -643,6 +645,7 @@ function VolunteerInterviewScheduleTemplateUi({
         freezeUnavailableCalendar={freezeUnavailableCalendar}
         typedTemplateAuthoring={typedTemplateAuthoring}
         interviewPeriodRange={interviewPeriodRange}
+        formInterviewPeriod={formInterviewPeriod}
       />
       {blockKeys.map((key, index) => (
         <div key={key} className="volunteer-interview-available-schedule__exception-row">
@@ -658,6 +661,7 @@ function VolunteerInterviewScheduleTemplateUi({
             interviewRangeSealKey={interviewRangeSealKey}
             typedTemplateAuthoring={typedTemplateAuthoring}
             interviewPeriodRange={interviewPeriodRange}
+            formInterviewPeriod={formInterviewPeriod}
           />
           <div className="volunteer-interview-available-schedule__exception-delete-cell">
             <ItemDeleteButton
@@ -690,6 +694,7 @@ export function VolunteerInterviewAvailableScheduleParagraph({
   freezeUnavailableCalendar = false,
   typedTemplateAuthoring = false,
   interviewPeriodRange,
+  formInterviewPeriod,
 }: {
   isTemplateAuthoringMode?: boolean
   readOnlyPreview?: boolean
@@ -705,6 +710,7 @@ export function VolunteerInterviewAvailableScheduleParagraph({
   freezeUnavailableCalendar?: boolean
   typedTemplateAuthoring?: boolean
   interviewPeriodRange?: [Dayjs, Dayjs] | null
+  formInterviewPeriod?: [Dayjs, Dayjs] | null
 }) {
   if (isTemplateAuthoringMode && !readOnlyPreview) {
     return (
@@ -720,6 +726,7 @@ export function VolunteerInterviewAvailableScheduleParagraph({
         freezeUnavailableCalendar={freezeUnavailableCalendar}
         typedTemplateAuthoring={typedTemplateAuthoring}
         interviewPeriodRange={interviewPeriodRange}
+        formInterviewPeriod={formInterviewPeriod}
       />
     )
   }

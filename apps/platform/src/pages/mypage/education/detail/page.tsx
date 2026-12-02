@@ -510,6 +510,7 @@ export function MypageEducationDetailPage() {
   ])
 
   useEffect(() => {
+    if (incomingDeeplinkBouncePath) return
     const hasRemoteToken = isRemoteApiConfigured() && Boolean(getAccessToken())
     if (hasRemoteToken) {
       setIsAuthReady(true)
@@ -519,14 +520,14 @@ export function MypageEducationDetailPage() {
     if (!getDevAuthLoggedIn()) {
       navigate(
         resolveLoginRequiredPath(
-          educationApplicationDetailPath(applicationId || 'unknown', routeApplicationType ?? undefined),
+          `${educationApplicationDetailPath(applicationId || 'unknown', routeApplicationType ?? undefined)}${location.search}`,
         ),
       )
       return
     }
 
     setIsAuthReady(true)
-  }, [applicationId, navigate, routeApplicationType])
+  }, [applicationId, incomingDeeplinkBouncePath, location.search, navigate, routeApplicationType])
 
   useEffect(() => {
     if (!application) return

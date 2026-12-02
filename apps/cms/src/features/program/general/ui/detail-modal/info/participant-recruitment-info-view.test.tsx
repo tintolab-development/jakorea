@@ -7,6 +7,8 @@ import type { ProgramDetailEditFormValues } from '@/features/program/shared/mode
 import { programToDetailEditValues } from '@/features/program/shared/model/program-detail-edit-schema'
 import { hydrateRecruitmentWindowsOntoProgram } from '@/features/program/shared/lib/hydrate-recruitment-windows'
 import { GeneralProgramParticipantRecruitmentInfoView } from './participant-recruitment-info-view'
+import { GeneralProgramInstructorRecruitmentInfoView } from './instructor-recruitment-info-view'
+import { GeneralProgramVolunteerRecruitmentInfoView } from './volunteer-recruitment-info-view'
 
 const program = {
   id: 'program-1',
@@ -36,15 +38,19 @@ const program = {
 
 function Harness({
   formRef,
+  source = program,
+  View = GeneralProgramParticipantRecruitmentInfoView,
 }: {
+  source?: Program
+  View?: typeof GeneralProgramParticipantRecruitmentInfoView
   formRef: { current: ReturnType<typeof useForm<ProgramDetailEditFormValues>> | null }
 }) {
   const form = useForm<ProgramDetailEditFormValues>({
-    defaultValues: programToDetailEditValues(program),
+    defaultValues: programToDetailEditValues(source),
   })
   formRef.current = form
   return (
-    <GeneralProgramParticipantRecruitmentInfoView program={program} form={form} isEdit />
+    <View program={source} form={form} isEdit />
   )
 }
 
@@ -71,6 +77,44 @@ describe('GeneralProgramParticipantRecruitmentInfoView', () => {
     fireEvent.change(input, { target: { value: '' } })
     expect(formRef.current?.getValues().participantRecruitmentMaxClassCount).toBeNull()
     expect(input.value).toBe('')
+  })
+
+  it.each([
+    ['PARTICIPANT', '참여자', GeneralProgramParticipantRecruitmentInfoView],
+    ['INSTRUCTOR', '강사', GeneralProgramInstructorRecruitmentInfoView],
+    ['VOLUNTEER', '봉사자', GeneralProgramVolunteerRecruitmentInfoView],
+  ] as const)('%s keeps protected operation dates read-only after start', (type, label, View) => {
+    const source = {
+      ...program,
+      backendProgramType: 'GENERAL_ORGANIZATION',
+      endDate: '2099-12-31',
+      programRecruitments: [
+        {
+          id: 11,
+          recruitmentType: type,
+          startAt: '2000-01-01T00:00:00Z',
+          endAt: '2099-01-01T14:59:59Z',
+        },
+      ],
+    } as Program
+    const formRef = { current: null }
+    render(<Harness formRef={formRef} source={source} View={View} />)
+
+    const field = (name: string) => {
+      const result = screen
+        .getByText(name, { selector: '.detail-info-form__field-label-text' })
+        .closest('.detail-info-form__field')
+      if (!result) throw new Error('Missing field: ' + name)
+      return result
+    }
+    const pickerSelector = '.paragraph-date-picker__trigger[role="button"]'
+    expect(field('프로그램 운영 기간').querySelector(pickerSelector)).toBeNull()
+    const period = field(label + ' 모집 기간')
+    const triggers = period.querySelectorAll(pickerSelector)
+    expect(triggers).toHaveLength(1)
+    expect(triggers[0]?.getAttribute('aria-disabled')).toBe('false')
+    expect(period.querySelector('.paragraph-date-picker__trigger--dual-shell')).toBeNull()
+    expect(field('문의처').querySelector('input')).not.toBeNull()
   })
 
   describe('개인 프로그램 「참여자 면접 유무」', () => {

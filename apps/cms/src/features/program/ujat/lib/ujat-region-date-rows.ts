@@ -1,5 +1,67 @@
 import type { UjatTypedScheduleRow } from '@/features/program/ujat/api/typed-detail-client'
 
+/** UI-only value. Never send this or the legacy ALL sentinel as a region code. */
+export const UJAT_SELECT_ALL_REGIONS = '__ujat_select_all_regions__'
+
+export function isConcreteUjatRegionCode(value: unknown): value is string {
+  return typeof value === 'string' &&
+    value.trim().length > 0 &&
+    value.trim().toUpperCase() !== 'ALL' &&
+    value !== UJAT_SELECT_ALL_REGIONS
+}
+
+function concreteRegionCodes(codes: readonly string[]): string[] {
+  return [...new Set(codes.filter(isConcreteUjatRegionCode))]
+}
+
+/** The select-all checkbox is derived from the current real region selection. */
+export function ujatRegionSelectValue(
+  current: readonly string[],
+  active: readonly string[]
+): string[] {
+  const selected = concreteRegionCodes(current)
+  const available = concreteRegionCodes(active)
+  return available.length > 0 && available.every(code => selected.includes(code))
+    ? [UJAT_SELECT_ALL_REGIONS, ...selected]
+    : selected
+}
+
+/** Expand the UI-only option using the authoritative active region list.
+ * Preserve previously selected inactive codes unless the user explicitly removes them.
+ */
+export function resolveUjatRegionSelectChange(
+  current: readonly string[],
+  incoming: readonly string[],
+  active: readonly string[]
+): string[] {
+  const previous = concreteRegionCodes(current)
+  const available = concreteRegionCodes(active)
+  const selected = concreteRegionCodes(incoming).filter(
+    code => available.includes(code) || previous.includes(code)
+  )
+  const wasAll = available.length > 0 && available.every(code => previous.includes(code))
+  const wantsAll = incoming.includes(UJAT_SELECT_ALL_REGIONS)
+  if (wantsAll && !wasAll) return [...new Set([...selected, ...available])]
+  if (wasAll && !wantsAll && available.every(code => selected.includes(code))) {
+    return selected.filter(code => !available.includes(code))
+  }
+  return selected
+}
+
+/** New date group inherits the stage-wide fields, not another group's dates or links. */
+export function withUjatStageFields(
+  draft: UjatTypedScheduleRow,
+  source: UjatTypedScheduleRow | undefined
+): UjatTypedScheduleRow {
+  if (!source) return draft
+  return {
+    ...draft,
+    educationName: source.educationName ?? null,
+    educationMethod: source.educationMethod ?? null,
+    textbook: source.textbook ? { ...source.textbook } : null,
+  }
+}
+
 export type UjatRegionDateGroup = {
   rows: UjatTypedScheduleRow[]
   regionCodes: string[]
@@ -13,6 +75,7 @@ export function hasLinkedUjatSchedule(row: UjatTypedScheduleRow): boolean {
 function groupSignature(row: UjatTypedScheduleRow): string {
   return JSON.stringify([
     row.startDate ?? null, row.endDate ?? null, row.dates ?? [],
+    row.startTime ?? null, row.endTime ?? null,
     row.educationName ?? null, row.educationMethod ?? null, row.textbook ?? null,
     row.excludedDates ?? [], row.exclusion ?? null,
   ])
@@ -60,7 +123,7 @@ export function replaceUjatRegionGroupRegions(
   const ids = new Set(groupRowIds)
   const members = rows.filter(row => row.rowId != null && ids.has(row.rowId))
   if (!members.length || members.length !== ids.size) return { ok: false, reason: 'STALE_GROUP' }
-  const next = [...new Set(selectedRegions.filter(Boolean))]
+  const next = concreteRegionCodes(selectedRegions)
   const retained = new Set(members.filter(row => row.regionCode && next.includes(row.regionCode)).map(row => row.rowId))
   const removed = members.filter(row => !retained.has(row.rowId))
   if (removed.some(hasLinkedUjatSchedule)) return { ok: false, reason: 'LINKED_SCHEDULE' }

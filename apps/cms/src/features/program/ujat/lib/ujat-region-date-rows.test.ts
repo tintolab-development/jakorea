@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { UjatTypedScheduleRow } from '@/features/program/ujat/api/typed-detail-client'
-import { groupUjatRegionDateRows, replaceUjatRegionGroupRegions } from './ujat-region-date-rows'
+import { groupUjatRegionDateRows, replaceUjatRegionGroupRegions, resolveUjatRegionSelectChange, ujatRegionSelectValue, UJAT_SELECT_ALL_REGIONS, withUjatStageFields } from './ujat-region-date-rows'
 
 const makeId = (order: number) => `new-${order}`
 function row(id: string, region: string | null, order: number, scheduleIds: number[] = [], date = '2027-03-01'): UjatTypedScheduleRow {
@@ -43,5 +43,42 @@ describe('UJAT region/date group editor', () => {
       row('d', 'DAEGU', 4, [], '2027-03-02'),
     ])
     expect(groups).toHaveLength(4)
+  })
+})
+
+describe('JA-35 region selection', () => {
+  const active = ['SEOUL', 'INCHEON', 'DAEGU']
+  const all = UJAT_SELECT_ALL_REGIONS
+  it('expands all to real codes and preserves offline on each row', () => {
+    const selected = resolveUjatRegionSelectChange([], [all], [...active, '', 'ALL', 'SEOUL'])
+    expect(selected).toEqual(active)
+    const draft = { ...row('draft', null, 1), educationMethod: 'offline' }
+    const result = replaceUjatRegionGroupRegions([draft], ['draft'], selected, makeId)
+    if (!result.ok) throw new Error('unexpected rejection')
+    expect(result.rows.map(r => r.regionCode)).toEqual(active)
+    expect(result.rows.every(r => r.educationMethod === 'offline')).toBe(true)
+    expect(ujatRegionSelectValue(selected, active)).toEqual([all, ...active])
+  })
+  it('allows individual deselection and clears active regions only on all deselection', () => {
+    expect(resolveUjatRegionSelectChange(active, [all, 'SEOUL', 'DAEGU'], active)).toEqual(['SEOUL', 'DAEGU'])
+    expect(resolveUjatRegionSelectChange([...active, 'OLD'], [...active, 'OLD'], active)).toEqual(['OLD'])
+    expect(resolveUjatRegionSelectChange(active, [], active)).toEqual([])
+  })
+  it('keeps linked rows protected when all is deselected', () => {
+    const rows = active.map((code, i) => row(code, code, i + 1, i === 0 ? [101] : []))
+    expect(replaceUjatRegionGroupRegions(rows, active, resolveUjatRegionSelectChange(active, active, active), makeId))
+      .toEqual({ ok: false, reason: 'LINKED_SCHEDULE' })
+  })
+  it('does not persist a sentinel or guess regions from an empty master list', () => {
+    expect(resolveUjatRegionSelectChange([], [all, 'ALL', 'unknown'], [])).toEqual([])
+    const draft = row('draft', null, 1)
+    expect(replaceUjatRegionGroupRegions([draft], ['draft'], [all, 'ALL', ''], makeId)).toEqual({ ok: true, rows: [draft] })
+  })
+  it('inherits offline and textbook without copying dates or links', () => {
+    const source = { ...row('seoul', 'SEOUL', 1, [101]), educationMethod: 'offline', textbook: { provisionMethod: 'ja' } }
+    const draft = { rowId: 'new-2', displayOrder: 2, regionCode: null, startDate: null, endDate: null, dates: [], scheduleIds: [] }
+    const result = withUjatStageFields(draft, source)
+    expect(result).toEqual({ ...draft, educationName: source.educationName, educationMethod: 'offline', textbook: { provisionMethod: 'ja' } })
+    expect(result.textbook).not.toBe(source.textbook)
   })
 })

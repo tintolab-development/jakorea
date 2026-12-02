@@ -105,7 +105,8 @@ export type ParsedInterviewSchedule = {
 export function parseInterviewScheduleFromDisplay(
   data: UjatVolunteerInterviewScheduleData,
   range?: { startIso?: string | Date | null; endIso?: string | Date | null },
-  publicHolidayDateKeys?: ReadonlySet<string>
+  publicHolidayDateKeys?: ReadonlySet<string>,
+  options?: { enforceUjatUnavailableDays?: boolean }
 ): ParsedInterviewSchedule {
   const commonSlots = parseTimeSlotsString(
     data.common.availableTimeSlots === '-' ? '' : data.common.availableTimeSlots
@@ -114,6 +115,7 @@ export function parseInterviewScheduleFromDisplay(
     data.common.specificUnavailableDates === '-' ? '' : data.common.specificUnavailableDates
   )
   const exceptionSlots = parseExceptionSlots(data.exceptions)
+  const blockSaturday = Boolean(options?.enforceUjatUnavailableDays) && data.common.recurringUnavailable.includes('토요일')
   const blockSunday = data.common.recurringUnavailable.includes('일요일')
   const blockHoliday = data.common.recurringUnavailable.includes('공휴일')
   const holidayDateKeys = new Set<string>(publicHolidayDateKeys ?? [])
@@ -132,12 +134,16 @@ export function parseInterviewScheduleFromDisplay(
 
   while (!cursor.isAfter(rangeEnd, 'day')) {
     const dateKey = cursor.format('YYYY-MM-DD')
+    const isSaturday = blockSaturday && cursor.day() === 6
     const isSunday = blockSunday && cursor.day() === 0
     const isUnavailable = unavailableKeys.has(dateKey)
     const isBlockedHoliday = blockHoliday && holidayDateKeys.has(dateKey)
 
-    if (!isSunday && !isUnavailable && !isBlockedHoliday) {
-      const slotTimes = exceptionSlots.get(dateKey) ?? commonSlots
+    if (!isSaturday && !isSunday && !isUnavailable && !isBlockedHoliday) {
+      const configuredSlots = exceptionSlots.get(dateKey) ?? commonSlots
+      const slotTimes = options?.enforceUjatUnavailableDays
+        ? configuredSlots.filter(slot => slot !== '-')
+        : configuredSlots
       const slots: InterviewAssignSlot[] = slotTimes.map(timeRange => ({
         key: `${dateKey}|${timeRange}`,
         timeRange,

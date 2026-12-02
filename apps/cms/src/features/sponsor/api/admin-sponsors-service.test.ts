@@ -42,6 +42,7 @@ import {
 } from '@/features/sponsor/api/sponsors-api-client'
 import {
   createSponsor,
+  SponsorLogoRegistrationError,
   deleteSponsorContacts,
   deleteSponsorProgramHistories,
   getSponsorContacts,
@@ -66,6 +67,28 @@ const updateSponsorRemoteMock = vi.mocked(updateSponsorRemote)
 const uploadSponsorLogoFileMock = vi.mocked(uploadSponsorLogoFile)
 
 describe('createSponsor', () => {
+  const createPayload = (logoFiles: File[]) => ({
+    nameDisplayKo: '후원사',
+    nameDisplayEn: 'Sponsor',
+    organizationKind: 'corporate' as const,
+    businessNumber: '',
+    sponsorshipStartDate: '2026-09-17T00:00:00.000Z',
+    sponsorshipStatus: 'active' as const,
+    executives: '',
+    district: '',
+    detailAddress: '',
+    homepageUrl: '',
+    securityMemo: '',
+    logoFiles,
+  })
+  const existingSponsor = {
+    id: '10',
+    name: '후원사',
+    createdAt: '2026-09-17T00:00:00Z',
+    updatedAt: '2026-09-17T00:00:00Z',
+  }
+  const validLogo = () => new File(['logo'], 'sponsor.png', { type: 'image/png' })
+
   beforeEach(() => {
     createSponsorRemoteMock.mockReset()
     updateSponsorRemoteMock.mockReset()
@@ -112,6 +135,76 @@ describe('createSponsor', () => {
       expect.objectContaining({ logoFileIds: [301, 302] })
     )
     expect(created.logoFileId).toBe('301')
+  })
+
+  it('JA54 validates invalid logo before any sponsor POST', async () => {
+    await expect(createSponsor(createPayload([new File([], 'empty.png', { type: 'image/png' })])))
+      .rejects.toThrow('업로드할 파일이 비어 있습니다.')
+    expect(createSponsorRemoteMock).not.toHaveBeenCalled()
+    expect(uploadSponsorLogoFileMock).not.toHaveBeenCalled()
+    expect(updateSponsorRemoteMock).not.toHaveBeenCalled()
+  })
+
+  it('JA54 preserves the original POST failure without starting logo work', async () => {
+    const failure = new Error('create rejected')
+    createSponsorRemoteMock.mockRejectedValueOnce(failure)
+    await expect(createSponsor(createPayload([validLogo()]))).rejects.toBe(failure)
+    expect(createSponsorRemoteMock).toHaveBeenCalledOnce()
+    expect(uploadSponsorLogoFileMock).not.toHaveBeenCalled()
+    expect(updateSponsorRemoteMock).not.toHaveBeenCalled()
+  })
+
+  it('JA54 returns the created sponsor ID on logo upload failure without another POST', async () => {
+    const failure = new Error('upload rejected')
+    createSponsorRemoteMock.mockResolvedValueOnce(existingSponsor)
+    uploadSponsorLogoFileMock.mockRejectedValueOnce(failure)
+    const result = createSponsor(createPayload([validLogo()]))
+    await expect(result).rejects.toBeInstanceOf(SponsorLogoRegistrationError)
+    await expect(result).rejects.toMatchObject({
+      sponsorId: '10', stage: 'upload', originalError: failure,
+    })
+    expect(createSponsorRemoteMock).toHaveBeenCalledOnce()
+    expect(updateSponsorRemoteMock).not.toHaveBeenCalled()
+  })
+
+  it('JA54 does not link an incomplete multi-logo upload', async () => {
+    createSponsorRemoteMock.mockResolvedValueOnce(existingSponsor)
+    uploadSponsorLogoFileMock.mockResolvedValueOnce(301).mockRejectedValueOnce(new Error('second upload rejected'))
+    await expect(createSponsor(createPayload([validLogo(), new File(['other'], 'other.png', { type: 'image/png' })])))
+      .rejects.toMatchObject({ sponsorId: '10', stage: 'upload' })
+    expect(createSponsorRemoteMock).toHaveBeenCalledOnce()
+    expect(uploadSponsorLogoFileMock).toHaveBeenCalledTimes(2)
+    expect(updateSponsorRemoteMock).not.toHaveBeenCalled()
+  })
+
+  it('JA54 reports an unconfirmed logo link on the existing sponsor instead of repeating create', async () => {
+    const failure = new Error('link response lost')
+    createSponsorRemoteMock.mockResolvedValueOnce(existingSponsor)
+    uploadSponsorLogoFileMock.mockResolvedValueOnce(301)
+    updateSponsorRemoteMock.mockRejectedValueOnce(failure)
+    await expect(createSponsor(createPayload([validLogo()])))
+      .rejects.toMatchObject({ sponsorId: '10', stage: 'link', originalError: failure })
+    expect(createSponsorRemoteMock).toHaveBeenCalledOnce()
+    expect(updateSponsorRemoteMock).toHaveBeenCalledOnce()
+    expect(updateSponsorRemoteMock).toHaveBeenCalledWith('10', expect.objectContaining({ logoFileIds: [301] }))
+  })
+
+  it('JA54 reports successful create with an unusable owner ID as partial rather than full success', async () => {
+    createSponsorRemoteMock.mockResolvedValueOnce({ ...existingSponsor, id: 'invalid' })
+    await expect(createSponsor(createPayload([validLogo()])))
+      .rejects.toMatchObject({ stage: 'owner', sponsorId: undefined })
+    expect(createSponsorRemoteMock).toHaveBeenCalledOnce()
+    expect(uploadSponsorLogoFileMock).not.toHaveBeenCalled()
+    expect(updateSponsorRemoteMock).not.toHaveBeenCalled()
+  })
+
+  it('JA54 preserves the normal no-logo create path', async () => {
+    createSponsorRemoteMock.mockResolvedValueOnce(existingSponsor)
+    const created = await createSponsor(createPayload([]))
+    expect(created.id).toBe('10')
+    expect(createSponsorRemoteMock).toHaveBeenCalledOnce()
+    expect(uploadSponsorLogoFileMock).not.toHaveBeenCalled()
+    expect(updateSponsorRemoteMock).not.toHaveBeenCalled()
   })
 })
 

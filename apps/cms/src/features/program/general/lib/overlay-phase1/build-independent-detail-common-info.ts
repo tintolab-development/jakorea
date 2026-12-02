@@ -5,11 +5,15 @@
 import type { Program } from '@/types/domain'
 import {
   generalCommonInfoEditValuesToProgramPatch,
+  programToGeneralCommonInfoEditValues,
   type GeneralProgramCommonInfoEditFormValues,
   type GeneralProgramSponsorEditContext,
 } from '@/features/program/general/model/common-info-edit-schema'
 import type { IndependentSessionAuthoring } from './common-info-form-values'
-import { trimTrailingBlankRegularCurriculumSessions } from '@/features/program/general/lib/schedule-detail-form'
+import {
+  hasOnlyAutomaticRegularCurriculumLabels,
+  trimTrailingBlankRegularCurriculumSessions,
+} from '@/features/program/general/lib/schedule-detail-form'
 import {
   isEducationStructureChanged,
   nestedRowsEqual,
@@ -21,6 +25,44 @@ import type { IndependentCommonInfoPatchResult } from './build-independent-commo
 const EMPTY_SPONSOR_CONTEXT: GeneralProgramSponsorEditContext = {
   sponsors: [],
   contactsBySponsorId: {},
+}
+
+// These are the RHF inputs used by the curriculum mapper, including per-row modes.
+const CURRICULUM_FORM_KEYS = [
+  'curriculumSessions',
+  'educationStructure',
+  'sessionRound',
+  'participantOrganization',
+  'participantIndividual',
+  'educationForm',
+  'educationFormScheduleDetail',
+  'participationMethod',
+  'participationScheduleDetail',
+  'ipsScheduleDetail',
+  'ipsCategory',
+  'ipsDetail',
+] as const satisfies readonly (keyof GeneralProgramCommonInfoEditFormValues)[]
+
+function hasUnchangedCurriculumInputs(
+  values: GeneralProgramCommonInfoEditFormValues,
+  baseline: GeneralProgramCommonInfoEditFormValues,
+  changedFormKeys: ReadonlySet<string>
+): boolean {
+  return CURRICULUM_FORM_KEYS.every(key => {
+    if (changedFormKeys.has(key)) return false
+    if (JSON.stringify(values[key]) === JSON.stringify(baseline[key])) return true
+    return (
+      key === 'curriculumSessions' &&
+      values.educationStructure === 'curriculum' &&
+      baseline.educationStructure === 'curriculum' &&
+      values.sessionRound === baseline.sessionRound &&
+      hasOnlyAutomaticRegularCurriculumLabels(
+        values.curriculumSessions,
+        baseline.curriculumSessions,
+        baseline.sessionRound
+      )
+    )
+  })
 }
 
 /**
@@ -53,13 +95,31 @@ export function buildIndependentDetailCommonInfoFromRhf(args: {
   const mappedCommon = rhfPatch.generalCommonInfo
   const nextStructure = args.values.educationStructure
   const structureChanged = isEducationStructureChanged(args.existing, nextStructure)
+  // A common-info edit must not implicitly replace stored curriculum rows. The form
+  // omits server-only metadata and normalizes legacy rows even when the user did
+  // not edit them. Check both the dirty keys and seeded values to avoid losing
+  // a real edit made by a programmatic form update.
+  const preserveUneditedCurriculum =
+    !structureChanged &&
+    args.sessionAuthoring?.curriculum == null &&
+    Array.isArray(existingCommon?.curriculumSessions) &&
+    args.changedFormKeys != null &&
+    hasUnchangedCurriculumInputs(
+      args.values,
+      programToGeneralCommonInfoEditValues(
+        args.existing,
+        args.context ?? EMPTY_SPONSOR_CONTEXT,
+        args.detailedProgramCatalog ?? []
+      ),
+      args.changedFormKeys
+    )
 
   const curriculumSessions =
     args.sessionAuthoring?.curriculum?.kind === 'clear'
       ? []
       : args.sessionAuthoring?.curriculum?.kind === 'replace'
         ? args.sessionAuthoring.curriculum.value
-        : args.sessionAuthoring?.curriculum?.kind === 'omit'
+        : args.sessionAuthoring?.curriculum?.kind === 'omit' || preserveUneditedCurriculum
           ? existingCommon?.curriculumSessions
           : structureChanged && nextStructure === 'schedule'
             ? []

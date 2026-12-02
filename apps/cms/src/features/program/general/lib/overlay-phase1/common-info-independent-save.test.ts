@@ -100,6 +100,120 @@ describe('createGeneralProgramCommonInfoIndependentSave', () => {
     ).toEqual([1, 2])
   })
 
+  it('JA-41 keeps stored curriculum rows and server-owned metadata during a title-only save', () => {
+    const existing = baseProgram()
+    const originalRows = [
+      {
+        sessionNo: 3, sessionLabel: '3회차', title: '기존 회차', description: '기존 내용',
+        scheduleDateLabel: '2026.04.15', educationPlaceAddress: 'QA_ADDRESS',
+      },
+    ]
+    existing.generalCommonInfo = { ...existing.generalCommonInfo, curriculumSessions: originalRows }
+    const values = programToGeneralCommonInfoEditValues(existing)
+    const save = createGeneralProgramCommonInfoIndependentSave({
+      values: { ...values, announcementTitle: '변경 공고명' },
+      program: existing,
+      changedFormKeys: new Set(['announcementTitle']),
+    })
+    expect(save.programDraft.generalCommonInfo?.curriculumSessions).toEqual(originalRows)
+    expect(save.patch.generalCommonInfo).not.toHaveProperty('curriculumSessions')
+    const body = mapGeneralProgramToUpdateRequest(
+      save.programDraft, save.patch, existing, save.serializeOptions
+    )
+    expect(parseJson(body.serviceDetailJson).generalCommonInfo).not.toHaveProperty('curriculumSessions')
+    expect(parseJson(body.serviceDetailJson).generalCommonInfo?.announcementTitle).toBe('변경 공고명')
+  })
+
+  it('JA-41 preserves sparse server rows after display-only label normalization', () => {
+    const existing = baseProgram()
+    const originalRows = [
+      { sessionNo: 1, sessionLabel: '1회차', title: '단원1', description: '본문1' },
+      { sessionNo: 3, sessionLabel: '3회차', title: '단원3', description: '본문3' },
+    ]
+    existing.generalCommonInfo = { ...existing.generalCommonInfo, curriculumSessions: originalRows }
+    const baseline = programToGeneralCommonInfoEditValues(existing)
+    const values = {
+      ...baseline,
+      announcementTitle: '변경 공고명',
+      curriculumSessions: baseline.curriculumSessions.map((row, index) => ({
+        ...row,
+        sessionLabel: `${index + 1}회차`,
+      })),
+    }
+    const save = createGeneralProgramCommonInfoIndependentSave({
+      values,
+      program: existing,
+      changedFormKeys: new Set(['announcementTitle']),
+    })
+    expect(save.programDraft.generalCommonInfo?.curriculumSessions).toEqual(originalRows)
+    expect(save.patch.generalCommonInfo).not.toHaveProperty('curriculumSessions')
+    const body = mapGeneralProgramToUpdateRequest(
+      save.programDraft, save.patch, existing, save.serializeOptions
+    )
+    expect(parseJson(body.serviceDetailJson).generalCommonInfo).not.toHaveProperty('curriculumSessions')
+    const changed = createGeneralProgramCommonInfoIndependentSave({
+      values: {
+        ...values,
+        curriculumSessions: values.curriculumSessions.map((row, index) =>
+          index === 1 ? { ...row, description: '실제 수정' } : row
+        ),
+      },
+      program: existing,
+      changedFormKeys: new Set(['announcementTitle']),
+    })
+    expect(changed.patch.generalCommonInfo?.curriculumSessions?.[1]?.description).toBe('실제 수정')
+  })
+
+  it('JA-41 does not turn a stored blank legacy row into an implicit delete', () => {
+    const existing = baseProgram()
+    const originalRows = [{ sessionNo: 7, sessionLabel: '7회차', title: '', description: '' }]
+    existing.generalCommonInfo = { ...existing.generalCommonInfo, curriculumSessions: originalRows }
+    const values = programToGeneralCommonInfoEditValues(existing)
+    const save = createGeneralProgramCommonInfoIndependentSave({
+      values: { ...values, announcementTitle: '변경 공고명' },
+      program: existing,
+      changedFormKeys: new Set(['announcementTitle']),
+    })
+    expect(save.programDraft.generalCommonInfo?.curriculumSessions).toEqual(originalRows)
+    expect(save.patch.generalCommonInfo).not.toHaveProperty('curriculumSessions')
+  })
+
+  it.each([new Set(['curriculumSessions']), new Set(['announcementTitle'])])(
+    'JA-41 still saves actual curriculum edits even if dirty metadata is incomplete',
+    changedFormKeys => {
+      const existing = baseProgram()
+      const values = programToGeneralCommonInfoEditValues(existing)
+      const save = createGeneralProgramCommonInfoIndependentSave({
+        values: {
+          ...values,
+          curriculumSessions: values.curriculumSessions.map((row, index) =>
+            index === 0 ? { ...row, title: '변경 단원' } : row
+          ),
+        },
+        program: existing,
+        changedFormKeys,
+      })
+      expect(save.patch.generalCommonInfo?.curriculumSessions?.[0]?.title).toBe('변경 단원')
+      expect(save.patch.generalCommonInfo?.curriculumSessions?.[0]?.sessionNo).toBe(1)
+    }
+  )
+
+  it('JA-41 preserves explicit clear authoring rather than omitting it', () => {
+    const existing = baseProgram()
+    const values = programToGeneralCommonInfoEditValues(existing)
+    const save = createGeneralProgramCommonInfoIndependentSave({
+      values: { ...values, curriculumSessions: [] },
+      program: existing,
+      changedFormKeys: new Set(['announcementTitle']),
+      sessionAuthoring: { curriculum: { kind: 'clear' } },
+    })
+    expect(save.patch.generalCommonInfo?.curriculumSessions).toEqual([])
+    const body = mapGeneralProgramToUpdateRequest(
+      save.programDraft, save.patch, existing, save.serializeOptions
+    )
+    expect(parseJson(body.serviceDetailJson).generalCommonInfo?.curriculumSessions).toEqual([])
+  })
+
   it('PATCH expectedUpdatedAt는 GET baseline revision을 그대로 쓰고 draft에 now()를 넣지 않는다', () => {
     const serverRevision = '2026-10-31T12:10:00.059740Z'
     const existing = { ...baseProgram(), updatedAt: serverRevision }

@@ -120,13 +120,34 @@ function mount(variant: ProgramRegistrationFormVariant, continueMode = false) {
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
 
-async function settle(apiRef: { current: FlowApi | null }, variant: ProgramRegistrationFormVariant) {
+async function settle(
+  apiRef: { current: FlowApi | null },
+  variant: ProgramRegistrationFormVariant,
+  participantMode: 'select' | 'preserve' = 'select'
+) {
   for (let i = 0; i < 50; i += 1) {
     await act(async () => {
       await sleep(10)
     })
-    const flags = apiRef.current?.participantFlags
-    if ((variant !== 'trainedTeachers' && variant !== 'economy') || flags?.organization === true) return
+    const vm = apiRef.current
+    if (
+      vm && !vm.registrationVm.isDraftLoading &&
+      ((variant !== 'trainedTeachers' && variant !== 'economy') || vm.participantFlags.organization)
+    ) break
+  }
+  expect(apiRef.current?.registrationVm.isDraftLoading).toBe(false)
+  if (variant === 'trainedTeachers' || variant === 'economy') {
+    expect(apiRef.current?.participantFlags.organization).toBe(true)
+  }
+  if (variant === 'general' && participantMode === 'select') {
+    // JA-18: fresh general registration starts with no audience. Exercise the
+    // real editor selection callback, not a synthetic RHF/default override.
+    expect(apiRef.current!.participantFlags.individual).toBe(false)
+    const select = apiRef.current!.registrationVm.paragraphBodyOptions.programRegistration?.onIndividualChange
+    if (!select) throw new Error('Individual audience selection handler missing')
+    await act(async () => select(true))
+    expect(apiRef.current!.participantFlags.individual).toBe(true)
+    expect(peekGeneralRegistrationWizardRhf()?.getValues().extras.participant.individual).toBe(true)
   }
 }
 
@@ -174,6 +195,7 @@ async function go(apiRef: { current: FlowApi | null }, step: GeneralProgramRegis
     const vm = apiRef.current!
     if (vm.activeStep === step && !vm.participantVm.isDraftLoading) break
   }
+  expect(apiRef.current!.activeStep).toBe(step)
 }
 
 describe('useGeneralProgramRegistrationFlow — 참여자 단계 재방문 시 단락 편집 유지', () => {
@@ -218,6 +240,7 @@ async function clickStep(apiRef: { current: FlowApi | null }, step: GeneralProgr
   await sleep(50)
   button.remove()
   g.IS_REACT_ACT_ENVIRONMENT = true
+  expect(apiRef.current!.activeStep).toBe(step)
 }
 
 describe('useGeneralProgramRegistrationFlow — 실제 클릭(되튀김 포함) 단계 이동 시 편집 유지', () => {
@@ -320,11 +343,11 @@ describe('useGeneralProgramRegistrationFlow — overlay/RHF 값 단계 왕복 �
 })
 
 function storageContains(token: string): boolean {
-  for (const storage of [globalThis.localStorage, globalThis.sessionStorage]) {
-    for (let i = 0; i < storage.length; i += 1) {
-      const k = storage.key(i)
-      if (k != null && (storage.getItem(k) ?? '').includes(token)) return true
-    }
+  // Session-only writes are not sufficient proof of a durable user draft.
+  const storage = globalThis.localStorage
+  for (let i = 0; i < storage.length; i += 1) {
+    const k = storage.key(i)
+    if (k != null && (storage.getItem(k) ?? '').includes(token)) return true
   }
   return false
 }
@@ -336,7 +359,7 @@ describe('useGeneralProgramRegistrationFlow — 임시저장에 general 개인 �
   })
 
   it.each([['recruit-participant-individual'], ['program']] as const)(
-    '참여자 칩을 건드리지 않은 기본(개인) 상태: %s 단계에서 임시저장해도 모집 입력이 저장된다',
+    'JA-18 개인 참여자 명시 선택 후 %s 단계에서 임시저장해도 모집 입력이 저장된다',
     async saveAt => {
       globalThis.localStorage.clear()
       globalThis.sessionStorage.clear()
@@ -379,11 +402,16 @@ describe('useGeneralProgramRegistrationFlow — 이어서 작성 복원', () => 
       resetAllGeneralApplicationOverlay()
       resetAllApplicantRecruitInstitutionOverlay()
       const second = mount(c.variant, true)
-      await settle(second.apiRef, c.variant)
+      // Never select on restore: the persisted draft must restore its own audience.
+      await settle(second.apiRef, c.variant, 'preserve')
       for (let i = 0; i < 30; i += 1) {
         await act(async () => {
           await sleep(20)
         })
+      }
+      if (c.variant === 'general') {
+        expect(second.apiRef.current!.participantFlags.individual).toBe(true)
+        expect(peekGeneralRegistrationWizardRhf()?.getValues().extras.participant.individual).toBe(true)
       }
       await clickStep(second.apiRef, c.step)
       expect(c.read()).toBe('SAVED')
@@ -397,16 +425,25 @@ describe('useGeneralProgramRegistrationFlow — 참여자 기본값 RHF 동기�
     ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
   })
 
-  it('general: 칩을 건드리지 않아도 위저드 RHF extras.participant가 editor 기본(개인)과 같다', async () => {
+  it('general JA-18: fresh audience is empty, inaccessible tabs stay closed, explicit selection synchronizes RHF', async () => {
     globalThis.localStorage.clear()
     globalThis.sessionStorage.clear()
-    const { apiRef } = mount('general')
-    await settle(apiRef, 'general')
+    const { apiRef, router } = mount('general')
+    await settle(apiRef, 'general', 'preserve')
+    const empty = { individual: false, organization: false, teacherInstructor: false, volunteer: false }
+    expect(apiRef.current!.participantFlags).toEqual(empty)
+    expect(peekGeneralRegistrationWizardRhf()?.getValues().extras.participant).toEqual(empty)
+    await act(async () => apiRef.current!.selectStep('recruit-participant-individual'))
+    expect(apiRef.current!.activeStep).toBe('program')
+    expect(router.state.location.search).toContain('generalStep=program')
+    const select = apiRef.current!.registrationVm.paragraphBodyOptions.programRegistration?.onIndividualChange
+    if (!select) throw new Error('Individual audience selection handler missing')
+    await act(async () => select(true))
+    expect(apiRef.current!.participantFlags).toEqual({ ...empty, individual: true })
     expect(peekGeneralRegistrationWizardRhf()?.getValues().extras.participant).toEqual({
-      individual: true,
-      organization: false,
-      teacherInstructor: false,
-      volunteer: false,
+      ...empty, individual: true,
     })
+    await go(apiRef, 'recruit-participant-individual')
+    expect(router.state.location.search).toContain('generalStep=recruit-participant-individual')
   })
 })

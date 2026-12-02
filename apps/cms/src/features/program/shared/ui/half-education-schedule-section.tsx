@@ -12,9 +12,11 @@ import {
 } from '@/features/program/general/lib/schedule-detail-form'
 import { useUjatEducationRegions } from '@/features/program/ujat/hooks/use-ujat-education-regions'
 import { useCmsAlert } from '@/shared/ui'
+import { ujatScheduleDatePatch, ujatSchedulePickerRange } from '@/features/program/ujat/lib/ujat-schedule-clock'
 import {
   groupUjatRegionDateRows, hasLinkedUjatSchedule, nextUjatRegionRowOrder,
-  replaceUjatRegionGroupRegions,
+  replaceUjatRegionGroupRegions, isConcreteUjatRegionCode, resolveUjatRegionSelectChange,
+  ujatRegionSelectValue, UJAT_SELECT_ALL_REGIONS, withUjatStageFields,
 } from '@/features/program/ujat/lib/ujat-region-date-rows'
 import {
   type UjatEducationDelivery,
@@ -165,7 +167,11 @@ function TypedRegionDateMultiScheduleRows({
   form: UjatScheduleForm
   detail: UjatTypedDetail | undefined
 }) {
-  const { regions } = useUjatEducationRegions()
+  const { activeRegions, activeRegionsReady } = useUjatEducationRegions()
+  const regionOptions = activeRegions.filter(
+    region => isConcreteUjatRegionCode(region.key) && region.label.trim() !== '전체'
+  )
+  const activeRegionKeys = regionOptions.map(region => region.key)
   const { showAlert } = useCmsAlert()
   const registrationFormDesign = useRegistrationFormDesign()
   const regionSelectWidth = registrationFormDesign ? 320 : 360
@@ -186,6 +192,30 @@ function TypedRegionDateMultiScheduleRows({
         const row = group.rows[0]!
         const ids = group.rows.map(item => String(item.rowId))
         const linked = group.rows.some(hasLinkedUjatSchedule)
+        const clockRange = ujatSchedulePickerRange(row)
+        const writeDate = (range: [Dayjs, Dayjs] | null) => {
+          const patch = ujatScheduleDatePatch(range)
+          if (!patch) {
+            showAlert({ title: '일정을 확인해 주세요', content: '같은 날짜의 시작·종료 시간을 올바르게 선택해 주세요.' })
+            return
+          }
+          const source = typedRowsFor(form.getValues(), half, section)
+          const currentRows = source.length ? source : visibleRows
+          const members = currentRows.filter(item => ids.includes(String(item.rowId)))
+          if (members.length !== ids.length) return
+          if (members.some(hasLinkedUjatSchedule)) {
+            if (members.some(item => (item.startDate ?? null) !== patch.startDate ||
+              (item.endDate ?? null) !== patch.endDate ||
+              (item.startTime ?? null) !== patch.startTime ||
+              (item.endTime ?? null) !== patch.endTime)) showLinkedScheduleAlert()
+            return
+          }
+          updateTypedRows(form, half, section, current =>
+            (current.length ? current : visibleRows).map(item =>
+              ids.includes(String(item.rowId)) ? { ...item, ...patch } : item
+            )
+          )
+        }
         return (
           <div key={row.rowId ?? index} className="detail-info-form-inputs-wrapper half-education-schedule__schedule-row">
             <CmsSelect
@@ -193,13 +223,32 @@ function TypedRegionDateMultiScheduleRows({
               withAllOption={false}
               inputSize="small"
               placeholder="교육 지역을 선택해 주세요"
-              options={regions.map(region => ({ label: region.label, value: region.key }))}
-              value={group.regionCodes}
+              disabled={!activeRegionsReady}
+              loading={!activeRegionsReady}
+              options={[
+                ...(activeRegionKeys.length > 0
+                  ? [{ label: '전체', value: UJAT_SELECT_ALL_REGIONS }]
+                  : []),
+                ...regionOptions.map(region => ({ label: region.label, value: region.key })),
+                ...group.regionCodes.filter(code =>
+                  isConcreteUjatRegionCode(code) && !activeRegionKeys.includes(code)
+                ).map(code => ({ label: code, value: code })),
+              ]}
+              value={ujatRegionSelectValue(group.regionCodes, activeRegionKeys)}
               onChange={value => {
+                if (!activeRegionsReady) return
                 const source = typedRowsFor(form.getValues(), half, section)
-                const selected = Array.isArray(value) ? value.map(String) : []
+                const currentRows = source.length ? source : visibleRows
+                const currentRegions = currentRows
+                  .filter(item => ids.includes(String(item.rowId)))
+                  .flatMap(item => item.regionCode ? [item.regionCode] : [])
+                const selected = resolveUjatRegionSelectChange(
+                  currentRegions,
+                  Array.isArray(value) ? value.map(String) : [],
+                  activeRegionKeys
+                )
                 const result = replaceUjatRegionGroupRegions(
-                  source.length ? source : visibleRows,
+                  currentRows,
                   ids,
                   selected,
                   order => newTypedScheduleRow(half, section, order, registrationFormDesign).rowId!
@@ -221,20 +270,13 @@ function TypedRegionDateMultiScheduleRows({
               customizable={false}
               suppressAutoTodayWhenEmpty
               placeholder="일정을 선택해 주세요"
-              value={row.startDate ? dayjs(row.startDate) : null}
+              showPeriodToggle={false}
+              value={clockRange?.[0] ?? (row.startDate ? dayjs(row.startDate) : null)}
+              appliedSurfaceRange={clockRange}
+              appliedSurfaceWithTime={clockRange != null}
+              onRangeChange={writeDate}
               onChange={next => {
-                const iso = next?.format('YYYY-MM-DD') ?? null
-                if (linked) {
-                  if (iso !== row.startDate) showLinkedScheduleAlert()
-                  return
-                }
-                updateTypedRows(form, half, section, current =>
-                  (current.length ? current : visibleRows).map(item =>
-                    ids.includes(String(item.rowId))
-                      ? { ...item, startDate: iso, endDate: iso, dates: iso ? [iso] : [] }
-                      : item
-                  )
-                )
+                if (next == null) writeDate(null)
               }}
               width={datePickerWidth}
             />
@@ -243,9 +285,15 @@ function TypedRegionDateMultiScheduleRows({
                 onClick={() =>
                   updateTypedRows(form, half, section, current => {
                     const source = current.length ? current : visibleRows
-                    return [...source, newTypedScheduleRow(
-                      half, section, nextUjatRegionRowOrder(source), registrationFormDesign
-                    )]
+                    return [
+                      ...source,
+                      withUjatStageFields(
+                        newTypedScheduleRow(
+                          half, section, nextUjatRegionRowOrder(source), registrationFormDesign
+                        ),
+                        source[0]
+                      ),
+                    ]
                   })
                 }
               />

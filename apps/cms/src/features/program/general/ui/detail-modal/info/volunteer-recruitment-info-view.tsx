@@ -3,6 +3,8 @@
  */
 
 import { Controller } from 'react-hook-form'
+import { isStartedGeneralRecruitmentInfoOnly } from '@/features/program/general/lib/common-info-edit-policy'
+import { StartedRecruitmentEndDateField } from './started-recruitment-end-date-field'
 import type { UseFormReturn } from 'react-hook-form'
 import type { Program } from '@/types/domain'
 import type { ProgramDetailEditFormValues } from '@/features/program/shared/model/program-detail-edit-schema'
@@ -65,6 +67,7 @@ export function GeneralProgramVolunteerRecruitmentInfoView({
   variant?: 'default' | 'general'
 }) {
   const display = resolveGeneralProgramVolunteerRecruitmentDisplay(program)
+  const infoOnly = isStartedGeneralRecruitmentInfoOnly(program, 'VOLUNTEER')
 
   const formMode = isEdit && form ? 'edit' : 'view'
   const lifecycle = display.recruitmentStatusLifecycle
@@ -78,7 +81,7 @@ export function GeneralProgramVolunteerRecruitmentInfoView({
   const editInterviewValue = form?.watch('volunteerRecruitmentInterviewEnabled')
   const interviewEnabled = resolveVolunteerRecruitmentInterviewEnabled(
     program,
-    isEdit && form ? editInterviewValue : undefined
+    isEdit && form && !infoOnly ? editInterviewValue : undefined
   )
 
   const recruitmentPeriodField = (
@@ -88,7 +91,13 @@ export function GeneralProgramVolunteerRecruitmentInfoView({
       fullRow={!interviewEnabled}
       view={display.recruitmentPeriodLabel}
       edit={
-        isEdit && form ? (
+        isEdit && form && infoOnly ? (
+          <StartedRecruitmentEndDateField
+            form={form}
+            name="volunteerApplicationEndDate"
+            periodLabel={display.recruitmentPeriodLabel}
+          />
+        ) : isEdit && form ? (
           <Controller
             name="volunteerApplicationStartDate"
             control={form.control}
@@ -118,6 +127,7 @@ export function GeneralProgramVolunteerRecruitmentInfoView({
 
   const documentPassField = (
     <DetailInfoForm.Field
+      readOnlyDisplay={infoOnly}
       label="1차 서류 합격자 발표"
       validationKey={['recruit.volunteer.docDeadlineIso', 'recruit.volunteer.docAnnounceMethod']}
       view={
@@ -127,7 +137,7 @@ export function GeneralProgramVolunteerRecruitmentInfoView({
         />
       }
       edit={
-        isEdit && form ? (
+        isEdit && form && !infoOnly ? (
           <div className="program-detail-info-tab__result-row">
             <Controller
               name="documentPassAnnouncementDate"
@@ -170,6 +180,7 @@ export function GeneralProgramVolunteerRecruitmentInfoView({
 
   const interviewPeriodField = (
     <DetailInfoForm.Field
+      readOnlyDisplay={infoOnly}
       label="2차 면접 기간"
       validationKey={['recruit.volunteer.interviewRangeSeal', 'recruit.volunteer.interviewMethod']}
       view={
@@ -180,7 +191,7 @@ export function GeneralProgramVolunteerRecruitmentInfoView({
         />
       }
       edit={
-        isEdit && form ? (
+        isEdit && form && !infoOnly ? (
           <div className="program-detail-info-tab__result-row">
             <Controller
               name="interviewStartDate"
@@ -233,6 +244,7 @@ export function GeneralProgramVolunteerRecruitmentInfoView({
 
   const finalPassField = (
     <DetailInfoForm.Field
+      readOnlyDisplay={infoOnly}
       label="최종 합격자 발표"
       validationKey={[
         'recruit.volunteer.finalAnnounceIso',
@@ -246,7 +258,7 @@ export function GeneralProgramVolunteerRecruitmentInfoView({
         />
       }
       edit={
-        isEdit && form ? (
+        isEdit && form && !infoOnly ? (
           <div className="program-detail-info-tab__result-row">
             <Controller
               name="finalPassAnnouncementDate"
@@ -324,11 +336,12 @@ export function GeneralProgramVolunteerRecruitmentInfoView({
               }
             />
             <DetailInfoForm.Field
+              readOnlyDisplay={infoOnly}
               label="봉사자 면접 유무"
               validationKey="recruit.volunteer.interviewRequired"
               view={display.interviewEnabledLabel}
               edit={
-                isEdit && form ? (
+                isEdit && form && !infoOnly ? (
                   <Controller
                     name="volunteerRecruitmentInterviewEnabled"
                     control={form.control}
@@ -356,11 +369,12 @@ export function GeneralProgramVolunteerRecruitmentInfoView({
         <DetailInfoForm title="봉사자 모집 정보" hideHeader mode={formMode} className={FORM_CLASS}>
           <DetailInfoForm.Row type="double">
             <DetailInfoForm.Field
+              readOnlyDisplay={infoOnly}
               label="프로그램 운영 기간"
               validationKey="recruit.volunteer.programRangeSeal"
               view={display.operationPeriodLabel}
               edit={
-                isEdit && form ? (
+                isEdit && form && !infoOnly ? (
                   <Controller
                     name="volunteerProgramOperationStartDate"
                     control={form.control}
@@ -397,10 +411,10 @@ export function GeneralProgramVolunteerRecruitmentInfoView({
             />
             <DetailInfoForm.Field
               label="봉사자 모집 현황"
-              readOnlyDisplay={!(isEdit && form)}
+              readOnlyDisplay={infoOnly || !(isEdit && form)}
               view={statusView}
               edit={
-                isEdit && form ? (
+                isEdit && form && !infoOnly ? (
                   <span className="form-editor-template-field-hint-text">
                     {RECRUIT_PROGRESS_HINT}
                   </span>
@@ -411,11 +425,12 @@ export function GeneralProgramVolunteerRecruitmentInfoView({
 
           <DetailInfoForm.Row type="double">
             <DetailInfoForm.Field
+              readOnlyDisplay={infoOnly}
               label="모집 대상"
               validationKey="recruit.volunteer.volunteerTargets"
               view={display.volunteerTargetLabel}
               edit={
-                isEdit && form ? (
+                isEdit && form && !infoOnly ? (
                   <Controller
                     name="volunteerTargets"
                     control={form.control}
@@ -437,11 +452,12 @@ export function GeneralProgramVolunteerRecruitmentInfoView({
               }
             />
             <DetailInfoForm.Field
+              readOnlyDisplay={infoOnly}
               label="모집 대상 상세"
               validationKey="recruit.volunteer.volunteerTargetDetail"
               view={display.volunteerTargetDetailLabel}
               edit={
-                isEdit && form ? (
+                isEdit && form && !infoOnly ? (
                   <Controller
                     name="volunteerTargetDetail"
                     control={form.control}

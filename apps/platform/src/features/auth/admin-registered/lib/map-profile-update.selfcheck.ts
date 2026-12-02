@@ -142,4 +142,19 @@ assert.equal(noneWithLeftoverNeis.affiliationName, '')
 assert.equal(noneWithLeftoverNeis.schoolSelection, undefined)
 assert.equal(noneWithLeftoverNeis.external1365Id, '123414')
 
+for (const grade of ['5학년', '6학년', '졸업예정', '졸업유예']) {
+  const payload = mapAdminRegisteredEditToPortalProfileUpdate({
+    schoolStatus: 'enrolled',
+    schoolName: '한국대학교',
+    grade,
+    address: '서울',
+    addressDetail: '1',
+    volunteerId: '',
+    schoolOrganizationId: 42,
+  })
+  assert.equal(payload.grade, grade)
+  assert.equal(payload.schoolOrganizationId, 42)
+  assert.equal(payload.schoolEnrollmentStatus, 'ENROLLED')
+}
+
 console.log('map-profile-update.selfcheck: ok')

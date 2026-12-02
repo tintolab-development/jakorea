@@ -613,6 +613,23 @@ export function padCurriculumSessionLabel(
   return sessionRound === 'multi' ? `${index + 1}회차` : `${index + 1}차시`
 }
 
+/** True only when the regular-row labels match their derived display labels.
+ * No row is added, removed, reordered or otherwise changed; pre-education is untouched.
+ */
+export function hasOnlyAutomaticRegularCurriculumLabels(
+  current: readonly CurriculumSessionFormRow[],
+  baseline: readonly CurriculumSessionFormRow[],
+  sessionRound: GeneralProgramSessionRoundKind
+): boolean {
+  let regularIndex = 0
+  const expected = baseline.map(row =>
+    isPreEducationCurriculumSession(row)
+      ? row
+      : { ...row, sessionLabel: padCurriculumSessionLabel(regularIndex++, sessionRound) }
+  )
+  return JSON.stringify(current) === JSON.stringify(expected)
+}
+
 export function createEmptyCurriculumPreEducationSession(
   _sessionRound: GeneralProgramSessionRoundKind
 ): CurriculumSessionFormRow {

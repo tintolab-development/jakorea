@@ -1,17 +1,22 @@
 /** @vitest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useForm } from 'react-hook-form'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Program } from '@/types/domain'
 import type { ProgramUpdateRequestBody } from '@/features/program/general/api/adapters/general-program-adapters'
 import { mapGeneralProgramToUpdateRequest } from '@/features/program/general/api/adapters/general-program-adapters'
-import { useGeneralProgramCommonInfoSave } from '@/features/program/general/hooks/use-common-info-save'
+import {
+  hasUnchangedGeneralCommonInfoValues,
+  useGeneralProgramCommonInfoSave,
+  type GeneralProgramCommonInfoSaveResult,
+} from '@/features/program/general/hooks/use-common-info-save'
 import {
   programToGeneralCommonInfoEditValues,
   type GeneralProgramCommonInfoEditFormValues,
 } from '@/features/program/general/model/common-info-edit-schema'
 import { parseWageGradeAmount } from '@/features/program/general/lib/wage-display'
+import { SPONSOR_CONTACT_UNSELECTED_VALUE } from '@/features/program/shared/lib/sponsor-contact-unselected-option'
 import { GeneralProgramDetailCommonInfoView } from '@/features/program/general/ui/detail-modal/info/common-info-view'
 import { GENERAL_DETAIL_RHF_BROWSER_SAVE_STATUS } from './general-detail-rhf-save-path'
 
@@ -162,6 +167,7 @@ function Harness({
   program,
   onSaveEdit,
   formRef,
+  onSaveResult,
 }: {
   program: Program
   onSaveEdit: (
@@ -171,12 +177,14 @@ function Harness({
     serializeOptions?: { overlayMerge?: 'legacy-merge' | 'nested-ssot' }
   ) => Promise<void>
   formRef: { current: ReturnType<typeof useForm<GeneralProgramCommonInfoEditFormValues>> | null }
+  onSaveResult?: (result: GeneralProgramCommonInfoSaveResult) => void
 }) {
   const form = useForm<GeneralProgramCommonInfoEditFormValues>({
     defaultValues: programToGeneralCommonInfoEditValues(program),
   })
   formRef.current = form
-  const { triggerSave } = useGeneralProgramCommonInfoSave({ form, program, onSaveEdit })
+  const { triggerSave } = useGeneralProgramCommonInfoSave({ form, program, onSaveEdit, isEditMode: true })
+  const handleSave = () => { void triggerSave().then(onSaveResult) }
   return (
     <>
       <GeneralProgramDetailCommonInfoView
@@ -184,11 +192,9 @@ function Harness({
         isEditMode
         form={form}
         canWrite
-        onSave={() => {
-          void triggerSave()
-        }}
+        onSave={handleSave}
       />
-      <button type="button" onClick={() => void triggerSave()}>
+      <button type="button" onClick={handleSave}>
         mock-save
       </button>
     </>
@@ -241,6 +247,56 @@ describe('GENERAL_DETAIL_RHF 브라우저 입력 Mock 저장', () => {
   it('판정 상수는 FIXED 이다', () => {
     expect(GENERAL_DETAIL_RHF_BROWSER_SAVE_STATUS).toBe('GENERAL_DETAIL_RHF_BROWSER_SAVE_FIXED')
   })
+
+  it('JA-41 actual edit view with unchanged values does not issue PATCH', async () => {
+    const program = getProgram186307()
+    const formRef: {
+      current: ReturnType<typeof useForm<GeneralProgramCommonInfoEditFormValues>> | null
+    } = { current: null }
+    const onSaveEdit = vi.fn().mockResolvedValue(undefined)
+    const onSaveResult = vi.fn()
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={queryClient}>
+        <Harness program={program} onSaveEdit={onSaveEdit} formRef={formRef} onSaveResult={onSaveResult} />
+      </QueryClientProvider>
+    )
+    const form = formRef.current
+    if (!form) throw new Error('form not ready')
+    const defaults = form.formState.defaultValues
+    expect(defaults?.curriculumSessions?.map(row => row?.sessionLabel)).toEqual(['1회차', '2회차'])
+    expect(form.getValues()).toEqual({
+      ...defaults,
+      curriculumSessions: defaults?.curriculumSessions?.map((row, index) => ({
+        ...row,
+        sessionLabel: `${index + 1}차시`,
+      })),
+      kpiInstructorCount: 0,
+      kpiVolunteerCount: 0,
+      sponsorManagerContactId: SPONSOR_CONTACT_UNSELECTED_VALUE,
+      sponsorManagerContactIds: [SPONSOR_CONTACT_UNSELECTED_VALUE],
+    })
+    expect(form.formState.dirtyFields).not.toHaveProperty('sponsorManagerContactIds')
+    expect(form.formState.dirtyFields).not.toHaveProperty('sponsorManagerContactId')
+    expect(form.formState.dirtyFields).not.toHaveProperty('kpiInstructorCount')
+    expect(form.formState.dirtyFields).not.toHaveProperty('kpiVolunteerCount')
+    expect(hasUnchangedGeneralCommonInfoValues(form, program)).toBe(true)
+    // Restrict the accessibility query to the real header, not the entire
+    // large common-info form with its many Ant Design controls.
+    const header = document.querySelector<HTMLElement>('.detail-common-info-view__header')
+    if (!header) throw new Error('common-info header not mounted')
+    const saveButton = within(header).getByLabelText('저장', { selector: 'button', exact: true })
+    expect(saveButton).toBeInstanceOf(HTMLButtonElement)
+    expect((saveButton as HTMLButtonElement).disabled).toBe(false)
+    await act(async () => {
+      fireEvent.click(saveButton)
+    })
+    await waitFor(() => {
+      expect(onSaveResult).toHaveBeenCalledTimes(1)
+      expect(onSaveResult).toHaveBeenCalledWith({ ok: true, unchanged: true })
+    }, { timeout: 1500 })
+    expect(onSaveEdit).not.toHaveBeenCalled()
+  }, 15000)
 
   it('화면 입력이 RHF getValues 와 최종 PATCH 에 남고 overlay 미변경 값을 보존한다', async () => {
     const program = getProgram186307()

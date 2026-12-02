@@ -28,6 +28,8 @@ export {
   schoolGradeOptions,
 } from './lib/constants'
 export type { SignUpCompleteLocationState } from './lib/constants'
+export { getSchoolGradeEditOptions, isGradeInSchoolLevel } from './lib/school-grade'
+export type { SchoolLevel } from './lib/school-grade'
 export {
   buildConfirmationRows,
   calculateInternationalAge,

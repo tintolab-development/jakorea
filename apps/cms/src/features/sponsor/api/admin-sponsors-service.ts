@@ -59,6 +59,7 @@ import {
   sponsorLogosChanged,
   uploadSponsorLogoFiles,
 } from '@/features/sponsor/lib/sponsor-logo-patch'
+import { validateSponsorLogoSelection } from '@/features/sponsor/lib/sponsor-logo-file-policy'
 import { enrichSponsorLogoFiles } from '@/features/sponsor/lib/sponsor-logo-files'
 import { hasRemoteAdminJwt } from '@/entities/user/api/auth-service'
 import { isRealApiModuleEnabled } from '@/shared/config/real-api-modules'
@@ -120,22 +121,59 @@ export async function getSponsorYearlyBusinesses(
   return yearly.map(mapYearlyBusinessResponse)
 }
 
+/** The create request succeeded; only the owner-dependent logo work remains unconfirmed. */
+export class SponsorLogoRegistrationError extends Error {
+  readonly sponsorId: string | undefined
+  readonly stage: 'owner' | 'upload' | 'link'
+  readonly originalError: unknown
+
+  constructor(
+    sponsorId: string | undefined,
+    stage: 'owner' | 'upload' | 'link',
+    originalError?: unknown
+  ) {
+    super(
+      stage === 'owner'
+        ? '후원사 기본 정보는 등록되었으나 로고 연결 대상 ID를 확인하지 못했습니다.'
+        : stage === 'upload'
+          ? '후원사 기본 정보는 등록되었으나 로고 업로드가 완료되지 않았습니다.'
+          : '후원사 기본 정보는 등록되었으나 로고 연결 완료 여부를 확인하지 못했습니다.'
+    )
+    this.name = 'SponsorLogoRegistrationError'
+    this.sponsorId = sponsorId
+    this.stage = stage
+    this.originalError = originalError
+  }
+}
+
 export async function createSponsor(payload: SponsorRegisterPayload): Promise<SponsorManagementRow> {
   assertSponsorsRemoteReady()
-  const dto = await createSponsorRemote(toSponsorRequestFromRegister(payload))
+  const validationError = validateSponsorLogoSelection(payload.logoFiles)
+  if (validationError) throw new Error(validationError)
+
+  const writeBody = toSponsorRequestFromRegister(payload)
+  const dto = await createSponsorRemote(writeBody)
   const row = mapSponsorResponse(dto)
-  if (payload.logoFiles.length > 0 && row.id) {
-    const sponsorId = Number(row.id)
-    if (Number.isFinite(sponsorId) && sponsorId >= 1) {
-      const logoFileIds = await uploadSponsorLogoFiles(sponsorId, payload.logoFiles)
-      const updated = await updateSponsorRemote(row.id, {
-        ...toSponsorRequestFromRegister(payload),
-        logoFileIds,
-      })
-      return mapSponsorResponse(updated)
-    }
+  if (payload.logoFiles.length === 0) return row
+
+  const sponsorId = Number(row.id)
+  if (!Number.isSafeInteger(sponsorId) || sponsorId < 1) {
+    throw new SponsorLogoRegistrationError(undefined, 'owner')
   }
-  return row
+
+  let logoFileIds: number[]
+  try {
+    logoFileIds = await uploadSponsorLogoFiles(sponsorId, payload.logoFiles)
+  } catch (error) {
+    throw new SponsorLogoRegistrationError(row.id, 'upload', error)
+  }
+
+  try {
+    const updated = await updateSponsorRemote(row.id, { ...writeBody, logoFileIds })
+    return mapSponsorResponse(updated)
+  } catch (error) {
+    throw new SponsorLogoRegistrationError(row.id, 'link', error)
+  }
 }
 
 export async function updateSponsorBasicInfo(

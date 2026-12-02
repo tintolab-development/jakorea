@@ -7,6 +7,7 @@ import {
   hasIncompleteUjatProgramRecruitmentRequiredFields,
   hasIncompleteUjatProgramRegistrationRequiredFields,
   listIncompleteUjatProgramRecruitmentTypedRequiredFields,
+  listIncompleteUjatProgramRecruitmentInterviewScheduleRequiredFields,
   listIncompleteUjatProgramRegistrationRequiredFields,
 } from './ujat-program-registration-required-fields'
 import type { ProgramDetailEditFormValues } from '@/features/program/shared/model/program-detail-edit-schema'
@@ -26,7 +27,11 @@ import {
 } from '@/features/template/ui/form-set/registration-form/UJAT/ujat-program-registration-overlay-sync'
 import { UJAT_RECRUIT_INSTITUTION_OVERLAY_KEYS as IK } from '@/features/program/ujat/lib/ujat-recruit-institution-template-merge'
 import { UJAT_RECRUIT_VOLUNTEER_OVERLAY_KEYS as VK } from '@/features/program/ujat/lib/ujat-recruit-volunteer-template-merge'
-import { snapshotVolunteerHalfFromLegacy } from '@/features/program/ujat/lib/ujat-recruit-volunteer-half-overlay'
+import { snapshotVolunteerHalfFromLegacy, ujatVolunteerRecruitInterviewNamespace } from '@/features/program/ujat/lib/ujat-recruit-volunteer-half-overlay'
+import {
+  interviewConfigToLegacyOverlayRecord,
+  resolveUjatRecruitmentEditInterviewConfig,
+} from './recruitment-typed-contract'
 import { UJAT_WAGE_OVERLAY_PAYMENT_KEY } from '@/features/program/ujat/lib/ujat-wage-info-display'
 import {
   replaceGeneralRecruitOverlay,
@@ -245,6 +250,18 @@ describe('hasIncompleteUjatProgramRegistrationRequiredFields', () => {
         typed.typedDetail
       )
     ).toBe(true)
+  })
+
+  it('전체 지역 센티널은 실제 교육 지역으로 인정하지 않는다', () => {
+    const overlay = filledRegistration()
+    const typed = typedFromOverlay(overlay)
+    const firstHalf = typed.typedDetail.halfPlans?.find(plan => plan.semesterType === 'FIRST_HALF')
+    const preRow = firstHalf?.stages?.find(stage => stage.stage === 'PRE_EDUCATION')?.rows?.[0]
+    if (!preRow) throw new Error('missing pre-education fixture')
+    preRow.regionCode = 'ALL'
+    expect(describeIncompleteUjatProgramRegistrationRequiredFields(
+      overlay, typed.basicInfo, typed.typedDetail
+    )).toBe('h1.pre.schedule')
   })
 
   it('교육 형태를 고르지 않은 일정 행이 있으면 미완료이다(등록 양식 시안 미선택 기본값)', () => {
@@ -524,6 +541,83 @@ describe('listIncompleteUjatProgramRecruitmentTypedRequiredFields', () => {
       ).toEqual(['recruit.institution.notes'])
     }
   )
+})
+
+describe('UJAT detail live interview validation (customer QA admin 22)', () => {
+  beforeEach(() => {
+    resetGeneralRecruitOverlay()
+    resetUjatRecruitVolunteerOverlay()
+  })
+
+  function validateHalf(half: 'h1' | 'h2', formConfig: unknown, live: Record<string, unknown> | null) {
+    const values = {
+      ...filledTypedVolunteer('published'),
+      interviewMethod: 'online',
+      volunteerInterviewConfig: resolveUjatRecruitmentEditInterviewConfig(formConfig, half, live),
+    }
+    return listIncompleteUjatProgramRecruitmentTypedRequiredFields(
+      half === 'h1' ? { volunteerH1: values } : { volunteerH2: values }
+    )
+  }
+
+  const liveConfig = (half: 'h1' | 'h2') =>
+    interviewConfigToLegacyOverlayRecord(
+      INTERVIEW_CONFIG,
+      ujatVolunteerRecruitInterviewNamespace(half)
+    )
+
+  it.each(['h1', 'h2'] as const)(
+    'QA22 %s: filled live row passes despite empty legacy template and stale RHF',
+    half => {
+      expect(listIncompleteUjatProgramRecruitmentInterviewScheduleRequiredFields()).toContain(
+        `recruit.volunteer.${half}.interviewSchedule`
+      )
+      expect(validateHalf(half, null, liveConfig(half))).toEqual([])
+    }
+  )
+
+  it.each(['h1', 'h2'] as const)(
+    'QA22 %s: clearing slots in live editor cannot fall back to saved valid config',
+    half => {
+      const ns = ujatVolunteerRecruitInterviewNamespace(half)
+      expect(validateHalf(half, INTERVIEW_CONFIG, {
+        ...liveConfig(half), [`${ns}.selectedSlotKeys`]: [],
+      })).toEqual([`recruit.volunteer.${half}.interviewSchedule`])
+    }
+  )
+
+  it('QA22 opposite-half bridge does not overwrite active saved configuration', () => {
+    expect(resolveUjatRecruitmentEditInterviewConfig(INTERVIEW_CONFIG, 'h1', liveConfig('h2'))).toBe(INTERVIEW_CONFIG)
+    expect(validateHalf('h1', null, liveConfig('h2'))).toEqual(['recruit.volunteer.h1.interviewSchedule'])
+  })
+
+  it('QA22 absent bridge preserves saved config; explicit empty bridge fails closed', () => {
+    expect(validateHalf('h1', INTERVIEW_CONFIG, null)).toEqual([])
+    expect(validateHalf('h1', INTERVIEW_CONFIG, {})).toEqual(['recruit.volunteer.h1.interviewSchedule'])
+  })
+
+  it('QA22 blank regular and exception slot keys remain invalid', () => {
+    const ns = ujatVolunteerRecruitInterviewNamespace('h1')
+    expect(validateHalf('h1', null, {
+      ...liveConfig('h1'), [`${ns}.selectedSlotKeys`]: [' '],
+    })).toEqual(['recruit.volunteer.h1.interviewSchedule'])
+    expect(validateHalf('h1', null, {
+      ...liveConfig('h1'),
+      [`${ns}.exception.1.exceptionDate`]: '2026-09-18',
+      [`${ns}.exception.1.selectedSlotKeys`]: [' '],
+    })).toEqual(['recruit.volunteer.h1.interviewSchedule'])
+  })
+
+  it('QA22 exception with slots but missing date remains invalid and does not mutate live bridge', () => {
+    const ns = ujatVolunteerRecruitInterviewNamespace('h2')
+    const live = { ...liveConfig('h2'), [`${ns}.exception.9.selectedSlotKeys`]: ['09:00-09:30'] }
+    const before = { ...live }
+    expect(validateHalf('h2', null, live)).toEqual(['recruit.volunteer.h2.interviewSchedule'])
+    expect(live).toEqual(before)
+    expect(validateHalf('h2', null, {
+      ...live, [`${ns}.exception.9.exceptionDate`]: '2026-09-18',
+    })).toEqual([])
+  })
 })
 
 describe('formatUjatRegistrationRequiredFieldReason', () => {

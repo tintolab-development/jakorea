@@ -70,7 +70,10 @@ function typedDelivery(value: string | null | undefined, fallback: UjatEducation
 
 function typedDateLabel(row: UjatTypedScheduleRow): string {
   const date = row.startDate ?? row.dates?.[0] ?? row.endDate ?? null
-  return formatScheduleDateLabel(date)
+  const label = formatScheduleDateLabel(date)
+  return label !== '-' && row.startTime && row.endTime
+    ? `${label} ${row.startTime} ~ ${row.endTime}`
+    : label
 }
 
 function formatTypedScheduleLines(rows: UjatTypedScheduleRow[]): string {

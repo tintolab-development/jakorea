@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react'
-import type { UseFormReturn } from 'react-hook-form'
+import { useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
+import { useWatch, type UseFormReturn } from 'react-hook-form'
 import type { Program } from '@/types/domain'
 import type { ProgramDetailEditFormValues } from '@/features/program/shared/model/program-detail-edit-schema'
 import {
@@ -27,6 +27,7 @@ import {
   parseRecruitmentInterviewConfig,
 } from '@/features/program/ujat/lib/recruitment-typed-contract'
 import { RecruitFormVolunteerInterviewScheduleParagraph } from '@/features/template/ui/form-set/recruit-form/volunteer/paragraphs/recruit-form-volunteer-interview-schedule-paragraph'
+import { normalizeFormInterviewPeriod } from '@/features/template/ui/form-set/shared/unavailable-dates-calendar-range'
 import { FormParagraphSectionHeader } from '@/features/template/ui/shared/form-paragraph-section-header'
 import { CmsButton } from '@/shared/ui'
 import { ButtonAddIcon } from '@/shared/ui/icons/ButtonIcons'
@@ -36,6 +37,26 @@ import './interview-schedule-program.css'
 
 const INTERVIEW_SCHEDULE_EDIT_DESCRIPTION =
   '서류 합격 시 면접이 진행됩니다. 면접이 진행 가능한 일정을 모두 선택해 주세요.'
+
+/** 모집행에 연결된 현재 RHF만 사용한다. 반기 전환/기간 삭제 시 legacy seal을 읽지 않는다. */
+function UjatFormBoundInterviewSchedule({
+  form,
+  ...props
+}: Omit<ComponentProps<typeof RecruitFormVolunteerInterviewScheduleParagraph>, 'formInterviewPeriod'> & {
+  form: UseFormReturn<ProgramDetailEditFormValues>
+}) {
+  const [start, end] = useWatch({
+    control: form.control,
+    name: ['interviewStartDate', 'interviewEndDate'],
+  })
+  const formInterviewPeriod = useMemo(() => normalizeFormInterviewPeriod(start, end), [start, end])
+  return (
+    <RecruitFormVolunteerInterviewScheduleParagraph
+      {...props}
+      formInterviewPeriod={formInterviewPeriod}
+    />
+  )
+}
 
 export function UjatRecruitInterviewScheduleProgramView({
   program,
@@ -192,7 +213,8 @@ export function UjatRecruitInterviewScheduleProgramView({
         />
       ) : null}
       {isFormEdit && form ? (
-        <RecruitFormVolunteerInterviewScheduleParagraph
+        <UjatFormBoundInterviewSchedule
+          form={form}
           exceptionScheduleCount={
             useParagraphHeadingExceptionControl ? exceptionScheduleCount : 0
           }

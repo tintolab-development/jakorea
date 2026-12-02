@@ -21,7 +21,11 @@ import { CmsButton } from '@/shared/ui/cms-button'
 import { CmsRadio } from '@/shared/ui/cms-radio'
 import { useProgramDetail } from '@/features/program/ujat/api/queries'
 import { useKoreanPublicHolidayDateKeys } from '@/features/program/ujat/api/korean-public-holidays'
-import { resolveUjatVolunteerInterviewScheduleDisplay } from '@/features/program/ujat/lib/ujat-volunteer-interview-schedule-display'
+import {
+  resolveUjatVolunteerInterviewAssignmentRange,
+  resolveUjatVolunteerInterviewScheduleDisplay,
+} from '@/features/program/ujat/lib/ujat-volunteer-interview-schedule-display'
+import { EMPTY_UJAT_VOLUNTEER_INTERVIEW_SCHEDULE } from '@/features/program/ujat/model/ujat-volunteer-interview-schedule'
 import {
   countSlotAssignments,
   formatInterviewAssignScheduledSummary,
@@ -77,34 +81,30 @@ export function UjatVolunteerInterviewAssignModal({
 }: UjatVolunteerInterviewAssignModalProps) {
   // 스케줄을 주입한 호출(일반 프로그램)은 UJAT 상세·지역 정원을 조회하지 않는다.
   const programDetail = useProgramDetail(open && scheduleOverride == null ? programId : undefined)
+  const interviewRange = useMemo(
+    () => resolveUjatVolunteerInterviewAssignmentRange(programDetail.data, applicant.half),
+    [applicant.half, programDetail.data]
+  )
   const publicHolidayDateKeys = useKoreanPublicHolidayDateKeys({
-    from: programDetail.data?.interviewStartDate,
-    to: programDetail.data?.interviewEndDate,
-    enabled: open && !scheduleOverride,
+    from: interviewRange?.startIso,
+    to: interviewRange?.endIso,
+    enabled: open && !scheduleOverride && interviewRange != null,
   })
   const scheduleFromProgram = useMemo(() => {
     const program = programDetail.data
-    if (!program) {
-      return parseInterviewScheduleFromDisplay({
-        common: {
-          recurringUnavailable: '-',
-          specificUnavailableDates: '-',
-          availableTimeSlots: '-',
-        },
-        exceptions: [],
-      })
+    // No date range for this half means no assignable slots; never use another half or today.
+    if (!program || !interviewRange) {
+      return parseInterviewScheduleFromDisplay(EMPTY_UJAT_VOLUNTEER_INTERVIEW_SCHEDULE)
     }
     return parseInterviewScheduleFromDisplay(
       resolveUjatVolunteerInterviewScheduleDisplay(program, applicant.half, {
         allowOverlayFallback: false,
       }),
-      {
-        startIso: program.interviewStartDate,
-        endIso: program.interviewEndDate,
-      },
-      publicHolidayDateKeys
+      interviewRange,
+      publicHolidayDateKeys,
+      { enforceUjatUnavailableDays: true }
     )
-  }, [applicant.half, programDetail.data, publicHolidayDateKeys])
+  }, [applicant.half, programDetail.data, interviewRange, publicHolidayDateKeys])
   const schedule = scheduleOverride ?? scheduleFromProgram
 
   const assignedDateKeys = useMemo(

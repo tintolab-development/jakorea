@@ -149,7 +149,6 @@ import {
 } from './application-institution/tabs'
 import {
   formatUjatRegistrationRequiredFieldReasons,
-  listIncompleteUjatProgramRecruitmentInterviewScheduleRequiredFields,
   listIncompleteUjatProgramRecruitmentTypedRequiredFields,
 } from '@/features/program/ujat/lib/ujat-program-registration-required-fields'
 import {
@@ -172,9 +171,8 @@ import {
 import { useCmsAlert } from '@/shared/ui'
 import { extractApiErrorMessage, getApiErrorCode } from '@/shared/lib/extract-api-error-message'
 import { UJAT_NOTICE_EXPOSURE_TIMING_INVALID_CODE } from '@/features/template/lib/ujat-volunteer-notice-exposure'
-import { overlayRecordToInterviewConfig } from '@/features/program/ujat/lib/recruitment-typed-contract'
+import { resolveUjatRecruitmentEditInterviewConfig } from '@/features/program/ujat/lib/recruitment-typed-contract'
 import { getRecruitTypedInterviewRecord } from '@/features/template/ui/form-set/application-form/volunteer/lib/interview-schedule-overlay-sync'
-import { ujatVolunteerRecruitInterviewNamespace } from '@/features/program/ujat/lib/ujat-recruit-volunteer-half-overlay'
 import { beginBlockingOverlay } from '@/shared/ui/blocking-overlay-store'
 import { ProgramEditInfoActions } from '@/features/program/shared/ui/program-edit-info-actions'
 import { useUjatCanWrite } from '@/features/program/ujat/lib/use-can-write'
@@ -1273,21 +1271,12 @@ function UjatProgramDetailFullPageModalContent({
               const volunteerKind = volunteerRecruitKindRef.current
               const volunteerHalf =
                 volunteerHalfFromRecruitDisplayKind(volunteerKind) ?? undefined
-              const liveInterview = getRecruitTypedInterviewRecord()
-              const interviewValues =
-                liveInterview != null && volunteerHalf
-                  ? {
-                      ...values,
-                      volunteerInterviewConfig: overlayRecordToInterviewConfig(
-                        liveInterview,
-                        ujatVolunteerRecruitInterviewNamespace(volunteerHalf)
-                      ),
-                    }
-                  : values
+              // The save handler has already validated and synchronized the active
+              // interview bridge into this form. Persist the same row values.
               const canonicalDraft = applyUjatRecruitFormValuesToProgram(
                 draft,
                 volunteerKind,
-                interviewValues
+                values
               )
               const { registrationOverlay: _omitRegistrationOverlay, ...recruitPatch } = patch
               const remotePatch = omitRecruitmentTabScheduleFields({
@@ -1460,24 +1449,33 @@ function UjatProgramDetailFullPageModalContent({
         : activeRecruitTab === 'recruit_volunteer_h2'
           ? 'h2'
           : null
-    const typedIncompleteKeys =
+    const volunteerValues = recruitHalf == null
+      ? null
+      : volunteersForm.getValues()
+    const currentVolunteerValues = volunteerValues && recruitHalf
+      ? {
+          ...volunteerValues,
+          volunteerInterviewConfig: resolveUjatRecruitmentEditInterviewConfig(
+            volunteerValues.volunteerInterviewConfig,
+            recruitHalf,
+            getRecruitTypedInterviewRecord()
+          ),
+        }
+      : null
+    // Validate the visible typed row, not the legacy template overlay. The live
+    // interview editor only flushes its bridge to RHF on unmount.
+    const incompleteKeys =
       activeRecruitTab === 'recruit_participant'
         ? listIncompleteUjatProgramRecruitmentTypedRequiredFields({
             institution: institutionsForm.getValues(),
           })
-        : recruitHalf == null
+        : currentVolunteerValues == null
           ? []
-          : listIncompleteUjatProgramRecruitmentTypedRequiredFields({
-              ...(recruitHalf === 'h1' ? { volunteerH1: volunteersForm.getValues() } : {}),
-              ...(recruitHalf === 'h2' ? { volunteerH2: volunteersForm.getValues() } : {}),
-            })
-    const interviewIncompleteKeys =
-      recruitHalf == null
-        ? []
-        : listIncompleteUjatProgramRecruitmentInterviewScheduleRequiredFields().filter(key =>
-            key.startsWith(`recruit.volunteer.${recruitHalf}`)
-          )
-    const incompleteKeys = [...typedIncompleteKeys, ...interviewIncompleteKeys]
+          : listIncompleteUjatProgramRecruitmentTypedRequiredFields(
+              recruitHalf === 'h1'
+                ? { volunteerH1: currentVolunteerValues }
+                : { volunteerH2: currentVolunteerValues }
+            )
     if (incompleteKeys.length > 0) {
       detailRequiredHighlight.report(incompleteKeys)
       console.debug('[ujat-detail] 모집정보 필수항목 미입력:', incompleteKeys)
@@ -1488,6 +1486,15 @@ function UjatProgramDetailFullPageModalContent({
         ),
       })
       return
+    }
+    if (currentVolunteerValues != null) {
+      // Synchronize only this half, so schema validation and PATCH see the
+      // exact config checked above (including an intentional clear).
+      volunteersForm.setValue(
+        'volunteerInterviewConfig',
+        currentVolunteerValues.volunteerInterviewConfig,
+        { shouldDirty: true }
+      )
     }
     const endOverlay = beginBlockingOverlay()
     try {

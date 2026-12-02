@@ -33,6 +33,7 @@ import {
 import type { WritingFormDraft } from '@/features/template/model/writing-form-draft.schema'
 import type { GeneralProgramRegistrationStepKey } from '@/features/program/general/model/registration-flow'
 import { useGeneralProgramRegistrationFlow } from '@/features/program/general/hooks/use-registration-flow'
+import { useGeneralRegistrationDraftExit } from '@/features/program/general/hooks/use-general-registration-draft-exit'
 import { useRegistrationWizardHistoryLeaveGuard } from '@/features/program/general/hooks/use-registration-wizard-history-leave-guard'
 import { GeneralProgramRegistrationBodyHeader } from '@/features/program/general/ui/registration/registration-body-header'
 import { RegistrationStepTemplateChrome } from '@/features/program/shared/ui/registration/step-template-banner'
@@ -66,6 +67,7 @@ import type { GeneralRegistrationDevAutofillCaseId } from '@/features/program/ge
 import { TrainedTeachersDevAutofillToolbar } from '@/features/program/trained-teachers/ui/registration/trained-teachers-dev-autofill-toolbar'
 import type { TrainedTeachersRegistrationDevAutofillCaseId } from '@/features/program/trained-teachers/lib/registration-dev-autofill-cases'
 import { useCmsAlert } from '@/shared/ui'
+import { beginBlockingOverlay } from '@/shared/ui/blocking-overlay-store'
 import {
   buildGeneralRegistrationIncompleteItems,
   countGeneralRegistrationIncompleteByStep,
@@ -384,13 +386,19 @@ function GeneralProgramRegistrationFullpageModalInner({
   })
 
   const handleClose = useCallback(() => {
+    // The general list owns the registration URL and removes all wizard/preview
+    // keys in one navigation. Avoid competing URL writes when leaving it.
+    if (registrationFormVariant === 'general') {
+      onClose()
+      return
+    }
     const next = new URLSearchParams(searchParams)
     next.delete(GENERAL_PROGRAM_REGISTRATION_FLOW_QUERY_KEY)
     next.delete(REGISTRATION_DRAFT_MODE_QUERY_KEY)
     next.delete('userPreview')
     setSearchParams(next, { replace: true })
     onClose()
-  }, [onClose, searchParams, setSearchParams])
+  }, [onClose, registrationFormVariant, searchParams, setSearchParams])
 
   const wizardProgramType = useMemo(
     () =>
@@ -414,7 +422,36 @@ function GeneralProgramRegistrationFullpageModalInner({
     isDirtyOverride: () => true,
     onLeave: handleClose,
   })
-  useRegistrationWizardHistoryLeaveGuard(open && guardsBrowserHistory, requestLeave)
+  const generalDraftExit = useGeneralRegistrationDraftExit({
+    enabled: open && registrationFormVariant === 'general',
+    canSave: !flow.isDraftLoading,
+    peekExisting: () => peekRegistrationDraftNotice(
+      flow.registrationTemplateId as ProgramRegistrationDraftTemplateCode
+    ),
+    persist: async () => {
+      const endOverlay = beginBlockingOverlay()
+      try {
+        await flow.persistDraftSilent()
+      } finally {
+        endOverlay()
+      }
+    },
+    markSaved: () => {
+      peekGeneralRegistrationWizardRhf()?.markBaseline()
+      markLeaveBaseline()
+    },
+    dismissLeave: cancelLeave,
+    reportFailure: error => {
+      console.debug('generalProgramRegistration draft save failed', error)
+      showAlert({ title: '임시 저장 실패', content: draftSaveFailureMessage(error) })
+    },
+    closeRegistration: handleClose,
+  })
+  const handleRequestLeave = useCallback(() => {
+    if (registrationFormVariant === 'general' && generalDraftExit.isBlocking()) return
+    requestLeave()
+  }, [generalDraftExit, registrationFormVariant, requestLeave])
+  useRegistrationWizardHistoryLeaveGuard(open && guardsBrowserHistory, handleRequestLeave)
 
   const handlePreview = useCallback(() => {
     if (flow.phase === 'recruitment') {
@@ -596,7 +633,7 @@ function GeneralProgramRegistrationFullpageModalInner({
         className={isGeneralVariant ? 'full-page-modal--sticky-body-header' : undefined}
         bodyLoading={flow.isDraftLoading}
         scrollResetKey={flow.activeStep}
-        onClose={requestLeave}
+        onClose={handleRequestLeave}
         title={
           registrationFormVariant === 'economy'
             ? COMPANY_SCHOOL_REGISTRATION_MODAL_TITLE
@@ -610,7 +647,7 @@ function GeneralProgramRegistrationFullpageModalInner({
         showCloseButton
         onPreview={handlePreview}
         showPreview={showPreview}
-        onSave={handleSaveClick}
+        onSave={isGeneralVariant ? () => void generalDraftExit.requestSave('stay') : handleSaveClick}
         bodyHeaderLeading={
           <GeneralProgramRegistrationBodyHeader
             activeStep={flow.activeStep}
@@ -684,23 +721,28 @@ function GeneralProgramRegistrationFullpageModalInner({
         rightNavigation={hideCustomFieldNav ? null : flow.panels.rightNavigation}
       />
       <RegistrationWizardLeaveConfirmModal
-        open={leaveConfirmOpen}
-        onConfirm={confirmLeave}
+        open={leaveConfirmOpen && (!isGeneralVariant || generalDraftExit.phase === 'idle')}
+        onConfirm={() => {
+          if (isGeneralVariant && generalDraftExit.isBlocking()) return
+          confirmLeave()
+        }}
         onCancel={cancelLeave}
+        onSaveDraft={isGeneralVariant ? () => void generalDraftExit.requestSave('leave') : undefined}
+        saveDisabled={flow.isDraftLoading}
       />
       <RegistrationDraftOverwriteConfirmModal
-        open={overwriteOpen}
-        draftTitle={overwriteTitle}
+        open={isGeneralVariant ? generalDraftExit.phase === 'overwrite' : overwriteOpen}
+        draftTitle={isGeneralVariant ? generalDraftExit.overwriteTitle : overwriteTitle}
         confirmLoading={overwriteSaving}
-        onCancel={() => {
+        onCancel={isGeneralVariant ? generalDraftExit.cancelOverwrite : () => {
           if (overwriteSaving) return
           setOverwriteOpen(false)
         }}
-        onConfirm={handleOverwriteConfirm}
+        onConfirm={isGeneralVariant ? () => void generalDraftExit.confirmOverwrite() : handleOverwriteConfirm}
       />
       <RegistrationDraftSaveSuccessModal
-        open={draftSaveSuccessOpen}
-        onConfirm={() => setDraftSaveSuccessOpen(false)}
+        open={isGeneralVariant ? generalDraftExit.phase === 'saved' : draftSaveSuccessOpen}
+        onConfirm={isGeneralVariant ? generalDraftExit.confirmSaved : () => setDraftSaveSuccessOpen(false)}
       />
       <RegistrationCompleteSuccessModal
         open={completeSuccessOpen}

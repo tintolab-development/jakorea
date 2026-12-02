@@ -17,6 +17,9 @@ import {
   AddressSearchModal,
   SchoolSearchModal,
   schoolGradeOptions,
+  getSchoolGradeEditOptions,
+  isGradeInSchoolLevel,
+  type SchoolLevel,
   type SchoolStatus,
   type SelectedSchool,
 } from '@/features/auth/sign-up'
@@ -48,6 +51,7 @@ export function AdminRegisteredEditPage() {
   const [schoolSource, setSchoolSource] = useState<'neis' | 'careerNet' | null>(
     wizardState?.schoolSource ?? null,
   )
+  const [schoolLevel, setSchoolLevel] = useState<SchoolLevel | null>(wizardState?.schoolLevel ?? null)
   const [grade, setGrade] = useState(profile?.grade ?? '')
   const [address, setAddress] = useState(profile?.address ?? '')
   const [addressDetail, setAddressDetail] = useState(profile?.addressDetail ?? '')
@@ -82,6 +86,7 @@ export function AdminRegisteredEditPage() {
     setSchoolNeisCode(wizardState.schoolNeisCode ?? null)
     setSchoolEducationOfficeCode(wizardState.schoolEducationOfficeCode ?? null)
     setSchoolSource(wizardState.schoolSource ?? null)
+    setSchoolLevel(wizardState.schoolLevel ?? null)
     setGrade(next.grade)
     setAddress(next.address)
     setAddressDetail(next.addressDetail)
@@ -129,11 +134,15 @@ export function AdminRegisteredEditPage() {
       setSchoolNeisCode(null)
       setSchoolEducationOfficeCode(null)
       setSchoolSource(null)
+      setSchoolLevel(null)
       setGrade('')
     }
   }
 
   const handleSchoolSelect = (school: SelectedSchool) => {
+    const nextLevel = school.schoolLevel ?? null
+    setSchoolLevel(nextLevel)
+    if (!isGradeInSchoolLevel(grade, nextLevel, schoolGradeOptions)) setGrade('')
     setSchoolName(school.name)
     setSchoolAddress(school.address?.trim() ?? '')
     setSchoolOrganizationId(school.organizationId ?? null)
@@ -152,6 +161,7 @@ export function AdminRegisteredEditPage() {
       schoolNeisCode,
       schoolEducationOfficeCode,
       schoolSource: schoolSource ?? undefined,
+      schoolLevel: schoolLevel ?? undefined,
       grade,
       address,
       addressDetail,
@@ -199,6 +209,7 @@ export function AdminRegisteredEditPage() {
           schoolNeisCode,
           schoolEducationOfficeCode,
           schoolSource: schoolSource ?? undefined,
+          schoolLevel: schoolLevel ?? undefined,
           grade,
           address,
           addressDetail,
@@ -314,7 +325,7 @@ export function AdminRegisteredEditPage() {
                   <option value="" disabled hidden>
                     학년을 선택해 주세요
                   </option>
-                  {schoolGradeOptions.map(option => (
+                  {getSchoolGradeEditOptions(schoolLevel, schoolGradeOptions, grade).map(option => (
                     <option key={option} value={option}>
                       {option}
                     </option>
