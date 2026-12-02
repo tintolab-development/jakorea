@@ -44,6 +44,9 @@ export function filterCompanySchoolAssignmentSessions(
   )
 }
 
+export const COMPANY_SCHOOL_PAST_ASSIGNMENT_DATE_MESSAGE =
+  '지난 교육일에는 강사를 배정할 수 없습니다. 오늘 이후의 교육 일정을 선택해 주세요.'
+
 /** Today is still assignable: use Seoul calendar days rather than the browser's time zone. */
 export function isCompanySchoolPastAssignmentDate(
   session: Pick<ParticipatingSchoolSession, 'date' | 'startAt'>,
@@ -51,4 +54,17 @@ export function isCompanySchoolPastAssignmentDate(
 ): boolean {
   const date = extractLectureDateKey(session.startAt) ?? extractLectureDateKey(session.date)
   return date != null && date < getSeoulCalendarDate(now)
+}
+
+/** Revalidate cached rows immediately before sending any institution-side assignment command. */
+export function assertCompanySchoolAssignmentDatesCurrent(
+  dates: readonly { date?: string | null; startAt?: string | null }[],
+  now: Date = new Date()
+): void {
+  if (dates.some(date => isCompanySchoolPastAssignmentDate({
+    date: date.date ?? '',
+    startAt: date.startAt,
+  }, now))) {
+    throw new Error(COMPANY_SCHOOL_PAST_ASSIGNMENT_DATE_MESSAGE)
+  }
 }
