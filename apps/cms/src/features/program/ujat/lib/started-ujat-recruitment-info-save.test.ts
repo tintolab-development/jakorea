@@ -173,6 +173,7 @@ describe('UJAT atomic row inline image contract', () => {
     vi.clearAllMocks()
     const refetch = vi.fn(async () => program)
     const body = {
+      recruitmentType: 'VOLUNTEER' as const,
       expectedRevision: 3,
       additionalContentHtml: '<img src="/api/admin/files/999/content">',
     }
@@ -196,7 +197,7 @@ describe('UJAT atomic row inline image contract', () => {
     const refetch = vi.fn(async () => oldProgram)
     await expect(persistStartedUjatRecruitmentInfo({
       program: oldProgram,
-      plan: { rowId: 13, body: { expectedRevision: 3, additionalContentHtml: '<img src="/api/admin/files/999/content">' } },
+      plan: { rowId: 13, body: { recruitmentType: 'VOLUNTEER', expectedRevision: 3, additionalContentHtml: '<img src="/api/admin/files/999/content">' } },
       refetchProgram: refetch,
     })).rejects.toThrow('본문 이미지 안전 저장')
     expect(patchProgramRecruitment).not.toHaveBeenCalled()
@@ -206,7 +207,7 @@ describe('UJAT atomic row inline image contract', () => {
   it('keeps inline clear operations row scoped without deleting other program bindings', async () => {
     vi.clearAllMocks()
     const refetch = vi.fn(async () => program)
-    const body = { expectedRevision: 3, clearFields: ['additionalContentHtml'] }
+    const body = { recruitmentType: 'VOLUNTEER' as const, expectedRevision: 3, clearFields: ['additionalContentHtml'] }
     await persistStartedUjatRecruitmentInfo({ program, plan: { rowId: 13, body }, refetchProgram: refetch })
     expect(patchProgramRecruitment).toHaveBeenCalledTimes(1)
     expect(patchProgramRecruitment).toHaveBeenCalledWith(8001, 13, body, {
