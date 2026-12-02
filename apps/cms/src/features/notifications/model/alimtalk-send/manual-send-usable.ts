@@ -11,6 +11,7 @@ import {
 } from '@/features/notifications/model/shared/catalog-variable-disabled'
 import {
   isAlimtalkEventOnlyVariableKey,
+  isAlimtalkProgramlessManualInputKey,
   resolveAlimtalkCatalogSourceMode,
   type AlimtalkVariableCatalogEntry,
 } from './recipient-variables'
@@ -79,12 +80,17 @@ function reasonFrom(
 export function listAlimtalkManualSendEventOnlyKeys(input: {
   usedKeys: Iterable<string>
   catalog: AlimtalkVariableCatalogEntry[]
+  /** false면 BE `manualInputRequired=true`인 EVENT_ONLY 키는 수신자별 직접 입력이므로 막지 않는다 */
+  programSelected?: boolean
 }): string[] {
+  const programSelected = input.programSelected ?? true
   const eventOnly: string[] = []
   for (const raw of input.usedKeys) {
     const key = raw.trim()
     if (!key) continue
-    if (isAlimtalkEventOnlyVariableKey(key, input.catalog)) eventOnly.push(key)
+    if (!isAlimtalkEventOnlyVariableKey(key, input.catalog)) continue
+    if (isAlimtalkProgramlessManualInputKey(key, input.catalog, programSelected)) continue
+    eventOnly.push(key)
   }
   return eventOnly
 }
@@ -116,13 +122,14 @@ export function listAlimtalkManualSendUnusableKeys(input: {
     programNumericId: input.programNumericId,
     recipientTypeScope: input.recipientTypeScope,
   })
+  const hasProgram = input.programNumericId != null && Number.isFinite(input.programNumericId)
   const eventOnly = listAlimtalkManualSendEventOnlyKeys({
     usedKeys,
     catalog: input.catalog,
+    programSelected: hasProgram,
   })
   const unregistered: string[] = []
   const catalogConditionDisabled: string[] = []
-  const hasProgram = input.programNumericId != null && Number.isFinite(input.programNumericId)
   for (const raw of usedKeys) {
     const key = raw.trim()
     if (!key || eventOnly.includes(key)) continue
