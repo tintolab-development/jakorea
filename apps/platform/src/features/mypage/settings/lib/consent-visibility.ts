@@ -1,5 +1,6 @@
 import { isUnder14FromAgeGroup, parsePortalAgeGroup } from '@/features/auth/sign-in/lib/portal-age-group'
 import type { PlatformMemberProfile } from '../../model/types.ts'
+import { MYPAGE_SETTINGS_CONSENTS_TAB, settingsConsentWritePath } from '../../lib/constants.ts'
 import {
   DOCUMENT_CONSENT_ITEMS,
   type BasicConsentAudience,
@@ -70,6 +71,17 @@ const INSTRUCTOR_EDUCATOR_DOCUMENT_IDS: ReadonlySet<SettingsConsentItemId> = new
   'sexOffenseCheck',
 ])
 
+/** 서버 요약에 없는 카드에는 목업 카탈로그의 동의 완료 상태를 사용하지 않는다. */
+function unconfirmedDocumentItem(catalog: SettingsConsentItem): SettingsConsentItem {
+  return {
+    ...catalog,
+    agreed: false,
+    agreedAt: undefined,
+    signed: false,
+    withdrawable: false,
+  }
+}
+
 /** 강사 회원 — 이용 가이드 4종 동의서·서약서가 목록에 빠지지 않도록 카탈로그 행을 보강한다. */
 export function ensureInstructorDocumentConsentItems(
   documentItems: readonly SettingsConsentItem[],
@@ -84,7 +96,7 @@ export function ensureInstructorDocumentConsentItems(
     if (seen.has(id)) continue
     const catalog = DOCUMENT_CONSENT_ITEMS.find(item => item.id === id)
     if (!catalog) continue
-    merged.push({ ...catalog, listed: true })
+    merged.push({ ...unconfirmedDocumentItem(catalog), listed: true })
     seen.add(id)
   }
   return merged
@@ -112,6 +124,26 @@ export function parseApplyGateRequiredConsentItemIds(
     if (id) ids.add(id)
   }
   return ids
+}
+
+/**
+ * 신청 게이트의 필수 동의서 목록을 작성 화면의 복귀 경로에 전달한다.
+ * 서버가 아직 listed를 저장하지 않은 다른 카드도 복귀 후 기존 노출 규칙을 유지한다.
+ * 알려진 동의 유형만 전달하며 외부 복귀 URL은 만들지 않는다.
+ */
+export function settingsConsentWritePathWithRequired(
+  consentKey: string,
+  requiredRaw: string | null | undefined,
+): string {
+  const writePath = settingsConsentWritePath(consentKey)
+  const ids = parseApplyGateRequiredConsentItemIds(requiredRaw)
+  if (ids.size === 0) return writePath
+
+  const required = Array.from(ids, id => SETTINGS_CONSENT_TYPE_BY_ID[id]).join(',')
+  const returnTo = `${MYPAGE_SETTINGS_CONSENTS_TAB}&${new URLSearchParams({
+    [APPLY_GATE_REQUIRED_CONSENTS_PARAM]: required,
+  })}`
+  return `${writePath}?${new URLSearchParams({ returnTo })}`
 }
 
 /**
@@ -155,7 +187,7 @@ export function ensureApplyGateRequiredDocumentConsentItems(
     if (seen.has(id)) continue
     const catalog = DOCUMENT_CONSENT_ITEMS.find(item => item.id === id)
     if (!catalog) continue
-    merged.push({ ...catalog })
+    merged.push(unconfirmedDocumentItem(catalog))
     seen.add(id)
   }
   return merged

@@ -416,7 +416,7 @@ function filledTypedInstitution(
     startDate: '2026-09-01',
     endDate: '2026-09-30',
     targetLevels: ['elementary'],
-    district: '초등',
+    educationTargetDetail: '초등',
     applicationStartDate: '2026-09-01',
     applicationEndDate: '2026-09-30',
     resultAnnouncementDate: '2026-10-01',
@@ -476,6 +476,17 @@ function filledTypedVolunteer(
 }
 
 describe('listIncompleteUjatProgramRecruitmentTypedRequiredFields', () => {
+  it('JA-36 지역과 교육 대상 상세를 분리해 정본 필수값을 검사한다', () => {
+    const institution = { ...filledTypedInstitution(), district: '종로구', educationTargetDetail: '초등 4~6학년' }
+    expect(listIncompleteUjatProgramRecruitmentTypedRequiredFields({ institution })).toEqual([])
+  })
+
+  it('JA-36 지역값만 있거나 상세를 지우면 필수값을 충족하지 않는다', () => {
+    const institution = { ...filledTypedInstitution(), district: '종로구', educationTargetDetail: '' }
+    expect(listIncompleteUjatProgramRecruitmentTypedRequiredFields({ institution }))
+      .toContain('recruit.institution.targetLevelDetail')
+  })
+
   it.each(['published', 'unpublished'] as const)(
     '%s여도 다른 필수값이 있으면 완료이다',
     published => {

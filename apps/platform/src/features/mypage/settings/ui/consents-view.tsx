@@ -2,7 +2,6 @@ import { useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { isAxiosError } from 'axios'
 import { resolveConsentStatusDisplayLabel } from '@jakorea/domain/shared/required-consent-alert'
-import { settingsConsentWritePath } from '@/features/mypage'
 import { useQueryClient } from '@tanstack/react-query'
 import { TermsViewModal, useTermsViewModal } from '@/features/auth'
 import { platformQueryKeys } from '@/shared/api/query-keys'
@@ -36,6 +35,7 @@ import {
   filterListedDocumentConsentItems,
   parseApplyGateRequiredConsentItemIds,
   sortDocumentConsentItemsForDisplay,
+  settingsConsentWritePathWithRequired,
 } from '../lib/consent-visibility'
 import {
   canWithdrawConsent,
@@ -545,7 +545,7 @@ export function SettingsConsentsView() {
     const consentKey = settingsConsentItemIdToWriteKey(id)
     if (!consentKey) return
     navigate(
-      settingsConsentWritePath(consentKey),
+      settingsConsentWritePathWithRequired(consentKey, applyGateRequiredRaw),
       extraState ? { state: extraState } : undefined,
     )
   }

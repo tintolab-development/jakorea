@@ -6,7 +6,10 @@ import {
   interviewConfigToLegacyOverlayRecord,
   overlayRecordToInterviewConfig,
 } from '@/features/program/ujat/lib/recruitment-typed-contract'
-import { setRecruitTypedInterviewRecordBridge } from '@/features/program/shared/lib/recruit-typed-interview-record-bridge'
+import {
+  releaseRecruitTypedInterviewRecordBridge,
+  setRecruitTypedInterviewRecordBridge,
+} from '@/features/program/shared/lib/recruit-typed-interview-record-bridge'
 import { ujatVolunteerRecruitInterviewNamespace } from '@/features/program/ujat/lib/ujat-recruit-volunteer-half-overlay'
 
 export const UJAT_RECRUIT_TEMPLATE_SETTINGS_KEY = 'ujatRecruitment' as const
@@ -198,10 +201,9 @@ export function useUjatRecruitTemplateInterviewBridge(args: {
   )
 
   useEffect(() => {
-    const nextRecord = record
-    setRecruitTypedInterviewRecordBridge(nextRecord, onRecordChange)
+    const lease = setRecruitTypedInterviewRecordBridge(record, onRecordChange)
     return () => {
-      if (nextRecord === record) setRecruitTypedInterviewRecordBridge(null)
+      releaseRecruitTypedInterviewRecordBridge(lease)
     }
   }, [args.templateCode, args.volunteerHalf, onRecordChange, record])
 }

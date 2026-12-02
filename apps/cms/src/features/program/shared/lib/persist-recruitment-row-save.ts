@@ -1,6 +1,7 @@
 import { isCompanySchoolProgram } from '@/features/program/1c-1s/lib/is-company-school-program'
 import { isTrainedTeachersDetailProgram } from '@/features/program/trained-teachers/lib/is-trained-teachers-detail-program'
-import { patchProgramRecruitment } from '@/features/program/shared/api/program-recruitment-rows'
+import { patchProgramRecruitment, type ProgramRecruitmentRowPatchRequest } from '@/features/program/shared/api/program-recruitment-rows'
+import type { UjatInstitutionEducationTargetSave } from '@/features/program/ujat/lib/ujat-institution-education-target-save'
 import {
   pickRecruitmentCopyRow,
   type RecruitmentCopyAudience,
@@ -950,6 +951,8 @@ export async function persistRecruitmentTabSave(args: {
   audience: RecruitmentCopyAudience
   volunteerHalf?: 'h1' | 'h2'
   refetchProgram: (programId: string) => Promise<Program>
+  /** UJAT 참여기관 교육 대상 상세 — 같은 row PATCH로 원자적 저장한다. */
+  ujatInstitutionEducationTarget?: UjatInstitutionEducationTargetSave
   /** 원격 SSOT 모드에서는 재조회한 API 응답을 로컬 draft/patch와 병합하지 않는다. */
   remoteResponsePriority?: boolean
   /** 행 PATCH 이후·재조회 전. nested·overlay를 프로그램에 남긴다. 실패해도 행 저장은 유지한다. */
@@ -964,13 +967,32 @@ export async function persistRecruitmentTabSave(args: {
   if (programNumericId == null || body?.id == null) {
     return { mode: 'fallback', patch }
   }
-  const row = await patchProgramRecruitment(programNumericId, body.id, body)
+  const target = args.ujatInstitutionEducationTarget
+  let request: ProgramRecruitmentRowPatchRequest = body
+  if (target) {
+    if (args.audience !== 'participant' || args.baseline.backendProgramType?.toUpperCase() !== 'UJAT' ||
+        args.remoteResponsePriority !== true || args.baseline.id !== target.programId ||
+        body.id !== target.rowId || body.expectedRevision !== target.revision ||
+        args.baseline.updatedAt !== target.updatedAt || !target.value.trim()) {
+      throw new Error('교육 대상 상세 및 모집 정보를 다시 확인해 주세요.')
+    }
+    request = {
+      ...body,
+      educationTargetDetail: target.value,
+      expectedProgramUpdatedAt: target.updatedAt,
+    }
+  }
+  const row = await patchProgramRecruitment(programNumericId, body.id, request)
   try {
     await args.beforeRefetch?.()
   } catch (error) {
     console.error('[program] recruitment nested snapshot save failed', error)
   }
   const fetched = await args.refetchProgram(String(args.draft.id ?? args.baseline.id))
+  if (target && (fetched.id !== target.programId ||
+      fetched.educationTargetDetail?.trim() !== target.value)) {
+    throw new Error('교육 대상 상세 저장 결과를 확인하지 못했습니다. 다시 조회해 주세요.')
+  }
   if (args.remoteResponsePriority) {
     return { mode: 'row', program: fetched }
   }

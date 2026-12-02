@@ -1,0 +1,141 @@
+name: JA-54 후원사 생성 결과 불명확 및 중복 재등록 보호 검증
+
+on:
+  push:
+    branches: [fix/ja54-sponsor-create-uncertain-20261202]
+    paths:
+      - 'apps/cms/src/features/sponsor/api/admin-sponsors-service.ts'
+      - 'apps/cms/src/features/sponsor/api/admin-sponsors-service.test.ts'
+      - 'apps/cms/src/features/sponsor/hooks/use-sponsor-mutations.ts'
+      - 'apps/cms/src/pages/data-management/sponsor-page.tsx'
+      - '.github/workflows/ja54-sponsor-create-uncertain-20261202.yml'
+
+permissions:
+  contents: read
+concurrency:
+  group: ja54-wire-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HUSKY: '0'
+  GIT_CONFIG_COUNT: '1'
+  GIT_CONFIG_KEY_0: core.longpaths
+  GIT_CONFIG_VALUE_0: 'true'
+  npm_config_virtual_store_dir_max_length: '40'
+  NODE_OPTIONS: --max-old-space-size=5120
+  VITE_API_BASE_URL: https://example.invalid
+  VITE_HOMEPAGE_API_BASE_URL: https://example.invalid
+  VITE_OAUTH_BACKEND_ORIGIN: https://example.invalid
+  VITE_PLATFORM_PUBLIC_ORIGIN: https://example.invalid
+  VITE_ADDRESS_API_KEY: ci-placeholder
+  VITE_NEIS_API_KEY: ci-placeholder
+  VITE_CAREER_NET_API_KEY: ci-placeholder
+
+jobs:
+  focused:
+    if: github.repository == 'tintolab-development/jakorea' && github.ref == 'refs/heads/fix/ja54-sponsor-create-uncertain-20261202' && github.event_name == 'push'
+    runs-on: [self-hosted, windows, x64]
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: 'powershell -NoProfile -ExecutionPolicy Bypass -Command ". ''{0}''"'
+        working-directory: ja54uncertain-ci
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: ja54uncertain-ci
+          fetch-depth: 0
+          clean: true
+          persist-credentials: false
+      - name: Guard exact revision and source-only scope
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:GITHUB_REPOSITORY -ne 'tintolab-development/jakorea' -or $env:GITHUB_REF -ne 'refs/heads/fix/ja54-sponsor-create-uncertain-20261202' -or $env:GITHUB_EVENT_NAME -ne 'push') { throw 'Unexpected repository, branch or event' }
+          foreach ($key in @('AWS_ACCESS_KEY_ID','AWS_SECRET_ACCESS_KEY','AWS_SESSION_TOKEN','AWS_PROFILE','AWS_WEB_IDENTITY_TOKEN_FILE','DATABASE_URL','DB_PASSWORD')) {
+            if ([Environment]::GetEnvironmentVariable($key)) { throw "Unsafe environment: $key" }
+          }
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'Commit mismatch' }
+          if (git status --porcelain --untracked-files=normal) { throw 'Unexpected worktree changes' }
+          git merge-base --is-ancestor feb7778aa52795b8379c7a5ac78d52a5b72e64bd HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'MAIN ancestor mismatch' }
+          git diff --check feb7778aa52795b8379c7a5ac78d52a5b72e64bd HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Invalid diff' }
+          $expected = @('apps/cms/src/features/sponsor/api/admin-sponsors-service.ts', 'apps/cms/src/features/sponsor/api/admin-sponsors-service.test.ts', 'apps/cms/src/features/sponsor/hooks/use-sponsor-mutations.ts', 'apps/cms/src/pages/data-management/sponsor-page.tsx', '.github/workflows/ja54-sponsor-create-uncertain-20261202.yml')
+          $changed = @(git diff --name-only feb7778aa52795b8379c7a5ac78d52a5b72e64bd HEAD)
+          if ($LASTEXITCODE -ne 0 -or $changed.Count -ne $expected.Count -or @(Compare-Object $expected $changed).Count -ne 0) { throw 'Unexpected change scope' }
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.3
+          run_install: false
+          package_json_file: ja54uncertain-ci/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: ja54uncertain-ci/pnpm-lock.yaml
+      - name: Install locked dependencies and build workspace packages
+        id: install
+        run: |
+          pnpm install --frozen-lockfile --config.virtual-store-dir-max-length=40
+          if ($LASTEXITCODE -ne 0) { throw 'Install failed' }
+          pnpm --filter cms build:workspace-deps
+          if ($LASTEXITCODE -ne 0) { throw 'Workspace build failed' }
+      - name: Focused sponsor logo wire and existing regressions
+        run: |
+          $reportPath = 'apps/cms/ja54wire-results.json'
+          if (Test-Path -LiteralPath $reportPath) { Remove-Item -LiteralPath $reportPath -Force }
+          Push-Location apps/cms
+          try {
+            if (-not (Test-Path -LiteralPath 'node_modules/vitest/vitest.mjs')) { throw 'Locked Vitest entrypoint missing' }
+            node node_modules/vitest/vitest.mjs run src/features/sponsor/api/sponsor-logo-wire.test.ts src/features/sponsor/api/admin-sponsors-service.test.ts src/features/sponsor/lib/sponsor-logo-patch.test.ts src/features/sponsor/lib/sponsor-logo-file-policy.test.ts src/features/sponsor/lib/query-cache.test.ts src/shared/lib/admin-file-upload/upload.test.ts --reporter=json --outputFile=ja54wire-results.json
+            $vitestExit = $LASTEXITCODE
+          } finally {
+            Pop-Location
+          }
+          Write-Host "JA54_WIRE_VITEST_EXIT=$vitestExit"
+          if (-not (Test-Path -LiteralPath $reportPath)) { throw 'Vitest did not produce a fresh report' }
+          @'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const report = JSON.parse(fs.readFileSync('apps/cms/ja54wire-results.json', 'utf8'));
+          const expected = ["src/features/sponsor/api/sponsor-logo-wire.test.ts","src/features/sponsor/api/admin-sponsors-service.test.ts","src/features/sponsor/lib/sponsor-logo-patch.test.ts","src/features/sponsor/lib/sponsor-logo-file-policy.test.ts","src/features/sponsor/lib/query-cache.test.ts","src/shared/lib/admin-file-upload/upload.test.ts"];
+          // Emit evidence even if Vitest exited nonzero, without relaxing the gate.
+          console.log('JA54_WIRE_RECEIPT|' + JSON.stringify({success:report.success,total:report.numTotalTests,passed:report.numPassedTests,failed:report.numFailedTests,pending:report.numPendingTests,todo:report.numTodoTests}));
+          for (const file of report.testResults ?? []) {
+            console.log('JA54_WIRE_FILE|' + JSON.stringify({name:file.name.replaceAll('\\', '/').split('/apps/cms/').pop(),status:file.status,tests:file.assertionResults?.length ?? 0}));
+            if (file.status !== 'passed' && file.message) console.error(String(file.message).slice(0,4000));
+            for (const test of file.assertionResults ?? []) {
+              if (test.status !== 'passed') console.error('JA54_WIRE_NONPASS|' + JSON.stringify({title:test.fullName ?? test.title,status:test.status,messages:(test.failureMessages ?? []).map(m=>String(m).slice(0,4000))}));
+            }
+          }
+          assert.equal(report.success, true);
+          for (const key of ['numFailedTests', 'numPendingTests', 'numTodoTests', 'numFailedTestSuites', 'numPendingTestSuites']) assert.equal(report[key], 0, key);
+          assert.equal(report.testResults.length, expected.length);
+          for (const file of expected) {
+            const matches = report.testResults.filter(r => r.name.replaceAll('\\', '/').endsWith('/apps/cms/' + file));
+            assert.equal(matches.length, 1, file);
+            assert.equal(matches[0].status, 'passed', file);
+            assert.ok(matches[0].assertionResults.length > 0, file);
+          }
+          const assertions = report.testResults.flatMap(r => r.assertionResults);
+          assert.ok(assertions.every(a => a.status === 'passed'));
+          assert.equal(assertions.length, report.numTotalTests);
+          assert.equal(assertions.length, report.numPassedTests);
+          assert.equal(assertions.length, 69, 'Expected 58 existing plus 11 additional regressions');
+          const wire = report.testResults.find(r => r.name.replaceAll('\\', '/').endsWith('/apps/cms/' + expected[0]));
+          assert.equal(wire.assertionResults.length, 5);
+          assert.equal(wire.assertionResults.filter(a => a.title.startsWith('JA54_WIRE ') && a.status === 'passed').length, 5);
+          const sponsor = report.testResults.find(r => r.name.replaceAll('\\', '/').endsWith('/apps/cms/' + expected[1]));
+          assert.equal(sponsor.assertionResults.filter(a => a.title.startsWith('JA54 ') && a.status === 'passed').length, 18);
+          console.log('JA54_CREATE_UNCERTAIN_FOCUSED_TESTS=PASS|FILES=6|TESTS=' + assertions.length + '|NEW=11|DEPLOYMENT=NONE');
+          '@ | node
+          if ($LASTEXITCODE -ne 0 -or $vitestExit -ne 0) { throw 'Focused regressions or receipt validation failed' }
+      - name: CMS typecheck and changed-file lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          pnpm --filter cms typecheck
+          if ($LASTEXITCODE -ne 0) { throw 'CMS typecheck failed' }
+          pnpm --filter cms exec eslint src/features/sponsor/api/admin-sponsors-service.ts src/features/sponsor/api/admin-sponsors-service.test.ts src/features/sponsor/hooks/use-sponsor-mutations.ts src/pages/data-management/sponsor-page.tsx
+          if ($LASTEXITCODE -ne 0) { throw 'Changed-file lint failed' }
+          Write-Host 'JA54_WIRE_TYPECHECK_LINT=PASS|DEPLOYMENT=NONE'

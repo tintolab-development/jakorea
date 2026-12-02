@@ -617,11 +617,7 @@ function listIncompleteTypedInstitutionRecruitment(
     )
   }
   pushReason(reasons, isEmptyFormStringList(values.targetLevels), `${p}.targetLevels`)
-  pushReason(
-    reasons,
-    isEmptyFormText(values.educationTargetDetail) && isEmptyFormText(values.district),
-    `${p}.targetLevelDetail`
-  )
+  pushReason(reasons, isEmptyFormText(values.educationTargetDetail), `${p}.targetLevelDetail`)
   if (!skipSchedule) {
     pushReason(
       reasons,

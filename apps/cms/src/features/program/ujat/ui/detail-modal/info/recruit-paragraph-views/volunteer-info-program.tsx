@@ -120,6 +120,7 @@ export function UjatRecruitVolunteerInfoProgramView({
   hideSectionHeader = false,
   isTemplateAuthoring = false,
   registrationFormDesign = false,
+  startedInfoOnly = false,
 }: {
   program: Program
   sponsorName?: string
@@ -138,6 +139,7 @@ export function UjatRecruitVolunteerInfoProgramView({
    * 값·연동 동작은 바꾸지 않는다(프로그램 상세는 false).
    */
   registrationFormDesign?: boolean
+  startedInfoOnly?: boolean
 }) {
   /** 템플릿 관리 화면 — 시안 치수 수식 클래스(문의처·발표 방법·면접 유형·활동 기수) */
   const isTemplateManagementScreen = useIsTemplateManagementScreen()
@@ -270,6 +272,7 @@ export function UjatRecruitVolunteerInfoProgramView({
             />
             <DetailInfoForm.Field
               label="모집 공고 노출 시점"
+              readOnlyDisplay={startedInfoOnly}
               validationKey={recruitKey('noticeExposure')}
               view={noticeExposureLabel}
               edit={noticeExposureEdit}
@@ -314,6 +317,7 @@ export function UjatRecruitVolunteerInfoProgramView({
           />
           <DetailInfoForm.Field
             label="활동 기수"
+            readOnlyDisplay={startedInfoOnly}
             validationKey={recruitKey('activityTerm')}
             view={activityTerm}
             edit={
@@ -353,6 +357,7 @@ export function UjatRecruitVolunteerInfoProgramView({
         <DetailInfoForm.Row type="double">
           <DetailInfoForm.Field
             label="프로그램 운영 기간"
+            readOnlyDisplay={startedInfoOnly}
             validationKey={recruitKey('programRangeSeal')}
             view={formatUjatRecruitPeriod(program.startDate, program.endDate)}
             edit={
@@ -386,6 +391,7 @@ export function UjatRecruitVolunteerInfoProgramView({
         <DetailInfoForm.Row type="double">
           <DetailInfoForm.Field
             label="모집 대상"
+            readOnlyDisplay={startedInfoOnly}
             validationKey={recruitKey('volunteerTargets')}
             view={volunteerTarget}
             edit={
@@ -411,6 +417,7 @@ export function UjatRecruitVolunteerInfoProgramView({
           />
           <DetailInfoForm.Field
             label="모집 대상 상세"
+            readOnlyDisplay={startedInfoOnly}
             validationKey={recruitKey('volunteerTargetDetail')}
             view={volunteerTargetDetail}
             edit={
@@ -445,6 +452,7 @@ export function UjatRecruitVolunteerInfoProgramView({
                     form={form}
                     startName={recruitStartName}
                     endName={recruitEndName}
+                    lockStart={startedInfoOnly}
                     placeholder={
                       useDesignPlaceholders
                         ? UJAT_TEMPLATE_RECRUIT_PERIOD_PLACEHOLDER
@@ -459,6 +467,7 @@ export function UjatRecruitVolunteerInfoProgramView({
           />
           <DetailInfoForm.Field
             label="1차 서류 합격자 발표"
+            readOnlyDisplay={startedInfoOnly}
             validationKey={recruitKey('docAnnounce')}
             view={dateMethodLine(
               program.documentPassAnnouncementDate,
@@ -485,6 +494,7 @@ export function UjatRecruitVolunteerInfoProgramView({
         <DetailInfoForm.Row type="double">
           <DetailInfoForm.Field
             label="2차 면접 기간"
+            readOnlyDisplay={startedInfoOnly}
             validationKey={[recruitKey('interviewRangeSeal'), recruitKey('interviewMethod')]}
             view={interviewLine}
             edit={
@@ -500,6 +510,7 @@ export function UjatRecruitVolunteerInfoProgramView({
           />
           <DetailInfoForm.Field
             label="최종 합격자 발표"
+            readOnlyDisplay={startedInfoOnly}
             validationKey={[recruitKey('finalAnnounceIso'), recruitKey('finalAnnounceMethod')]}
             view={dateMethodLine(
               program.finalPassAnnouncementDate,

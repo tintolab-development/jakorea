@@ -1,0 +1,279 @@
+name: JA-45 모집정보 전체 통합 회귀 검증
+
+on:
+  push:
+    branches: [test/ja45-integrated-recruitment-info-20261202]
+    paths:
+      - '.github/workflows/ja45-gemini-training-request-edit-window-20261202.yml'
+      - '.github/workflows/ja45-integrated-recruitment-info-20261202.yml'
+      - '.github/workflows/ja45-legacy-recruitment-scoped-info-20261202.yml'
+      - '.github/workflows/ja45-ujat-started-recruitment-info-fe-20261202.yml'
+      - 'apps/cms/src/features/program/gemini/api/visiting-training/client.ts'
+      - 'apps/cms/src/features/program/gemini/api/visiting-training/service-attachments.test.ts'
+      - 'apps/cms/src/features/program/gemini/api/visiting-training/service.ts'
+      - 'apps/cms/src/features/program/gemini/api/visiting-training/service-thumbnail.test.ts'
+      - 'apps/cms/src/features/program/gemini/hooks/use-gemini-recruitment-info-edit.ts'
+      - 'apps/cms/src/features/program/gemini/lib/recruitment/info-edit-policy.test.ts'
+      - 'apps/cms/src/features/program/gemini/lib/recruitment/info-edit-policy.ts'
+      - 'apps/cms/src/features/program/gemini/ui/detail/fullpage-modal.tsx'
+      - 'apps/cms/src/features/program/gemini/ui/detail/recruitment-info-tab.tsx'
+      - 'apps/cms/src/features/program/gemini/ui/recruitment/gemini-recruitment-institution-fields.tsx'
+      - 'apps/cms/src/features/program/general/lib/legacy-recruitment-info-save.test.ts'
+      - 'apps/cms/src/features/program/general/lib/legacy-recruitment-info-save.ts'
+      - 'apps/cms/src/features/program/general/ui/detail-modal/info/instructor-recruitment-info-view.tsx'
+      - 'apps/cms/src/features/program/general/ui/detail-modal/info/participant-recruitment-info-view.test.tsx'
+      - 'apps/cms/src/features/program/general/ui/detail-modal/info/participant-recruitment-info-view.tsx'
+      - 'apps/cms/src/features/program/general/ui/detail-modal/info/recruitment-view.tsx'
+      - 'apps/cms/src/features/program/general/ui/detail-modal/program-detail-fullpage-modal.tsx'
+      - 'apps/cms/src/features/program/shared/api/program-recruitment-rows.ts'
+      - 'apps/cms/src/features/program/shared/ui/program-detail/project-info/detail-info/detail-info-section-recruitment-method.test.tsx'
+      - 'apps/cms/src/features/program/shared/ui/program-detail/project-info/detail-info/project-info-detail-info-section.tsx'
+      - 'apps/cms/src/features/program/ujat/ui/detail-modal/info/recruit-paragraph-views/participant-info-program-edit.tsx'
+      - 'apps/cms/src/features/program/ujat/lib/ujat-program-registration-required-fields.ts'
+      - 'apps/cms/src/features/program/ujat/lib/ujat-program-registration-required-fields.test.ts'
+      - 'apps/cms/src/features/program/ujat/lib/ujat-recruit-institution-template-merge.ts'
+      - 'apps/cms/src/features/program/ujat/lib/use-ujat-recruit-template-form-overlay-sync.ts'
+      - 'apps/cms/src/features/program/ujat/lib/ujat-recruit-template-form-overlay.test.ts'
+      - 'apps/cms/src/features/program/ujat/lib/ujat-recruit-display-program.ts'
+      - 'apps/cms/src/features/program/ujat/api/adapters.ts'
+      - 'apps/cms/src/features/program/shared/lib/persist-recruitment-row-save.ts'
+      - 'apps/cms/src/features/program/ujat/lib/ujat-institution-education-target-save.ts'
+      - 'apps/cms/src/features/program/ujat/lib/ujat-institution-education-target-save.test.ts'
+      - 'apps/cms/src/features/program/ujat/lib/started-ujat-recruitment-info-save.test.ts'
+      - 'apps/cms/src/features/program/ujat/lib/started-ujat-recruitment-info-save.ts'
+      - 'apps/cms/src/features/program/ujat/ui/detail-modal/info/recruit-lib/ujat-recruit-form-fields.tsx'
+      - 'apps/cms/src/features/program/ujat/ui/detail-modal/info/recruit-paragraph-views/participant-info-program.tsx'
+      - 'apps/cms/src/features/program/ujat/ui/detail-modal/info/recruit-paragraph-views/volunteer-info-program.tsx'
+      - 'apps/cms/src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.test.ts'
+      - 'apps/cms/src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.ts'
+      - 'apps/cms/src/features/program/ujat/ui/detail-modal/info/ujat-program-recruitment-panels.tsx'
+      - 'apps/cms/src/features/program/ujat/ui/detail-modal/info/ujat-recruit-paragraph-props.ts'
+      - 'apps/cms/src/features/program/ujat/ui/detail-modal/ujat-program-detail-fullpage-modal.tsx'
+      - 'apps/cms/src/features/template/ui/form-set/recruit-form/UJAT-institution/paragraphs/ujat-recruit-detail-info-paragraph.tsx'
+      - 'apps/cms/src/features/template/ui/form-set/recruit-form/UJAT-institution/paragraphs/ujat-recruit-participant-info-paragraph.tsx'
+      - 'apps/cms/src/features/template/ui/form-set/recruit-form/UJAT-volunteer/paragraphs/ujat-recruit-volunteer-detail-info-paragraph.tsx'
+      - 'apps/cms/src/features/template/ui/form-set/recruit-form/UJAT-volunteer/paragraphs/ujat-recruit-volunteer-info-paragraph.tsx'
+      - 'apps/cms/tests/e2e-isolated/gemini-recruit-save.isolated.spec.ts'
+
+permissions:
+  contents: read
+concurrency:
+  group: ja45-integrated-info-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HUSKY: '0'
+  TZ: Asia/Seoul
+  GIT_CONFIG_COUNT: '1'
+  GIT_CONFIG_KEY_0: core.longpaths
+  GIT_CONFIG_VALUE_0: 'true'
+  npm_config_virtual_store_dir_max_length: '40'
+  NODE_OPTIONS: --max-old-space-size=5120
+  VITE_API_BASE_URL: https://example.invalid
+  VITE_HOMEPAGE_API_BASE_URL: https://example.invalid
+  VITE_OAUTH_BACKEND_ORIGIN: https://example.invalid
+  VITE_PLATFORM_PUBLIC_ORIGIN: https://example.invalid
+  VITE_ADDRESS_API_KEY: ci-placeholder
+  VITE_NEIS_API_KEY: ci-placeholder
+  VITE_CAREER_NET_API_KEY: ci-placeholder
+
+jobs:
+  focused:
+    if: github.repository == 'tintolab-development/jakorea' && github.ref == 'refs/heads/test/ja45-integrated-recruitment-info-20261202' && github.event_name == 'push'
+    runs-on: [self-hosted, windows, x64]
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: 'powershell -NoProfile -ExecutionPolicy Bypass -Command ". ''{0}''"'
+        working-directory: ja45integrated-ci
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: ja45integrated-ci
+          fetch-depth: 0
+          clean: true
+          persist-credentials: false
+      - name: Guard exact revision and source-only scope
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:GITHUB_REPOSITORY -ne 'tintolab-development/jakorea' -or $env:GITHUB_REF -ne 'refs/heads/test/ja45-integrated-recruitment-info-20261202' -or $env:GITHUB_EVENT_NAME -ne 'push') { throw 'Unexpected repository, branch or event' }
+          foreach ($key in @('AWS_ACCESS_KEY_ID','AWS_SECRET_ACCESS_KEY','AWS_SESSION_TOKEN','AWS_PROFILE','AWS_WEB_IDENTITY_TOKEN_FILE','DATABASE_URL','DB_PASSWORD')) {
+            if ([Environment]::GetEnvironmentVariable($key)) { throw "Unsafe environment: $key" }
+          }
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'Commit mismatch' }
+          if (git status --porcelain --untracked-files=normal) { throw 'Unexpected worktree changes' }
+          git diff --check 084f33b79b9856423d3ea673954b70baa2d23b9d HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Invalid diff' }
+          $allowed = @(
+            '.github/workflows/ja45-gemini-training-request-edit-window-20261202.yml',
+            '.github/workflows/ja45-integrated-recruitment-info-20261202.yml',
+            '.github/workflows/ja45-legacy-recruitment-scoped-info-20261202.yml',
+            '.github/workflows/ja45-ujat-started-recruitment-info-fe-20261202.yml',
+            'apps/cms/src/features/program/gemini/api/visiting-training/client.ts',
+            'apps/cms/src/features/program/gemini/api/visiting-training/service-attachments.test.ts',
+            'apps/cms/src/features/program/gemini/api/visiting-training/service.ts',
+            'apps/cms/src/features/program/gemini/api/visiting-training/service-thumbnail.test.ts',
+            'apps/cms/src/features/program/gemini/hooks/use-gemini-recruitment-info-edit.ts',
+            'apps/cms/src/features/program/gemini/lib/recruitment/info-edit-policy.test.ts',
+            'apps/cms/src/features/program/gemini/lib/recruitment/info-edit-policy.ts',
+            'apps/cms/src/features/program/gemini/ui/detail/fullpage-modal.tsx',
+            'apps/cms/src/features/program/gemini/ui/detail/recruitment-info-tab.tsx',
+            'apps/cms/src/features/program/gemini/ui/recruitment/gemini-recruitment-institution-fields.tsx',
+            'apps/cms/src/features/program/general/lib/legacy-recruitment-info-save.test.ts',
+            'apps/cms/src/features/program/general/lib/legacy-recruitment-info-save.ts',
+            'apps/cms/src/features/program/general/ui/detail-modal/info/instructor-recruitment-info-view.tsx',
+            'apps/cms/src/features/program/general/ui/detail-modal/info/participant-recruitment-info-view.test.tsx',
+            'apps/cms/src/features/program/general/ui/detail-modal/info/participant-recruitment-info-view.tsx',
+            'apps/cms/src/features/program/general/ui/detail-modal/info/recruitment-view.tsx',
+            'apps/cms/src/features/program/general/ui/detail-modal/program-detail-fullpage-modal.tsx',
+            'apps/cms/src/features/program/shared/api/program-recruitment-rows.ts',
+            'apps/cms/src/features/program/shared/ui/program-detail/project-info/detail-info/detail-info-section-recruitment-method.test.tsx',
+            'apps/cms/src/features/program/shared/ui/program-detail/project-info/detail-info/project-info-detail-info-section.tsx',
+            'apps/cms/src/features/program/ujat/ui/detail-modal/info/recruit-paragraph-views/participant-info-program-edit.tsx',
+            'apps/cms/src/features/program/ujat/lib/ujat-program-registration-required-fields.ts',
+            'apps/cms/src/features/program/ujat/lib/ujat-program-registration-required-fields.test.ts',
+            'apps/cms/src/features/program/ujat/lib/ujat-recruit-institution-template-merge.ts',
+            'apps/cms/src/features/program/ujat/lib/use-ujat-recruit-template-form-overlay-sync.ts',
+            'apps/cms/src/features/program/ujat/lib/ujat-recruit-template-form-overlay.test.ts',
+            'apps/cms/src/features/program/ujat/lib/ujat-recruit-display-program.ts',
+            'apps/cms/src/features/program/ujat/api/adapters.ts',
+            'apps/cms/src/features/program/shared/lib/persist-recruitment-row-save.ts',
+            'apps/cms/src/features/program/ujat/lib/ujat-institution-education-target-save.ts',
+            'apps/cms/src/features/program/ujat/lib/ujat-institution-education-target-save.test.ts',
+            'apps/cms/src/features/program/ujat/lib/started-ujat-recruitment-info-save.test.ts',
+            'apps/cms/src/features/program/ujat/lib/started-ujat-recruitment-info-save.ts',
+            'apps/cms/src/features/program/ujat/ui/detail-modal/info/recruit-lib/ujat-recruit-form-fields.tsx',
+            'apps/cms/src/features/program/ujat/ui/detail-modal/info/recruit-paragraph-views/participant-info-program.tsx',
+            'apps/cms/src/features/program/ujat/ui/detail-modal/info/recruit-paragraph-views/volunteer-info-program.tsx',
+            'apps/cms/src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.test.ts',
+            'apps/cms/src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.ts',
+            'apps/cms/src/features/program/ujat/ui/detail-modal/info/ujat-program-recruitment-panels.tsx',
+            'apps/cms/src/features/program/ujat/ui/detail-modal/info/ujat-recruit-paragraph-props.ts',
+            'apps/cms/src/features/program/ujat/ui/detail-modal/ujat-program-detail-fullpage-modal.tsx',
+            'apps/cms/src/features/template/ui/form-set/recruit-form/UJAT-institution/paragraphs/ujat-recruit-detail-info-paragraph.tsx',
+            'apps/cms/src/features/template/ui/form-set/recruit-form/UJAT-institution/paragraphs/ujat-recruit-participant-info-paragraph.tsx',
+            'apps/cms/src/features/template/ui/form-set/recruit-form/UJAT-volunteer/paragraphs/ujat-recruit-volunteer-detail-info-paragraph.tsx',
+            'apps/cms/src/features/template/ui/form-set/recruit-form/UJAT-volunteer/paragraphs/ujat-recruit-volunteer-info-paragraph.tsx',
+            'apps/cms/tests/e2e-isolated/gemini-recruit-save.isolated.spec.ts'
+          )
+          git merge-base --is-ancestor 4b562cea91f90399dd923a5cc79c0b3a44fe752f HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Source commit missing' }
+          git merge-base --is-ancestor 440e8a633c00462fb499c8f9b18d10cca89c6521 HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Source commit missing' }
+          git merge-base --is-ancestor 16eb44d36bd7ff70f03cc098c7e073f6554728fd HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Source commit missing' }
+          $changed = @(git diff --name-only 084f33b79b9856423d3ea673954b70baa2d23b9d HEAD)
+          if ($LASTEXITCODE -ne 0 -or $changed.Count -ne $allowed.Count -or @(Compare-Object $allowed $changed).Count -ne 0) { throw 'Unexpected change scope' }
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.3
+          run_install: false
+          package_json_file: ja45integrated-ci/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: ja45integrated-ci/pnpm-lock.yaml
+      - name: Install locked dependencies and build workspace packages
+        id: install
+        run: |
+          pnpm install --frozen-lockfile --config.virtual-store-dir-max-length=40
+          if ($LASTEXITCODE -ne 0) { throw 'Install failed' }
+          pnpm --filter cms build:workspace-deps
+          if ($LASTEXITCODE -ne 0) { throw 'Workspace build failed' }
+      - name: Focused integrated recruitment and shared media regressions
+        run: |
+          $reportPath = 'apps/cms/ja45integrated-results.json'
+          if (Test-Path -LiteralPath $reportPath) { Remove-Item -LiteralPath $reportPath -Force }
+          Push-Location apps/cms
+          try {
+            node node_modules/vitest/vitest.mjs run src/features/program/ujat/lib/ujat-institution-education-target-save.test.ts src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.test.ts src/features/program/ujat/lib/started-ujat-recruitment-info-save.test.ts src/features/program/ujat/lib/ujat-recruit-template-form-overlay.test.ts src/features/program/ujat/lib/ujat-program-registration-required-fields.test.ts src/features/template/ui/form-set/shared/unavailable-dates-calendar-range.test.ts src/features/program/gemini/lib/recruitment/info-edit-policy.test.ts src/features/program/gemini/api/visiting-training/service-attachments.test.ts src/features/program/gemini/api/visiting-training/adapters.test.ts src/features/program/general/lib/legacy-recruitment-info-save.test.ts src/features/program/general/lib/common-info-edit-policy.test.ts src/features/program/general/lib/started-general-recruitment-info-save.test.ts src/features/program/shared/lib/persist-recruitment-row-save.test.ts src/features/program/shared/lib/program-edit-window.test.ts src/features/program/general/lib/general-program-recruitment-edit-seed.test.ts src/features/program/general/ui/detail-modal/info/participant-recruitment-info-view.test.tsx src/features/program/shared/ui/program-detail/project-info/detail-info/detail-info-section-recruitment-method.test.tsx src/features/program/shared/ui/program-detail/project-info/detail-info/project-info-detail-info-section.attachments.test.ts src/features/program/gemini/api/visiting-training/service-thumbnail.test.ts src/features/program/shared/api/program-inline-images.bind-keep.test.ts --reporter=json --outputFile=ja45integrated-results.json
+            $vitestExit = $LASTEXITCODE
+          } finally {
+            Pop-Location
+          }
+          if (-not (Test-Path -LiteralPath $reportPath)) { throw 'Missing fresh report' }
+          @'
+          const assert = require('node:assert/strict');
+          const report = JSON.parse(require('node:fs').readFileSync('apps/cms/ja45integrated-results.json','utf8'));
+          const expected = ["src/features/program/ujat/lib/ujat-institution-education-target-save.test.ts","src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.test.ts","src/features/program/ujat/lib/started-ujat-recruitment-info-save.test.ts","src/features/program/ujat/lib/ujat-recruit-template-form-overlay.test.ts","src/features/program/ujat/lib/ujat-program-registration-required-fields.test.ts","src/features/template/ui/form-set/shared/unavailable-dates-calendar-range.test.ts","src/features/program/gemini/lib/recruitment/info-edit-policy.test.ts","src/features/program/gemini/api/visiting-training/service-attachments.test.ts","src/features/program/gemini/api/visiting-training/adapters.test.ts","src/features/program/general/lib/legacy-recruitment-info-save.test.ts","src/features/program/general/lib/common-info-edit-policy.test.ts","src/features/program/general/lib/started-general-recruitment-info-save.test.ts","src/features/program/shared/lib/persist-recruitment-row-save.test.ts","src/features/program/shared/lib/program-edit-window.test.ts","src/features/program/general/lib/general-program-recruitment-edit-seed.test.ts","src/features/program/general/ui/detail-modal/info/participant-recruitment-info-view.test.tsx","src/features/program/shared/ui/program-detail/project-info/detail-info/detail-info-section-recruitment-method.test.tsx","src/features/program/shared/ui/program-detail/project-info/detail-info/project-info-detail-info-section.attachments.test.ts","src/features/program/gemini/api/visiting-training/service-thumbnail.test.ts","src/features/program/shared/api/program-inline-images.bind-keep.test.ts"];
+          console.log('JA45_INTEGRATED_INFO_RECEIPT|' + JSON.stringify({success:report.success,total:report.numTotalTests,passed:report.numPassedTests,failed:report.numFailedTests,pending:report.numPendingTests,todo:report.numTodoTests}));
+          for (const f of report.testResults ?? []) {
+            console.log('JA45_INTEGRATED_INFO_FILE|' + JSON.stringify({name:f.name,status:f.status,tests:f.assertionResults?.length}));
+            for (const t of f.assertionResults ?? []) if(t.status!=='passed') console.error(JSON.stringify({title:t.fullName,status:t.status,messages:t.failureMessages}));
+          }
+          assert.equal(report.success,true);
+          for (const key of ['numFailedTests','numPendingTests','numTodoTests','numFailedTestSuites','numPendingTestSuites']) assert.equal(report[key],0,key);
+          assert.equal(report.testResults.length,expected.length);
+          for(const file of expected) {
+            const matches=report.testResults.filter(f=>f.name.replaceAll('\\','/').endsWith('/apps/cms/'+file));
+            assert.equal(matches.length,1,file);
+            assert.equal(matches[0].status,'passed');
+            assert.ok(matches[0].assertionResults.length>0);
+            assert.ok(matches[0].assertionResults.every(a=>a.status==='passed'));
+          }
+          for (const [file,count] of [["src/features/program/gemini/api/visiting-training/service-thumbnail.test.ts",9],["src/features/program/shared/api/program-inline-images.bind-keep.test.ts",10]]) {
+            const match=report.testResults.find(f=>f.name.replaceAll('\\','/').endsWith('/apps/cms/'+file));
+            assert.equal(match.assertionResults.length,count,file);
+          }
+          const assertions=report.testResults.flatMap(f=>f.assertionResults);
+          assert.equal(assertions.length,report.numTotalTests);
+          assert.equal(assertions.length,report.numPassedTests);
+          assert.equal(assertions.filter(a=>String(a.fullName).includes('JA-45 started UJAT row plan')).length,14);
+          assert.equal(assertions.filter(a=>String(a.fullName).includes('JA-45 UJAT started information window')).length,4);
+          assert.equal(assertions.filter(a=>String(a.fullName).includes('JA-45 Gemini persisted training request window')).length,3);
+          assert.equal(assertions.filter(a=>String(a.fullName).includes('canGeminiRecruitmentInfoEdit')).length,5);
+          assert.equal(assertions.filter(a=>String(a.fullName).includes('JA-45 independent application date protection')).length,1);
+          assert.equal(assertions.filter(a=>String(a.fullName).includes('JA-45 guarded editor transport')).length,1);
+          assert.equal(assertions.filter(a=>String(a.fullName).includes('JA-45 legacy scoped recruitment information')).length,10);
+          assert.equal(assertions.filter(a=>String(a.fullName).includes('JA-45 legacy scoped view protects both periods')).length,3);
+          assert.equal(assertions.filter(a=>String(a.fullName).includes('JA-45 \uacf5\ud1b5 \uc0c1\uc138\uc815\ubcf4 \ud30c\uc77c \ubcf4\ud638 \ud1b5\ud569 \uac80\uc99d')).length,4);
+          assert.equal(assertions.filter(a=>String(a.fullName).includes('JA-36 UJAT education target detail')).length,11);
+          console.log('JA45_INTEGRATED_INFO_FOCUSED_TESTS=PASS|FILES=20|TESTS='+assertions.length+'|NEW=60|DEPLOYMENT=NONE');
+          '@ | node
+          if ($LASTEXITCODE -ne 0 -or $vitestExit -ne 0) { throw 'Focused regressions failed' }
+      - name: CMS typecheck and changed-file lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          pnpm --filter cms typecheck
+          if ($LASTEXITCODE -ne 0) { throw 'CMS typecheck failed' }
+          pnpm --filter cms exec eslint src/features/program/ujat/ui/detail-modal/info/recruit-paragraph-views/participant-info-program-edit.tsx src/features/program/ujat/lib/ujat-program-registration-required-fields.ts src/features/program/ujat/lib/ujat-program-registration-required-fields.test.ts src/features/program/ujat/lib/ujat-recruit-institution-template-merge.ts src/features/program/ujat/lib/use-ujat-recruit-template-form-overlay-sync.ts src/features/program/ujat/lib/ujat-recruit-template-form-overlay.test.ts src/features/program/ujat/lib/ujat-recruit-display-program.ts src/features/program/ujat/api/adapters.ts src/features/program/shared/lib/persist-recruitment-row-save.ts src/features/program/ujat/lib/ujat-institution-education-target-save.ts src/features/program/ujat/lib/ujat-institution-education-target-save.test.ts src/features/program/gemini/api/visiting-training/client.ts src/features/program/gemini/api/visiting-training/service-attachments.test.ts src/features/program/gemini/api/visiting-training/service.ts src/features/program/gemini/api/visiting-training/service-thumbnail.test.ts src/features/program/gemini/hooks/use-gemini-recruitment-info-edit.ts src/features/program/gemini/lib/recruitment/info-edit-policy.test.ts src/features/program/gemini/lib/recruitment/info-edit-policy.ts src/features/program/gemini/ui/detail/fullpage-modal.tsx src/features/program/gemini/ui/detail/recruitment-info-tab.tsx src/features/program/gemini/ui/recruitment/gemini-recruitment-institution-fields.tsx src/features/program/general/lib/legacy-recruitment-info-save.test.ts src/features/program/general/lib/legacy-recruitment-info-save.ts src/features/program/general/ui/detail-modal/info/instructor-recruitment-info-view.tsx src/features/program/general/ui/detail-modal/info/participant-recruitment-info-view.test.tsx src/features/program/general/ui/detail-modal/info/participant-recruitment-info-view.tsx src/features/program/general/ui/detail-modal/info/recruitment-view.tsx src/features/program/general/ui/detail-modal/program-detail-fullpage-modal.tsx src/features/program/shared/api/program-recruitment-rows.ts src/features/program/shared/ui/program-detail/project-info/detail-info/detail-info-section-recruitment-method.test.tsx src/features/program/shared/ui/program-detail/project-info/detail-info/project-info-detail-info-section.tsx src/features/program/ujat/lib/started-ujat-recruitment-info-save.test.ts src/features/program/ujat/lib/started-ujat-recruitment-info-save.ts src/features/program/ujat/ui/detail-modal/info/recruit-lib/ujat-recruit-form-fields.tsx src/features/program/ujat/ui/detail-modal/info/recruit-paragraph-views/participant-info-program.tsx src/features/program/ujat/ui/detail-modal/info/recruit-paragraph-views/volunteer-info-program.tsx src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.test.ts src/features/program/ujat/ui/detail-modal/info/ujat-program-info-edit.ts src/features/program/ujat/ui/detail-modal/info/ujat-program-recruitment-panels.tsx src/features/program/ujat/ui/detail-modal/info/ujat-recruit-paragraph-props.ts src/features/program/ujat/ui/detail-modal/ujat-program-detail-fullpage-modal.tsx src/features/template/ui/form-set/recruit-form/UJAT-institution/paragraphs/ujat-recruit-detail-info-paragraph.tsx src/features/template/ui/form-set/recruit-form/UJAT-institution/paragraphs/ujat-recruit-participant-info-paragraph.tsx src/features/template/ui/form-set/recruit-form/UJAT-volunteer/paragraphs/ujat-recruit-volunteer-detail-info-paragraph.tsx src/features/template/ui/form-set/recruit-form/UJAT-volunteer/paragraphs/ujat-recruit-volunteer-info-paragraph.tsx
+          if ($LASTEXITCODE -ne 0) { throw 'Changed-file lint failed' }
+          Write-Host 'JA45_INTEGRATED_INFO_TYPECHECK_LINT=PASS|DEPLOYMENT=NONE'
+      - name: Isolated Chromium Gemini editor checks
+        env:
+          CMS_ISOLATED_E2E_PORT: '3199'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          pnpm --filter cms exec playwright install chromium
+          if ($LASTEXITCODE -ne 0) { throw 'Chromium installation failed' }
+          $env:PLAYWRIGHT_JSON_OUTPUT_FILE = Join-Path (Get-Location).Path 'apps/cms/ja45-browser-results.json'
+          if (Test-Path -LiteralPath $env:PLAYWRIGHT_JSON_OUTPUT_FILE) {
+            Remove-Item -LiteralPath $env:PLAYWRIGHT_JSON_OUTPUT_FILE -Force
+          }
+          pnpm --filter cms exec playwright test -c playwright.registration-isolated.config.ts tests/e2e-isolated/gemini-recruit-save.isolated.spec.ts --project=chromium-isolated --reporter=list,json
+          $browserExit = $LASTEXITCODE
+          if (-not (Test-Path -LiteralPath $env:PLAYWRIGHT_JSON_OUTPUT_FILE)) { throw 'Missing fresh browser report' }
+          @'
+          const assert = require('node:assert/strict');
+          const report = JSON.parse(require('node:fs').readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE,'utf8'));
+          const specs = [];
+          function walk(suite) {
+            specs.push(...(suite.specs || []));
+            for (const child of suite.suites || []) walk(child);
+          }
+          for (const suite of report.suites || []) walk(suite);
+          assert.equal(specs.length,3);
+          assert.equal(report.stats.expected,3);
+          assert.equal(report.stats.unexpected,0);
+          assert.equal(report.stats.flaky,0);
+          assert.equal(report.stats.skipped,0);
+          for (const spec of specs) {
+            assert.equal(spec.tests.length,1,spec.title);
+            assert.equal(spec.tests[0].results.length,1,spec.title);
+            assert.equal(spec.tests[0].results[0].status,'passed',spec.title);
+          }
+          console.log('JA45_BROWSER=PASS|TESTS=3|TARGET=LOCAL_MOCK|DEPLOYMENT=NONE');
+          '@ | node
+          if ($LASTEXITCODE -ne 0 -or $browserExit -ne 0) { throw 'Browser regressions failed' }

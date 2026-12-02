@@ -291,6 +291,21 @@ export async function updateGeminiRecruitmentRemote(
   )
 }
 
+/** Ordinary information editor; registration media adoption retains the original PATCH. */
+export async function updateGeminiRecruitmentInfoRemote(
+  programId: string,
+  body: ProgramUpdateRequest
+): Promise<ProgramResponse> {
+  return unwrapApiBody<ProgramResponse>(
+    await customInstance({
+      url: `${BASE}/recruitments/${encodeURIComponent(programId)}/info`,
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      data: body,
+    })
+  )
+}
+
 export async function deleteGeminiRecruitmentRemote(programId: string): Promise<void> {
   await customInstance({
     url: `${BASE}/recruitments/${encodeURIComponent(programId)}`,

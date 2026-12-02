@@ -1,0 +1,105 @@
+name: JA-52 동의서 목록 복귀 및 표시 회귀 검증
+
+on:
+  push:
+    branches: [fix/ja52-consent-list-return-20261202]
+    paths:
+      - 'apps/platform/src/features/mypage/settings/lib/consent-visibility.ts'
+      - 'apps/platform/src/features/mypage/settings/ui/consents-view.tsx'
+      - 'apps/platform/tests/ja52-consent-list-return.test.ts'
+      - '.github/workflows/ja52-consent-list-return-20261202.yml'
+
+permissions:
+  contents: read
+concurrency:
+  group: ja52-consent-list-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HUSKY: '0'
+  TZ: Asia/Seoul
+  GIT_CONFIG_COUNT: '1'
+  GIT_CONFIG_KEY_0: core.longpaths
+  GIT_CONFIG_VALUE_0: 'true'
+  npm_config_virtual_store_dir_max_length: '40'
+  NODE_OPTIONS: --max-old-space-size=5120
+  VITE_API_BASE_URL: https://example.invalid
+  VITE_HOMEPAGE_API_BASE_URL: https://example.invalid
+  VITE_OAUTH_BACKEND_ORIGIN: https://example.invalid
+  VITE_PLATFORM_PUBLIC_ORIGIN: https://example.invalid
+  VITE_ADDRESS_API_KEY: ci-placeholder
+  VITE_NEIS_API_KEY: ci-placeholder
+  VITE_CAREER_NET_API_KEY: ci-placeholder
+
+jobs:
+  focused:
+    if: github.repository == 'tintolab-development/jakorea' && github.ref == 'refs/heads/fix/ja52-consent-list-return-20261202' && github.event_name == 'push'
+    runs-on: [self-hosted, windows, x64]
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: 'powershell -NoProfile -ExecutionPolicy Bypass -Command ". ''{0}''"'
+        working-directory: ja52ci
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: ja52ci
+          fetch-depth: 0
+          clean: true
+          persist-credentials: false
+      - name: Guard exact revision and source scope
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:GITHUB_REPOSITORY -ne 'tintolab-development/jakorea' -or $env:GITHUB_REF -ne 'refs/heads/fix/ja52-consent-list-return-20261202' -or $env:GITHUB_EVENT_NAME -ne 'push') { throw 'Unexpected repository, branch or event' }
+          foreach ($key in @('AWS_ACCESS_KEY_ID','AWS_SECRET_ACCESS_KEY','AWS_SESSION_TOKEN','AWS_PROFILE','AWS_WEB_IDENTITY_TOKEN_FILE','DATABASE_URL','DB_PASSWORD')) {
+            if ([Environment]::GetEnvironmentVariable($key)) { throw "Unsafe environment: $key" }
+          }
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'Commit mismatch' }
+          if (git status --porcelain --untracked-files=normal) { throw 'Unexpected worktree changes' }
+          git diff --check 084f33b79b9856423d3ea673954b70baa2d23b9d HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Invalid diff' }
+          $expected = @('apps/platform/src/features/mypage/settings/lib/consent-visibility.ts', 'apps/platform/src/features/mypage/settings/ui/consents-view.tsx', 'apps/platform/tests/ja52-consent-list-return.test.ts', '.github/workflows/ja52-consent-list-return-20261202.yml')
+          $changed = @(git diff --name-only 084f33b79b9856423d3ea673954b70baa2d23b9d HEAD)
+          if ($LASTEXITCODE -ne 0 -or $changed.Count -ne $expected.Count -or @(Compare-Object $changed $expected).Count -ne 0) { throw 'Unexpected change scope' }
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.3
+          run_install: false
+          package_json_file: ja52ci/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: ja52ci/pnpm-lock.yaml
+      - name: Install locked dependencies and build workspace packages
+        run: |
+          pnpm install --frozen-lockfile --config.virtual-store-dir-max-length=40
+          if ($LASTEXITCODE -ne 0) { throw 'Install failed' }
+          pnpm --filter platform build:workspace-deps
+          if ($LASTEXITCODE -ne 0) { throw 'Workspace build failed' }
+      - name: Consent navigation and card state regressions
+        run: |
+          $report = Join-Path (Get-Location).Path 'apps/platform/ja52-results.json'
+          if (Test-Path -LiteralPath $report) { Remove-Item -LiteralPath $report -Force }
+          pnpm --filter cms exec vitest run --environment node --root ../platform tests/ja52-consent-list-return.test.ts --reporter=json --outputFile=ja52-results.json
+          $testExit = $LASTEXITCODE
+          if (-not (Test-Path -LiteralPath $report)) { throw 'Missing test result' }
+          $env:JA52_REPORT = $report
+          @'
+          const assert = require('node:assert/strict');
+          const r = JSON.parse(require('node:fs').readFileSync(process.env.JA52_REPORT, 'utf8'));
+          assert.equal(r.success,true);
+          assert.equal(r.numTotalTests,8);
+          assert.equal(r.numPassedTests,8);
+          for (const k of ['numFailedTests','numPendingTests','numTodoTests','numFailedTestSuites']) assert.equal(r[k],0,k);
+          console.log('JA52_CONSENT_LIST=PASS|TESTS=8|DEPLOYMENT=NONE');
+          '@ | node
+          if ($LASTEXITCODE -ne 0 -or $testExit -ne 0) { throw 'Consent regressions failed' }
+      - name: Platform typecheck and changed-file lint
+        run: |
+          pnpm --filter platform typecheck
+          if ($LASTEXITCODE -ne 0) { throw 'Typecheck failed' }
+          pnpm --filter platform exec eslint src/features/mypage/settings/lib/consent-visibility.ts src/features/mypage/settings/ui/consents-view.tsx tests/ja52-consent-list-return.test.ts
+          if ($LASTEXITCODE -ne 0) { throw 'Lint failed' }
+          Write-Host 'JA52_TYPECHECK_LINT=PASS|DEPLOYMENT=NONE'
