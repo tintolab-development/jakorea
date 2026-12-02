@@ -42,6 +42,8 @@ export {
   listVolunteerInterviewExceptionBlockIds,
   readVolunteerInterviewExceptionOverlayBlocks,
   reconcileVolunteerInterviewExceptionBlockKeys,
+  nextVolunteerInterviewExceptionBlockKeys,
+  type VolunteerInterviewExceptionBlockSyncMark,
   type VolunteerInterviewExceptionOverlayBlock,
 } from './interview-exception-overlay-blocks'
 

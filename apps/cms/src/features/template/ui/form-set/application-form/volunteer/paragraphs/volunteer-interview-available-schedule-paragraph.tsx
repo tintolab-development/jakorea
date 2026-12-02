@@ -19,7 +19,8 @@ import { ItemDeleteButton } from '@/features/template/ui/shared/item-delete-butt
 import {
   listVolunteerInterviewExceptionBlockIds,
   persistMissingVolunteerInterviewOverlayDefaults,
-  reconcileVolunteerInterviewExceptionBlockKeys,
+  nextVolunteerInterviewExceptionBlockKeys,
+  type VolunteerInterviewExceptionBlockSyncMark,
   removeVolunteerInterviewExceptionBlock,
   updateVolunteerInterviewOverlayKey,
   readVolunteerInterviewLiveRecord,
@@ -572,6 +573,7 @@ function VolunteerInterviewScheduleTemplateUi({
   exceptionScheduleCount = 0,
   exceptionBlockKeys,
   onRemoveExceptionBlock,
+  onExceptionScheduleCountChange,
   commonScheduleSeed,
   onCommonExclusionChange,
   overlayStore = 'application',
@@ -585,6 +587,8 @@ function VolunteerInterviewScheduleTemplateUi({
   exceptionScheduleCount?: number
   exceptionBlockKeys?: number[]
   onRemoveExceptionBlock?: (key: number) => void
+  /** 「예외 일정 추가」 개수를 화면 블록 수에 맞춘다(삭제·반기 전환 반영). 제어 모드에서는 쓰지 않는다. */
+  onExceptionScheduleCountChange?: (count: number) => void
   commonScheduleSeed?: VolunteerInterviewScheduleEditSeed
   onCommonExclusionChange?: (state: UnavailableDatesExclusionState) => void
   overlayStore?: VolunteerInterviewOverlayStore
@@ -595,6 +599,7 @@ function VolunteerInterviewScheduleTemplateUi({
   interviewPeriodRange?: [Dayjs, Dayjs] | null
   formInterviewPeriod?: [Dayjs, Dayjs] | null
 }) {
+  const exceptionBlockSyncRef = useRef<VolunteerInterviewExceptionBlockSyncMark | null>(null)
   const [internalBlockKeys, setInternalBlockKeys] = useState<number[]>(() => {
     if (exceptionBlockKeys != null) return []
     const record = readVolunteerInterviewLiveRecord(overlayStore)
@@ -605,16 +610,28 @@ function VolunteerInterviewScheduleTemplateUi({
     if (exceptionBlockKeys != null) return
     const record = readVolunteerInterviewLiveRecord(overlayStore)
     const saved = listVolunteerInterviewExceptionBlockIds(record, overlayStore, overlayNamespace)
+    const scope = `${overlayStore}|${overlayNamespace ?? ''}`
+    const last = exceptionBlockSyncRef.current
+    exceptionBlockSyncRef.current = { scope, count: exceptionScheduleCount }
     setInternalBlockKeys(prev => {
-      const next = reconcileVolunteerInterviewExceptionBlockKeys({
+      const next = nextVolunteerInterviewExceptionBlockKeys({
         previous: prev,
         saved,
         count: exceptionScheduleCount,
+        scope,
+        last,
       })
       if (next.length === prev.length && next.every((id, index) => id === prev[index])) return prev
       return next
     })
   }, [exceptionScheduleCount, exceptionBlockKeys, overlayNamespace, overlayStore])
+
+  useEffect(() => {
+    if (exceptionBlockKeys != null || !onExceptionScheduleCountChange) return
+    if (internalBlockKeys.length !== exceptionScheduleCount) {
+      onExceptionScheduleCountChange(internalBlockKeys.length)
+    }
+  }, [exceptionBlockKeys, exceptionScheduleCount, internalBlockKeys.length, onExceptionScheduleCountChange])
 
   const blockKeys = exceptionBlockKeys ?? internalBlockKeys
   const hasExceptionSchedules = blockKeys.length > 0
@@ -686,6 +703,7 @@ export function VolunteerInterviewAvailableScheduleParagraph({
   exceptionScheduleCount = 0,
   exceptionBlockKeys,
   onRemoveExceptionBlock,
+  onExceptionScheduleCountChange,
   commonScheduleSeed,
   onCommonExclusionChange,
   overlayStore = 'application',
@@ -701,6 +719,7 @@ export function VolunteerInterviewAvailableScheduleParagraph({
   exceptionScheduleCount?: number
   exceptionBlockKeys?: number[]
   onRemoveExceptionBlock?: (key: number) => void
+  onExceptionScheduleCountChange?: (count: number) => void
   commonScheduleSeed?: VolunteerInterviewScheduleEditSeed
   onCommonExclusionChange?: (state: UnavailableDatesExclusionState) => void
   overlayStore?: VolunteerInterviewOverlayStore
@@ -718,6 +737,7 @@ export function VolunteerInterviewAvailableScheduleParagraph({
         exceptionScheduleCount={exceptionScheduleCount}
         exceptionBlockKeys={exceptionBlockKeys}
         onRemoveExceptionBlock={onRemoveExceptionBlock}
+        onExceptionScheduleCountChange={onExceptionScheduleCountChange}
         commonScheduleSeed={commonScheduleSeed}
         onCommonExclusionChange={onCommonExclusionChange}
         overlayStore={overlayStore}

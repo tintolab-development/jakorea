@@ -22,6 +22,7 @@ export function renderRecruitFormVolunteerParagraphBody(
       return (
         <RecruitFormVolunteerInterviewScheduleParagraph
           exceptionScheduleCount={volunteerOptions?.exceptionScheduleCount ?? 0}
+          onExceptionScheduleCountChange={volunteerOptions?.onExceptionScheduleCountChange}
           commonScheduleSeed={volunteerOptions?.commonScheduleSeed}
           onCommonExclusionChange={volunteerOptions?.onCommonExclusionChange}
           freezeUnavailableCalendar={volunteerOptions?.freezeUnavailableCalendar === true}

@@ -763,6 +763,8 @@ export function HorizontalTableParagraphBody({
           commonScheduleSeed: programApplicationFormVolunteer.commonScheduleSeed,
           onCommonExclusionChange: programApplicationFormVolunteer.onCommonExclusionChange,
           freezeUnavailableCalendar: programApplicationFormVolunteer.freezeUnavailableCalendar,
+          onExceptionScheduleCountChange:
+            programApplicationFormVolunteer.onExceptionScheduleCountChange,
         }
       : undefined
   )

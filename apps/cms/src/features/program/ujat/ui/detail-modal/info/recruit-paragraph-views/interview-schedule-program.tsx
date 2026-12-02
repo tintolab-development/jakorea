@@ -71,6 +71,7 @@ export function UjatRecruitInterviewScheduleProgramView({
   highlightParagraphId,
   hideSectionHeader = false,
   exceptionScheduleCount = 0,
+  onExceptionScheduleCountChange,
   isTemplateAuthoring = false,
 }: {
   program: Program
@@ -80,6 +81,8 @@ export function UjatRecruitInterviewScheduleProgramView({
   hideSectionHeader?: boolean
   /** 등록 위저드 단락 헤더「예외 일정 추가」와 연동 */
   exceptionScheduleCount?: number
+  /** 단락 헤더 개수를 반기별 실제 예외 일정 블록 수에 맞춘다(삭제·반기 전환 반영) */
+  onExceptionScheduleCountChange?: (count: number) => void
   form?: UseFormReturn<ProgramDetailEditFormValues>
   isEdit: boolean
   /** 양식 작성 화면 — mock·미리보기 선택값을 넣지 않음 */
@@ -220,6 +223,9 @@ export function UjatRecruitInterviewScheduleProgramView({
           }
           exceptionBlockKeys={
             useParagraphHeadingExceptionControl ? undefined : exceptionBlockKeys
+          }
+          onExceptionScheduleCountChange={
+            useParagraphHeadingExceptionControl ? onExceptionScheduleCountChange : undefined
           }
           onRemoveExceptionBlock={
             useParagraphHeadingExceptionControl

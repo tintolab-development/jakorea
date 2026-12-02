@@ -17,6 +17,7 @@ export function renderUjatRecruitFormVolunteerParagraphBody(
     commonScheduleSeed?: VolunteerInterviewScheduleEditSeed
     onCommonExclusionChange?: (state: UnavailableDatesExclusionState) => void
     freezeUnavailableCalendar?: boolean
+    onExceptionScheduleCountChange?: (count: number) => void
   }
 ): ReactNode | null {
   if (!enabled) return null
@@ -32,6 +33,7 @@ export function renderUjatRecruitFormVolunteerParagraphBody(
           exceptionScheduleCount={options?.exceptionScheduleCount ?? 0}
           commonScheduleSeed={volunteerTemplateOptions?.commonScheduleSeed}
           onCommonExclusionChange={volunteerTemplateOptions?.onCommonExclusionChange}
+          onExceptionScheduleCountChange={volunteerTemplateOptions?.onExceptionScheduleCountChange}
           freezeUnavailableCalendar={volunteerTemplateOptions?.freezeUnavailableCalendar === true}
         />
       )
