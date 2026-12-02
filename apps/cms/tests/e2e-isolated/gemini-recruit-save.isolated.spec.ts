@@ -169,9 +169,11 @@ test('Gemini 모집정보 1필드 수정 저장: 전용 PATCH·sidecar 유지·�
   await page.clock.setFixedTime(new Date('2027-02-01T12:00:00+09:00'))
   await installIsolatedRegistrationNetwork(page)
   const { mutations, getDetail, getSidecar } = await installGeminiRecruitMock(page)
-  await page.goto(DETAIL_PATH)
+  // Vite cold-start compilation can outlast the document load event on the Windows runner.
+  // Wait for the navigation response, then require the actual editor navigation to render.
+  await page.goto(DETAIL_PATH, { waitUntil: 'commit' })
   await expect(page.getByRole('navigation', { name: '찾아가는 연수 상세 메뉴' })).toBeVisible({
-    timeout: 45_000,
+    timeout: 90_000,
   })
   await expect(page.getByText('기존 상세 대상').first()).toBeVisible({ timeout: 20_000 })
   await page.getByRole('button', { name: '정보 수정' }).first().click()
