@@ -103,6 +103,7 @@ import { companySchoolQueryKeys } from '@/features/program/1c-1s/api/query-keys'
 import { fetchCompanySchoolAssignmentBoard } from '@/features/program/1c-1s/api/instructor-assignment-conflict-service'
 import { fetchGeneralInstructorAssignmentBoard } from '@/features/program/general/api/instructor-assignment-board-service'
 import { resolveInstructorAssignmentScheduleId } from '@/features/program/general/lib/resolve-instructor-assignment-schedule-id'
+import { collectCompanySchoolConfirmedScheduleIds } from '@/features/program/1c-1s/lib/company-school-assignment-policy'
 import {
   buildCompanySchoolWaitingInstructorRows,
   buildCompanySchoolAssignedInstructorRows,
@@ -1717,9 +1718,14 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
           ? [...assignmentBoard.approvedInstructorApplications, ...pendingApplications]
           : assignmentBoard.approvedInstructorApplications,
         assignedInstructorMemberIds: assignedMemberIds,
-        // 1사1교: 배정 완료(강사 × 일정) 건만 숨긴다
+        // 1사1교: 기관에서 확정한 본교육 일정에만 추가 배정한다.
         ...(isCompanySchool
           ? {
+              companySchoolAssignmentPolicy: {
+                confirmedScheduleIds: collectCompanySchoolConfirmedScheduleIds(
+                  assignmentBoard.assignments, String(row.organizationApplicationId)
+                ),
+              },
               assignedInstructorSchedulePairs: collectCompanySchoolAssignedInstructorSchedulePairs(
                 assignmentBoard.assignments,
                 String(row.organizationApplicationId)
