@@ -75,9 +75,24 @@ jobs:
           pnpm --filter cms build:workspace-deps
           pnpm --filter platform build:workspace-deps
       - name: Consent regression UTC and KST
+        shell: bash
         run: |
+          set -euo pipefail
           for zone in UTC Asia/Seoul; do
-            TZ="$zone" pnpm --filter cms exec vitest run --environment node --root ../platform tests/notice-subject-birth-range.test.ts tests/prepare-frozen-notice-draft.test.ts tests/assigned-institution-crime-check.test.ts tests/notice-create-payload.test.ts
+            report="$RUNNER_TEMP/ja62-${zone//\//_}.json"
+            TZ="$zone" pnpm --filter cms exec vitest run --environment node --root ../platform --reporter=default --reporter=json --outputFile="$report" tests/notice-subject-birth-range.test.ts tests/prepare-frozen-notice-draft.test.ts tests/assigned-institution-crime-check.test.ts tests/notice-create-payload.test.ts
+            node - "$report" "$zone" <<'NODE'
+          const fs = require('node:fs');
+          const r = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          const suites = ['notice-subject-birth-range.test.ts', 'prepare-frozen-notice-draft.test.ts', 'assigned-institution-crime-check.test.ts', 'notice-create-payload.test.ts'];
+          const results = r.testResults || [];
+          if (r.success !== true || r.numTotalTests < 19 || r.numPassedTests !== r.numTotalTests ||
+              r.numFailedTests !== 0 || r.numPendingTests !== 0 ||
+              suites.some(name => !results.some(s => s.name.endsWith('/' + name) && s.status === 'passed'))) {
+            throw new Error('JA62 regression evidence incomplete');
+          }
+          console.log('JA62_REGRESSION_EVIDENCE|TZ=' + process.argv[3] + '|PASS=' + r.numPassedTests + '|FAILED=0|SKIPPED=0');
+          NODE
           done
       - name: Platform typecheck and changed-file lint
         run: |
