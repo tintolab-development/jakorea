@@ -163,3 +163,12 @@ jobs:
           console.log('UJAT_BROWSER=PASS|TESTS=2|NETWORK=ISOLATED|DEPLOYMENT=NONE')
           '@ | node
           if ($LASTEXITCODE -ne 0 -or $browserExit -ne 0) { throw 'Isolated browser regression failed' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ujat-protected-recruitment-browser-${{ env.EXPECTED_HEAD }}-${{ github.run_id }}
+          path: |
+            ujatslot-fe-ci/apps/cms/ujat-browser-results.json
+            ujatslot-fe-ci/apps/cms/test-results/
+          if-no-files-found: warn
+          retention-days: 7

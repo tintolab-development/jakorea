@@ -482,13 +482,19 @@ async function setupStartedRecruitmentBrowser(page: Page, now: string) {
 
 test.describe('UJAT protected recruitment browser', () => {
   test.use({ serviceWorkers: 'block' })
+  test.describe.configure({ timeout: 300_000 })
 
   test('started halves fetch only their own selected slots and fail closed on unavailable GET', async ({ page }) => {
     const fixture = await setupStartedRecruitmentBrowser(page, '2026-12-10T12:00:00+09:00')
-    await page.goto('/programs/ujat?programId=' + PROGRAM_ID + '&lnb=info&tab=recruit_volunteer_h1', {
-      waitUntil: 'domcontentloaded', timeout: 90_000,
+    // A cold Vite dependency graph can delay DOMContentLoaded on Windows CI.
+    // Require a successful document response and real interactive CMS tabs,
+    // rather than waiting for unrelated eager module/assets before assertions.
+    const response = await page.goto('/programs/ujat?programId=' + PROGRAM_ID + '&lnb=info&tab=recruit_volunteer_h1', {
+      waitUntil: 'commit', timeout: 60_000,
     })
+    expect(response?.ok(), 'isolated CMS document response').toBe(true)
     const tabs = page.locator('.ujat-program-recruitment-tabs-row')
+    await expect(tabs).toBeVisible({ timeout: 150_000 })
     const edit = tabs.getByRole('button', { name: '정보 수정' })
     const selected = page.getByRole('list', { name: '신청자가 선택한 면접 일정' })
     await expect(edit).toBeEnabled({ timeout: 45_000 })
@@ -520,10 +526,15 @@ test.describe('UJAT protected recruitment browser', () => {
 
   test('Seoul first education boundary locks institution and first half but not the second half', async ({ page }) => {
     const fixture = await setupStartedRecruitmentBrowser(page, '2027-03-12T00:00:00+09:00')
-    await page.goto('/programs/ujat?programId=' + PROGRAM_ID + '&lnb=info&tab=recruit_participant', {
-      waitUntil: 'domcontentloaded', timeout: 90_000,
+    // A cold Vite dependency graph can delay DOMContentLoaded on Windows CI.
+    // Require a successful document response and real interactive CMS tabs,
+    // rather than waiting for unrelated eager module/assets before assertions.
+    const response = await page.goto('/programs/ujat?programId=' + PROGRAM_ID + '&lnb=info&tab=recruit_participant', {
+      waitUntil: 'commit', timeout: 60_000,
     })
+    expect(response?.ok(), 'isolated CMS document response').toBe(true)
     const tabs = page.locator('.ujat-program-recruitment-tabs-row')
+    await expect(tabs).toBeVisible({ timeout: 150_000 })
     const edit = tabs.getByRole('button', { name: '정보 수정' })
     await expect(edit).toBeVisible({ timeout: 45_000 })
     await expect(edit).toBeDisabled()
