@@ -256,7 +256,6 @@ function toConsentRecordDocumentMeta(record: MemberConsentRecordResponse): Parti
     filledDocumentId: record.filledDocumentId ?? undefined,
     filledDocumentAvailable: record.filledDocumentAvailable === true,
     filledDocumentRevealEndpoint: record.filledDocumentRevealEndpoint ?? undefined,
-    filledDocumentUnavailableReason: record.filledDocumentUnavailableReason ?? undefined,
   }
 }
 
