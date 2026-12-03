@@ -4,6 +4,7 @@ import {
   mapOrganizationApplicationDetailToUjatInstitutionRow,
   mapOrganizationApplicationToUjatInstitutionRow,
   mapVolunteerApplicationToUjatApplicantRow,
+  pickUjatInterviewEvaluationRemark,
   toSeoulYmd,
 } from './applications-adapters'
 
@@ -645,6 +646,42 @@ describe('UJAT 봉사자 목록 adapter', () => {
     expect(row.managerAScore).toBe(4)
     expect(row.managerBScore).toBe(5)
     expect(row.totalScore).toBe(9)
+  })
+
+  it('면접 평가 비고를 목록 행에 옮겨 저장 뒤 다시 받아도 유지한다', () => {
+    const row = mapStatus({
+      applicationStatus: 'DOCUMENT_PASSED',
+      documentStatus: 'DOCUMENT_PASSED',
+      interviewStatus: 'EVALUATED',
+      interviewEvaluations: [
+        { evaluatorOrder: 1, score: 4, remark: ' 성실함 ', submittedAt: '2026-12-03T11:00:00Z' },
+        { evaluatorOrder: 2, score: 1, remark: ' 성실함 ', submittedAt: '2026-12-03T11:00:00Z' },
+      ],
+    })
+
+    expect(row.interviewEvaluationRemark).toBe('성실함')
+  })
+
+  it('면접 평가 비고는 가장 최근에 저장된 행을 따른다', () => {
+    expect(
+      pickUjatInterviewEvaluationRemark([
+        { evaluatorOrder: 1, remark: '새 비고', submittedAt: '2026-12-03T12:00:00Z' },
+        { evaluatorOrder: 2, remark: '이전 비고', submittedAt: '2026-12-03T10:00:00Z' },
+      ])
+    ).toBe('새 비고')
+    expect(
+      pickUjatInterviewEvaluationRemark([
+        { evaluatorOrder: 1, remark: '', submittedAt: '2026-12-03T12:00:00Z' },
+        { evaluatorOrder: 2, remark: '이전 비고', submittedAt: '2026-12-03T10:00:00Z' },
+      ])
+    ).toBeUndefined()
+    expect(
+      pickUjatInterviewEvaluationRemark([
+        { evaluatorOrder: 2, remark: 'B 비고' },
+        { evaluatorOrder: 1, remark: '' },
+      ])
+    ).toBe('B 비고')
+    expect(pickUjatInterviewEvaluationRemark(undefined)).toBeUndefined()
   })
 
   it.each([1, 2, 3, 4] as const)('ST-FIX-06 예비합격 rank %s를 보존한다', reserveRank => {
