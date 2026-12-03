@@ -4,6 +4,7 @@
 
 import type { ProgramParticipantApplicationEditorViewModel } from '@/features/template/hooks/use-program-participant-application-editor'
 import type { WritingFormParagraph } from '@/features/template/model/writing-form-draft.schema'
+import { UJAT_PROGRAM_APPLICATION_FORM_VOLUNTEER_IDS } from '@/features/template/model/ujat-program-application-form-volunteer-draft'
 import { normalizeHorizontalTableParagraph } from '@/features/template/model/writing-form-draft.schema'
 import { HorizontalTableParagraphBody } from '@/features/template/ui/paragraph/table/horizontal-table-paragraph-body'
 import { resolveVolunteerConsentHorizontalTableInteractionProps } from '@/features/program/shared/lib/volunteer-add-registration-consent-horizontal-table'
