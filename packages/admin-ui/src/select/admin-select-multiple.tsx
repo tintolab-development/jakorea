@@ -10,6 +10,8 @@ export type AdminSelectMultipleOption = {
   label: string
   tagColor?: string
   tagTextColor?: string
+  /** 체크·해제 모두 막는다. 이미 선택된 값이면 선택 상태로 남는다. */
+  disabled?: boolean
 }
 
 export const ADMIN_MULTI_SELECT_TAG_COLORS = [
@@ -131,6 +133,7 @@ export function AdminSelectMultiple({
 
   const toggle = useCallback(
     (v: string, checked: boolean) => {
+      if (optionByValue.get(v)?.disabled) return
       if (checked) {
         if (valueSet.has(v)) return
         onChange([...value, v])
@@ -138,7 +141,7 @@ export function AdminSelectMultiple({
         onChange(value.filter(x => x !== v))
       }
     },
-    [value, valueSet, onChange]
+    [value, valueSet, onChange, optionByValue]
   )
 
   const handleClear = useCallback(
@@ -175,16 +178,23 @@ export function AdminSelectMultiple({
             const originalIndex = options.indexOf(opt)
             const idx = originalIndex >= 0 ? originalIndex : index
             const checked = valueSet.has(opt.value)
+            const optionDisabled = opt.disabled === true
             return (
               <li
                 key={opt.value}
-                className={`cms-select-multi__row${checked ? ' cms-select-multi__row--checked' : ''}`}
+                className={joinClassNames(
+                  'cms-select-multi__row',
+                  checked && 'cms-select-multi__row--checked',
+                  optionDisabled && 'cms-select-multi__row--disabled'
+                )}
                 role="option"
                 aria-selected={checked}
+                aria-disabled={optionDisabled || undefined}
               >
                 <Checkbox
                   className="cms-select-multi__checkbox"
                   checked={checked}
+                  disabled={optionDisabled}
                   onChange={e => toggle(opt.value, e.target.checked)}
                 >
                   <span
