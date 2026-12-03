@@ -1,0 +1,92 @@
+name: UJAT 기관 수정 요청 상태 회귀 검증
+on:
+  push:
+    branches: [fix/ujat-institution-revision-gate-20261203]
+permissions:
+  contents: read
+concurrency:
+  group: ujat-institution-revision-gate-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  HUSKY: '0'
+  NODE_OPTIONS: --max-old-space-size=5120
+  VITE_API_BASE_URL: https://example.invalid
+  VITE_HOMEPAGE_API_BASE_URL: https://example.invalid
+  VITE_OAUTH_BACKEND_ORIGIN: https://example.invalid
+  VITE_PLATFORM_PUBLIC_ORIGIN: https://example.invalid
+  VITE_ADDRESS_API_KEY: ci-placeholder
+  VITE_NEIS_API_KEY: ci-placeholder
+  VITE_CAREER_NET_API_KEY: ci-placeholder
+jobs:
+  focused:
+    if: github.repository == 'tintolab-development/jakorea' && github.ref == 'refs/heads/fix/ujat-institution-revision-gate-20261203' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: 정확한 커밋 및 외부 환경 격리 검증
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --check 66f339529854f91a5fbf4f5520b4f263adb0cabc HEAD
+          for key in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE AWS_WEB_IDENTITY_TOKEN_FILE; do
+            if [[ -n "${!key:-}" ]]; then echo "Unsafe environment: $key"; exit 1; fi
+          done
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.3
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - name: 잠금 의존성 설치 및 워크스페이스 빌드
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter cms build:workspace-deps
+      - name: UJAT 화면 및 상태 정책 회귀 테스트
+        run: pnpm --filter cms exec vitest run src/features/program/ujat/lib/ujat-institution-approval-workflow.test.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/confirmed-detail-page.revision-gate.test.tsx src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/submit-revision-request.test.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/build-confirmed-detail.test.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/columns.test.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/types.test.ts src/features/program/ujat/api/applications-adapters.test.ts src/shared/lib/extract-api-error-message.test.ts --reporter=default --reporter=json --outputFile=ujat-institution-revision-results.json
+      - name: CMS 타입 및 변경 파일 검사
+        run: |
+          pnpm --filter cms typecheck
+          pnpm --filter cms exec eslint src/features/program/ujat/lib/ujat-institution-approval-workflow.ts src/features/program/ujat/api/use-institution-application-detail.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/confirmed-detail-page.tsx src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/submit-revision-request.ts src/features/program/ujat/lib/ujat-institution-approval-workflow.test.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/confirmed-detail-page.revision-gate.test.tsx src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/submit-revision-request.test.ts
+      - name: 누락 및 건너뛴 테스트가 없는지 검증
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const result = JSON.parse(fs.readFileSync('apps/cms/ujat-institution-revision-results.json', 'utf8'));
+          const expected = ["src/features/program/ujat/lib/ujat-institution-approval-workflow.test.ts","src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/confirmed-detail-page.revision-gate.test.tsx","src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/submit-revision-request.test.ts","src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/build-confirmed-detail.test.ts","src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/columns.test.ts","src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/types.test.ts","src/features/program/ujat/api/applications-adapters.test.ts","src/shared/lib/extract-api-error-message.test.ts"];
+          assert.equal(result.success, true);
+          for (const key of ['numFailedTests', 'numPendingTests', 'numTodoTests', 'numFailedTestSuites', 'numPendingTestSuites']) assert.equal(result[key], 0, key);
+          assert.equal(result.numPassedTests, result.numTotalTests);
+          assert.ok(result.numTotalTests >= 65, 'Insufficient test execution');
+          assert.equal(result.testResults.length, expected.length);
+          let count = 0;
+          for (const file of expected) {
+            const matched = result.testResults.filter(row => row.name.replace(/\\/g, '/').endsWith('/apps/cms/' + file));
+            assert.equal(matched.length, 1, file);
+            assert.equal(matched[0].status, 'passed', file);
+            assert.ok(matched[0].assertionResults.length > 0, file);
+            for (const test of matched[0].assertionResults) {
+              assert.equal(test.status, 'passed', file);
+              count++;
+            }
+            console.log(file + ': ' + matched[0].assertionResults.length + ' PASS');
+          }
+          assert.equal(count, result.numTotalTests);
+          console.log('UJAT_INSTITUTION_REVISION_GATE=PASS|TESTS=' + count + '|FILES=' + expected.length + '|DEPLOYMENT=NONE');
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ujat-institution-revision-gate-${{ github.sha }}
+          path: apps/cms/ujat-institution-revision-results.json
+          if-no-files-found: warn
+          retention-days: 7

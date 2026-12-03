@@ -91,3 +91,20 @@ describe('submitUjatScheduleConfirmRevisionRequest', () => {
     })
   })
 })
+
+it.each(['success', 'conflict'] as const)('재조회 실패가 실제 요청 결과(%s)를 덮지 않는다', async outcome => {
+  const closeModal = vi.fn()
+  const showAlert = vi.fn()
+  const onStatusUpdated = vi.fn()
+  const result = await submitUjatScheduleConfirmRevisionRequest({
+    request: () => outcome === 'success' ? Promise.resolve({}) : Promise.reject(conflict409()),
+    invalidate: () => Promise.reject(new Error('Refresh failed')),
+    closeModal,
+    showAlert,
+    onStatusUpdated,
+  })
+  expect(result).toBe(outcome)
+  expect(closeModal).toHaveBeenCalledTimes(1)
+  expect(showAlert).toHaveBeenCalledTimes(1)
+  expect(onStatusUpdated).toHaveBeenCalledTimes(outcome === 'success' ? 1 : 0)
+})
