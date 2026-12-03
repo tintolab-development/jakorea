@@ -7,7 +7,8 @@ import { FileSelectField } from '@/shared/ui/file-select-field'
 import { ThumbnailUploadField } from '@/shared/ui/thumbnail-upload-field'
 import { beginBlockingOverlay } from '@/shared/ui/blocking-overlay-store'
 import { extractApiErrorMessage } from '@/shared/lib/extract-api-error-message'
-import { uploadAdminFileMaybeMock } from '@/shared/lib/admin-file-upload'
+import { downloadAdminFile, uploadAdminFileMaybeMock } from '@/shared/lib/admin-file-upload'
+import { FileDownloadRowIcon } from '@/shared/ui/icons/FileDownloadRowIcon'
 import { programRecruitmentAttachmentOwner, programRecruitmentThumbnailOwner } from '@/features/program/shared/api/program-recruitment-rows'
 import { programMediaQueryKeys } from '@/features/program/shared/api/program-media-target'
 import {
@@ -26,6 +27,7 @@ import {
 import {
   RECRUIT_DETAIL_FILE_MAX_BYTES, RECRUIT_DETAIL_FILE_SIZE_EXCEEDED_MESSAGE,
 } from '@/features/template/ui/form-set/recruit-form/shared/recruit-detail-info-attachment'
+import './ujat-guarded-recruitment-media-fields.css'
 
 const LOAD_ERROR = '모집 파일 정보를 확인할 수 없습니다. 다시 조회해 주세요.'
 const WRITE_ERROR = '파일 저장 결과를 확인해 주세요. 다시 조회하기 전에는 추가 변경할 수 없습니다.'
@@ -137,10 +139,9 @@ function useGuardedMediaField<T>(
     error: failure ?? (query.isError ? LOAD_ERROR : null), reload, run }
 }
 
-function MediaStatus({ error, loading, editable, reload }: {
+function MediaStatus({ error, loading, reload }: {
   error: string | null
   loading: boolean
-  editable: boolean
   reload: () => Promise<void>
 }) {
   return (
@@ -153,7 +154,6 @@ function MediaStatus({ error, loading, editable, reload }: {
             onClick={() => { void reload() }}>다시 조회</CmsButton>
         </div>
       )}
-      {editable && <p>파일 변경은 즉시 저장되며 정보 수정 취소 시 되돌아가지 않습니다.</p>}
     </>
   )
 }
@@ -203,12 +203,33 @@ export function GuardedUjatAttachmentField({
         />
       )}
       {limitError && <p role="alert">{limitError}</p>}
-      <MediaStatus error={field.error} loading={field.loading} editable={editing} reload={field.reload} />
+      <MediaStatus error={field.error} loading={field.loading} reload={field.reload} />
+    </>
+  )
+  // 보기 모드는 시안대로 다운로드 아이콘 + 파일명 목록만 보인다(버튼·안내 문구 없음).
+  const view = (
+    <>
+      {items !== undefined && (items.length === 0 ? '-' : (
+        <div className="guarded-media-attachment-list">
+          {items.map(item => (
+            <button key={item.fileObjectId} type="button" className="guarded-media-attachment-list__item"
+              aria-label={`${item.originalFileName} 다운로드`}
+              onClick={() => {
+                void downloadAdminFile({ fileObjectId: item.fileObjectId, fileName: item.originalFileName })
+                  .catch(() => undefined)
+              }}>
+              <span className="guarded-media-attachment-list__icon" aria-hidden><FileDownloadRowIcon size={20} /></span>
+              <span className="guarded-media-attachment-list__name">{item.originalFileName}</span>
+            </button>
+          ))}
+        </div>
+      ))}
+      <MediaStatus error={field.error} loading={field.loading} reload={field.reload} />
     </>
   )
   return <DetailInfoForm.Row type="single">
     <DetailInfoForm.Field label="첨부 파일" labelWidth={labelWidth} fullRow readOnlyDisplay={!editable}
-      view={render(false)} edit={render(editable)} />
+      view={view} edit={render(editable)} />
   </DetailInfoForm.Row>
 }
 
@@ -232,6 +253,7 @@ export function GuardedUjatThumbnailField({
     return () => { live = false; if (url) releaseProgramThumbnailPreviewUrl(url) }
   }, [fileId])
   const ready = field.ready && thumbnail != null && isUjatRecruitmentInfoWindowOpen(thumbnail.window)
+  // 보기 모드도 시안대로 비활성 [파일 추가]와 안내 문구를 함께 보인다(readOnly로 숨기지 않음).
   const render = (editing: boolean) => (
     <div className="program-detail-info-tab__cell--thumbnail">
       {thumbnail !== undefined && (
@@ -239,7 +261,7 @@ export function GuardedUjatThumbnailField({
           previewAlt={title} fileName={fileId != null ? thumbnail.originalFileName || '썸네일.jpg' : null}
           guideLines={guideLines} buttonLabel={buttonLabel} maxBytes={RECRUIT_DETAIL_FILE_MAX_BYTES}
           sizeExceededMessage={RECRUIT_DETAIL_FILE_SIZE_EXCEEDED_MESSAGE} disabled={!editing || !ready}
-          readOnly={!editing} uploading={field.busy}
+          uploading={field.busy}
           onSelectFile={editing && ready ? file => {
             void field.run(async (snapshot, canCommit) => {
               if (!canCommit()) return
@@ -257,7 +279,7 @@ export function GuardedUjatThumbnailField({
           } : undefined}
         />
       )}
-      <MediaStatus error={field.error} loading={field.loading} editable={editing} reload={field.reload} />
+      <MediaStatus error={field.error} loading={field.loading} reload={field.reload} />
     </div>
   )
   return <DetailInfoForm.Row type="single">

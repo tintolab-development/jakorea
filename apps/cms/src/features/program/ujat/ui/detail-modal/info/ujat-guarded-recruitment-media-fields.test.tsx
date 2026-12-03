@@ -183,8 +183,17 @@ describe('UJAT guarded media screen orchestration', () => {
     vi.mocked(customInstance).mockResolvedValueOnce(ok([first]))
     mount(attachments(false))
     await screen.findByText('first.pdf')
-    expect(enabled('add-attachment')).toBe(false)
-    expect(enabled('remove-0')).toBe(false)
+    // 보기 모드는 다운로드 목록만 보인다: 추가·삭제 조작이 없다.
+    expect(screen.queryByLabelText('add-attachment')).toBeNull()
+    expect(screen.queryByLabelText('remove-0')).toBeNull()
+    expect(screen.getByRole('button', { name: 'first.pdf 다운로드' })).toBeTruthy()
     expect(putCalls()).toHaveLength(0)
+  })
+
+  it('shows an empty attachment list as a dash in view mode', async () => {
+    vi.mocked(customInstance).mockResolvedValueOnce(ok([]))
+    mount(attachments(false))
+    await screen.findByText('-')
+    expect(screen.queryByLabelText('add-attachment')).toBeNull()
   })
 })
