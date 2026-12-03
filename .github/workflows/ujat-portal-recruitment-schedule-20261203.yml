@@ -1,0 +1,64 @@
+name: UJAT 사용자 교육 일정 화면 회귀 검증
+on:
+  push:
+    branches: [fix/ujat-portal-recruitment-schedule-20261203]
+permissions:
+  contents: read
+concurrency:
+  group: ujat-portal-schedule-fe-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  HUSKY: '0'
+  NODE_OPTIONS: --max-old-space-size=5120
+  VITE_API_BASE_URL: https://example.invalid
+  VITE_HOMEPAGE_API_BASE_URL: https://example.invalid
+  VITE_OAUTH_BACKEND_ORIGIN: https://example.invalid
+  VITE_PLATFORM_PUBLIC_ORIGIN: https://example.invalid
+  VITE_ADDRESS_API_KEY: ci-placeholder
+  VITE_NEIS_API_KEY: ci-placeholder
+  VITE_CAREER_NET_API_KEY: ci-placeholder
+jobs:
+  focused:
+    if: github.repository == 'tintolab-development/jakorea' && github.ref == 'refs/heads/fix/ujat-portal-recruitment-schedule-20261203' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: 소스 및 외부 환경 격리
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --check cacd0e783259edf82785e962e468133e4e66d535 HEAD
+          for key in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE AWS_WEB_IDENTITY_TOKEN_FILE; do
+            if [[ -n "${!key:-}" ]]; then echo "Unsafe environment: $key"; exit 1; fi
+          done
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.3
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - name: 잠금 의존성 설치 및 워크스페이스 빌드
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter platform build:workspace-deps
+      - name: 사용자 일정 회귀 및 CMS 저장 계약 검증
+        run: |
+          pnpm --filter cms exec vitest run --environment node --root ../platform tests/ujat-public-schedule-cards.test.ts tests/program-detail-gemini.test.ts tests/program-list-query.test.ts tests/education-schedule-contract.test.ts --reporter=default --reporter=json --outputFile=ujat-portal-schedule-results.json
+          pnpm --filter cms exec vitest run src/features/program/ujat/lib/recruitment-typed-contract.test.ts
+          cd apps/platform
+          node --experimental-strip-types --experimental-transform-types --import ./scripts/register-selfcheck-alias.mjs src/features/program/api/mappers.selfcheck.ts
+          node --experimental-strip-types --experimental-transform-types --import ./scripts/register-selfcheck-alias.mjs src/features/program/lib/ujat-preferred-education-schedule-options.selfcheck.ts
+      - name: 타입 및 변경 파일 린트 검증
+        run: |
+          pnpm --filter platform typecheck
+          pnpm --filter platform exec eslint src/features/program/api/mappers.ts src/features/program/model/types.ts src/features/program/lib/ujat-public-schedule-cards.ts src/features/program/ui/program-info-body/program-info-detail.tsx tests/ujat-public-schedule-cards.test.ts
+      - name: 사용자 플랫폼 빌드
+        run: pnpm --filter platform build
