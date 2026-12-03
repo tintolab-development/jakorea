@@ -16,39 +16,17 @@
   gap: var(--spacing-48);
 }
 
-.noticeEmpty {
-  display: flex;
+/* 공통 PFEmptyState(일러스트·문구·테두리)를 쓰고, 패널 안에서는 남은 높이를 채운다 */
+.mainColumn .noticeEmpty {
   flex: 1;
-  min-width: 0;
-  align-items: center;
-  justify-content: center;
+  min-height: 0;
   padding: 0 var(--spacing-48);
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-24);
 }
 
-.noticeEmptyContent {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-
-.illustration {
-  display: block;
-  width: 100px;
-  height: 100px;
-  margin-bottom: var(--spacing-16);
-}
-
-.noticeTitle {
-  display: block;
-  margin: 0 0 var(--spacing-8);
-}
-
-.noticeDescription {
-  display: block;
-  margin: 0;
+/* Figma 14792:50675 — 배정된 기관이 없는 경우 빈 화면 높이 600 */
+.mainColumn .noticeEmptyTall {
+  flex: none;
+  min-height: 600px;
 }
 
 .noticeList {
@@ -141,7 +119,8 @@
     min-height: 600px;
   }
 
-  .illustration {
+  /* 빈 상태 일러스트→문구 8 (공통 기본값 16) */
+  .noticeEmpty img {
     margin-bottom: var(--spacing-8);
   }
 
@@ -168,7 +147,7 @@
 }
 
 @media (--bp-pc-full-up) {
-  .noticeEmpty {
+  .mainColumn .noticeEmpty {
     padding: 0 20px;
   }
 }
@@ -180,7 +159,7 @@
     min-height: 0;
   }
 
-  .noticeEmpty {
+  .mainColumn .noticeEmpty {
     min-height: 320px;
     padding: var(--spacing-80) var(--spacing-40);
   }

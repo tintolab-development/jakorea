@@ -10,7 +10,6 @@ import {
 import type { ProgramApplicationType } from '../../applications/api/types'
 import type { GeminiOfficialDocumentDisplay } from '../../applications/lib/official-document-from-answers'
 import { EducationApplicationInfoModal } from '../../applications/ui/application-info-modal'
-import illustQuotationUrl from '@/shared/assets/illustration/illust-quotation-no-bg.svg'
 import { useDebouncedValue } from '@/shared/hooks'
 import type { EducationInProgressFile, EducationInProgressNotice } from '../model/types'
 import {
@@ -29,7 +28,7 @@ import { EducationInProgressNoticeDetailModal } from './detail-modal'
 import { EducationProgramInfoModal } from './program-info-modal'
 import { EducationProgramNoticeWriteModal } from './notice-write-modal'
 import { resolvePortalNoticeWriteErrorMessage } from '../lib/notice-write-errors'
-import { PFAlertModal, PFButton, PFSearchInput, PFText } from '@/shared/ui'
+import { PFAlertModal, PFButton, PFEmptyState, PFSearchInput, PFText } from '@/shared/ui'
 import {
   resolveEducationErrorAlert,
   type EducationAlert,
@@ -247,22 +246,13 @@ export function EducationInProgressNoticePanel({
             ))}
           </div>
         ) : (
-          <div className={styles.noticeEmpty}>
-            <div className={styles.noticeEmptyContent}>
-              <img
-                className={styles.illustration}
-                src={illustQuotationUrl}
-                alt=""
-                aria-hidden="true"
-              />
-              <PFText as="p" typo="hl-lg" color="black" className={styles.noticeTitle}>
-                아직 확인할 안내사항이 없어요
-              </PFText>
-              <PFText as="p" typo="bd-md-rg" color="neutral-cool-500" className={styles.noticeDescription}>
-                새로운 안내사항이 등록되면 이곳에서 확인할 수 있어요.
-              </PFText>
-            </div>
-          </div>
+          <PFEmptyState
+            className={[styles.noticeEmpty, noticesHidden ? styles.noticeEmptyTall : undefined]
+              .filter(Boolean)
+              .join(' ')}
+            title="아직 확인할 안내사항이 없어요"
+            description="새로운 안내사항이 등록되면 이곳에서 확인할 수 있어요."
+          />
         )}
       </div>
 
