@@ -29,6 +29,11 @@ import {
 } from '../lib/portal-recruitment.ts'
 import { readCanonicalPreEducationNoticeFlag } from '../lib/portal-application-hidden-paragraph-ids.ts'
 import { mapUjatEducationHalfRangesFromSchedules } from '../lib/ujat-preferred-education-schedule-options.ts'
+import {
+  canonicalUjatScheduleHalf,
+  mapUjatPublicScheduleCards,
+  scopeUjatPublicSchedules,
+} from '../lib/ujat-public-schedule-cards.ts'
 import type {
   PortalCurriculum,
   PortalEducationCurriculumSession,
@@ -1487,7 +1492,14 @@ export function mapPortalProgramDetail(
   const legacySessions = mapSessions(remote.curricula)
   const legacyEventSchedules = legacySessions.length > 0 ? [] : mapEventSchedules(remote.schedules)
   const isUjatDetailCase = detailCase === 'ujat-participant' || detailCase === 'ujat-volunteer'
-  const ujatRuntimeSchedules = isUjatDetailCase ? mapUjatPublicEventSchedules(remote.schedules) : []
+  // exact focus 또는 서버가 단일 모집행으로 응답한 경우에만 반기를 확정한다.
+  const ujatRecruitmentHalf = isUjatDetailCase && recruitmentRows?.length === 1
+    ? canonicalUjatScheduleHalf(recruitmentRows[0]?.recruitTerm)
+    : undefined
+  const ujatScopedSchedules = isUjatDetailCase
+    ? scopeUjatPublicSchedules(remote.schedules, ujatRecruitmentHalf)
+    : []
+  const ujatRuntimeSchedules = isUjatDetailCase ? mapUjatPublicEventSchedules(ujatScopedSchedules) : []
   const rowVisibility: EducationProgressRowVisibility = {
     showEducationForm: perScheduleEducationForm || !optionalText(remote.educationFormLabel),
     showAssignmentPeriod: isTrainedTeacher,
@@ -1512,7 +1524,7 @@ export function mapPortalProgramDetail(
   // schedule source. A projected common-info structure may be present as well,
   // but it must not hide the actual program_schedule rows returned by the portal API.
   const eventSchedules =
-    isUjatDetailCase && ujatRuntimeSchedules.length > 0
+    isUjatDetailCase && (ujatRecruitmentHalf != null || ujatRuntimeSchedules.length > 0)
       ? ujatRuntimeSchedules
       : projectedScheduleDetails.length > 0
         ? projectedScheduleDetails
@@ -1696,7 +1708,12 @@ export function mapPortalProgramDetail(
     sessions,
     eventSchedules,
     ...(isUjatDetailCase
-      ? { ujatEducationHalfRanges: mapUjatEducationHalfRangesFromSchedules(remote.schedules) }
+      ? {
+          ujatEducationHalfRanges: mapUjatEducationHalfRangesFromSchedules(ujatScopedSchedules),
+          ...(ujatRecruitmentHalf != null || ujatScopedSchedules.length > 0
+            ? { ujatScheduleCards: mapUjatPublicScheduleCards(ujatScopedSchedules, ujatRecruitmentHalf) }
+            : {}),
+        }
       : {}),
     scheduleOptionLookup: mapPortalScheduleOptionLookup(remote.schedules),
     recruitmentPhaseGroupLabel: recruitmentPhaseGroupLabel(detailCase),
