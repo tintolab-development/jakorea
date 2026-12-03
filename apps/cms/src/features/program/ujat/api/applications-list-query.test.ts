@@ -24,6 +24,7 @@ describe('buildUjatVolunteerDoc1ListQuery', () => {
         'h1'
       )
     ).toEqual({
+      excludeAdminRegistered: true,
       keyword: '김봉사',
       documentStatus: 'PASS',
       managerAEvaluation: 'NEUTRAL',
@@ -32,14 +33,27 @@ describe('buildUjatVolunteerDoc1ListQuery', () => {
     })
   })
 
-  it('omits empty / ALL filters', () => {
-    expect(buildUjatVolunteerDoc1ListQuery(DEFAULT_UJAT_VOLUNTEER_DOC_SCREENING_FILTERS)).toEqual({})
+  it('omits empty / ALL filters but always excludes admin-registered volunteers', () => {
+    expect(buildUjatVolunteerDoc1ListQuery(DEFAULT_UJAT_VOLUNTEER_DOC_SCREENING_FILTERS)).toEqual({
+      excludeAdminRegistered: true,
+    })
   })
 
   it('maps h2 to SECOND_HALF', () => {
     expect(
       buildUjatVolunteerDoc1ListQuery(DEFAULT_UJAT_VOLUNTEER_DOC_SCREENING_FILTERS, 'h2')
-    ).toEqual({ recruitHalf: 'SECOND_HALF' })
+    ).toEqual({ excludeAdminRegistered: true, recruitHalf: 'SECOND_HALF' })
+  })
+
+  it('does not send excludeAdminRegistered from other volunteer / institution builders', () => {
+    const others = [
+      buildUjatVolunteerDocPassedListQuery(DEFAULT_UJAT_VOLUNTEER_DOC_PASSED_FILTERS, 'h1'),
+      buildUjatVolunteerInterview2ListQuery(DEFAULT_UJAT_VOLUNTEER_INTERVIEW2_FILTERS, 'h1'),
+      buildUjatInstitutionApplicationsListQuery(EMPTY_UJAT_INSTITUTION_APPLICATION_FILTERS, 'h1'),
+    ]
+    for (const query of others) {
+      expect(query).not.toHaveProperty('excludeAdminRegistered')
+    }
   })
 })
 
@@ -159,6 +173,7 @@ describe('volunteer server filters', () => {
         educationExperience: 'no',
       })
     ).toEqual({
+      excludeAdminRegistered: true,
       grade: '휴학',
       preferredRegion: 'SEOUL',
       hasEducationExperience: false,

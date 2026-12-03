@@ -25,6 +25,8 @@ export type UjatApplicationsListQuery = ApplicationsListQuery & {
   scheduleDate?: string
   /** 임시 배정 워크플로. applicationStatus가 아님 */
   temporaryAssignmentStatus?: string
+  /** 교육 진행에서 CMS가 추가 등록한 봉사자를 목록·전체 건수에서 뺀다. 1차 서류 심사 대상자 목록에서만 true */
+  excludeAdminRegistered?: boolean
 }
 
 export type UjatScheduleConfirmStatusWire =
