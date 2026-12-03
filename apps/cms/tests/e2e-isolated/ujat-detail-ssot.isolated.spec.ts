@@ -405,3 +405,145 @@ test.describe('UJAT 상세 Typed SSOT 격리 E2E', () => {
     expect(text).not.toContain('UJ-08 취소될 값')
   })
 })
+
+/** Exact started-row wire fixture. No live API, database, or production credentials. */
+function seedStartedRecruitmentBrowser() {
+  const seed = seedProgram()
+  return {
+    ...seed,
+    program: {
+      ...seed.program,
+      recruitments: seed.program.recruitments.map(row => ({
+        ...row,
+        status: 'ACTIVE',
+        startAt: '2026-11-01T00:00:00+09:00',
+        applicationType: row.recruitmentType === 'PARTICIPANT' ? 'ORGANIZATION' : 'VOLUNTEER',
+        contentRevision: row.id === PARTICIPANT_ROW_ID ? 1 : row.id === VOLUNTEER_H1_ROW_ID ? 2 : 3,
+        thumbnailFileObjectId: null,
+        attachments: [],
+        ujatRecruitmentInfoWindow: {
+          firstEducationDate: row.id === VOLUNTEER_H2_ROW_ID ? '2027-09-10' : '2027-03-12',
+          editable: true,
+          mediaPreconditionsSupported: true,
+          inlineImageBindingSupported: true,
+        },
+      })),
+    },
+  }
+}
+
+async function setupStartedRecruitmentBrowser(page: Page, now: string) {
+  await page.clock.setFixedTime(new Date(now))
+  const seed = seedStartedRecruitmentBrowser()
+  const log = await setup(page, seed)
+  const reads: number[] = []
+  const mediaReads: number[] = []
+  const writes: string[] = []
+  let h1Empty = false
+  const root = '/api/admin/programs/' + PROGRAM_ID
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname
+    if (path.startsWith(root) && ['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method())) {
+      writes.push(request.method() + ' ' + path)
+    }
+  })
+  // Last registered routes only handle the exact fixture paths. The installed
+  // isolated network handler continues to reject every unrelated external request.
+  await page.route(url => url.hostname === '127.0.0.1' && url.pathname === root, async route => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    await route.fulfill({ json: { success: true, data: seed.program } })
+  })
+  await page.route(url => url.hostname === '127.0.0.1' &&
+    [PARTICIPANT_ROW_ID, VOLUNTEER_H1_ROW_ID, VOLUNTEER_H2_ROW_ID].some(id =>
+      url.pathname === root + '/recruitments/' + id + '/attachments'), async route => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    const id = Number(new URL(route.request().url()).pathname.split('/').at(-2))
+    mediaReads.push(id)
+    await route.fulfill({ json: { success: true, data: [{
+      fileObjectId: id + 1000, originalFileName: 'fixture-' + id + '.pdf', fileSize: 32,
+    }] } })
+  })
+  await page.route(url => url.hostname === '127.0.0.1' &&
+    [PARTICIPANT_ROW_ID, VOLUNTEER_H1_ROW_ID, VOLUNTEER_H2_ROW_ID].some(id =>
+      url.pathname === root + '/recruitments/' + id + '/interview-selected-slots'), async route => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    const id = Number(new URL(route.request().url()).pathname.split('/').at(-2))
+    reads.push(id)
+    if (id !== VOLUNTEER_H1_ROW_ID) {
+      await route.fulfill({ status: 503, json: { success: false, message: 'fixture read unavailable' } })
+      return
+    }
+    await route.fulfill({ json: { success: true, data: h1Empty ? [] : [{
+      date: '2027-02-12', startTime: '09:00', endTime: '09:30', applicantCount: 2,
+    }] } })
+  })
+  return { log, reads, mediaReads, writes, setH1Empty: () => { h1Empty = true } }
+}
+
+test.describe('UJAT protected recruitment browser', () => {
+  test.use({ serviceWorkers: 'block' })
+  test.describe.configure({ timeout: 300_000 })
+
+  test('started halves fetch only their own selected slots and fail closed on unavailable GET', async ({ page }) => {
+    const fixture = await setupStartedRecruitmentBrowser(page, '2026-12-10T12:00:00+09:00')
+    // A cold Vite dependency graph can delay DOMContentLoaded on Windows CI.
+    // Require a successful document response and real interactive CMS tabs,
+    // rather than waiting for unrelated eager module/assets before assertions.
+    const response = await page.goto('/programs/ujat?programId=' + PROGRAM_ID + '&lnb=info&tab=recruit_volunteer_h1', {
+      waitUntil: 'commit', timeout: 60_000,
+    })
+    expect(response?.ok(), 'isolated CMS document response').toBe(true)
+    const tabs = page.locator('.ujat-program-recruitment-tabs-row')
+    await expect(tabs).toBeVisible({ timeout: 150_000 })
+    const edit = tabs.getByRole('button', { name: '정보 수정' })
+    const selected = page.getByRole('list', { name: '신청자가 선택한 면접 일정' })
+    await expect(edit).toBeEnabled({ timeout: 45_000 })
+    await expect.poll(() => fixture.mediaReads.includes(VOLUNTEER_H1_ROW_ID)).toBe(true)
+    await edit.click()
+    await expect(selected).toContainText('2027-02-12 09:00~09:30 (2명)')
+    expect(fixture.reads.length).toBeGreaterThan(0)
+    expect(fixture.reads.every(id => id === VOLUNTEER_H1_ROW_ID)).toBe(true)
+
+    const beforeH2 = fixture.reads.length
+    await tabs.getByRole('tab', { name: '하반기 봉사자 모집 정보', exact: true }).click()
+    await expect(edit).toBeEnabled()
+    await edit.click()
+    await expect(page.getByText('면접 선택 일정을 확인할 수 없어 일정은 조회만 가능합니다. 다른 모집 정보는 수정할 수 있습니다.')).toBeVisible()
+    await expect(selected).toHaveCount(0)
+    expect(fixture.reads.slice(beforeH2).length).toBeGreaterThan(0)
+    expect(fixture.reads.slice(beforeH2).every(id => id === VOLUNTEER_H2_ROW_ID)).toBe(true)
+    await expect.poll(() => fixture.mediaReads.includes(VOLUNTEER_H2_ROW_ID)).toBe(true)
+
+    fixture.setH1Empty()
+    await tabs.getByRole('tab', { name: '상반기 봉사자 모집 정보', exact: true }).click()
+    await expect(edit).toBeEnabled()
+    await edit.click()
+    await expect(page.getByText('현재 신청자가 선택한 면접 일정이 없습니다.')).toBeVisible()
+    await expect(selected).toHaveCount(0)
+    expect(fixture.writes).toEqual([])
+    expect(fixture.log.continuedApi).toEqual([])
+  })
+
+  test('Seoul first education boundary locks institution and first half but not the second half', async ({ page }) => {
+    const fixture = await setupStartedRecruitmentBrowser(page, '2027-03-12T00:00:00+09:00')
+    // A cold Vite dependency graph can delay DOMContentLoaded on Windows CI.
+    // Require a successful document response and real interactive CMS tabs,
+    // rather than waiting for unrelated eager module/assets before assertions.
+    const response = await page.goto('/programs/ujat?programId=' + PROGRAM_ID + '&lnb=info&tab=recruit_participant', {
+      waitUntil: 'commit', timeout: 60_000,
+    })
+    expect(response?.ok(), 'isolated CMS document response').toBe(true)
+    const tabs = page.locator('.ujat-program-recruitment-tabs-row')
+    await expect(tabs).toBeVisible({ timeout: 150_000 })
+    const edit = tabs.getByRole('button', { name: '정보 수정' })
+    await expect(edit).toBeVisible({ timeout: 45_000 })
+    await expect(edit).toBeDisabled()
+    await tabs.getByRole('tab', { name: '상반기 봉사자 모집 정보', exact: true }).click()
+    await expect(edit).toBeDisabled()
+    await tabs.getByRole('tab', { name: '하반기 봉사자 모집 정보', exact: true }).click()
+    await expect(edit).toBeEnabled()
+    expect(fixture.reads).toEqual([])
+    expect(fixture.writes).toEqual([])
+    expect(fixture.log.continuedApi).toEqual([])
+  })
+})

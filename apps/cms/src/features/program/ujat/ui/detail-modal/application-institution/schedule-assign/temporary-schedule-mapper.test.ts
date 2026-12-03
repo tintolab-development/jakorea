@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildTemporaryScheduleSaveRequest,
   collectStudentCountByClass,
+  collectUnmappedScheduleAssignInstitutionIds,
   normalizeClassNameForSlot,
   serializeRemoteTemporaryScheduleSlots,
   serializeTemporaryScheduleSlots,
@@ -70,6 +71,15 @@ describe('buildTemporaryScheduleSaveRequest', () => {
       scheduleIdByIsoDate: new Map(),
     })
     expect(body).toBeNull()
+  })
+
+  it('한 날짜만 ID가 없어도 나머지 날짜로 부분 교체하지 않는다', () => {
+    expect(buildTemporaryScheduleSaveRequest({
+      regionKey: 'gyeonggi_south',
+      regionState: draft,
+      institutionRowId: '1691444',
+      scheduleIdByIsoDate: new Map([['2027-04-30', 111]]),
+    })).toBeNull()
   })
 
   it('슬롯 서명이 같으면 변경이 없다', () => {
@@ -211,5 +221,42 @@ describe('serializeRemoteTemporaryScheduleSlots', () => {
     ])
     expect(remote).toContain('|21')
     expect(remote).toContain('|20')
+  })
+})
+
+describe('collectUnmappedScheduleAssignInstitutionIds', () => {
+  it('학급을 고른 날짜의 scheduleId가 없으면 그 기관을 돌려준다 (빈 요청으로 저장 생략 방지)', () => {
+    expect(
+      collectUnmappedScheduleAssignInstitutionIds(draft, new Map([['2027-04-30', 501]]))
+    ).toEqual(['1691444'])
+    expect(collectUnmappedScheduleAssignInstitutionIds(draft, new Map())).toEqual(['1691444'])
+  })
+
+  it('모든 선택 날짜에 scheduleId가 있으면 막지 않는다', () => {
+    expect(
+      collectUnmappedScheduleAssignInstitutionIds(
+        draft,
+        new Map([
+          ['2027-04-30', 501],
+          ['2027-06-04', 502],
+        ])
+      )
+    ).toEqual([])
+  })
+
+  it('학급을 고르지 않은 빈 행은 scheduleId가 없어도 막지 않는다', () => {
+    const emptyRows = {
+      ...draft,
+      days: {
+        '2027-07-02': {
+          isoDate: '2027-07-02',
+          rows: [
+            { id: 'e1', institutionRowId: null, gradeValues: [] },
+            { id: 'e2', institutionRowId: '1691444', gradeValues: [] },
+          ],
+        },
+      },
+    }
+    expect(collectUnmappedScheduleAssignInstitutionIds(emptyRows, new Map())).toEqual([])
   })
 })

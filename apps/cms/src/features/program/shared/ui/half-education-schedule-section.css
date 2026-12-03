@@ -64,3 +64,17 @@
 .half-education-schedule__textbook-row.half-education-schedule__textbook-row--template {
   gap: 16px;
 }
+
+/*
+ * 진행 일정 행 동작 — 첫 행 추가(28px 틀)와 다음 행 삭제(24px 틀)의 중심을 같은 자리에 둔다.
+ * 삭제 버튼도 28px 틀에 아이콘을 가운데 놓아 두 버튼 위치를 맞춘다.
+ */
+.half-education-schedule-section .item-delete-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  flex-shrink: 0;
+}

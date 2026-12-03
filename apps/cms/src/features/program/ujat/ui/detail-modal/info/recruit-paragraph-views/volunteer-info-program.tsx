@@ -317,7 +317,7 @@ export function UjatRecruitVolunteerInfoProgramView({
           />
           <DetailInfoForm.Field
             label="활동 기수"
-            readOnlyDisplay={startedInfoOnly}
+            // 모집 시작 후에도 수정 가능(BE 활동 기수 정책) — 다른 모집 항목 잠금과 별개
             validationKey={recruitKey('activityTerm')}
             view={activityTerm}
             edit={

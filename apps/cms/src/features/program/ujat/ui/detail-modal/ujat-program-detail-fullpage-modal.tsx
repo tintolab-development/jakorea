@@ -146,11 +146,14 @@ import {
   canUjatProgramInfoEdit,
   canUjatRecruitmentInfoEdit,
   isStartedUjatRecruitmentInfoOnly,
+  resolveUjatRecruitmentInfoRow,
 } from './info/ujat-program-info-edit'
 import {
   buildStartedUjatRecruitmentInfoPlan,
   captureStartedUjatRecruitmentSession,
   persistStartedUjatRecruitmentInfo,
+  canRepresentStartedUjatInterviewConfig,
+  StartedUjatRecruitmentRefetchError,
   type StartedUjatRecruitmentSession,
 } from '@/features/program/ujat/lib/started-ujat-recruitment-info-save'
 import {
@@ -199,6 +202,12 @@ import {
 import { showGlobalApiErrorAlert } from '@/shared/lib/show-global-api-error-alert'
 import { UJAT_NOTICE_EXPOSURE_TIMING_INVALID_CODE } from '@/features/template/lib/ujat-volunteer-notice-exposure'
 import { resolveUjatRecruitmentEditInterviewConfig } from '@/features/program/ujat/lib/recruitment-typed-contract'
+import {
+  fetchUjatInterviewSelectedSlots,
+  getUjatInterviewSelectedSlotConflict,
+  type UjatInterviewSelectedSlot,
+} from '@/features/program/ujat/api/interview-selected-slots'
+import { isGuardedUjatMediaBusy } from '@/features/program/ujat/api/guarded-recruitment-media'
 import { getRecruitTypedInterviewRecordForScope } from '@/features/program/shared/lib/recruit-typed-interview-record-bridge'
 import { ujatVolunteerRecruitInterviewNamespace } from '@/features/program/ujat/lib/ujat-recruit-volunteer-half-overlay'
 import { beginBlockingOverlay } from '@/shared/ui/blocking-overlay-store'
@@ -1245,14 +1254,14 @@ function UjatProgramDetailFullPageModalContent({
   }, [detailRequiredHighlight, displayProgram, educationScheduleForm, infoResetToProgram, setEditMode])
 
   const isEditModeRecruitParticipant =
-    open &&
+    open && canWrite &&
     activeRecruitTab === 'recruit_participant' &&
     editTab === 'recruit_participant' &&
     !!displayProgram &&
     canUjatRecruitmentInfoEdit(displayProgram, 'recruit_participant')
 
   const isEditModeRecruitVolunteer =
-    open &&
+    open && canWrite &&
     !!activeRecruitTab &&
     (activeRecruitTab === 'recruit_volunteer_h1' || activeRecruitTab === 'recruit_volunteer_h2') &&
     editTab === activeRecruitTab &&
@@ -1529,6 +1538,35 @@ function UjatProgramDetailFullPageModalContent({
     session: StartedUjatRecruitmentSession | null
   } | null>(null)
   const startedRecruitmentSavingRef = useRef(false)
+  const activeStartedRow = displayProgram && activeRecruitTab
+    ? resolveUjatRecruitmentInfoRow(displayProgram, activeRecruitTab) : undefined
+  const selectedSlotsProgramId = Number(displayProgram?.id)
+  const selectedSlotsRowId = activeStartedRow?.id
+  const selectedSlotsKey = startedInfoOnly && activeRecruitTab !== 'recruit_participant' &&
+    canRepresentStartedUjatInterviewConfig(activeStartedRow?.interviewConfig) &&
+    Number.isSafeInteger(selectedSlotsProgramId) && selectedSlotsProgramId > 0 &&
+    selectedSlotsRowId != null && Number.isSafeInteger(selectedSlotsRowId) && selectedSlotsRowId > 0
+    ? [selectedSlotsProgramId, selectedSlotsRowId, activeStartedRow?.contentRevision].join(':') : null
+  const [selectedSlotRead, setSelectedSlotRead] = useState<{
+    key: string
+    slots: UjatInterviewSelectedSlot[] | null
+  } | null>(null)
+  useEffect(() => {
+    setSelectedSlotRead(null)
+    if (!selectedSlotsKey || selectedSlotsRowId == null) return
+    const controller = new AbortController()
+    void fetchUjatInterviewSelectedSlots(selectedSlotsProgramId, selectedSlotsRowId, controller.signal)
+      .then(slots => {
+        if (!controller.signal.aborted) setSelectedSlotRead({ key: selectedSlotsKey, slots })
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setSelectedSlotRead({ key: selectedSlotsKey, slots: null })
+      })
+    return () => controller.abort()
+  }, [selectedSlotsKey, selectedSlotsProgramId, selectedSlotsRowId])
+  const verifiedInterviewSlots = selectedSlotsKey && selectedSlotRead?.key === selectedSlotsKey
+    ? selectedSlotRead.slots : null
+  const interviewSlotsLoading = Boolean(selectedSlotsKey && selectedSlotRead?.key !== selectedSlotsKey)
 
   useLayoutEffect(() => {
     if (!isRecruitEditMode || !displayProgram || !activeRecruitTab) {
@@ -1619,6 +1657,11 @@ function UjatProgramDetailFullPageModalContent({
 
   const handleRecruitmentSave = useCallback(async () => {
     if (!activeRecruitTab || !displayProgram || !canWrite || !isRecruitEditMode) return
+    const activeRow = resolveUjatRecruitmentInfoRow(displayProgram, activeRecruitTab)
+    if (activeRow?.id != null && isGuardedUjatMediaBusy(Number(displayProgram.id), activeRow.id)) {
+      void showAlert({ title: '파일 저장 중', content: '파일 저장을 마친 뒤 모집 정보를 수정해 주세요.' })
+      return
+    }
     if (!canUjatRecruitmentInfoEdit(displayProgram, activeRecruitTab)) {
       void showAlert({
         title: PROGRAM_RECRUITMENT_INFO_EDIT_BLOCKED_ALERT_TITLE,
@@ -1630,20 +1673,32 @@ function UjatProgramDetailFullPageModalContent({
         isStartedUjatRecruitmentInfoOnly(displayProgram, activeRecruitTab)) {
       if (startedRecruitmentSavingRef.current) return
       const form = activeRecruitTab === 'recruit_participant' ? institutionsForm : volunteersForm
-      const values = form.getValues()
+      const half = activeRecruitTab === 'recruit_volunteer_h1' ? 'h1' :
+        activeRecruitTab === 'recruit_volunteer_h2' ? 'h2' : null
+      const liveInterview = half && verifiedInterviewSlots !== null
+        ? getRecruitTypedInterviewRecordForScope({
+            programId: String(displayProgram.id),
+            namespace: ujatVolunteerRecruitInterviewNamespace(half),
+            formControl: volunteersForm.control,
+          }) : null
+      const rawValues = form.getValues()
+      const values = half && liveInterview !== null
+        ? { ...rawValues, volunteerInterviewConfig: resolveUjatRecruitmentEditInterviewConfig(
+            rawValues.volunteerInterviewConfig, half, liveInterview) }
+        : rawValues
       const result = buildStartedUjatRecruitmentInfoPlan({
         program: displayProgram,
         tab: activeRecruitTab,
         session: startedRecruitmentSessionRef.current?.session ?? null,
         values,
         defaults: form.formState.defaultValues,
+        interviewConfigVerified: half !== null && verifiedInterviewSlots !== null && liveInterview !== null,
       })
       if (!result.ok) {
         void showAlert({ title: PROGRAM_RECRUITMENT_INFO_EDIT_BLOCKED_ALERT_TITLE, content: result.message })
         return
       }
-      // Keep the existing active-row required checks. The protected interview
-      // editor is in view mode, so only the canonical RHF value is read here.
+      // Validate the same owned live interview snapshot that the row PATCH will send.
       const incompleteKeys = listIncompleteUjatProgramRecruitmentTypedRequiredFields(
         activeRecruitTab === 'recruit_participant' ? { institution: values } :
           activeRecruitTab === 'recruit_volunteer_h1' ? { volunteerH1: values } : { volunteerH2: values }
@@ -1685,11 +1740,29 @@ function UjatProgramDetailFullPageModalContent({
         showUpdateCompletedAlert()
       } catch (error) {
         handleError(error, { context: 'ujatProgramDetailFullpageModal.saveEdit' })
-        if (getApiErrorCode(error) === 'RECRUITMENT_REVISION_CONFLICT') {
+        const slotConflict = getUjatInterviewSelectedSlotConflict(error)
+        if (slotConflict) {
+          const removed = slotConflict.removedSlots?.map(slot =>
+            `${slot.date} ${slot.startTime}~${slot.endTime} (${slot.applicantCount}명)`).join('\n')
+          void showAlert({
+            title: '변경할 수 없는 일정입니다.',
+            content: '이미 신청자가 선택한 면접 일정은 수정하거나 삭제할 수 없습니다.' +
+              (removed ? '\n' + removed : ''),
+          })
+        } else if (getApiErrorCode(error) === 'RECRUITMENT_REVISION_CONFLICT') {
           void showAlert({
             title: '모집 정보가 변경되었습니다.',
             content: '다른 관리자가 모집 정보를 먼저 저장했습니다. 입력값은 유지됩니다. 최신 모집 행을 확인한 뒤 다시 저장해 주세요.',
           })
+        } else if (error instanceof StartedUjatRecruitmentRefetchError) {
+          setEditMode(null)
+          void queryClient.invalidateQueries({ queryKey: ujatProgramQueryKeys.detail('remote', displayProgram.id) })
+          invalidateUjatProgramListCaches(queryClient)
+          void showAlert({ title: '모집 정보 저장 안내', content: error.message + ' 상세 화면을 다시 열어 확인해 주세요.' })
+        } else if (isAxiosError(error)) {
+          showGlobalApiErrorAlert(error)
+        } else {
+          void showAlert({ title: '저장 실패', content: '모집 정보를 저장하지 못했습니다. 최신 정보를 확인해 주세요.' })
         }
       } finally {
         startedRecruitmentSavingRef.current = false
@@ -1780,6 +1853,7 @@ function UjatProgramDetailFullPageModalContent({
     showAlert,
     volunteersForm,
     volunteersTriggerSave,
+    verifiedInterviewSlots,
   ])
 
   const handleRecruitmentCancel = useCallback(() => {
@@ -2043,7 +2117,7 @@ function UjatProgramDetailFullPageModalContent({
                 activeTab={activeRecruitTab}
                 onSelectTab={selectRecruitTab}
                 canWrite={canWrite}
-                canEdit
+                canEdit={canUjatRecruitmentInfoEdit(displayProgram, activeRecruitTab)}
                 isEditMode={isRecruitEditMode}
                 onEdit={handleRecruitmentEdit}
                 onCancel={handleRecruitmentCancel}
@@ -2058,6 +2132,8 @@ function UjatProgramDetailFullPageModalContent({
                 activeRecruitTab={activeRecruitTab}
                 isEditMode={isRecruitEditMode}
                 startedInfoOnly={startedInfoOnly}
+                selectedInterviewSlots={verifiedInterviewSlots}
+                interviewSlotsLoading={interviewSlotsLoading}
                 institutionsForm={isEditModeRecruitParticipant ? institutionsForm : undefined}
                 volunteersForm={isEditModeRecruitVolunteer ? volunteersForm : undefined}
                 registerInstitutionsAdditionalHtml={registerInstitutionsAdditionalHtml}

@@ -5,7 +5,7 @@ import { listUjatInstitutionApplicationsPage } from '@/features/program/ujat/api
 import { shouldUseUjatApplicationsRemoteApi } from '@/features/program/ujat/api/applications-remote-capabilities'
 import { queryKeys as ujatQueryKeys } from '@/features/program/ujat/api/query-keys'
 import {
-  buildScheduleIdByIsoDateMap,
+  buildUjatScheduleAssignIsoDateByScheduleIdMap,
   fetchProgramSchedulesLoose,
   fetchUjatOrganizationScheduleAssignments,
 } from '@/features/program/ujat/api/temporary-schedule-api'
@@ -15,13 +15,13 @@ import { ExcelButton, useCmsAlert } from '@/shared/ui'
 import { CrossTable } from '@/shared/ui/cross-table'
 import type { CrossTableColumnHeader, CrossTableRow } from '@/shared/ui/cross-table'
 import { readApiErrorAlertMessage } from '@/shared/lib/extract-api-error-message'
-import { collectPreferredEducationIsoDates } from '../education-schedule'
+import { fetchUjatTypedDetailRemote } from '@/features/program/ujat/api/typed-detail-client'
+import { useRegisteredUjatScheduleAssignDates } from './use-registered-schedule-assign-dates'
 import {
   buildScheduleSheetPreview,
   buildScheduleSheetPreviewFromAssignments,
   groupScheduleSheetPreviewColumnsByDate,
   hasDraftScheduleSheetAssignments,
-  mergeScheduleSheetPreviewRegions,
   type ScheduleSheetPreviewColumn,
   type ScheduleSheetPreviewRegion,
 } from './build-schedule-sheet-preview'
@@ -138,42 +138,33 @@ export function UjatInstitutionScheduleSheetPreviewModal({
     [applicationsQuery.data]
   )
 
-  const preferredScheduleIdByIso = useMemo(() => {
-    const ids: Record<string, number> = {}
-    for (const row of applicationRows) {
-      Object.assign(ids, row.preferredScheduleIdByIso)
-    }
-    return ids
-  }, [applicationRows])
-
-  const scheduleIdByIsoDate = useMemo(
-    () =>
-      buildScheduleIdByIsoDateMap(
-        schedulesQuery.data ?? [],
-        collectPreferredEducationIsoDates(applicationRows),
-        preferredScheduleIdByIso
-      ),
-    [applicationRows, preferredScheduleIdByIso, schedulesQuery.data]
+  const typedDetailQuery = useQuery({
+    queryKey: ujatQueryKeys.typedDetail(programId ?? ''),
+    queryFn: () => fetchUjatTypedDetailRemote(String(programId)),
+    enabled: remoteEnabled && open,
+    staleTime: 60_000,
+    retry: false,
+  })
+  const calendar = useRegisteredUjatScheduleAssignDates({
+    enabled: remoteEnabled && open,
+    typedDetail: typedDetailQuery.data,
+    schedules: schedulesQuery.data,
+  })
+  const isoDateByScheduleId = useMemo(
+    () => buildUjatScheduleAssignIsoDateByScheduleIdMap(schedulesQuery.data ?? []),
+    [schedulesQuery.data]
   )
 
   const regions = useMemo(() => {
-    void refreshKey
-    const fromLocal = buildScheduleSheetPreview(applicationRows)
-    if (!remoteEnabled) return fromLocal
-    const fromApi = buildScheduleSheetPreviewFromAssignments({
+    if (!remoteEnabled) return buildScheduleSheetPreview(applicationRows)
+    // 원격 일정표는 실제 저장된 슬롯만 사용한다.
+    return buildScheduleSheetPreviewFromAssignments({
       slots: assignmentsQuery.data?.content ?? [],
       applicationRows,
-      scheduleIdByIsoDate,
+      registeredIsoDates: calendar.dates.map(date => date.isoDate),
+      isoDateByScheduleId,
     })
-    // hydrate가 로컬 saved에 넣은 지역·API 누락 지역을 보완
-    return mergeScheduleSheetPreviewRegions(fromApi, fromLocal)
-  }, [
-    applicationRows,
-    assignmentsQuery.data,
-    refreshKey,
-    remoteEnabled,
-    scheduleIdByIsoDate,
-  ])
+  }, [applicationRows, assignmentsQuery.data, calendar.dates, remoteEnabled, isoDateByScheduleId])
 
   const [exporting, setExporting] = useState(false)
 
@@ -182,15 +173,17 @@ export function UjatInstitutionScheduleSheetPreviewModal({
     open &&
     (assignmentsQuery.isLoading ||
       schedulesQuery.isLoading ||
+      typedDetailQuery.isLoading ||
+      calendar.loading ||
       applicationsQuery.isPending ||
       Boolean(hasNextPage) ||
       isFetchingNextPage)
 
   const remoteError = remoteEnabled
-    ? assignmentsQuery.error ?? schedulesQuery.error ?? applicationsQuery.error
+    ? assignmentsQuery.error ?? schedulesQuery.error ?? typedDetailQuery.error ?? calendar.error ?? applicationsQuery.error
     : null
 
-  const emptyMessage = hasDraftScheduleSheetAssignments()
+  const emptyMessage = hasDraftScheduleSheetAssignments(remoteEnabled ? programId : undefined)
     ? '화면에 작성 중인 임시 배정이 있습니다. 임시 배정 저장 후 다시 확인해 주세요.'
     : '배정된 지역이 없습니다. 임시 배정을 저장한 뒤 다시 확인해 주세요.'
 
@@ -206,7 +199,7 @@ export function UjatInstitutionScheduleSheetPreviewModal({
   }, [open, remoteError, showAlert])
 
   const handleExcelDownload = useCallback(async () => {
-    if (exporting || remoteLoading) return
+    if (exporting || remoteLoading || remoteError) return
     try {
       setExporting(true)
       const { exportScheduleSheetExcel } = await import('./export-schedule-sheet-excel')
@@ -219,7 +212,7 @@ export function UjatInstitutionScheduleSheetPreviewModal({
     } finally {
       setExporting(false)
     }
-  }, [exporting, regions, remoteLoading, showAlert])
+  }, [exporting, regions, remoteLoading, remoteError, showAlert])
 
   return (
     <ContentModal
@@ -235,7 +228,7 @@ export function UjatInstitutionScheduleSheetPreviewModal({
             닫기
           </CmsButton>
           <ExcelButton
-            disabled={exporting || remoteLoading}
+            disabled={exporting || remoteLoading || Boolean(remoteError)}
             loading={exporting}
             onClick={() => void handleExcelDownload()} />
         </>
@@ -246,6 +239,8 @@ export function UjatInstitutionScheduleSheetPreviewModal({
           <div className="ujat-schedule-sheet-preview-modal__loading" role="status">
             <Spin size="large" />
           </div>
+        ) : remoteError ? (
+          <p role="alert" className="ujat-schedule-sheet-preview-modal__empty">교육 일정표를 불러오지 못했습니다.</p>
         ) : regions.length === 0 ? (
           <p className="ujat-schedule-sheet-preview-modal__empty">{emptyMessage}</p>
         ) : (

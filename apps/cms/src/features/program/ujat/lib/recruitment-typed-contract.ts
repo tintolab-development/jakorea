@@ -32,6 +32,7 @@ export type UjatRecruitmentTypedRequestFields = {
   finalPassAnnouncementMethod?: string | null
   interviewMethod?: string | null
   volunteerTargetDetail?: string | null
+  activityTerm?: string | null
   noticeExposureTiming?: RecruitmentNoticeExposureTiming | null
   volunteerTargets?: string[] | null
   remarksNotApplicable?: boolean | null
@@ -392,6 +393,7 @@ export function assignUjatTypedRecruitmentRequestFields(
   if (row.volunteerTargetDetail !== undefined) {
     body.volunteerTargetDetail = row.volunteerTargetDetail
   }
+  if (row.activityTerm !== undefined) body.activityTerm = row.activityTerm
   if (row.noticeExposureTiming !== undefined) {
     body.noticeExposureTiming = row.noticeExposureTiming
   }
@@ -432,6 +434,9 @@ export function readUjatTypedRecruitmentWindowFields(
   if ('volunteerTargetDetail' in row) {
     next.volunteerTargetDetail =
       typeof row.volunteerTargetDetail === 'string' ? row.volunteerTargetDetail : null
+  }
+  if ('activityTerm' in row) {
+    next.activityTerm = typeof row.activityTerm === 'string' ? row.activityTerm : null
   }
   if ('noticeExposureTiming' in row) {
     next.noticeExposureTiming = isRecruitmentNoticeExposureTiming(row.noticeExposureTiming)

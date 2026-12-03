@@ -157,6 +157,25 @@ export function buildTemporaryScheduleSlotsFromDraft(input: {
   return slots
 }
 
+/**
+ * 학급을 선택했는데 그 날짜의 scheduleId가 없는 기관.
+ * 이런 날짜를 빼고 저장하면 PUT이 생략되거나(빈 요청 = 변경 없음 판정)
+ * 일부 날짜만 담긴 전체 교체 요청이 되므로 저장 전에 막는다.
+ */
+export function collectUnmappedScheduleAssignInstitutionIds(
+  regionState: UjatScheduleAssignRegionState,
+  scheduleIdByIsoDate: ReadonlyMap<string, number>
+): string[] {
+  const ids = new Set<string>()
+  for (const day of Object.values(regionState.days)) {
+    if (scheduleIdByIsoDate.has(day.isoDate)) continue
+    for (const row of day.rows) {
+      if (row.institutionRowId && row.gradeValues.length > 0) ids.add(row.institutionRowId)
+    }
+  }
+  return [...ids]
+}
+
 export function buildTemporaryScheduleSaveRequest(input: {
   regionKey: UjatInstitutionApplicationRegionKey
   regionState: UjatScheduleAssignRegionState
@@ -165,6 +184,12 @@ export function buildTemporaryScheduleSaveRequest(input: {
   defaultStudentCount?: number
   studentCountByClass?: Map<string, number>
 }): UjatTemporaryScheduleSaveRequest | null {
+  // 전체 교체 PUT에서 ID 누락 날짜만 버리면 기존 배정까지 삭제될 수 있다.
+  if (Object.values(input.regionState.days).some(day =>
+    !input.scheduleIdByIsoDate.has(day.isoDate) && day.rows.some(row =>
+      row.institutionRowId === input.institutionRowId && row.gradeValues.length > 0
+    )
+  )) return null
   const slots = buildTemporaryScheduleSlotsFromDraft(input)
   if (slots.length === 0) return null
   return {
