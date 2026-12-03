@@ -24,7 +24,11 @@ import { CmsTextTabs } from '@/shared/ui/cms-text-tabs'
 import { handleError } from '@/shared/utils/error-handler'
 import type { Program } from '@/types/domain'
 import { resolveUjatSurveyItemFlags } from '@/features/program/ujat/lib/ujat-registration-basic-info-display'
-import { GENERAL_SATISFACTION_SHARE_EMPTY_COPY } from '@/features/program/shared/lib/survey-management/survey-copy'
+import {
+  GENERAL_SATISFACTION_SHARE_ALL_SCHEDULES_COPY,
+  GENERAL_SATISFACTION_SHARE_EMPTY_COPY,
+} from '@/features/program/shared/lib/survey-management/survey-copy'
+import { formatSatisfactionPerScheduleDisplayName } from '@/shared/lib/education-schedule-name'
 import { findWritingTemplateRowByDefinitionId } from '@/features/template/lib/writing-template-create-helpers'
 import { useTemplateWritingPreview } from '@/features/template/context/template-writing-preview-context'
 import { usePushUserPreviewHistoryWhenOpen } from '@/features/template/hooks/use-push-user-preview-history-when-open'
@@ -36,8 +40,15 @@ import {
 import type { WritingFormDraft } from '@/features/template/model/writing-form-draft.schema'
 import { useClipboard } from '@/features/template/hooks/use-clipboard'
 import {
+  buildUjatSatisfactionAllSchedulesSurvey,
   defaultSatisfactionAudienceForSurveyTab,
   getSatisfactionAudienceLabel,
+  groupUjatSatisfactionBindingsByAudience,
+  resolveUjatSatisfactionRunMode,
+  resolveUjatVolunteerHalfLastScheduleEndAt,
+  UJAT_SATISFACTION_ALL_SCHEDULES_TAB_KEY,
+  UJAT_SATISFACTION_ALL_SCHEDULES_TAB_LABEL,
+  type UjatSatisfactionBindingsByAudience,
   getSatisfactionAudienceTabsForSurveyTab,
   getSatisfactionDeleteModalSubject,
   isUjatSatisfactionSurveyTab,
@@ -118,6 +129,7 @@ import { SurveyShareCopyToast } from '@/features/program/shared/ui/survey-manage
 import {
   useGeneralProgramSurveyFormBindingMutations,
   useGeneralProgramSurveyResponses,
+  useGeneralProgramSurveyResultsForBindings,
   useGeneralProgramSurveys,
   useGeneralProgramSurveySummary,
 } from '@/features/program/general/hooks/use-general-program-posts-surveys'
@@ -130,14 +142,24 @@ import { ensureSurveyCreateSubmissionPeriod } from '@/features/program/shared/li
 import { resolveSurveyPollBindingTarget } from '@/features/program/shared/lib/survey-management/resolve-survey-poll-binding-target'
 import {
   SURVEY_POLL_SCHEDULE_ALREADY_REGISTERED_MESSAGE,
+  collectUnboundSurveyPollScheduleValues,
   disableSurveyPollScheduleOptionsWithSurvey,
   isSurveyPollBindingTargetScheduleAlreadyRegistered,
-  pickLastSurveyPollEducationSlot,
+  sortSatisfactionScheduleDisplayItemsAsc,
 } from '@/features/program/shared/lib/survey-management/survey-poll-schedule-options'
 import { resolveUjatSurveyScheduleFieldFromOptions } from '../lib/ujat-survey-schedule-register'
 import { loadProgramSurveyFormEditForCreate } from '@/features/program/shared/lib/survey-management/load-program-survey-form-edit'
-import { isSatisfactionPerScheduleWritingPeriodLocked } from '@/features/program/shared/lib/survey-management/satisfaction-binding-contract'
+import {
+  SATISFACTION_RUN_MODE_ONCE_AT_END,
+  SATISFACTION_RUN_MODE_PER_SCHEDULE,
+  DEFAULT_SATISFACTION_WINDOW_DAYS,
+  buildSatisfactionBindingWriteFields,
+  isSatisfactionPerScheduleWritingPeriodLocked,
+  type SatisfactionFormBindingRequest,
+} from '@/features/program/shared/lib/survey-management/satisfaction-binding-contract'
 import { useProgramSurveyScheduleOptions } from '@/features/program/shared/hooks/use-program-survey-schedule-options'
+import { fetchUjatTypedDetailRemote } from '@/features/program/ujat/api/typed-detail-client'
+import { queryKeys as ujatQueryKeys } from '@/features/program/ujat/api/query-keys'
 import { SurveyPollRegisterModal } from '@/features/program/shared/ui/survey-management/survey-poll-register-modal'
 import {
   describeSurveyShareClipboardFailure,
@@ -241,6 +263,10 @@ export function UjatSurveyManagementView({
     useState<UjatSatisfactionSurveyByAudience>(EMPTY_UJAT_SATISFACTION_SURVEYS)
   const [activeSatisfactionAudience, setActiveSatisfactionAudience] =
     useState<UjatSatisfactionAudienceKey>('teacher')
+  /** 대상별 만족도 바인딩 전체 — 일정별 진행이면 일정마다 1건 */
+  const [satisfactionBindingsByAudience, setSatisfactionBindingsByAudience] =
+    useState<UjatSatisfactionBindingsByAudience>({})
+  const [satisfactionScheduleTab, setSatisfactionScheduleTab] = useState<string | null>(null)
   const [satisfactionCreateModalOpen, setSatisfactionCreateModalOpen] = useState(false)
   const [submittingSatisfactionSurvey, setSubmittingSatisfactionSurvey] = useState(false)
   const [satisfactionDeleteModalOpen, setSatisfactionDeleteModalOpen] = useState(false)
@@ -407,51 +433,57 @@ export function UjatSurveyManagementView({
 
   useEffect(() => {
     if (!surveysRemote || !classifiedBindings) return
+    const groupedSatisfaction = groupUjatSatisfactionBindingsByAudience(classifiedBindings)
     const nextSatisfaction: UjatSatisfactionSurveyByAudience = {}
+    for (const [audience, surveys] of Object.entries(groupedSatisfaction) as Array<
+      [UjatSatisfactionAudienceKey, UjatRegisteredSurvey[] | undefined]
+    >) {
+      if (surveys?.[0]) nextSatisfaction[audience] = surveys[0]
+    }
     let nextLecture: UjatRegisteredSurvey | null = null
     for (const item of classifiedBindings) {
-      if (item.kind === 'satisfaction' && item.satisfactionAudience) {
-        const audience = item.satisfactionAudience
-        if (audience === 'teacher' || audience === 'volunteer_h1' || audience === 'volunteer_h2') {
-          nextSatisfaction[audience] = item.survey
-        }
-      }
       if (item.kind === 'lecture_evaluation') {
         nextLecture = item.survey
       }
     }
+    setSatisfactionBindingsByAudience(groupedSatisfaction)
     setSatisfactionSurveysByAudience(nextSatisfaction)
     setLectureEvalSurvey(nextLecture)
   }, [classifiedBindings, surveysRemote])
 
   const surveyTemplateOptions = useMemo(() => getSurveyWritingTemplateSelectOptions(), [])
-  const registerScheduleModalOpen =
-    surveyCreateModalOpen || satisfactionCreateModalOpen || lectureEvalCreateModalOpen
+  /** 교육 일정 선택칸을 쓰는 등록 창(설문조사·강의평가). 만족도조사는 일반 프로그램처럼 일정을 고르지 않는다 */
+  const registerScheduleModalOpen = surveyCreateModalOpen || lectureEvalCreateModalOpen
   const surveyScheduleOptionsQuery = useProgramSurveyScheduleOptions(
     displayProgram,
-    registerScheduleModalOpen || isUjatSatisfactionSurveyTab(activeTab)
+    registerScheduleModalOpen ||
+      satisfactionCreateModalOpen ||
+      isUjatSatisfactionSurveyTab(activeTab)
+  )
+  /** 일정별 진행 — 현재 대상에 아직 만족도조사가 없는 교육 일정 전부에 자동으로 연결한다 */
+  const satisfactionUnboundScheduleValues = useMemo(
+    () =>
+      collectUnboundSurveyPollScheduleValues(
+        disableSurveyPollScheduleOptionsWithSurvey(
+          surveyScheduleOptionsQuery.options ?? [],
+          classifiedBindings,
+          {
+            formType: 'SATISFACTION',
+            targetRole: resolveUjatSatisfactionBindingTargetRole(activeSatisfactionAudience),
+          }
+        )
+      ),
+    [activeSatisfactionAudience, classifiedBindings, surveyScheduleOptionsQuery.options]
   )
   const registerScheduleOptions = useMemo(() => {
     const raw = surveyScheduleOptionsQuery.options ?? []
-    if (satisfactionCreateModalOpen) {
-      return disableSurveyPollScheduleOptionsWithSurvey(raw, classifiedBindings, {
-        formType: 'SATISFACTION',
-        targetRole: resolveUjatSatisfactionBindingTargetRole(activeSatisfactionAudience),
-      })
-    }
     if (lectureEvalCreateModalOpen) {
       return disableSurveyPollScheduleOptionsWithSurvey(raw, classifiedBindings, {
         formType: 'LECTURE_EVALUATION',
       })
     }
     return disableSurveyPollScheduleOptionsWithSurvey(raw, classifiedBindings)
-  }, [
-    activeSatisfactionAudience,
-    classifiedBindings,
-    lectureEvalCreateModalOpen,
-    satisfactionCreateModalOpen,
-    surveyScheduleOptionsQuery.options,
-  ])
+  }, [classifiedBindings, lectureEvalCreateModalOpen, surveyScheduleOptionsQuery.options])
   const registerScheduleField = useMemo(
     () => resolveUjatSurveyScheduleFieldFromOptions(registerScheduleOptions),
     [registerScheduleOptions]
@@ -539,12 +571,99 @@ export function UjatSurveyManagementView({
     () => registeredSurveys.find(item => item.id === activeRegisteredSurveyId) ?? null,
     [registeredSurveys, activeRegisteredSurveyId]
   )
+  const audienceSatisfactionBindings = useMemo(
+    (): UjatRegisteredSurvey[] =>
+      satisfactionBindingsByAudience[activeSatisfactionAudience] ??
+      (satisfactionSurveysByAudience[activeSatisfactionAudience]
+        ? [satisfactionSurveysByAudience[activeSatisfactionAudience]!]
+        : []),
+    [activeSatisfactionAudience, satisfactionBindingsByAudience, satisfactionSurveysByAudience]
+  )
+  /** 일정별 진행 — 결과 위 일정 선택에 「전체 일정 (결과 합산)」을 두고 기본값으로 쓴다(일반 프로그램과 같음) */
+  const satisfactionPerScheduleMode = audienceSatisfactionBindings.some(
+    survey =>
+      survey.satisfactionRunMode === SATISFACTION_RUN_MODE_PER_SCHEDULE ||
+      survey.targetScope === 'SCHEDULE'
+  )
+  const satisfactionScheduleTabs = useMemo(() => {
+    const items = sortSatisfactionScheduleDisplayItemsAsc(
+      audienceSatisfactionBindings.map(survey => {
+        const slot = surveyScheduleOptionsQuery.schedules.find(
+          row => row.id === survey.targetScopeId
+        )
+        return {
+          key: survey.bindingId ?? survey.id,
+          label: formatSatisfactionPerScheduleDisplayName({
+            scheduleName: slot?.scheduleName ?? survey.targetScopeLabel,
+            sessionNo: slot?.sessionNo,
+            startAt: slot?.startAt ?? slot?.startDate ?? null,
+          }),
+          sessionNo: slot?.sessionNo,
+          startAt: slot?.startAt ?? slot?.startDate ?? null,
+        }
+      })
+    ).map(({ key, label }) => ({ key, label }))
+    return satisfactionPerScheduleMode
+      ? [
+          {
+            key: UJAT_SATISFACTION_ALL_SCHEDULES_TAB_KEY,
+            label: UJAT_SATISFACTION_ALL_SCHEDULES_TAB_LABEL,
+          },
+          ...items,
+        ]
+      : items
+  }, [
+    audienceSatisfactionBindings,
+    satisfactionPerScheduleMode,
+    surveyScheduleOptionsQuery.schedules,
+  ])
+  const resolvedSatisfactionScheduleTab =
+    satisfactionScheduleTab != null &&
+    satisfactionScheduleTabs.some(tab => tab.key === satisfactionScheduleTab)
+      ? satisfactionScheduleTab
+      : (satisfactionScheduleTabs[0]?.key ?? null)
+  const satisfactionAllSchedulesSelected =
+    satisfactionPerScheduleMode &&
+    resolvedSatisfactionScheduleTab === UJAT_SATISFACTION_ALL_SCHEDULES_TAB_KEY
+  const activeSatisfactionSurvey = useMemo(
+    (): UjatRegisteredSurvey | null =>
+      satisfactionAllSchedulesSelected
+        ? buildUjatSatisfactionAllSchedulesSurvey(audienceSatisfactionBindings)
+        : (audienceSatisfactionBindings.find(
+            survey => (survey.bindingId ?? survey.id) === resolvedSatisfactionScheduleTab
+          ) ??
+          audienceSatisfactionBindings[0] ??
+          null),
+    [
+      audienceSatisfactionBindings,
+      resolvedSatisfactionScheduleTab,
+      satisfactionAllSchedulesSelected,
+    ]
+  )
+  const selectedSatisfactionScheduleLabel = satisfactionAllSchedulesSelected
+    ? null
+    : (satisfactionScheduleTabs.find(tab => tab.key === resolvedSatisfactionScheduleTab)?.label ??
+      null)
+  const satisfactionAllSchedulesTargets = useMemo(
+    () =>
+      satisfactionAllSchedulesSelected
+        ? audienceSatisfactionBindings.flatMap(survey =>
+            survey.bindingId != null && survey.bindingId !== ''
+              ? [{ templateVersionId: survey.id, bindingId: survey.bindingId }]
+              : []
+          )
+        : [],
+    [audienceSatisfactionBindings, satisfactionAllSchedulesSelected]
+  )
   const pollResponseVersionId = activeRegisteredSurveyId ?? undefined
-  const satisfactionResponseVersionId =
-    satisfactionSurveysByAudience[activeSatisfactionAudience]?.id ?? undefined
+  const satisfactionResponseVersionId = satisfactionAllSchedulesSelected
+    ? undefined
+    : (activeSatisfactionSurvey?.id ?? undefined)
   const lectureResponseVersionId = lectureEvalSurvey?.id ?? undefined
   const pollBindingId = activeRegisteredSurvey?.bindingId
-  const satisfactionBindingId = satisfactionSurveysByAudience[activeSatisfactionAudience]?.bindingId
+  const satisfactionBindingId = satisfactionAllSchedulesSelected
+    ? undefined
+    : activeSatisfactionSurvey?.bindingId
   const lectureBindingId = lectureEvalSurvey?.bindingId
 
   const {
@@ -573,19 +692,42 @@ export function UjatSurveyManagementView({
     pollResponseVersionId,
     pollBindingId
   )
+  const {
+    pollResponses: remoteSatisfactionAllResponses,
+    questionSummaries: satisfactionAllQuestionSummaries,
+    isRemoteDataSource: satisfactionAllResponsesRemote,
+  } = useGeneralProgramSurveyResultsForBindings(programId, satisfactionAllSchedulesTargets, {
+    enabled: isUjatSatisfactionSurveyTab(activeTab),
+  })
+  const satisfactionQuestionSummaries = satisfactionAllSchedulesSelected
+    ? satisfactionAllQuestionSummaries
+    : undefined
 
   const pollResponses = useMemo((): UjatSurveyPollRawResponse[] => {
     if (pollResponsesRemote) return remotePollResponses ?? []
     return []
   }, [pollResponsesRemote, remotePollResponses])
-  const activeSatisfactionSurvey = useMemo(
-    () => satisfactionSurveysByAudience[activeSatisfactionAudience] ?? null,
-    [satisfactionSurveysByAudience, activeSatisfactionAudience]
-  )
   const satisfactionResponses = useMemo((): UjatSurveyPollRawResponse[] => {
+    if (satisfactionAllSchedulesSelected) {
+      return satisfactionAllResponsesRemote ? (remoteSatisfactionAllResponses ?? []) : []
+    }
     if (satisfactionResponsesRemote) return remoteSatisfactionResponses ?? []
     return []
-  }, [remoteSatisfactionResponses, satisfactionResponsesRemote])
+  }, [
+    remoteSatisfactionAllResponses,
+    remoteSatisfactionResponses,
+    satisfactionAllResponsesRemote,
+    satisfactionAllSchedulesSelected,
+    satisfactionResponsesRemote,
+  ])
+  /** 결과 화면 — 현재 대상은 고른 일정(또는 전체 일정 합산) 설문으로 상태·응답 수를 보여준다 */
+  const satisfactionSurveysForView = useMemo((): UjatSatisfactionSurveyByAudience => {
+    if (activeSatisfactionSurvey == null) return satisfactionSurveysByAudience
+    return {
+      ...satisfactionSurveysByAudience,
+      [activeSatisfactionAudience]: activeSatisfactionSurvey,
+    }
+  }, [activeSatisfactionAudience, activeSatisfactionSurvey, satisfactionSurveysByAudience])
 
   useEffect(() => {
     if (!pollResponsesRemote || !activeRegisteredSurveyId) return
@@ -866,7 +1008,6 @@ export function UjatSurveyManagementView({
 
   const handleOpenSatisfactionCreateModal = useCallback(() => {
     setSubmittingSatisfactionSurvey(false)
-    setSelectedSurveyScheduleValue(null)
     setSelectedSatisfactionTemplateId(
       UJAT_SATISFACTION_TEMPLATE_BY_AUDIENCE[activeSatisfactionAudience]
     )
@@ -880,6 +1021,28 @@ export function UjatSurveyManagementView({
 
   const handleSubmitSatisfactionSurvey = useCallback(async () => {
     if (selectedSatisfactionTemplateId == null || selectedSatisfactionTemplateId === '') return
+    // 진행 방식은 대상으로 정한다 — 교사: 교육이 끝날 때마다 / 봉사단: 반기 마지막 일정(해단식) 뒤 1회
+    const satisfactionRunMode = resolveUjatSatisfactionRunMode(activeSatisfactionAudience)
+    const windowDays = DEFAULT_SATISFACTION_WINDOW_DAYS
+    if (satisfactionRunMode === SATISFACTION_RUN_MODE_PER_SCHEDULE) {
+      if (surveyScheduleOptionsQuery.isLoading) {
+        void showAlert({
+          title: '등록 실패',
+          content: '교육 일정을 불러오는 중입니다. 잠시 후 다시 시도해 주세요.',
+        })
+        return
+      }
+      if (satisfactionUnboundScheduleValues.length === 0) {
+        void showAlert({
+          title: '등록 실패',
+          content:
+            surveyScheduleOptionsQuery.options.length === 0
+              ? '확정된 교육 일정이 없습니다. 프로그램 일정을 먼저 등록한 뒤 다시 시도해 주세요.'
+              : '이미 만족도조사가 등록된 일정입니다.',
+        })
+        return
+      }
+    }
     setSubmittingSatisfactionSurvey(true)
     try {
       const next = findWritingTemplateRowByDefinitionId(selectedSatisfactionTemplateId)
@@ -893,46 +1056,90 @@ export function UjatSurveyManagementView({
           })
           return
         }
+        if (displayProgram == null) return
         const targetRole = resolveUjatSatisfactionBindingTargetRole(activeSatisfactionAudience)
-        const scheduleTarget = resolveRegisterScheduleTarget('SATISFACTION', targetRole)
-        if (!scheduleTarget.ok) {
-          void showAlert({ title: '등록 실패', content: scheduleTarget.message })
-          return
-        }
-        const period = resolveSatisfactionCreateSubmissionPeriod(
-          findSatisfactionScheduleById(
-            surveyScheduleOptionsQuery.schedules,
-            scheduleTarget.target.targetScopeId
-          ) ?? pickLastSurveyPollEducationSlot(surveyScheduleOptionsQuery.schedules),
-          7
-        )
-        const payload: ProgramFormBindingRequest = {
+        const writeFields = buildSatisfactionBindingWriteFields({
+          runMode: satisfactionRunMode,
+          windowDays,
+          startImmediately: false,
+          startAtLocked: false,
+        })
+        const basePayload: SatisfactionFormBindingRequest = {
           formType: 'SATISFACTION',
           templateId: resolved.templateId,
           templateVersionId: resolved.templateVersionId,
-          ...(period ?? {}),
           targetRole,
-          ...scheduleTarget.target,
           active: true,
           required: false,
           duplicatePolicy: 'ONE_SUBMITTED_PER_CONTEXT',
-          satisfactionRunMode: 'PER_SCHEDULE',
-          satisfactionWindowDays: 7,
-          startAtLocked: false,
-          startImmediately: false,
-        } as ProgramFormBindingRequest
-        if (displayProgram == null) return
+          ...writeFields,
+        } as SatisfactionFormBindingRequest
+        const satisfactionPayloads: SatisfactionFormBindingRequest[] = []
+        if (satisfactionRunMode === SATISFACTION_RUN_MODE_ONCE_AT_END) {
+          // 봉사단 — 프로그램 단위 1건. 진행 기간은 그 반기 마지막 일정(해단식) 종료 기준.
+          // 반기 계획을 읽지 못하면 기간을 비워 보내 서버 기본값(마지막 교육 일정 종료)을 따른다.
+          const typedDetail = await queryClient
+            .fetchQuery({
+              queryKey: ujatQueryKeys.typedDetail(String(displayProgram.id)),
+              queryFn: () => fetchUjatTypedDetailRemote(String(displayProgram.id)),
+              staleTime: 60_000,
+            })
+            .catch(() => null)
+          const halfLastEndAt =
+            activeSatisfactionAudience === 'teacher'
+              ? null
+              : resolveUjatVolunteerHalfLastScheduleEndAt(typedDetail, activeSatisfactionAudience)
+          const period =
+            halfLastEndAt != null
+              ? resolveSatisfactionCreateSubmissionPeriod({ endAt: halfLastEndAt }, windowDays)
+              : null
+          satisfactionPayloads.push({
+            ...basePayload,
+            targetScope: 'PROGRAM',
+            ...(period ?? {}),
+          } as SatisfactionFormBindingRequest)
+        } else {
+          // 일정별 진행 — 이 대상에 아직 만족도조사가 없는 교육 일정마다 1건씩 연결한다
+          for (const scheduleValue of satisfactionUnboundScheduleValues) {
+            try {
+              const target = resolveSurveyPollBindingTarget(scheduleValue)
+              const period = resolveSatisfactionCreateSubmissionPeriod(
+                findSatisfactionScheduleById(
+                  surveyScheduleOptionsQuery.schedules,
+                  target.targetScopeId
+                ),
+                windowDays
+              )
+              if (period == null) {
+                void showAlert({
+                  title: '등록 실패',
+                  content:
+                    '일정 종료 시각을 확인할 수 없습니다. 프로그램 일정을 확인한 뒤 다시 시도해 주세요.',
+                })
+                return
+              }
+              satisfactionPayloads.push({ ...basePayload, ...target, ...period })
+            } catch {
+              void showAlert({
+                title: '등록 실패',
+                content: '만족도조사 대상 일정을 다시 선택해 주세요.',
+              })
+              return
+            }
+          }
+        }
+        const lastPayload = satisfactionPayloads.at(-1)
         // 등록 버튼에서는 바인딩을 만들지 않는다. 에디터 「저장」 때 양식 게시 후 바인딩을 만든다.
         const editLoad = await loadProgramSurveyFormEditForCreate(
           String(displayProgram.id),
-          [payload],
+          satisfactionPayloads as ProgramFormBindingRequest[],
           selectedSatisfactionTemplateId,
           createBinding,
           {
             schedules: surveyScheduleOptionsQuery.schedules,
-            windowDays: 7,
-            targetScope: payload.targetScope ?? undefined,
-            targetScopeId: payload.targetScopeId ?? undefined,
+            windowDays,
+            targetScope: lastPayload?.targetScope ?? undefined,
+            targetScopeId: lastPayload?.targetScopeId ?? undefined,
           }
         )
         if (!editLoad.ok) {
@@ -966,9 +1173,12 @@ export function UjatSurveyManagementView({
     activeSatisfactionAudience,
     createBinding,
     displayProgram,
-    resolveRegisterScheduleTarget,
+    queryClient,
+    satisfactionUnboundScheduleValues,
     selectedSatisfactionTemplateId,
     showAlert,
+    surveyScheduleOptionsQuery.isLoading,
+    surveyScheduleOptionsQuery.options.length,
     surveyScheduleOptionsQuery.schedules,
     surveysRemote,
   ])
@@ -1050,7 +1260,9 @@ export function UjatSurveyManagementView({
   const handleOpenSatisfactionTemplatePreview = useCallback(() => {
     if (!activeSatisfactionSurvey) return
     openUjatSurveyTemplatePreview(activeSatisfactionSurvey, {
-      allowEdit: canEditRegisteredSurveyForm(activeSatisfactionSurvey),
+      // 전체 일정(합산)은 바인딩이 여럿이라 양식 수정 대상이 하나로 정해지지 않는다
+      allowEdit:
+        !satisfactionAllSchedulesSelected && canEditRegisteredSurveyForm(activeSatisfactionSurvey),
       displayTitle: resolveSatisfactionSurveyDisplayTitle(
         activeSatisfactionSurvey,
         surveyScheduleOptionsQuery.schedules
@@ -1069,6 +1281,7 @@ export function UjatSurveyManagementView({
   }, [
     activeSatisfactionSurvey,
     openUjatSurveyTemplatePreview,
+    satisfactionAllSchedulesSelected,
     surveyScheduleOptionsQuery.schedules,
   ])
 
@@ -1077,6 +1290,10 @@ export function UjatSurveyManagementView({
     // 등록 전 공유 — 일반 프로그램(기관)과 같은 안내 (시안 16324:638096 「그 외 화면 일반 프로그램(기관)과 동일」)
     if (!activeSatisfactionSurvey) {
       void showAlert(GENERAL_SATISFACTION_SHARE_EMPTY_COPY)
+      return
+    }
+    if (satisfactionAllSchedulesSelected) {
+      void showAlert(GENERAL_SATISFACTION_SHARE_ALL_SCHEDULES_COPY)
       return
     }
     if (!surveysRemote) {
@@ -1124,6 +1341,7 @@ export function UjatSurveyManagementView({
     activeSatisfactionSurvey,
     copyText,
     programId,
+    satisfactionAllSchedulesSelected,
     showAlert,
     showShareCopyToast,
     surveysRemote,
@@ -1154,6 +1372,7 @@ export function UjatSurveyManagementView({
             responseCount: activeSatisfactionSurvey.responseCount,
             participantTotal: activeSatisfactionSurvey.participantTotal,
             responses: satisfactionResponses,
+            questionSummaries: satisfactionQuestionSummaries,
           })
         }
         setSatisfactionDownloadModalOpen(false)
@@ -1168,7 +1387,13 @@ export function UjatSurveyManagementView({
         setDownloadingSatisfactionResults(false)
       }
     },
-    [activeSatisfactionSurvey, displayProgram, satisfactionResponses, showAlert]
+    [
+      activeSatisfactionSurvey,
+      displayProgram,
+      satisfactionQuestionSummaries,
+      satisfactionResponses,
+      showAlert,
+    ]
   )
 
   const ensureLectureEvalFormDraft = useCallback(() => {
@@ -1746,7 +1971,7 @@ export function UjatSurveyManagementView({
           surveyPanelSpinner
         ) : (
           <UjatSatisfactionSurveyView
-            surveysByAudience={satisfactionSurveysByAudience}
+            surveysByAudience={satisfactionSurveysForView}
             resultsTemplateVersionId={toSurveyTemplateVersionId(
               activeSatisfactionSurvey,
               surveysRemote
@@ -1760,7 +1985,23 @@ export function UjatSurveyManagementView({
             onDownloadClick={() => setSatisfactionDownloadModalOpen(true)}
             resultsExportRef={satisfactionResultsExportRef}
             resultsResponses={satisfactionResponses}
+            resultsQuestionSummaries={satisfactionQuestionSummaries}
             audienceTabs={satisfactionAudienceTabs}
+            scheduleTabs={satisfactionScheduleTabs}
+            activeScheduleKey={resolvedSatisfactionScheduleTab ?? undefined}
+            onScheduleTabChange={setSatisfactionScheduleTab}
+            {...(satisfactionPerScheduleMode
+              ? {
+                  // 일정별 진행: 상단에 다운로드·양식 보기·공유를 항상 두고, 진행 전 본문은 삭제만(일반 프로그램과 같음)
+                  headerActionsStatus: 'in_progress' as const,
+                  showNoResponsePreviewButton: false,
+                  showNoResponseDeleteButton: !satisfactionAllSchedulesSelected,
+                  noResponseTitle:
+                    selectedSatisfactionScheduleLabel != null
+                      ? `${selectedSatisfactionScheduleLabel}의 만족도조사는 아직 진행 전입니다.`
+                      : '전체 일정의 만족도조사는 아직 진행 전입니다.',
+                }
+              : {})}
           />
         )
       ) : activeTab === 'survey-lecture-eval' ? (
@@ -1918,26 +2159,21 @@ export function UjatSurveyManagementView({
           />
         </div>
       </ContentModal>
+      {/* 시안 17545:267275 — 템플릿 유형만 고른다. 진행 시점·빈도는 대상으로 정하고 교육 일정은 고르지 않는다 */}
       <SurveyPollRegisterModal
         open={satisfactionCreateModalOpen}
         className="ujat-survey-create-modal"
         submitting={submittingSatisfactionSurvey}
         title="신규 만족도조사 등록"
-        description={
-          showUjatRegisterScheduleField
-            ? `${getSatisfactionAudienceLabel(activeSatisfactionAudience)}용 만족도조사를 등록하시겠습니까?\n사용할 템플릿 유형과 교육 일정을 선택해 주세요.`
-            : `${getSatisfactionAudienceLabel(activeSatisfactionAudience)}용 만족도조사를 등록하시겠습니까?\n사용할 템플릿 유형을 선택해 주세요.`
-        }
+        description={`${getSatisfactionAudienceLabel(activeSatisfactionAudience)}용 만족도조사를 등록하시겠습니까?\n사용할 템플릿 유형을 선택해 주세요.`}
         templateOptions={surveyTemplateOptions}
         templateValue={selectedSatisfactionTemplateId}
         onTemplateChange={setSelectedSatisfactionTemplateId}
-        scheduleOptions={registerScheduleOptions}
-        scheduleValue={selectedSurveyScheduleValue}
-        onScheduleChange={setSelectedSurveyScheduleValue}
-        schedulesLoading={surveyScheduleOptionsQuery.isLoading}
-        hasSessionSchedules={registerScheduleOptions.length > 0}
-        showScheduleField={showUjatRegisterScheduleField}
-        scheduleLabel="교육 일정"
+        scheduleOptions={[]}
+        scheduleValue={null}
+        onScheduleChange={() => undefined}
+        hasSessionSchedules
+        showScheduleField={false}
         onCancel={handleCloseSatisfactionCreateModal}
         onSubmit={() => {
           void handleSubmitSatisfactionSurvey()

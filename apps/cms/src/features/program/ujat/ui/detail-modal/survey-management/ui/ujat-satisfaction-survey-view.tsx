@@ -1,6 +1,11 @@
 import type { RefObject } from 'react'
 import { CmsButton } from '@/shared/ui/cms-button'
+import { CmsSelect } from '@/shared/ui/cms-select'
 import { CmsTextTabs } from '@/shared/ui/cms-text-tabs'
+import type {
+  SurveyProgressStatus,
+  SurveyResultQuestionSummary,
+} from '@/features/program/shared/lib/survey-management/survey-management-types'
 import {
   UJAT_SATISFACTION_ACTION_LABELS,
   UJAT_SATISFACTION_EMPTY_COPY,
@@ -33,6 +38,17 @@ export type UjatSatisfactionSurveyViewProps = {
   /** 결과 문항 구성을 바인딩 version으로 조회(템플릿 목록 미조회 — 뷰어 403 방지) */
   resultsTemplateVersionId?: number
   audienceTabs?: readonly { key: UjatSatisfactionAudienceKey; label: string }[]
+  /** 결과 요약 문항(전체 일정 합산 시 일정별 summary를 더한 값) */
+  resultsQuestionSummaries?: SurveyResultQuestionSummary[] | null
+  /** 일정별 진행 — 결과 위 일정 선택(「전체 일정 (결과 합산)」 포함). 일반 프로그램과 같은 규칙 */
+  scheduleTabs?: ReadonlyArray<{ key: string; label: string }>
+  activeScheduleKey?: string
+  onScheduleTabChange?: (key: string) => void
+  /** 상단 액션 버튼 기준 상태. 일정별 진행은 진행 전이어도 다운로드·양식 보기·공유를 둔다 */
+  headerActionsStatus?: SurveyProgressStatus
+  noResponseTitle?: string
+  showNoResponsePreviewButton?: boolean
+  showNoResponseDeleteButton?: boolean
 }
 
 export function UjatSatisfactionSurveyView({
@@ -48,6 +64,14 @@ export function UjatSatisfactionSurveyView({
   resultsResponses,
   audienceTabs: audienceTabsProp,
   resultsTemplateVersionId,
+  resultsQuestionSummaries,
+  scheduleTabs,
+  activeScheduleKey,
+  onScheduleTabChange,
+  headerActionsStatus,
+  noResponseTitle,
+  showNoResponsePreviewButton = true,
+  showNoResponseDeleteButton = true,
 }: UjatSatisfactionSurveyViewProps) {
   const audienceTabs = audienceTabsProp ?? getSatisfactionAudienceTabs()
   const activeSurvey: UjatRegisteredSurvey | undefined = surveysByAudience[activeAudience]
@@ -55,7 +79,11 @@ export function UjatSatisfactionSurveyView({
   const trailingActions =
     activeSurvey != null ? (
       <UjatSurveyRegisteredActions
-        survey={activeSurvey}
+        survey={
+          headerActionsStatus != null
+            ? { ...activeSurvey, status: headerActionsStatus }
+            : activeSurvey
+        }
         labels={UJAT_SATISFACTION_ACTION_LABELS}
         layout="satisfaction"
         showAddButton={false}
@@ -109,30 +137,66 @@ export function UjatSatisfactionSurveyView({
         items={audienceTabs.map(tab => ({ key: tab.key, label: tab.label }))}
         trailing={trailingActions}
       />
-      {activeSurvey.status === 'before_start' ? (
-        <UjatSurveyNoResponseState
-          title={getSatisfactionNoResponseTitle(activeAudience)}
-          description={UJAT_SATISFACTION_NO_RESPONSE_COPY.description}
-          deleteButtonLabel={UJAT_SATISFACTION_NO_RESPONSE_COPY.deleteButton}
-          previewButtonLabel={UJAT_SATISFACTION_NO_RESPONSE_COPY.previewButton}
-          canDelete={activeSurvey.status === 'before_start'}
-          showDeleteButton
-          embedded
-          onDeleteClick={onDeleteClick}
-          onOpenTemplatePreview={onOpenTemplatePreview}
-        />
-      ) : (
-        <div ref={resultsExportRef}>
-          <UjatSurveyPollResultsView
-            templateId={activeSurvey.templateId}
-            templateVersionId={resultsTemplateVersionId}
-            responseCount={activeSurvey.responseCount}
-            participantTotal={activeSurvey.participantTotal}
-            responses={resultsResponses}
-            pdfTitle="만족도조사 결과"
+      <div className="survey-management-satisfaction__body">
+        {scheduleTabs != null && scheduleTabs.length > 1 && onScheduleTabChange != null ? (
+          <CmsSelect
+            className="survey-management-satisfaction__schedule-select survey-management-satisfaction__schedule-select--inline"
+            width={240}
+            withAllOption={false}
+            allowClear={false}
+            options={scheduleTabs.map(tab => ({ label: tab.label, value: tab.key }))}
+            value={activeScheduleKey ?? scheduleTabs[0]?.key}
+            onChange={value => onScheduleTabChange(String(value ?? ''))}
           />
-        </div>
-      )}
+        ) : null}
+        {activeSurvey.status === 'before_start' ? (
+          <UjatSurveyNoResponseState
+            title={noResponseTitle ?? getSatisfactionNoResponseTitle(activeAudience)}
+            description={UJAT_SATISFACTION_NO_RESPONSE_COPY.description}
+            deleteButtonLabel={UJAT_SATISFACTION_NO_RESPONSE_COPY.deleteButton}
+            previewButtonLabel={UJAT_SATISFACTION_NO_RESPONSE_COPY.previewButton}
+            canDelete={activeSurvey.status === 'before_start'}
+            showPreviewButton={showNoResponsePreviewButton}
+            showDeleteButton={showNoResponseDeleteButton}
+            embedded
+            onDeleteClick={onDeleteClick}
+            onOpenTemplatePreview={onOpenTemplatePreview}
+          />
+        ) : null}
+        {activeSurvey.status === 'before_start' &&
+        headerActionsStatus != null &&
+        resultsExportRef ? (
+          // 일정별 진행은 진행 전에도 상단 다운로드가 열려 있다. PDF 캡처용 빈 결과를 화면 밖에 그린다.
+          <div
+            ref={resultsExportRef}
+            className="satisfaction-survey-view__offscreen-results"
+            aria-hidden="true"
+          >
+            <UjatSurveyPollResultsView
+              templateId={activeSurvey.templateId}
+              templateVersionId={resultsTemplateVersionId}
+              responseCount={activeSurvey.responseCount}
+              participantTotal={activeSurvey.participantTotal}
+              responses={resultsResponses}
+              questionSummaries={resultsQuestionSummaries}
+              pdfTitle="만족도조사 결과"
+            />
+          </div>
+        ) : null}
+        {activeSurvey.status === 'before_start' ? null : (
+          <div ref={resultsExportRef}>
+            <UjatSurveyPollResultsView
+              templateId={activeSurvey.templateId}
+              templateVersionId={resultsTemplateVersionId}
+              responseCount={activeSurvey.responseCount}
+              participantTotal={activeSurvey.participantTotal}
+              responses={resultsResponses}
+              questionSummaries={resultsQuestionSummaries}
+              pdfTitle="만족도조사 결과"
+            />
+          </div>
+        )}
+      </div>
     </div>
   )
 }
