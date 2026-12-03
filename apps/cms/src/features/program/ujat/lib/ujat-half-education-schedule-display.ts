@@ -11,7 +11,10 @@ import {
   type UjatTextbookEducationMode,
   ujatHalfScheduleOverlayKeys,
 } from '@/features/program/ujat/lib/ujat-half-education-schedule-types'
-import { getUjatEducationRegionLabel } from '@/features/program/ujat/lib/ujat-education-regions'
+import {
+  getUjatEducationRegionLabel,
+  listUjatEducationRegionsActive,
+} from '@/features/program/ujat/lib/ujat-education-regions'
 import { formatUjatEventRangeLabel } from '@/features/program/ujat/lib/ujat-education-schedule-settings-display'
 import { resolveUjatRegistrationBasicInfoOverlay } from '@/features/program/ujat/lib/ujat-registration-basic-info-display'
 import type {
@@ -70,13 +73,36 @@ function typedDelivery(value: string | null | undefined, fallback: UjatEducation
 
 function typedDateLabel(row: UjatTypedScheduleRow): string {
   const date = row.startDate ?? row.dates?.[0] ?? row.endDate ?? null
-  return formatScheduleDateLabel(date)
+  const label = formatScheduleDateLabel(date)
+  return label !== '-' && row.startTime && row.endTime
+    ? `${label} ${row.startTime} ~ ${row.endTime}`
+    : label
+}
+
+/** 지역 관리 순서(활성 지역 목록 순서) — 코드 대소문자 차이(SEOUL/seoul)는 무시, 목록에 없는 지역은 뒤로 */
+function createRegionRank(): (regionCode: string | null | undefined) => number {
+  const order = new Map<string, number>()
+  listUjatEducationRegionsActive().forEach((region, index) => {
+    order.set(region.key.trim().toLowerCase(), index)
+    order.set(region.label.trim(), index)
+  })
+  return regionCode => {
+    const code = regionCode?.trim() ?? ''
+    return order.get(code.toLowerCase()) ?? order.get(code) ?? Number.MAX_SAFE_INTEGER
+  }
+}
+
+/** 지역 표시 순서는 지역 관리 순서 — 같은 지역 안에서는 입력(displayOrder) 순서 */
+function sortRowsByRegionThenOrder(rows: readonly UjatTypedScheduleRow[]): UjatTypedScheduleRow[] {
+  const rank = createRegionRank()
+  return rows.slice().sort((a, b) => {
+    const byRegion = rank(a.regionCode) - rank(b.regionCode)
+    return byRegion !== 0 ? byRegion : (a.displayOrder ?? 0) - (b.displayOrder ?? 0)
+  })
 }
 
 function formatTypedScheduleLines(rows: UjatTypedScheduleRow[]): string {
-  const lines = rows
-    .slice()
-    .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
+  const lines = sortRowsByRegionThenOrder(rows)
     .map(row => {
       const region = row.regionCode ? regionLabelByKey(row.regionCode) : ''
       const date = typedDateLabel(row)
@@ -90,7 +116,8 @@ function formatTypedScheduleLines(rows: UjatTypedScheduleRow[]): string {
 
 /**
  * 지역별 일정 행을 같은 날짜끼리 묶는다 — 상세 공통 정보 시안(4082:89939)
- * 「서울, 경기, 대전, 인천 : 2026.02.25(수)」 형식. 날짜 순서는 입력(displayOrder) 순서를 따른다.
+ * 「서울, 경기, 대전, 인천 : 2026.02.25(수)」 형식. 날짜 순서는 입력(displayOrder) 순서,
+ * 한 날짜 안의 지역 순서는 지역 관리 순서를 따른다.
  */
 function formatTypedScheduleLinesGroupedByDate(rows: UjatTypedScheduleRow[]): string {
   const groups = new Map<string, string[]>()
@@ -98,16 +125,22 @@ function formatTypedScheduleLinesGroupedByDate(rows: UjatTypedScheduleRow[]): st
     .slice()
     .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
     .forEach(row => {
-      const region = row.regionCode ? regionLabelByKey(row.regionCode) : ''
+      const regionCode = row.regionCode?.trim() ?? ''
       const date = typedDateLabel(row)
-      if (!region && date === '-') return
-      const regions = groups.get(date) ?? []
-      if (region && !regions.includes(region)) regions.push(region)
-      groups.set(date, regions)
+      if (!regionCode && date === '-') return
+      const regionCodes = groups.get(date) ?? []
+      if (regionCode && !regionCodes.includes(regionCode)) regionCodes.push(regionCode)
+      groups.set(date, regionCodes)
     })
-  const lines = [...groups.entries()].map(([date, regions]) =>
-    regions.length > 0 ? `${regions.join(', ')} : ${date}` : date
-  )
+  const rank = createRegionRank()
+  const lines = [...groups.entries()].map(([date, regionCodes]) => {
+    const regions = regionCodes
+      .slice()
+      .sort((a, b) => rank(a) - rank(b))
+      .map(regionLabelByKey)
+      .filter((label, index, labels) => labels.indexOf(label) === index)
+    return regions.length > 0 ? `${regions.join(', ')} : ${date}` : date
+  })
   return lines.length > 0 ? lines.join('\n') : '-'
 }
 

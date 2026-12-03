@@ -58,6 +58,7 @@ import {
   getScheduleEventPerScheduleExtraPlan,
   isScheduleEducationAndIpsBothPerSchedule,
   padCurriculumSessionLabel,
+  hasOnlyAutomaticRegularCurriculumLabels,
   padEventScheduleLabel,
   scheduleDetailsPreEducationSyncEqual,
   shouldAllowScheduleProgressGroupAdd,
@@ -3108,7 +3109,16 @@ function CurriculumSection({
     if (current.length === 0) return
     const next = applyCurriculumPreEducationBlock(current, curriculumPreEducation, sessionRoundKind)
     if (curriculumSessionsPreEducationSyncEqual(current, next)) return
-    editForm.setValue('curriculumSessions', next, { shouldDirty: true })
+    // Mount-time relabeling is presentation only. A dirty field-array write
+    // recomputes dirty metadata for unrelated mount-time sponsor/KPI effects.
+    const baseline = editForm.formState.defaultValues
+    const labelOnlyAtBaseline =
+      baseline?.educationStructure === 'curriculum' &&
+      baseline.sessionRound === sessionRoundKind &&
+      baseline.scheduleCurriculumPreEducation === curriculumPreEducation &&
+      JSON.stringify(baseline.curriculumSessions) === JSON.stringify(current) &&
+      hasOnlyAutomaticRegularCurriculumLabels(next, current, sessionRoundKind)
+    editForm.setValue('curriculumSessions', next, { shouldDirty: !labelOnlyAtBaseline })
   }, [curriculumPreEducation, editForm, isFormEdit, sessionRoundKind, fields.length])
 
   if (watchedStructure === 'schedule') return null

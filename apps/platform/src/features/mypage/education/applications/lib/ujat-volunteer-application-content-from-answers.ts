@@ -1,11 +1,13 @@
 import {
   UJAT_PROGRAM_APPLICATION_FORM_VOLUNTEER_IDS,
+  UJAT_PROGRAM_APPLICATION_VOLUNTEER_APPLICATION_TYPE_OPTIONS,
   UJAT_PROGRAM_APPLICATION_VOLUNTEER_EDUCATION_EXPERIENCE_OPTION_IDS,
   UJAT_PROGRAM_APPLICATION_VOLUNTEER_GRADE_OPTIONS,
   UJAT_PROGRAM_APPLICATION_VOLUNTEER_PREFERRED_REGION_ITEMS,
   UJAT_PROGRAM_APPLICATION_VOLUNTEER_ROUTE_OPTIONS,
   UJAT_PROGRAM_APPLICATION_VOLUNTEER_ROUTE_OTHER_VALUE,
 } from '@jakorea/form-schema/paragraph-ids/ujat-program-application-form-volunteer-draft'
+import { formatDisplayClock, formatDisplayDate } from '@/shared/lib/format-display-date'
 import type { EducationUjatVolunteerApplicationContent } from '../model/types'
 
 const OVERLAY = {
@@ -15,6 +17,7 @@ const OVERLAY = {
   major: 'ujatVolunteerApplication.major',
   applicationRoute: 'ujatVolunteerApplication.applicationRoute',
   applicationRouteOther: 'ujatVolunteerApplication.applicationRouteOther',
+  applicationType: 'ujatVolunteerApplication.applicationType',
   hasExperience: 'ujatVolunteerApplication.hasExperience',
   previousYear: 'ujatVolunteerApplication.previousYear',
   previousTerm: 'ujatVolunteerApplication.previousTerm',
@@ -27,8 +30,10 @@ const EMPTY: EducationUjatVolunteerApplicationContent = {
   major: '',
   educationExperienceLabel: '',
   applicationRouteLabel: '',
+  applicationTypeLabel: '',
   previousTermLabel: '',
   interviewScheduleLabel: '',
+  interviewAssignedLabel: '',
 }
 
 const REGION_CODE_TO_SLUG: Record<string, string> = {
@@ -120,6 +125,24 @@ function isOpaqueScheduleToken(value: string): boolean {
   return /^(interview-slot|schedule):/i.test(trimmed)
 }
 
+/** 면접 선택지 키 `interview-option:YYYY-MM-DDTHH:mm-HH:mm` (신청 폼 시각 그대로, 시간대 변환 없음) */
+const INTERVIEW_OPTION_TOKEN = /^interview-option:(\d{4}-\d{2}-\d{2})T(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/i
+
+/**
+ * 면접 선택지 키를 「2026년 11월 16일(월) 04:00 ~ 04:30」 문구로 바꾼다.
+ * 키 형식이 아니면 그대로 두고, 해석할 수 없는 키는 빈 문자열(내부 키를 화면에 내보내지 않음).
+ */
+function formatInterviewOptionToken(value: string): string {
+  const trimmed = value.trim()
+  if (!/^interview-option:/i.test(trimmed)) return trimmed
+  const match = INTERVIEW_OPTION_TOKEN.exec(trimmed)
+  if (!match) return ''
+  const [, date, startHour, startMinute, endHour, endMinute] = match
+  const dateLabel = formatDisplayDate(date)
+  if (!dateLabel) return ''
+  return `${dateLabel} ${formatDisplayClock(Number(startHour), Number(startMinute))} ~ ${formatDisplayClock(Number(endHour), Number(endMinute))}`
+}
+
 function mapInterviewSlotToken(raw: unknown): string {
   const record = asRecord(raw)
   if (record) {
@@ -131,7 +154,7 @@ function mapInterviewSlotToken(raw: unknown): string {
   }
   const text = readTrimmed(raw)
   if (!text || isOpaqueScheduleToken(text)) return ''
-  return text
+  return formatInterviewOptionToken(text)
 }
 
 function mapInterviewScheduleLabel(raw: unknown): string {
@@ -146,10 +169,16 @@ function mapInterviewScheduleLabel(raw: unknown): string {
       .split('|')
       .map(part => part.trim())
       .filter(part => part && !isOpaqueScheduleToken(part))
+      .map(formatInterviewOptionToken)
+      .filter(Boolean)
       .join('\n')
   }
   if (Array.isArray(record.selectedLabels)) {
-    const labels = record.selectedLabels.map(item => readTrimmed(item)).filter(label => label && !isOpaqueScheduleToken(label))
+    const labels = record.selectedLabels
+      .map(item => readTrimmed(item))
+      .filter(label => label && !isOpaqueScheduleToken(label))
+      .map(formatInterviewOptionToken)
+      .filter(Boolean)
     if (labels.length > 0) return labels.join('\n')
   }
   return ''
@@ -159,6 +188,34 @@ function withUnit(value: string, unit: '기' | '년'): string {
   const trimmed = value.trim()
   if (!trimmed) return ''
   return trimmed.endsWith(unit) ? trimmed : `${trimmed}${unit}`
+}
+
+function withYearUnit(value: string): string {
+  const year = value.trim().replace(/\s*년도?$/u, '')
+  return year ? `${year}년도` : ''
+}
+
+function mapApplicationTypeLabel(raw: unknown): string {
+  const token = unwrapChoice(raw)
+  if (!token) return ''
+  const option = UJAT_PROGRAM_APPLICATION_VOLUNTEER_APPLICATION_TYPE_OPTIONS.find(
+    item => item.value === token.toLowerCase() || item.label === token,
+  )
+  return option?.label ?? token
+}
+
+/** 배정된 면접 시작 시각과 같은 슬롯의 문구. 시각 비교는 Instant 기준. */
+function assignedInterviewLabel(slots: unknown, assignedStartAt: unknown): string {
+  const assigned = readTrimmed(assignedStartAt)
+  if (!assigned || !Array.isArray(slots)) return ''
+  const assignedMs = Date.parse(assigned)
+  if (!Number.isFinite(assignedMs)) return ''
+  for (const slot of slots) {
+    const record = asRecord(slot)
+    const startMs = Date.parse(readTrimmed(record?.startAt))
+    if (Number.isFinite(startMs) && startMs === assignedMs) return readTrimmed(record?.label)
+  }
+  return ''
 }
 
 function mapPreviousTermLabel(answers: Record<string, unknown>, paragraphId: string): string {
@@ -173,7 +230,8 @@ function mapPreviousTermLabel(answers: Record<string, unknown>, paragraphId: str
   const yearRaw =
     yearFromRecord ||
     readTrimmed(pickDeep(answers, [OVERLAY.previousYear, 'previousYear', 'activityYear']))
-  return [withUnit(termRaw, '기'), withUnit(yearRaw, '년')].filter(Boolean).join(' ')
+  // 시안: 「30기, 2023년도」
+  return [withUnit(termRaw, '기'), withYearUnit(yearRaw)].filter(Boolean).join(', ')
 }
 
 function mapGradeLabel(raw: unknown): string {
@@ -232,8 +290,23 @@ export function hasUjatVolunteerApplicationProfile(
   return Object.values(content).some(value => value.trim().length > 0)
 }
 
+/**
+ * BE `interviewAvailabilitySlots[].label`만 읽는다(시간대 변환·포맷 없음).
+ * 필드가 없거나(배포 전) 배열이 아니면 빈 배열. 같은 문구는 한 번만 둔다.
+ */
+export function interviewAvailabilityLabelsFromSlots(slots: unknown): string[] {
+  if (!Array.isArray(slots)) return []
+  const labels: string[] = []
+  for (const slot of slots) {
+    const label = readTrimmed(asRecord(slot)?.label)
+    if (label && !labels.includes(label)) labels.push(label)
+  }
+  return labels
+}
+
 export function buildUjatVolunteerApplicationProfileFromAnswers(
   answers: Record<string, unknown> | null | undefined,
+  options?: { interviewAvailabilitySlots?: unknown; assignedInterviewStartAt?: unknown },
 ): EducationUjatVolunteerApplicationContent | undefined {
   if (!answers) return undefined
   const ids = UJAT_PROGRAM_APPLICATION_FORM_VOLUNTEER_IDS
@@ -276,10 +349,18 @@ export function buildUjatVolunteerApplicationProfileFromAnswers(
     routeOther ?? basic?.applicationRouteOther,
   )
 
-  const previousTermLabel = mapPreviousTermLabel(answers, ids.previousTerm)
-  const interviewScheduleLabel = mapInterviewScheduleLabel(
-    pickDeep(answers, [ids.interviewSchedule, 'interviewSchedule', 'interviewPreferredSlots']),
+  const applicationTypeLabel = mapApplicationTypeLabel(
+    pickDeep(answers, [OVERLAY.applicationType, 'applicationType']) ?? basic?.applicationType,
   )
+  const previousTermLabel = mapPreviousTermLabel(answers, ids.previousTerm)
+  // 정본은 BE 슬롯 문구. answers에는 `interview-slot:{id}` 키만 있어 화면 문구로 바꿀 수 없다.
+  const slotLabels = interviewAvailabilityLabelsFromSlots(options?.interviewAvailabilitySlots)
+  const interviewScheduleLabel =
+    slotLabels.length > 0
+      ? slotLabels.join('\n')
+      : mapInterviewScheduleLabel(
+          pickDeep(answers, [ids.interviewSchedule, 'interviewSchedule', 'interviewPreferredSlots']),
+        )
 
   const content: EducationUjatVolunteerApplicationContent = {
     preferredRegion,
@@ -288,8 +369,13 @@ export function buildUjatVolunteerApplicationProfileFromAnswers(
     major,
     educationExperienceLabel,
     applicationRouteLabel,
+    applicationTypeLabel,
     previousTermLabel,
     interviewScheduleLabel,
+    interviewAssignedLabel:
+      slotLabels.length > 0
+        ? assignedInterviewLabel(options?.interviewAvailabilitySlots, options?.assignedInterviewStartAt)
+        : '',
   }
   return hasUjatVolunteerApplicationProfile(content) ? content : undefined
 }

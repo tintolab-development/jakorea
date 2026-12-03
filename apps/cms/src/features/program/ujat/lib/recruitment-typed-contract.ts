@@ -32,6 +32,7 @@ export type UjatRecruitmentTypedRequestFields = {
   finalPassAnnouncementMethod?: string | null
   interviewMethod?: string | null
   volunteerTargetDetail?: string | null
+  activityTerm?: string | null
   noticeExposureTiming?: RecruitmentNoticeExposureTiming | null
   volunteerTargets?: string[] | null
   remarksNotApplicable?: boolean | null
@@ -216,6 +217,16 @@ export function interviewConfigToLegacyOverlayRecord(
   return out
 }
 
+/** Preserve an explicit empty RHF or canonical row value; only absence permits legacy fallback. */
+export function resolveUjatRecruitmentEditInterviewSeed(
+  formConfig: unknown,
+  rowConfig: RecruitmentInterviewConfig | null | undefined,
+  legacyConfig: RecruitmentInterviewConfig | null | undefined
+): RecruitmentInterviewConfig | null | undefined {
+  const fromForm = parseRecruitmentInterviewConfig(formConfig)
+  return fromForm !== undefined ? fromForm : rowConfig !== undefined ? rowConfig : legacyConfig
+}
+
 export function overlayRecordToInterviewConfig(
   record: Record<string, unknown>,
   namespace: string
@@ -230,6 +241,35 @@ export function overlayRecordToInterviewConfig(
       exceptions: [],
     }
   )
+}
+
+/**
+ * Use the live edit bridge for the active half only. No shared template/store
+ * fallback is allowed. A cleared bridge is an explicit empty configuration.
+ * Preserve incomplete exception blocks so validation cannot silently discard
+ * a missing date during overlay-to-row conversion.
+ */
+export function resolveUjatRecruitmentEditInterviewConfig(
+  formConfig: unknown,
+  half: 'h1' | 'h2',
+  liveRecord: Record<string, unknown> | null
+): unknown {
+  if (liveRecord == null) return formConfig
+  const namespace = ujatVolunteerRecruitInterviewNamespace(half)
+  const prefix = `${namespace}.`
+  const keys = Object.keys(liveRecord)
+  if (keys.length > 0 && !keys.some(key => key.startsWith(prefix))) return formConfig
+
+  const snapshot = { ...liveRecord }
+  const exceptionPrefix = `${prefix}exception.`
+  for (const key of keys) {
+    if (!key.startsWith(exceptionPrefix)) continue
+    const id = key.slice(exceptionPrefix.length).split('.')[0]
+    if (!/^\d+$/.test(id)) continue
+    const dateKey = `${exceptionPrefix}${id}.exceptionDate`
+    if (!Object.prototype.hasOwnProperty.call(snapshot, dateKey)) snapshot[dateKey] = ''
+  }
+  return overlayRecordToInterviewConfig(snapshot, namespace)
 }
 
 export function interviewConfigHasSelectedSlots(
@@ -323,6 +363,7 @@ export function assignUjatTypedRecruitmentRequestFields(
   if (row.volunteerTargetDetail !== undefined) {
     body.volunteerTargetDetail = row.volunteerTargetDetail
   }
+  if (row.activityTerm !== undefined) body.activityTerm = row.activityTerm
   if (row.noticeExposureTiming !== undefined) {
     body.noticeExposureTiming = row.noticeExposureTiming
   }
@@ -363,6 +404,9 @@ export function readUjatTypedRecruitmentWindowFields(
   if ('volunteerTargetDetail' in row) {
     next.volunteerTargetDetail =
       typeof row.volunteerTargetDetail === 'string' ? row.volunteerTargetDetail : null
+  }
+  if ('activityTerm' in row) {
+    next.activityTerm = typeof row.activityTerm === 'string' ? row.activityTerm : null
   }
   if ('noticeExposureTiming' in row) {
     next.noticeExposureTiming = isRecruitmentNoticeExposureTiming(row.noticeExposureTiming)

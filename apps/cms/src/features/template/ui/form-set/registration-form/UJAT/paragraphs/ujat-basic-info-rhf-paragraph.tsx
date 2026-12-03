@@ -96,7 +96,11 @@ export function UjatBasicInfoRHFParagraph({
   lockDetailedProgramToNone = false,
 }: UjatBasicInfoRHFParagraphProps) {
   const formValues = useWatch({ control: infoForm.control }) as ProgramDetailEditFormValues
-  const { catalogReady, onSelectOpenChange } = useRegistrationCatalogReady()
+  const { catalogReady: catalogOpened, onSelectOpenChange } = useRegistrationCatalogReady()
+  // 저장된 후원사 값이 있으면 목록을 불러와 id가 아닌 이름으로 보이게 한다.
+  const catalogReady =
+    catalogOpened ||
+    (Boolean(formValues.sponsorId) && String(formValues.sponsorId) !== UJAT_SPONSOR_ALL_VALUE)
   const sponsorCatalogQuery = useSponsorSelectOptions(catalogReady)
   // 등록 양식 담당자 선택지 — contactPrivacy=MASKED(후원사 선택 후에만 조회, 데이터 관리 RAW 캐시와 분리, 정책 32·37)
   const contactsQuery = useProgramSponsorContactsMaskedQuery(
@@ -336,7 +340,7 @@ export function UjatBasicInfoRHFParagraph({
                 inputSize="small"
                 value={String(formValues.title ?? '')}
                 onChange={event => setField(infoForm, 'title', event.target.value)}
-                placeholder="대표 프로그램명을 입력해 주세요"
+                placeholder="프로그램 관리명을 입력해 주세요"
                 width="100%"
               />
             }
@@ -350,7 +354,7 @@ export function UjatBasicInfoRHFParagraph({
                 <CmsSelect
                   withAllOption={false}
                   inputSize="small"
-                  placeholder="선택해 주세요"
+                  placeholder="세부 프로그램명을 선택해 주세요"
                   width="100%"
                   options={detailedProgramOptions}
                   value={detailedProgramSelectValue}
@@ -429,7 +433,7 @@ export function UjatBasicInfoRHFParagraph({
                 <CmsSelect
                   withAllOption={false}
                   inputSize="small"
-                  placeholder="선택해 주세요"
+                  placeholder="사업 분야를 선택해 주세요"
                   width={UJAT_BASIC_INFO_COMPACT_SELECT_WIDTH}
                   options={[...TEMPLATE_FORM_BUSINESS_AREA_OPTIONS]}
                   value={String(formValues.businessArea ?? '')}
@@ -657,7 +661,7 @@ export function UjatBasicInfoRHFParagraph({
               <CmsSelect
                 withAllOption={false}
                 inputSize="small"
-                placeholder="선택해 주세요"
+                placeholder="IPS 유형을 선택해 주세요"
                 width={UJAT_BASIC_INFO_COMPACT_SELECT_WIDTH}
                 options={[...PROGRAM_REGISTRATION_IPS_CATEGORY_OPTIONS]}
                 value={String(formValues.ipsCategory ?? '')}

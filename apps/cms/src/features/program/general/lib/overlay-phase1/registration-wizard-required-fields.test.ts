@@ -33,6 +33,34 @@ const orgCtx: GeneralProgramRegistrationRequiredFieldContext = {
 }
 
 describe('registration-wizard-required-fields', () => {
+  it('참여자 유형 전체 미선택은 필수 오류이고 명시적으로 선택하면 해소된다', () => {
+    const values = createDefaultRegistrationWizardUiValues()
+    const emptyParticipant = values.extras.participant
+    expect(emptyParticipant).toEqual({
+      individual: false,
+      organization: false,
+      teacherInstructor: false,
+      volunteer: false,
+    })
+    expect(
+      listIncompleteRegistrationWizardRequiredFields(values, {
+        ...orgCtx,
+        participant: emptyParticipant,
+      })
+    ).toContain('basicInfo.audience')
+    for (const participant of [
+      { ...emptyParticipant, individual: true },
+      { ...emptyParticipant, organization: true },
+      { ...emptyParticipant, teacherInstructor: true },
+      { ...emptyParticipant, volunteer: true },
+    ]) {
+      const selected = createDefaultRegistrationWizardUiValues({ participant })
+      expect(
+        listIncompleteRegistrationWizardRequiredFields(selected, { ...orgCtx, participant })
+      ).not.toContain('basicInfo.audience')
+    }
+  })
+
   it('빈 기본값은 공통정보 필수 키를 내고 Zod도 실패한다', () => {
     const values = createDefaultRegistrationWizardUiValues()
     const keys = listIncompleteRegistrationWizardRequiredFields(values, orgCtx)

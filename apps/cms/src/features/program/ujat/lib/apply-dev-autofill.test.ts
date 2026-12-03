@@ -69,7 +69,10 @@ import {
   peekUjatApplicationVolunteerOverlayRecord,
   resetUjatApplicationVolunteerOverlayStoreForTests,
 } from '@/features/template/ui/form-set/application-form/UJAT-volunteer/ujat-application-volunteer-overlay-sync'
-import { resetGeneralApplicationOverlayStoreForTests } from '@/features/template/ui/form-set/application-form/shared/general-application-overlay-sync'
+import {
+  peekGeneralApplicationOverlayRecord,
+  resetGeneralApplicationOverlayStoreForTests,
+} from '@/features/template/ui/form-set/application-form/shared/general-application-overlay-sync'
 
 const YEAR = 2026
 const VOLUNTEER_CODE = 'recruitment-ujat-volunteer'
@@ -160,8 +163,10 @@ describe.each(UJAT_DEV_AUTOFILL_CASE_IDS)('%s — 6단계 적용', caseId => {
     expect(result.typedRecruitment.volunteerH1.volunteerInterviewConfig).not.toEqual(
       result.typedRecruitment.volunteerH2.volunteerInterviewConfig
     )
-    expect(peekUjatApplicationInstitutionOverlayRecord('application-ujat-school')['ujatApplication.applicationRegion']).toBeTruthy()
-    expect(peekUjatApplicationVolunteerOverlayRecord('application-ujat-volunteer')['ujatVolunteerApplication.universityName']).toBe('한국대학교')
+    // 신청 양식 입력 칸은 신청자가 직접 적는 값 — 자동입력에서도 비워 둔다.
+    expect(Object.keys(peekUjatApplicationInstitutionOverlayRecord('application-ujat-school'))).toEqual([])
+    expect(Object.keys(peekGeneralApplicationOverlayRecord('application-ujat-school'))).toEqual([])
+    expect(Object.keys(peekUjatApplicationVolunteerOverlayRecord('application-ujat-volunteer'))).toEqual([])
     const sessionCodes = peekRegistrationWizardSessionDrafts().map(entry => entry.templateCode).sort()
     expect(sessionCodes).toEqual(['application-ujat-school', 'application-ujat-volunteer'])
   })
@@ -257,14 +262,14 @@ describe('케이스 전환 잔류값', () => {
     expect(h1Pre).toHaveLength(1)
     expect(h1Pre[0]?.excludedDates).toEqual([])
 
-    const institutionApp = peekUjatApplicationInstitutionOverlayRecord('application-ujat-school')
-    expect(Object.keys(institutionApp['ujatApplication.gradeDetailByBlock'] as object)).toEqual(['ujat-dev-grade-1'])
+    expect(Object.keys(peekUjatApplicationInstitutionOverlayRecord('application-ujat-school'))).toEqual([])
     const session = peekRegistrationWizardSessionDrafts().find(entry => entry.templateCode === 'application-ujat-school')
-    expect(session?.editorState?.ujatGradeApplicationBlockIds).toEqual(['ujat-dev-grade-1'])
+    expect(session?.editorState).toEqual({})
+    expect(session?.overlay).toEqual({})
     const volunteerSession = peekRegistrationWizardSessionDrafts().find(
       entry => entry.templateCode === 'application-ujat-volunteer'
     )
-    expect(volunteerSession?.editorState).toEqual({ ujatVolunteerApplicationType: 'ujat-graduate' })
+    expect(volunteerSession?.editorState).toEqual({})
   })
 
   it('REG-03 → REG-02: H2 D-7 노출 옵션이 남지 않는다', async () => {
@@ -299,11 +304,7 @@ describe('선택된 운영 양식 버킷', () => {
     expect(result.typedRecruitment.volunteerH2.interviewStartDate).toBeTruthy()
     expect(Object.keys(peekUjatRecruitVolunteerOverlayRecord('recruitment-ujat-volunteer-copy-dev'))).toEqual([])
     expect(Object.keys(peekUjatRecruitVolunteerOverlayRecord(VOLUNTEER_CODE))).toEqual([])
-    expect(
-      peekUjatApplicationInstitutionOverlayRecord('application-ujat-school-copy-dev')[
-        'ujatApplication.applicationRegion'
-      ]
-    ).toBeTruthy()
+    expect(Object.keys(peekUjatApplicationInstitutionOverlayRecord('application-ujat-school-copy-dev'))).toEqual([])
     expect(Object.keys(peekUjatApplicationInstitutionOverlayRecord('application-ujat-school'))).toEqual([])
     // 고른 양식의 세션 draft가 없으면 기본 seed로 덮지 않고 직접 확인을 요구한다.
     expect(result.manualInputRequired).toContain('application.institution.draft')
@@ -442,7 +443,7 @@ describe('GET recruitments[] 재수화', () => {
     expect(h2?.interviewEndAt).toBe(`${plan.halves.h2.interview.end}T00:00:00+09:00`)
   })
 
-  it('remote 스냅샷이 비면 교육 지역 GET으로 채우고, 빈 목록일 때만 REGIONS_EMPTY', async () => {
+  it('remote 스냅샷이 비면 교육 지역 GET으로 채우고, 빈 목록일 때만 REGIONS_EMPTY(후원사 없어도 통과)', async () => {
     vi.mocked(shouldUseUjatEducationRegionsRemoteApi).mockReturnValue(true)
     vi.mocked(listUjatEducationRegionsActiveRemoteService).mockResolvedValue([
       {
@@ -457,8 +458,8 @@ describe('GET recruitments[] 재수화', () => {
         hasUsageHistory: false,
       },
     ])
-    await expect(resolveUjatDevAutofillDependencies('REG-01')).rejects.toMatchObject({
-      code: 'SPONSORS_EMPTY',
+    await expect(resolveUjatDevAutofillDependencies('REG-01')).resolves.toMatchObject({
+      sponsor: { sponsorId: '', contactId: '' },
     })
     expect(listUjatEducationRegionsActiveRemoteService).toHaveBeenCalledTimes(1)
   })

@@ -90,7 +90,7 @@ export function UjatInstitutionScheduleAssignPage({
         })
         return
       }
-      commitUjatScheduleAssignDraft(activeRegion)
+      commitUjatScheduleAssignDraft(activeRegion, programId)
       setConfirmOpen(false)
       showAlert({
         title: '저장 완료',
@@ -99,7 +99,7 @@ export function UjatInstitutionScheduleAssignPage({
     } finally {
       setConfirmLoading(false)
     }
-  }, [activeRegion, remoteEnabled, showAlert])
+  }, [activeRegion, programId, remoteEnabled, showAlert])
 
   return (
     <div className="ujat-schedule-assign-page">
@@ -136,7 +136,7 @@ export function UjatInstitutionScheduleAssignPage({
       />
 
       <UjatInstitutionScheduleAssignSection
-        key={activeRegion}
+        key={JSON.stringify([programId, activeRegion])}
         regionKey={activeRegion}
         programId={programId}
         onBindRemoteSave={handleBindRemoteSave}

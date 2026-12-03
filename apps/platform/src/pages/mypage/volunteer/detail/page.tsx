@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { readScopedApplicationTypeFromRoute } from '@/features/mypage/education/applications/lib/education-application-route'
 import { useAdminRegisteredNoticeRedirect } from '@/features/auth/admin-registered'
+import { usePortalMeQuery } from '@/features/auth'
 import {
   buildInProgressDetailTabItems,
   buildWithdrawnDuringDetailTabItems,
@@ -109,10 +111,6 @@ function readSection(search = window.location.search): DetailSection {
   return 'program'
 }
 
-function readVolunteerApplicationType(value: string | undefined): ProgramApplicationType | null {
-  return value === 'VOLUNTEER' ? 'VOLUNTEER' : null
-}
-
 function assertNever(_x: never): never {
   throw new Error('unreachable')
 }
@@ -134,7 +132,7 @@ export function MypageVolunteerDetailPage() {
     applicationId: string
     applicationType?: string
   }>()
-  const routeApplicationType = readVolunteerApplicationType(applicationType)
+  const routeApplicationType = readScopedApplicationTypeFromRoute(applicationType, 'VOLUNTEER')
   const remoteDetailEnabled = isRemoteApiConfigured() && routeApplicationType != null
   const [isAuthReady, setIsAuthReady] = useState(false)
   const [section, setSection] = useState(readSection)
@@ -187,9 +185,13 @@ export function MypageVolunteerDetailPage() {
     ? remoteApplicationQuery.isLoading || remoteProgramQuery.isLoading
     : false
   const isUjatVolunteer = application?.detailCase === 'ujat-volunteer'
+  // 교육계획서·교육일지 「봉사자 정보」 이름 — 세션 회원(캐시 공유)
+  const portalMeQuery = usePortalMeQuery({ enabled: isUjatVolunteer })
+  // 일정은 포기 상태 화면을 고를 때만 쓴다. 미선정 상태에서 조회하면 403이 난다.
+  const needsUjatSchedules = isUjatVolunteer && application?.displayStatus === 'withdrawn'
   const ujatSchedulesQuery = useApplicationSchedulesQuery(
-    isUjatVolunteer ? routeApplicationType : null,
-    isUjatVolunteer ? applicationId : null,
+    needsUjatSchedules ? routeApplicationType : null,
+    needsUjatSchedules ? applicationId : null,
   )
   const ujatWithdrawnView = resolveUjatVolunteerWithdrawnDetailView({
     isUjatVolunteer: Boolean(isUjatVolunteer),
@@ -198,6 +200,7 @@ export function MypageVolunteerDetailPage() {
       enabled: ujatSchedulesQuery.enabled,
       isLoading: ujatSchedulesQuery.isLoading,
       isError: ujatSchedulesQuery.isError,
+      errorCode: ujatSchedulesQuery.errorCode,
       items: ujatSchedulesQuery.items,
     },
   })
@@ -289,14 +292,14 @@ export function MypageVolunteerDetailPage() {
     if (!getDevAuthLoggedIn()) {
       navigate(
         resolveLoginRequiredPath(
-          volunteerApplicationDetailPath(applicationId || 'unknown', routeApplicationType ?? undefined),
+          `${volunteerApplicationDetailPath(applicationId || 'unknown', routeApplicationType ?? undefined)}${location.search}`,
         ),
       )
       return
     }
 
     setIsAuthReady(true)
-  }, [applicationId, navigate, routeApplicationType])
+  }, [applicationId, location.search, navigate, routeApplicationType])
 
   useEffect(() => {
     if (application && !isVolunteerRoleApplication(application)) {
@@ -380,6 +383,8 @@ export function MypageVolunteerDetailPage() {
           applicationType: application.applicationType,
           applicationId: application.id,
           programId: application.programId,
+          recruitmentId: application.recruitmentId,
+          formBindingId: application.formBindingId,
         },
         {
           onSuccess: () => {
@@ -432,11 +437,13 @@ export function MypageVolunteerDetailPage() {
   }
 
   const showBanner = shouldShowDocumentPassBanner(application)
-  const showCancelCta = shouldShowEducationApplicationCancelCta(
-    application.displayStatus,
-    application.cancellable,
-  )
+  // UJAT 서류 합격 뒤에는 프로그램 정보 탭에서도 신청 취소를 노출하지 않는다.
+  const showCancelCta =
+    !(isUjatVolunteer && application.displayStatus === 'document_passed') &&
+    shouldShowEducationApplicationCancelCta(application.displayStatus, application.cancellable)
   const appliedSection = isAppliedSection(section) ? section : 'program'
+  // UJAT 서류 합격 배너는 탭과 상관없이 노출한다. 그 외는 신청 내용 탭에서만.
+  const showDocumentPassBanner = showBanner && (isUjatVolunteer || appliedSection === 'application')
   const activitySection = isActivitySection(section)
     ? section
     : isWithdrawnDuring
@@ -485,6 +492,7 @@ export function MypageVolunteerDetailPage() {
           applicationType={routeApplicationType}
           applicationId={application.id}
           applicationInfoBody={isUjatVolunteer ? volunteerApplicationBody : undefined}
+          isUjatVolunteer={isUjatVolunteer}
         />
       )
     }
@@ -496,6 +504,8 @@ export function MypageVolunteerDetailPage() {
             applicationId={application.id}
             listTitle="배정 및 출결 현황"
             readOnly={application.displayStatus === 'withdrawn'}
+            volunteerName={portalMeQuery.data?.name}
+            volunteerRegionLabel={application.ujatVolunteerApplicationContent?.preferredRegion}
           />
         )
       }
@@ -584,7 +594,7 @@ export function MypageVolunteerDetailPage() {
         participationRoleLabel="봉사자"
       />
 
-      {showBanner && appliedSection === 'application' ? (
+      {showDocumentPassBanner ? (
         <DocumentPassBanner interviewAtLabel={application.interviewAtLabel} />
       ) : null}
 

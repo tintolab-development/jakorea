@@ -499,6 +499,7 @@ function recruitmentRow(input: {
           ...(source?.volunteerTargetDetail !== undefined
             ? { volunteerTargetDetail: source.volunteerTargetDetail }
             : {}),
+          ...(source?.activityTerm?.trim() ? { activityTerm: source.activityTerm.trim() } : {}),
           ...(source?.noticeExposureTiming !== undefined
             ? { noticeExposureTiming: source.noticeExposureTiming }
             : {}),
@@ -672,6 +673,7 @@ export function buildUjatNewVolunteerHalfRowRequests(
       ...(row.volunteerTargetDetail !== undefined
         ? { volunteerTargetDetail: row.volunteerTargetDetail }
         : {}),
+      ...(row.activityTerm?.trim() ? { activityTerm: row.activityTerm.trim() } : {}),
       ...(row.noticeExposureTiming !== undefined
         ? { noticeExposureTiming: row.noticeExposureTiming }
         : {}),
@@ -738,6 +740,12 @@ function withUjatCreateRowCopy(
           ? 'volunteer_h2'
           : 'volunteer_h1'
     const display = resolveUjatRecruitDisplayProgram(program, kind)
+    // Typed registration RHF stores media on the canonical recruitment row, not in overlay.
+    // Copy only during CREATE: the backend rejects media fields on the existing-row PATCH.
+    const typedRow = program.programRecruitments?.find(candidate =>
+      candidate.recruitmentType === row.recruitmentType &&
+      (kind === 'institution' || candidate.recruitTerm === row.recruitTerm)
+    )
     const publicTitle = resolveUjatRecruitAnnouncementTitle(display, kind)
     const { interviewStartAt: _start, interviewEndAt: _end, ...rowWithoutInterview } = row
     const programRangeKey =
@@ -752,6 +760,9 @@ function withUjatCreateRowCopy(
       row.operationEndDate ?? dateOnlyValue(programRange?.end as string | undefined)
     return {
       ...(kind === 'institution' ? row : rowWithoutInterview),
+      ...(typedRow?.thumbnailFileObjectId !== undefined
+        ? { thumbnailFileObjectId: typedRow.thumbnailFileObjectId }
+        : {}),
       announcementTitle: publicTitle !== '-' ? publicTitle : undefined,
       programDescription: display.description || undefined,
       recruitmentGuide: display.recruitmentGuide || undefined,
@@ -856,8 +867,7 @@ export function fromListItem(dto: AdminProgramListItemDto): Program {
     ...resolveBusinessPeriodDates(dto),
     lifecycleStatus,
     listDeleteBlocked: resolveProgramListDeleteBlocked({
-      lifecycleStatus,
-      ujatProgressStatus: ujatProgressStatus ?? undefined,
+      deletable: dto.deletable,
       participantApprovedCount: dto.participantApprovedCount,
       approvedOrganizationApplicationCount: dto.approvedOrganizationApplicationCount,
       participatingSchoolCount: dto.participatingSchoolCount ?? dto.participatingOrganizationCount,
@@ -895,6 +905,26 @@ export function fromListItem(dto: AdminProgramListItemDto): Program {
   })
 }
 
+/** Read legacy canonical detail fields only when the GET field is absent; never read a region or template overlay. */
+function readLegacyEducationTargetDetail(serviceDetailJson: string | undefined): string | undefined {
+  if (!serviceDetailJson) return undefined
+  try {
+    const root = recordOf(JSON.parse(serviceDetailJson) as unknown)
+    const program = recordOf(root?.program)
+    const common = recordOf(program?.generalCommonInfo) ?? recordOf(root?.generalCommonInfo)
+    const participant = recordOf(common?.participantRecruitmentInfo)
+    for (const source of [root, program, participant]) {
+      if (!source || !Object.prototype.hasOwnProperty.call(source, 'educationTargetDetail')) continue
+      const value = source.educationTargetDetail
+      if (value === null) return ''
+      if (typeof value === 'string') return value.trim()
+    }
+  } catch {
+    // An invalid or missing legacy snapshot is not an authoritative value.
+  }
+  return undefined
+}
+
 export function fromDetail(
   dto: ProgramResponse,
   typedDetail?: UjatTypedDetail
@@ -905,6 +935,8 @@ export function fromDetail(
     periodStatus?: string
     remarks?: string
     businessField?: string
+    /** BE #240 — 목록과 같은 서버 계산 진행 현황. UJAT 계열 외·근거 부족이면 null */
+    ujatProgressStatus?: string | null
   }
   const rawOverlay = applyStoredUjatTypedHalvesToOverlay(
     parseRegistrationOverlay(dto.serviceDetailJson),
@@ -1029,10 +1061,16 @@ export function fromDetail(
       : typedDetail
   const title = echoProgramManagementTitle(dto.title, dtoExt.nameKo)
   const periodStatus = dtoExt.periodStatus
-  const ujatProgressStatus = resolveUjatProgressStatus({
-    ujatProgressStatus: details.ujatProgressStatus,
-    periodStatus,
-  })
+  // 진행 현황 정본: 상세 응답 루트 `ujatProgressStatus`(목록과 같은 서버 계산값, BE #240).
+  // 키가 오면 null도 그대로 「미확정」으로 둔다(저장 스냅샷·periodStatus로 대체하지 않음).
+  // 키가 없는 구버전 서버에서만 기존 해석을 쓴다.
+  const hasRootUjatProgressStatus = Object.prototype.hasOwnProperty.call(dto, 'ujatProgressStatus')
+  const ujatProgressStatus = hasRootUjatProgressStatus
+    ? normalizeUjatProgressStatus(dtoExt.ujatProgressStatus)
+    : resolveUjatProgressStatus({
+        ujatProgressStatus: details.ujatProgressStatus,
+        periodStatus,
+      })
   const lifecycleStatus =
     toTypedProgramLifecycleStatus(dto.lifecycleStatus) ??
     mapPeriodStatusToLifecycle(periodStatus) ??
@@ -1096,6 +1134,9 @@ export function fromDetail(
       textbookNameEn: dto.textbookNameEn,
       schoolId: dto.schoolId,
       district: dto.district,
+      educationTargetDetail: Object.prototype.hasOwnProperty.call(dto, 'educationTargetDetail')
+        ? dto.educationTargetDetail?.trim() ?? ''
+        : readLegacyEducationTargetDetail(dto.serviceDetailJson),
       targetLevel: persistedTargetLevels[0],
       targetLevels:
         columnSource !== undefined || persistedTargetLevels.length > 0

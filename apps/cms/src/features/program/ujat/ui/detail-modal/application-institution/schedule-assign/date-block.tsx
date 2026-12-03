@@ -12,7 +12,9 @@ import {
   buildGradeOptionsForInstitution,
   formatScheduleAssignSchoolLabel,
   isScheduleAssignBlockedInstitution,
+  isScheduleAssignGradeTakenByOtherRow,
   sumSelectedGradeClassCount,
+  type ScheduleAssignGradeOwnerIndex,
 } from './utils'
 
 const TOTAL_PLACEHOLDER = '학교 및 배정 학급을 선택해 주세요'
@@ -20,16 +22,21 @@ const TOTAL_PLACEHOLDER = '학교 및 배정 학급을 선택해 주세요'
 export function UjatInstitutionScheduleAssignDateBlock({
   title,
   day,
+  assignmentDisabled = false,
   schoolOptions,
   organizationNamesByApplicationId,
+  gradeOwnerIndex,
   onAddRow,
   onUpdateRow,
   onRemoveRow,
 }: {
   title: string
   day: UjatScheduleAssignDayState
+  assignmentDisabled?: boolean
   schoolOptions: UjatInstitutionApplicationRow[]
   organizationNamesByApplicationId: Record<string, string>
+  /** 지역 화면 전체 배정 행 기준 — 다른 배정 항목이 고른 학급은 비활성 */
+  gradeOwnerIndex: ScheduleAssignGradeOwnerIndex
   onAddRow: () => void
   onUpdateRow: (rowId: string, patch: Partial<UjatScheduleAssignDayState['rows'][number]>) => void
   onRemoveRow: (rowId: string) => void
@@ -74,7 +81,7 @@ export function UjatInstitutionScheduleAssignDateBlock({
         ) : undefined
       }
       titleTrailing={
-        <CmsButton type="button" variant="secondary" size="medium" onClick={onAddRow}>
+        <CmsButton type="button" variant="secondary" size="medium" disabled={assignmentDisabled} onClick={onAddRow}>
           추가 배정
         </CmsButton>
       }
@@ -86,7 +93,21 @@ export function UjatInstitutionScheduleAssignDateBlock({
               row.institutionRowId != null
                 ? schoolOptions.find(s => s.id === row.institutionRowId)
                 : undefined
-            const gradeOptions = institution ? buildGradeOptionsForInstitution(institution) : []
+            const institutionRowId = row.institutionRowId
+            const gradeOptions =
+              institution && institutionRowId
+                ? buildGradeOptionsForInstitution(institution).map(option =>
+                    isScheduleAssignGradeTakenByOtherRow(gradeOwnerIndex, {
+                      isoDate: day.isoDate,
+                      rowId: row.id,
+                      institutionRowId,
+                      gradeValue: option.value,
+                      ownGradeValues: row.gradeValues,
+                    })
+                      ? { ...option, disabled: true }
+                      : option
+                  )
+                : []
             const institutionBlocked = institution
               ? isScheduleAssignBlockedInstitution(institution)
               : false
@@ -109,6 +130,7 @@ export function UjatInstitutionScheduleAssignDateBlock({
                           <CmsSelect
                             inputSize="small"
                             placeholder="학교 선택"
+                            disabled={assignmentDisabled}
                             options={schoolSelectOptions}
                             value={row.institutionRowId ?? undefined}
                             onChange={value => {
@@ -126,7 +148,7 @@ export function UjatInstitutionScheduleAssignDateBlock({
                             placeholder="배정 학급을 선택해 주세요"
                             options={gradeOptions}
                             value={row.gradeValues}
-                            disabled={!row.institutionRowId || institutionBlocked}
+                            disabled={assignmentDisabled || !row.institutionRowId || institutionBlocked}
                             onChange={values => {
                               onUpdateRow(row.id, {
                                 gradeValues: Array.isArray(values)
@@ -157,7 +179,7 @@ export function UjatInstitutionScheduleAssignDateBlock({
                     />
                   </DetailInfoForm.Row>
                 </div>
-                {showRowDelete && index > 0 ? (
+                {!assignmentDisabled && showRowDelete && index > 0 ? (
                   <div className="ujat-schedule-assign-date-block__delete-cell">
                     <ItemDeleteButton
                       className="item-delete-button"

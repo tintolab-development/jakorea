@@ -101,7 +101,7 @@ export function UjatRecruitParticipantInfoProgramEdit({
           label="교육 대상 상세"
           edit={
             <Controller
-              name="district"
+              name="educationTargetDetail"
               control={form.control}
               render={({ field }) => (
                 <CmsInput

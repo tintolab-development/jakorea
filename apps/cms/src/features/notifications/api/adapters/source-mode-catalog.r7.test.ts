@@ -28,6 +28,7 @@ function liveCatalogResponse(): NotificationTemplateVariableCatalogResponse {
         participantTypes: [],
         memberTypes: [],
         sourceMode: row.sourceMode,
+        manualInputRequired: false,
       },
     ]
     categories.set(row.categoryCode, current)

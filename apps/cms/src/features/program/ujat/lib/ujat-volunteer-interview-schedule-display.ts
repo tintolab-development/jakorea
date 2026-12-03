@@ -17,6 +17,7 @@ import {
   type UjatVolunteerInterviewScheduleData,
 } from '@/features/program/ujat/model/ujat-volunteer-interview-schedule'
 import { formatDateOnly } from '@/features/program/shared/lib/program-detail-info-constants'
+import { getSeoulCalendarDate } from '@/shared/utils/date'
 import {
   buildRecurringUnavailableLabel,
   type UnavailableDatesExclusionState,
@@ -162,6 +163,50 @@ function interviewScheduleFromOverlay(
       interviewTimeRange,
       timeUnit: inferTimeUnit(overlay[`${ns}.selectedSlotKeys`], overlay[`${ns}.timeUnit`]),
     },
+  }
+}
+
+function interviewCalendarDate(value: string | null | undefined): string | null {
+  const text = value?.trim()
+  if (!text) return null
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+    const date = dayjs(text)
+    return date.isValid() && date.format('YYYY-MM-DD') === text ? text : null
+  }
+  // A timezone-less server timestamp is a Seoul local time, not browser local time.
+  if (!/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(text)) return null
+  const timestamp = new Date(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(text) ? text : `${text}+09:00`)
+  return Number.isFinite(timestamp.getTime()) ? getSeoulCalendarDate(timestamp) : null
+}
+
+// Preserve date-only legacy rows while retaining exact server timestamps when present.
+function interviewBoundaryMillis(value: string | null | undefined): number | undefined {
+  const text = value?.trim()
+  if (!text || /^\d{4}-\d{2}-\d{2}$/.test(text)) return undefined
+  const normalized = text.replace(' ', 'T')
+  const millis = Date.parse(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(normalized)
+    ? normalized
+    : normalized + '+09:00')
+  return Number.isFinite(millis) ? millis : undefined
+}
+
+/** Assignment period and interviewConfig must come from the same volunteer half. */
+export function resolveUjatVolunteerInterviewAssignmentRange(
+  program: Program | null | undefined,
+  half: UjatVolunteerRecruitHalf
+): { startIso: string; endIso: string; startAtMs?: number; endAtMs?: number } | null {
+  const row = program ? pickUjatVolunteerRecruitmentRow(program, half) : undefined
+  const startIso = interviewCalendarDate(row?.interviewStartAt)
+  const endIso = interviewCalendarDate(row?.interviewEndAt)
+  if (!startIso || !endIso || startIso > endIso) return null
+  const startAtMs = interviewBoundaryMillis(row?.interviewStartAt)
+  const endAtMs = interviewBoundaryMillis(row?.interviewEndAt)
+  if (startAtMs != null && endAtMs != null && endAtMs <= startAtMs) return null
+  return {
+    startIso,
+    endIso,
+    ...(startAtMs == null ? {} : { startAtMs }),
+    ...(endAtMs == null ? {} : { endAtMs }),
   }
 }
 

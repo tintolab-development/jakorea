@@ -74,6 +74,12 @@ export type AlimtalkVariableCatalogEntry = {
   recruitmentTypes?: string[]
   participantTypes?: string[]
   memberTypes?: string[]
+  /**
+   * BE `manualInputRequired`. 대상 프로그램 미선택 발송에서 수신자별 직접 입력으로 받는 변수면 true
+   * (EVENT_ONLY 또는 requiresProgram=true인 SERVER_RESOLVED 중 수신자 정보로 서버가 채우지 않는 키).
+   * 프로그램을 선택한 카탈로그에서는 항상 false. 없으면(구버전 BE) sourceMode 기준 판단을 쓴다.
+   */
+  manualInputRequired?: boolean | null
 }
 
 export type AlimtalkPlaceholderDisposition =
@@ -284,10 +290,25 @@ function isMemberWithActor(recipient: RecipientLike): boolean {
 }
 
 /**
+ * 대상 프로그램 미선택 발송에서 BE가 수신자별 직접 입력으로 받는 키인지(`manualInputRequired`).
+ * 프로그램을 선택한 발송에는 적용하지 않는다(BE도 그 경우 항상 false).
+ */
+export function isAlimtalkProgramlessManualInputKey(
+  key: string,
+  catalog: AlimtalkVariableCatalogEntry[] | null | undefined,
+  programSelected: boolean
+): boolean {
+  if (programSelected) return false
+  return findCatalogEntry(catalog, key.trim())?.manualInputRequired === true
+}
+
+/**
  * 템플릿 `#{키}` 하나를 서버 치환 / 수신자 직접 입력 / 발송 불가로 나눈다.
  *
  * 카탈로그 미로드는 pending. 미등록 키는 프로그램 유무와 관계없이 blocked.
- * sourceMode=EVENT_ONLY는 enabled(local QA)와 무관하게 blocked.
+ * 대상 프로그램 미선택 + BE `manualInputRequired=true`는 sourceMode와 관계없이 수신자별 직접 입력
+ * (BE가 EVENT_ONLY·프로그램 필수 검사에서 빼고 값이 빈 수신자는 거부한다).
+ * 그 외 sourceMode=EVENT_ONLY는 enabled(local QA)와 무관하게 blocked.
  * MANUAL_ALLOWED만 수기 입력. SERVER_RESOLVED는 서버 공급(신원은 actorId 필요).
  * sourceMode 누락은 SYSTEM 레거시 외 fail-closed.
  */
@@ -303,6 +324,8 @@ export function classifyAlimtalkPlaceholderKey(input: {
 
   const item = findCatalogEntry(input.catalog, key)
   if (!item) return 'blocked'
+
+  if (!input.programSelected && item.manualInputRequired === true) return 'manual'
 
   const sourceMode = resolveAlimtalkCatalogSourceMode(item)
   if (sourceMode === 'EVENT_ONLY') return 'blocked'
@@ -364,11 +387,10 @@ export function alimtalkRecipientCoversPlaceholder(input: {
   })
   if (disposition === 'server') return true
   if (disposition === 'manual' || disposition === 'pending') {
-    return (
-      hasManualValue(input.recipient.variables, key) &&
-      !isAlimtalkReservedVariableKey(key) &&
-      !isAlimtalkSystemVariableKey(key, input.catalog)
-    )
+    if (!hasManualValue(input.recipient.variables, key)) return false
+    // BE가 직접 입력으로 받는 키는 서버 예약·SYSTEM 키라도 수신자 값으로 채운다
+    if (isAlimtalkProgramlessManualInputKey(key, input.catalog, input.programSelected)) return true
+    return !isAlimtalkReservedVariableKey(key) && !isAlimtalkSystemVariableKey(key, input.catalog)
   }
   return false
 }
@@ -550,7 +572,10 @@ export function listAlimtalkManualVariableKeys(input: {
   return manual
 }
 
-/** 수신자 variables에 실을 수동 값. 빈 문자열·예약·SYSTEM 키는 생략한다. */
+/**
+ * 수신자 variables에 실을 수동 값. 빈 문자열·예약·SYSTEM 키는 생략한다.
+ * 단 대상 프로그램 미선택 + BE `manualInputRequired=true` 키는 EVENT_ONLY라도 싣는다.
+ */
 export function pickAlimtalkRecipientSendVariables(input: {
   recipient: RecipientLike
   keys: Iterable<string>
@@ -572,7 +597,10 @@ export function pickAlimtalkRecipientSendVariables(input: {
     ) {
       continue
     }
-    if (isAlimtalkEventOnlyVariableKey(key, input.catalog)) {
+    if (
+      isAlimtalkEventOnlyVariableKey(key, input.catalog) &&
+      !isAlimtalkProgramlessManualInputKey(key, input.catalog, input.programSelected)
+    ) {
       continue
     }
     const value = input.recipient.variables?.[key]

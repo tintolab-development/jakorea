@@ -69,7 +69,7 @@ export function mapSearchResultToSelectedSchool(
 /**
  * 커리어넷 학교 구분값(`schoolGubun`, 없으면 `schoolType`) → 학교급.
  * - 「전문대학」 → 전문대학 (sch1 100322)
- * - 「대학(4년제)」 등 4년제 → 대학교 (sch1 100323)
+ * - 「대학교」「일반대학」「대학(4년제)」 등 → 대학교 (sch1 100323)
  * - 그 밖의 값(대학원 등)은 매핑하지 않는다 → 학교급 없음(학년 1~12)
  */
 export function toCareerNetSchoolLevel(item: {
@@ -80,7 +80,7 @@ export function toCareerNetSchoolLevel(item: {
   for (const value of values) {
     if (!value) continue
     if (value.includes('전문대학')) return '전문대학'
-    if (value.includes('4년제')) return '대학교'
+    if (value === '대학교' || value === '일반대학' || value.includes('4년제')) return '대학교'
   }
   return undefined
 }

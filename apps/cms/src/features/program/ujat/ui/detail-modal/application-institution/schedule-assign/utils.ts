@@ -22,6 +22,67 @@ export function buildGradeOptionsForInstitution(row: UjatInstitutionApplicationR
   }))
 }
 
+function scheduleAssignGradeKey(institutionRowId: string, gradeValue: string): string {
+  return `${institutionRowId}\u0000${gradeValue}`
+}
+
+function scheduleAssignRowKey(isoDate: string, rowId: string): string {
+  return `${isoDate}\u0000${rowId}`
+}
+
+/** 학교·학급 조합 → 그 학급을 고른 배정 행(날짜+행) 목록. 지역 화면의 모든 날짜를 본다. */
+export type ScheduleAssignGradeOwnerIndex = ReadonlyMap<string, ReadonlySet<string>>
+
+export function buildScheduleAssignGradeOwnerIndex(
+  days: Record<
+    string,
+    {
+      isoDate: string
+      rows: ReadonlyArray<{ id: string; institutionRowId: string | null; gradeValues: readonly string[] }>
+    }
+  >
+): ScheduleAssignGradeOwnerIndex {
+  const index = new Map<string, Set<string>>()
+  for (const day of Object.values(days)) {
+    for (const row of day.rows) {
+      const institutionRowId = row.institutionRowId?.trim()
+      if (!institutionRowId) continue
+      const owner = scheduleAssignRowKey(day.isoDate, row.id)
+      for (const gradeValue of row.gradeValues) {
+        const key = scheduleAssignGradeKey(institutionRowId, gradeValue)
+        const owners = index.get(key)
+        if (owners) owners.add(owner)
+        else index.set(key, new Set([owner]))
+      }
+    }
+  }
+  return index
+}
+
+/**
+ * 같은 학교 학급을 이 행이 아닌 다른 배정 행(같은 날짜의 다른 행·다른 날짜)이 이미 골랐는지.
+ * 이 행이 이미 고른 값은 해제할 수 있어야 하므로 막지 않는다.
+ */
+export function isScheduleAssignGradeTakenByOtherRow(
+  index: ScheduleAssignGradeOwnerIndex,
+  input: {
+    isoDate: string
+    rowId: string
+    institutionRowId: string
+    gradeValue: string
+    ownGradeValues: readonly string[]
+  }
+): boolean {
+  if (input.ownGradeValues.includes(input.gradeValue)) return false
+  const owners = index.get(scheduleAssignGradeKey(input.institutionRowId.trim(), input.gradeValue))
+  if (!owners || owners.size === 0) return false
+  const self = scheduleAssignRowKey(input.isoDate, input.rowId)
+  for (const owner of owners) {
+    if (owner !== self) return true
+  }
+  return false
+}
+
 /** 선택된 학년·반 개수 (= 총 배정 학급 수) */
 export function sumSelectedGradeClassCount(gradeValues: readonly UjatScheduleAssignGradeOptionValue[]): number {
   return gradeValues.length

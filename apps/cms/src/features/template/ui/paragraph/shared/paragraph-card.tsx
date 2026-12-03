@@ -70,6 +70,8 @@ export interface ParagraphCardProps {
   toggles?: ReactNode
   /** 하단 우측(단락 액션 버튼 등) */
   actions?: ReactNode
+  /** 선택 전후 높이 유지: 푸터 공간은 남기고 조작·접근성 트리에서 숨긴다. */
+  footerHidden?: boolean
 }
 
 export function ParagraphCard({
@@ -83,6 +85,7 @@ export function ParagraphCard({
   children,
   toggles,
   actions,
+  footerHidden = false,
 }: ParagraphCardProps) {
   const showFooter = toggles != null || actions != null
 
@@ -200,7 +203,12 @@ export function ParagraphCard({
       <div className="paragraph-card__header">{renderHeading()}</div>
       {children != null ? <div className="paragraph-card__slot">{children}</div> : null}
       {showFooter ? (
-        <footer className="paragraph-card__footer">
+        <footer
+          className="paragraph-card__footer"
+          aria-hidden={footerHidden || undefined}
+          inert={footerHidden || undefined}
+          style={footerHidden ? { visibility: 'hidden' } : undefined}
+        >
           <div className="paragraph-card__toggles">{toggles}</div>
           <div className="paragraph-card__actions-row">{actions}</div>
         </footer>

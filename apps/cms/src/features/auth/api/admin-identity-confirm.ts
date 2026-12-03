@@ -4,10 +4,6 @@
  */
 
 import { axiosClient } from '@/shared/api'
-import type {
-  AdminIdentityConfirmRequest,
-  AdminIdentityConfirmResponse,
-} from '@/shared/api/generated/members/schemas'
 import { adminAuthPaths } from '@/shared/config/api-paths'
 import { getApiErrorCode, getApiErrorHttpStatus } from '@/shared/lib/extract-api-error-message'
 
@@ -20,6 +16,17 @@ export type AdminIdentityConfirmResult =
   | { kind: 'verified_by_other' }
   /** 409 IDENTITY_VERIFICATION_ALREADY_USED · 400 IDENTITY_VERIFICATION_REQUIRED · 401 — 본인인증부터 다시 */
   | { kind: 'reverify' }
+
+/** 생성 스키마에서 빠졌다. 화면이 보내는 본인인증 확정 본문. */
+type AdminIdentityConfirmRequest = {
+  identityVerificationSessionId: number
+  profileToken: string
+}
+
+type AdminIdentityConfirmResponse = {
+  identityVerified?: boolean
+  identityVerifiedAt?: string
+}
 
 const REVERIFY_CODES = new Set(['IDENTITY_VERIFICATION_ALREADY_USED', 'IDENTITY_VERIFICATION_REQUIRED'])
 

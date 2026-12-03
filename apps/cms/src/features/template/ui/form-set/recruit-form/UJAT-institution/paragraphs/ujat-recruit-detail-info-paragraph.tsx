@@ -70,6 +70,7 @@ export function UjatRecruitDetailInfoParagraph(props: UjatRecruitParagraphProps 
       <DetailInfoSection
         program={props.program}
         isEditMode={mode === 'edit'}
+        mediaReadOnly={props.startedInfoOnly}
         form={props.form}
         onRegisterGetAdditionalContentHtml={props.onRegisterGetAdditionalContentHtml}
         showThumbnail
@@ -87,6 +88,8 @@ export function UjatRecruitDetailInfoParagraph(props: UjatRecruitParagraphProps 
         thumbnailButtonLabel={
           registrationFormDesign ? RECRUIT_TEMPLATE_UJAT_THUMBNAIL_BUTTON_LABEL : undefined
         }
+        // 등록 위저드·프로그램 상세 모두 스크롤되는 전체 화면 모달 — 에디터 높이 조절을 모달 높이로 묶지 않는다.
+        resizeInScrollableContainer
       />
     )
   }

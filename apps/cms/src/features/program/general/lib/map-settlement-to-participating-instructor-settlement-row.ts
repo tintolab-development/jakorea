@@ -8,8 +8,8 @@ import {
   compareSettlementScheduleLatestFirst,
   formatIsoDateTime,
   formatLectureDateOnly,
-  mapSettlementLectureProgressStatus,
   toSettlementScheduleSortTime,
+  type SettlementScheduleLabelInput,
 } from '@/features/program/general/lib/settlement-schedule-display-label'
 
 /** 정산 현황 행 종류 — 서버 rowType, 없으면 ID로 추론 */
@@ -48,9 +48,11 @@ export interface ParticipatingInstructorSettlementApiRow {
   sessionTotal?: number
 }
 
-export function buildParticipatingInstructorEducationScheduleLabel(
-  item: SettlementListItemResponse
-): string {
+export function buildParticipatingInstructorEducationScheduleLabel(item: {
+  programSessionProgressDisplay?: string | null
+  lectureDate?: string | null
+  sessionOrdinal?: number | null
+}): string {
   const progressDisplay = item.programSessionProgressDisplay?.trim()
   if (progressDisplay) return progressDisplay
 
@@ -82,7 +84,9 @@ export function toParticipatingInstructorLectureProgressLabel(
  * 시간·회차·일정명이 없으면 있는 부분만, 모두 없으면 기존 라벨 규칙을 쓴다.
  */
 export function buildParticipatingInstructorSettlementRowScheduleLabel(
-  item: SettlementListItemResponse
+  item: SettlementScheduleLabelInput & {
+    programSessionProgressDisplay?: string | null
+  }
 ): string {
   return buildSettlementScheduleDisplayLabel(item) || buildParticipatingInstructorEducationScheduleLabel(item)
 }
@@ -91,9 +95,6 @@ export function buildParticipatingInstructorSettlementRowScheduleLabel(
 export function inferParticipatingInstructorLectureProgress(
   item: SettlementListItemResponse
 ): ParticipatingIndividualInstructorLectureProgress {
-  const serverProgress = mapSettlementLectureProgressStatus(item.lectureProgressStatus)
-  if (serverProgress) return serverProgress
-
   const lectureDate = item.lectureDate?.slice(0, 10)
   if (lectureDate) {
     const parsed = dayjs(lectureDate)
@@ -120,10 +121,6 @@ function hasPaymentStatementApplication(
 export function resolveParticipatingInstructorSettlementRowType(
   item: SettlementListItemResponse
 ): ParticipatingInstructorSettlementRowType {
-  const rowType = item.rowType?.toUpperCase()
-  if (rowType === 'SETTLEMENT' || rowType === 'SETTLEMENT_APPLICATION' || rowType === 'NOT_APPLIED') {
-    return rowType
-  }
   if (item.settlementId != null) return 'SETTLEMENT'
   if (item.settlementApplicationId != null) return 'SETTLEMENT_APPLICATION'
   return 'NOT_APPLIED'
@@ -187,7 +184,7 @@ export function mapSettlementsToParticipatingInstructorSettlementRows(
   items: SettlementListItemResponse[]
 ): ParticipatingInstructorSettlementApiRow[] {
   const sortKey = (item: SettlementListItemResponse) => ({
-    time: toSettlementScheduleSortTime(item.scheduleStartAt, item.lectureDate),
+    time: toSettlementScheduleSortTime(item.lectureDate),
     ordinal: item.sessionOrdinal,
   })
   const sorted = [...items].sort((a, b) =>

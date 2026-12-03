@@ -4,11 +4,10 @@ import { readSettlementBulkConfirmResult } from './read-bulk-confirm-result'
 describe('readSettlementBulkConfirmResult', () => {
   it('강사 결과 배열이 없거나 null이면 []로 읽는다', () => {
     expect(readSettlementBulkConfirmResult(undefined).instructorSettlementApplicationResults).toEqual([])
-    expect(readSettlementBulkConfirmResult(null).individualSettlementApplicationResults).toEqual([])
+    expect(readSettlementBulkConfirmResult(null).instructorSettlementApplicationResults).toEqual([])
     expect(
       readSettlementBulkConfirmResult({
         results: undefined,
-        individualSettlementApplicationResults: null as never,
         instructorSettlementApplicationResults: null as never,
       }).instructorSettlementApplicationResults,
     ).toEqual([])
@@ -21,7 +20,6 @@ describe('readSettlementBulkConfirmResult', () => {
       requestedCount: 1,
       successCount: 1,
       results: [],
-      individualSettlementApplicationResults: [],
       instructorSettlementApplicationResults: [
         {
           applicationId: 25,

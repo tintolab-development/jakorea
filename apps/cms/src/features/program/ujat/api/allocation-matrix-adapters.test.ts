@@ -700,6 +700,98 @@ describe('mapAllocationMatrixToRegionTableData', () => {
     expect(table.rows[0]?.cells).toEqual([])
   })
 
+  it('기관 없는 날짜 열(scheduleId·기관 null)도 columnKey 그대로 열을 만들고 응답 순서를 유지한다', () => {
+    const dateColumn = (ymd: string) => ({
+      columnKey: `date:${ymd}`,
+      scheduleId: null,
+      educationStartAt: `${ymd}T00:00:00+09:00`,
+      organizationApplicationId: null,
+      organizationName: null,
+      organizationRegion: null,
+      educationRegionCode: 'SEOUL',
+      classCount: 0,
+      educationSlots: [],
+    })
+    const dateCell = (ymd: string) => ({
+      columnKey: `date:${ymd}`,
+      scheduleId: null,
+      organizationApplicationId: null,
+      educationSlotId: null,
+      assignmentGroupId: null,
+      classLabel: null,
+      attendanceManager: false,
+      singleAssignment: false,
+      unavailable: false,
+      needsReassignment: false,
+      assignmentStatus: 'UNASSIGNED',
+      replacementParticipantId: null,
+      replacementVolunteerName: null,
+    })
+    const table = mapAllocationMatrixToRegionTableData({
+      matrix: {
+        programId: 186682,
+        educationRegionCode: 'SEOUL',
+        semesterType: 'FIRST_HALF',
+        columns: [
+          dateColumn('2027-04-02'),
+          {
+            columnKey: '10:100',
+            scheduleId: 10,
+            educationStartAt: '2027-04-09T10:00:00+09:00',
+            organizationApplicationId: 100,
+            organizationName: '테스트초',
+            organizationRegion: '강남구',
+            educationRegionCode: 'SEOUL',
+            classCount: 1,
+            educationSlots: [{ educationSlotId: 900, classLabel: '3학년 1반' }],
+          },
+          dateColumn('2027-04-16'),
+        ],
+        volunteers: [
+          {
+            participantId: 201,
+            volunteerName: '김봉사',
+            totalAssignedDays: 1,
+            cells: [
+              dateCell('2027-04-02'),
+              {
+                columnKey: '10:100',
+                scheduleId: 10,
+                organizationApplicationId: 100,
+                educationSlotId: 900,
+                classLabel: '3학년 1반',
+                assignmentStatus: 'ASSIGNED',
+              },
+              dateCell('2027-04-16'),
+            ],
+          },
+        ],
+      },
+      regionKey: 'seoul',
+    })
+
+    expect(table.columns.map(column => column.id)).toEqual([
+      'date:2027-04-02',
+      '10:100',
+      'date:2027-04-16',
+    ])
+    const [first] = table.columns
+    expect(first?.scheduleId).toBeUndefined()
+    expect(first?.organizationApplicationId).toBeUndefined()
+    expect(first?.dateLabel).toBe('4월 2일')
+    expect(first?.isoDate).toBe('2027-04-02')
+    expect(first?.institutionName).toBe('-')
+    expect(first?.location).toBe('-')
+    expect(first?.classSlots).toEqual([])
+
+    const cells = table.rows[0]?.cells ?? []
+    expect(cells).toHaveLength(3)
+    expect(cells[0]).toEqual({ kind: 'empty' })
+    expect(cells[1]).toMatchObject({ kind: 'assigned', classLabel: '3학년 1반' })
+    expect(cells[2]).toEqual({ kind: 'empty' })
+    expect(table.rows[0]?.totalAssignedDays).toBe(1)
+  })
+
   it('column.educationSlots가 있으면 org slots보다 우선하고 classCount로 invent하지 않는다', () => {
     const table = mapAllocationMatrixToRegionTableData({
       matrix: {

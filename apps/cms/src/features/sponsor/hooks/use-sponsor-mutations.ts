@@ -2,6 +2,8 @@ import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-q
 import {
   addSponsorContact,
   createSponsor,
+  SponsorLogoRegistrationError,
+  SponsorCreationUnconfirmedError,
   deleteSponsor,
   deleteSponsorContacts,
   deleteSponsorProgramHistories,
@@ -125,6 +127,13 @@ export function useSponsorMutations() {
 
   const createMutation = useMutation({
     mutationFn: createSponsor,
+    retry: false,
+    onError: error => {
+      if (error instanceof SponsorLogoRegistrationError || error instanceof SponsorCreationUnconfirmedError) {
+        // A committed sponsor may already exist even if the response was lost.
+        void invalidateSponsorListCaches(queryClient)
+      }
+    },
     onSuccess: async created => {
       if (!created.id) {
         await invalidateArrayLists(queryClient, listsKey)

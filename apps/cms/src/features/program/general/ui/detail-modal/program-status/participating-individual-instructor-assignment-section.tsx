@@ -161,7 +161,7 @@ export function ParticipatingIndividualInstructorAssignmentSection({
         id,
         forcedSentAssignmentIds.has(id)
           ? true
-          : isInstructorAssignmentNotificationSent(item.assignmentNotificationStatus)
+          : isInstructorAssignmentNotificationSent(undefined)
       )
     }
     return map

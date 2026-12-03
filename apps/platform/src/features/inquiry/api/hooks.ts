@@ -5,6 +5,7 @@ import { getAccessToken } from '@/shared/lib/auth-token'
 import { queryRetryDelay, shouldRetryQuery } from '@/shared/lib/query-retry'
 import type { FaqItem, OneToOneInquiryWritePayload } from '../model/types'
 import { mapInquiryDetail, mapInquiryListItem } from './mappers'
+import { INQUIRY_CATEGORY_NONE_VALUE, resolveInquiryCategorySelect } from '../lib/category-options'
 import {
   createMyInquiry,
   deleteMyInquiry,
@@ -115,13 +116,13 @@ export function useMyInquiryDetailQuery(inquiryId: string | null) {
   }
 }
 
-export function useInquiryWriteOptionsQuery(enabled: boolean) {
+export function useInquiryWriteOptionsQuery(enabled: boolean, open = true) {
   const active = enabled && remoteSession()
   const categories = useQuery({
     queryKey: platformQueryKeys.mypage.inquiries.categoryOptions(),
     queryFn: ({ signal }) => fetchInquiryCategoryOptions(signal),
-    enabled: active,
-    ...queryOptions(OPTIONS_STALE_MS),
+    enabled: active && open,
+    ...queryOptions(0),
   })
   const programs = useQuery({
     queryKey: platformQueryKeys.mypage.inquiries.programOptions(),
@@ -130,7 +131,7 @@ export function useInquiryWriteOptionsQuery(enabled: boolean) {
     ...queryOptions(OPTIONS_STALE_MS),
   })
 
-  const categoryOptions = (categories.data ?? []).flatMap(item => {
+  const serverCategoryOptions = (categories.data ?? []).flatMap(item => {
     const label = item.category?.trim()
     if (!label) return []
     return [{ value: label, label }]
@@ -144,9 +145,15 @@ export function useInquiryWriteOptionsQuery(enabled: boolean) {
     { value: NONE_PROGRAM_VALUE, label: '해당 없음' },
   ]
 
+  const categorySelect = resolveInquiryCategorySelect(
+    categories.isFetching, categories.isPending, categories.isError, serverCategoryOptions,
+  )
+
   return {
     enabled: active,
-    categoryOptions,
+    categoryOptions: categorySelect.options,
+    categoryOptionsStatus: categorySelect.status,
+    refreshCategories: () => { void categories.refetch() },
     programOptions,
   }
 }
@@ -161,7 +168,8 @@ export function useCreateMyInquiryMutation() {
       const programId = Number(payload.programValue)
       return createMyInquiry(
         {
-          category: payload.category,
+          // [해당 없음] — CMS에 카테고리가 없을 때. category를 빼고 보낸다.
+          ...(payload.category === INQUIRY_CATEGORY_NONE_VALUE ? {} : { category: payload.category }),
           title: payload.title,
           content: payload.content,
           ...(Number.isFinite(programId) && programId > 0 ? { programId } : {}),

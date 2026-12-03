@@ -69,7 +69,7 @@ export interface OrganizationApplicationDetailResponse {
   mealProvided?: boolean;
   /** 식사 가능 여부 및 안내 스냅샷. Portal guidance(meal 등)에서 프로젝션. 없으면 null. UJAT에서는 guidance meal이 잔여교재 배출 장소로도 쓰이므로 leftoverTextbookDisposal을 우선한다. */
   mealNotice?: string | null;
-  /** 기타 특이사항(주차·전달사항) 스냅샷. Portal guidance(other-notes 등)에서 프로젝션. 없으면 null. */
+  /** 기타 특이사항(주차·전달사항) 스냅샷. Portal guidance(other-notes 등)에서 프로젝션. 없으면 null. 성범죄 조회서 요청은 detail 전용 컬럼 없음(form sex-offense 단락). */
   parkingInfo?: string | null;
   /** 간식(ABC초콜릿) 제공 가능 여부. Portal guidance snackAvailability(possible|impossible)에서 응답 필드로 프로젝션. 없으면 null. 빈 문자열 금지. mealProvided/mealNotice와 혼용하지 않음(UJAT meal 키는 잔여교재 배출 장소). */
   snackAvailability?: OrganizationApplicationDetailResponseSnackAvailability;
@@ -103,7 +103,7 @@ export interface OrganizationApplicationDetailResponse {
   temporaryAssignmentStatus?: string | null;
   /** UJAT 교육 지역 코드. 배정 슬롯 또는 신청 지역 답이 하나의 코드로 모이면 그 코드. 비대상 프로그램이면 null. */
   educationRegionCode?: string | null;
-  /** UJAT 일정 확인 상태. 정의된 wire enum 또는 null. */
+  /** UJAT 일정 확인 상태. 정의된 wire enum 또는 null. 임시 배정(TEMP_ASSIGNED) 후 기관 확인 상태가 없으면 institution_checking, 임시 배정 전이면 null */
   scheduleConfirmStatus?: OrganizationApplicationDetailResponseScheduleConfirmStatus;
   /** UJAT 기관 확인 상태(temporary-schedule와 동일 vocabulary). scheduleConfirmStatus와 동치: institution_checking→CHECKING, institution_confirmed→CONFIRMED, revision_requested→REVISION_REQUESTED. 비대상·미설정이면 키를 생략하며 null로 보내지 않는다. */
   institutionConfirmationStatus?: OrganizationApplicationDetailResponseInstitutionConfirmationStatus;
@@ -111,7 +111,7 @@ export interface OrganizationApplicationDetailResponse {
   assignedInstructorCount?: number | null;
   /** UJAT 운영 학생 수. 활성 학생 명단 행 기준이며 없으면 null. */
   operatingStudentCount?: number | null;
-  /** 신청에 연결된 교재 영문명. 교재가 없으면 null. 프로그램 공통 교재명으로 채우지 않습니다. */
+  /** 신청에 연결된 교재 영문명. 없으면 null. */
   textbookNameEn?: string | null;
   /** 저장된 교재 배송 상태. 없으면 null. PREPARING으로 기본 채움하지 않습니다. */
   textbookDeliveryStatus?: OrganizationApplicationDetailResponseTextbookDeliveryStatus;
@@ -121,4 +121,8 @@ export interface OrganizationApplicationDetailResponse {
   bookCount?: number | null;
   /** UJAT이고 temporaryAssignmentStatus가 TEMP_ASSIGNED일 때만 boolean. false는 임시 배정(일정 미배정), true는 활성 임시 교육일 슬롯이 있는 임시 배정(일정 배정 완료). 평가 대기·임시 반려·UJAT가 아니면 null. null과 false를 구분한다. false를 평가 대기로 읽지 않는다. */
   temporaryScheduleAssigned?: boolean | null;
+  /** 이 신청에서 만들어진 참여 기관 participant의 상태 원문(program_participant.participant_status). participant가 없으면 null. 활동 포기 후에는 GIVE_UP 계열 값입니다. */
+  participantStatus?: string | null;
+  /** 참여 기관 participant에 허용된 동작(AvailableActions.organizationParticipant). GIVE_UP이 없으면 활동 포기를 할 수 없습니다. participant가 없으면 null. */
+  participantAvailableActions?: string[] | null;
 }

@@ -1,0 +1,129 @@
+name: JA-60 UJAT 면접 편집 브리지 소유권 및 모집 저장 회귀
+
+on:
+  push:
+    branches: [fix/ja60-ujat-interview-bridge-scope-20261202]
+    paths:
+      - 'apps/cms/src/features/program/shared/lib/recruit-typed-interview-record-bridge.ts'
+      - 'apps/cms/src/features/program/ujat/lib/recruitment-typed-contract.ts'
+      - 'apps/cms/src/features/program/ujat/lib/ujat-recruit-template-typed-state.ts'
+      - 'apps/cms/src/features/program/ujat/ui/detail-modal/info/recruit-paragraph-views/interview-schedule-program.tsx'
+      - 'apps/cms/src/features/program/ujat/ui/detail-modal/ujat-program-detail-fullpage-modal.tsx'
+      - 'apps/cms/src/features/program/ujat/lib/recruitment-typed-contract.test.ts'
+      - 'apps/cms/src/features/program/shared/lib/recruit-typed-interview-record-bridge.test.ts'
+      - '.github/workflows/ja60-ujat-interview-bridge-scope-20261202.yml'
+
+permissions:
+  contents: read
+concurrency:
+  group: ja60-bridge-scope-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HUSKY: '0'
+  TZ: Asia/Seoul
+  GIT_CONFIG_COUNT: '1'
+  GIT_CONFIG_KEY_0: core.longpaths
+  GIT_CONFIG_VALUE_0: 'true'
+  npm_config_virtual_store_dir_max_length: '40'
+  NODE_OPTIONS: --max-old-space-size=5120
+  VITE_API_BASE_URL: https://example.invalid
+  VITE_HOMEPAGE_API_BASE_URL: https://example.invalid
+  VITE_OAUTH_BACKEND_ORIGIN: https://example.invalid
+  VITE_PLATFORM_PUBLIC_ORIGIN: https://example.invalid
+  VITE_ADDRESS_API_KEY: ci-placeholder
+  VITE_NEIS_API_KEY: ci-placeholder
+  VITE_CAREER_NET_API_KEY: ci-placeholder
+
+jobs:
+  focused:
+    if: github.repository == 'tintolab-development/jakorea' && github.ref == 'refs/heads/fix/ja60-ujat-interview-bridge-scope-20261202' && github.event_name == 'push'
+    runs-on: [self-hosted, windows, x64]
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: 'powershell -NoProfile -ExecutionPolicy Bypass -Command ". ''{0}''"'
+        working-directory: ja60scope-ci
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: ja60scope-ci
+          fetch-depth: 0
+          clean: true
+          persist-credentials: false
+      - name: Guard exact revision and source-only scope
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:GITHUB_REPOSITORY -ne 'tintolab-development/jakorea' -or $env:GITHUB_REF -ne 'refs/heads/fix/ja60-ujat-interview-bridge-scope-20261202' -or $env:GITHUB_EVENT_NAME -ne 'push') { throw 'Unexpected repository, branch or event' }
+          foreach ($key in @('AWS_ACCESS_KEY_ID','AWS_SECRET_ACCESS_KEY','AWS_SESSION_TOKEN','AWS_PROFILE','AWS_WEB_IDENTITY_TOKEN_FILE','DATABASE_URL','DB_PASSWORD')) {
+            if ([Environment]::GetEnvironmentVariable($key)) { throw "Unsafe environment: $key" }
+          }
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'Commit mismatch' }
+          if (git status --porcelain --untracked-files=normal) { throw 'Unexpected worktree changes' }
+          git merge-base --is-ancestor feb7778aa52795b8379c7a5ac78d52a5b72e64bd HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'MAIN ancestry mismatch' }
+          git diff --check feb7778aa52795b8379c7a5ac78d52a5b72e64bd HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Invalid diff' }
+          $expected = @('apps/cms/src/features/program/shared/lib/recruit-typed-interview-record-bridge.ts', 'apps/cms/src/features/program/ujat/lib/recruitment-typed-contract.ts', 'apps/cms/src/features/program/ujat/lib/ujat-recruit-template-typed-state.ts', 'apps/cms/src/features/program/ujat/ui/detail-modal/info/recruit-paragraph-views/interview-schedule-program.tsx', 'apps/cms/src/features/program/ujat/ui/detail-modal/ujat-program-detail-fullpage-modal.tsx', 'apps/cms/src/features/program/ujat/lib/recruitment-typed-contract.test.ts', 'apps/cms/src/features/program/shared/lib/recruit-typed-interview-record-bridge.test.ts', '.github/workflows/ja60-ujat-interview-bridge-scope-20261202.yml')
+          $changed = @(git diff --name-only feb7778aa52795b8379c7a5ac78d52a5b72e64bd HEAD)
+          if ($LASTEXITCODE -ne 0 -or $changed.Count -ne $expected.Count -or @(Compare-Object $changed $expected).Count -ne 0) { throw 'Unexpected change scope' }
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.3
+          run_install: false
+          package_json_file: ja60scope-ci/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: ja60scope-ci/pnpm-lock.yaml
+      - name: Install locked dependencies and build workspace packages
+        id: install
+        run: |
+          pnpm install --frozen-lockfile --config.virtual-store-dir-max-length=40
+          if ($LASTEXITCODE -ne 0) { throw 'Install failed' }
+          pnpm --filter cms build:workspace-deps
+          if ($LASTEXITCODE -ne 0) { throw 'Workspace build failed' }
+      - name: Focused UJAT active-row and shared interview regressions
+        run: |
+          $reportPath = 'apps/cms/ja60scope-results.json'
+          if (Test-Path -LiteralPath $reportPath) { Remove-Item -LiteralPath $reportPath -Force }
+          Push-Location apps/cms
+          try {
+            node node_modules/vitest/vitest.mjs run src/features/program/shared/lib/recruit-typed-interview-record-bridge.test.ts src/features/program/ujat/lib/recruitment-typed-contract.test.ts src/features/program/ujat/lib/ujat-program-registration-required-fields.test.ts src/features/program/ujat/lib/ujat-recruit-template-form-overlay.test.ts src/features/program/ujat/lib/ujat-volunteer-interview-schedule-display.test.ts src/features/template/ui/form-set/application-form/volunteer/lib/interview-schedule-overlay-sync.test.ts src/features/program/ujat/lib/started-ujat-recruitment-info-save.test.ts src/features/program/general/hooks/use-program-detail-info-save.volunteer.test.ts --reporter=json --outputFile=ja60scope-results.json
+            $vitestExit = $LASTEXITCODE
+          } finally {
+            Pop-Location
+          }
+          if (-not (Test-Path -LiteralPath $reportPath)) { throw 'Missing fresh report' }
+          @'
+          const assert = require('node:assert/strict');
+          const report = JSON.parse(require('node:fs').readFileSync('apps/cms/ja60scope-results.json','utf8'));
+          const expected = ["src/features/program/shared/lib/recruit-typed-interview-record-bridge.test.ts","src/features/program/ujat/lib/recruitment-typed-contract.test.ts","src/features/program/ujat/lib/ujat-program-registration-required-fields.test.ts","src/features/program/ujat/lib/ujat-recruit-template-form-overlay.test.ts","src/features/program/ujat/lib/ujat-volunteer-interview-schedule-display.test.ts","src/features/template/ui/form-set/application-form/volunteer/lib/interview-schedule-overlay-sync.test.ts","src/features/program/ujat/lib/started-ujat-recruitment-info-save.test.ts","src/features/program/general/hooks/use-program-detail-info-save.volunteer.test.ts"];
+          assert.equal(report.success,true);
+          for (const k of ['numFailedTests','numPendingTests','numTodoTests','numFailedTestSuites','numPendingTestSuites']) assert.equal(report[k],0,k);
+          assert.equal(report.testResults.length,expected.length);
+          for (const file of expected) {
+            const matches=report.testResults.filter(f=>f.name.replaceAll('\\','/').endsWith('/apps/cms/'+file));
+            assert.equal(matches.length,1,file);
+            assert.equal(matches[0].status,'passed');
+            assert.ok(matches[0].assertionResults.length>0);
+            assert.ok(matches[0].assertionResults.every(a=>a.status==='passed'));
+          }
+          const assertions=report.testResults.flatMap(f=>f.assertionResults);
+          assert.equal(assertions.length,report.numTotalTests);
+          assert.equal(assertions.length,report.numPassedTests);
+          assert.equal(assertions.filter(a=>String(a.fullName).includes('JA60 active interview editor ownership')).length,5);
+          assert.equal(assertions.filter(a=>String(a.fullName).includes('JA60 canonical interview edit seed')).length,3);
+          console.log('JA60_SCOPED_INTERVIEW=PASS|FILES=8|TESTS='+assertions.length+'|NEW=8|DEPLOYMENT=NONE');
+          '@ | node
+          if ($LASTEXITCODE -ne 0 -or $vitestExit -ne 0) { throw 'Interview regressions failed' }
+      - name: CMS typecheck and changed-file lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          pnpm --filter cms typecheck
+          if ($LASTEXITCODE -ne 0) { throw 'CMS typecheck failed' }
+          pnpm --filter cms exec eslint src/features/program/shared/lib/recruit-typed-interview-record-bridge.ts src/features/program/ujat/lib/recruitment-typed-contract.ts src/features/program/ujat/lib/ujat-recruit-template-typed-state.ts src/features/program/ujat/ui/detail-modal/info/recruit-paragraph-views/interview-schedule-program.tsx src/features/program/ujat/ui/detail-modal/ujat-program-detail-fullpage-modal.tsx src/features/program/ujat/lib/recruitment-typed-contract.test.ts src/features/program/shared/lib/recruit-typed-interview-record-bridge.test.ts
+          if ($LASTEXITCODE -ne 0) { throw 'Changed-file lint failed' }
+          Write-Host 'JA60_SCOPE_TYPECHECK_LINT=PASS|DEPLOYMENT=NONE'

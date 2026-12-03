@@ -262,6 +262,8 @@ export type PortalProgramDetail = {
   totalParticipants?: number | null
   recruitments?: PortalRecruitment[]
   schedules?: PortalSchedule[]
+  /** UJAT CMS 행 요약 응답에만 제공되는 실제 공개 일정 ID 조회용. 빈 배열도 정본이며 구 API는 생략. */
+  scheduleOptionLookup?: Array<Pick<PortalSchedule, 'scheduleId' | 'sessionNo' | 'scheduleName' | 'startAt' | 'endAt' | 'scheduleKind'>>
   curricula?: PortalCurriculum[]
   attachments?: PortalAttachment[]
 }

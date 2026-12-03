@@ -26,11 +26,18 @@ import {
 } from '@/features/program/shared/api/program-attachments'
 import { putProgramThumbnail } from '@/features/program/shared/api/program-thumbnail'
 import {
-  pickProgramInlineImageHtmlPatch,
+  PROGRAM_HARD_DELETE_BLOCKED_CODE,
+  ProgramHardDeleteBlockedError,
+} from '@/features/program/shared/lib/program-delete-guide'
+import { getApiErrorCode } from '@/shared/lib/extract-api-error-message'
+import { assertRecruitmentThumbnailReady } from '@/features/program/shared/lib/recruitment-thumbnail-selection'
+import {
+  collectProgramInlineImageFileObjectIds,
+  getProgramInlineImages,
   putProgramInlineImages,
   prepareProgramInlineImageBind,
-  syncProgramInlineImagesKeepProgram,
 } from '@/features/program/shared/api/program-inline-images'
+import { takeProgramInlineImageDraft } from '@/shared/lib/admin-file-upload/inline-image'
 import { resolveGeminiAttachmentFileObjectIdsForSave } from '../../lib/recruitment/attachment-file-objects'
 import {
   mapGeminiApprovedTrainingPrivacyUnmask,
@@ -38,7 +45,7 @@ import {
   type GeminiApprovedTrainingPrivacyUnmasked,
 } from '../../lib/approved/privacy-unmask'
 import { shouldUseGeminiVisitingTrainingRemoteApi } from './capabilities'
-import { canGeminiRecruitmentInfoEdit } from '../../lib/recruitment/info-edit-policy'
+import { canGeminiRecruitmentInfoEdit, getGeminiRecruitmentInfoEditBlockedAlertMessage, isGeminiApplicationPeriodLocked } from '../../lib/recruitment/info-edit-policy'
 import {
   approveGeminiInstructorApplicationRemote,
   approveGeminiOrganizationApplicationRemote,
@@ -61,7 +68,7 @@ import {
   rejectGeminiOrganizationApplicationRemote,
   resendGeminiOrganizationApplicationNotificationRemote,
   unmaskGeminiApprovedTrainingPrivacyRemote,
-  updateGeminiRecruitmentRemote,
+  updateGeminiRecruitmentInfoRemote,
   type GeminiApprovedTrainingRemoteFilters,
   type GeminiInstructorApplicationRemoteFilters,
   type GeminiInstructorNotificationResendPayload,
@@ -77,13 +84,31 @@ function assertRemoteReady(): void {
   )
 }
 
-async function persistGeminiRecruitmentInlineHtml(
+async function confirmGeminiRegistrationInlineImages(
   programId: string,
-  rewritten: unknown
+  requestedImageIds: number[]
 ): Promise<void> {
-  const patch = pickProgramInlineImageHtmlPatch(rewritten)
-  if (Object.keys(patch).length === 0) return
-  await updateGeminiRecruitmentRemote(programId, patch as ProgramUpdateRequest)
+  if (requestedImageIds.length === 0) return
+
+  // POST atomically claims the original image IDs. A failed verification read
+  // must not turn a committed registration into another POST or a metadata PATCH.
+  const boundImageIds = await getProgramInlineImages(programId).catch(() => null)
+  if (boundImageIds != null &&
+      requestedImageIds.some(fileObjectId => !boundImageIds.includes(fileObjectId))) {
+    // PUT replaces the whole binding list. A read/modify/write recovery can
+    // remove a concurrent administrator's new attachment, even if the initially
+    // observed IDs are retained. Registration must not write it a second time.
+    const confirmedIds = await getProgramInlineImages(programId).catch(() => null)
+    if (confirmedIds == null ||
+        requestedImageIds.some(fileObjectId => !confirmedIds.includes(fileObjectId))) {
+      // The POST has already committed. Preserve the existing program and all
+      // bindings; report its ID instead of creating or rewriting it again.
+      throw new Error(
+        `모집 공고(${programId})는 이미 등록되었으나 본문 이미지 연결을 확인하지 못했습니다. 중복 등록하지 말고 해당 공고를 확인해 주세요.`
+      )
+    }
+  }
+  requestedImageIds.forEach(fileObjectId => { takeProgramInlineImageDraft(fileObjectId) })
 }
 
 export type GeminiRecruitmentsPage = {
@@ -296,17 +321,17 @@ export async function createGeminiRecruitment(
   snapshot: GeminiRecruitmentAddFormSnapshot
 ): Promise<{ id: string; detail: GeminiRecruitmentDetail | null }> {
   assertRemoteReady()
+  assertRecruitmentThumbnailReady(snapshot.thumbnailFileName, snapshot.thumbnailFileObjectId)
   const request = mapGeminiRecruitmentSnapshotToCreateRequest(snapshot)
   const created = await createGeminiRecruitmentRemote(request)
   const id = String(created.id ?? '')
-  if (id) {
-    await syncProgramInlineImagesKeepProgram(id, request, rewritten =>
-      persistGeminiRecruitmentInlineHtml(id, rewritten)
-    )
-  }
-  const thumbnailFileObjectId = snapshot.thumbnailFileObjectId
   const numericId = Number(id)
-  if (thumbnailFileObjectId != null && Number.isFinite(numericId) && numericId > 0) {
+  if (!Number.isSafeInteger(numericId) || numericId <= 0) {
+    throw new Error('등록된 모집 공고 번호를 확인할 수 없습니다.')
+  }
+  await confirmGeminiRegistrationInlineImages(id, collectProgramInlineImageFileObjectIds(request))
+  const thumbnailFileObjectId = snapshot.thumbnailFileObjectId
+  if (thumbnailFileObjectId != null) {
     try {
       await putProgramThumbnail(numericId, thumbnailFileObjectId)
     } catch (error) {
@@ -339,16 +364,22 @@ export async function createGeminiRecruitment(
 export async function updateGeminiRecruitment(
   programId: string,
   draft: GeminiRecruitmentInfoEditDraft,
-  options?: { existingApplicationPeriodStart?: string | null }
+  options: {
+    existingTrainingRequestPeriodStart: string | null | undefined
+    existingApplicationPeriodStart: string | null | undefined
+  }
 ): Promise<GeminiRecruitmentDetail | null> {
   assertRemoteReady()
-  const recruitmentWindowLocked = !canGeminiRecruitmentInfoEdit(
-    options?.existingApplicationPeriodStart ?? draft.applicationPeriodStart
-  )
-  const request = mapGeminiRecruitmentDetailToUpdateRequest(draft, { recruitmentWindowLocked })
+  // Evaluate the persisted value, never the edited date. Reject before any upload or PATCH.
+  if (!canGeminiRecruitmentInfoEdit(options.existingTrainingRequestPeriodStart)) {
+    throw new Error(getGeminiRecruitmentInfoEditBlockedAlertMessage())
+  }
+  const request = mapGeminiRecruitmentDetailToUpdateRequest(draft, {
+    recruitmentWindowLocked: isGeminiApplicationPeriodLocked(options.existingApplicationPeriodStart),
+  })
   const prepared = await prepareProgramInlineImageBind(programId, request)
   const body = (prepared.didAdopt ? prepared.rewritten : request) as ProgramUpdateRequest
-  await updateGeminiRecruitmentRemote(programId, body)
+  await updateGeminiRecruitmentInfoRemote(programId, body)
   if (prepared.fileObjectIds.length > 0) {
     await putProgramInlineImages(programId, prepared.fileObjectIds)
   }
@@ -374,10 +405,34 @@ export async function deleteGeminiRecruitments(ids: string[]): Promise<void> {
     throw new Error('삭제할 모집 공고 ID가 올바르지 않습니다.')
   }
   if (numericIds.length === 1) {
-    await deleteGeminiRecruitmentRemote(String(numericIds[0]))
+    try {
+      await deleteGeminiRecruitmentRemote(String(numericIds[0]))
+    } catch (error) {
+      // 단건은 막히면 409 `PROGRAM_HARD_DELETE_BLOCKED` — 일괄 삭제 실패와 같은 오류로 바꿔 화면이 삭제 불가 안내를 띄우게 한다.
+      if (getApiErrorCode(error) === PROGRAM_HARD_DELETE_BLOCKED_CODE) {
+        throw new ProgramHardDeleteBlockedError(1)
+      }
+      throw error
+    }
     return
   }
-  await bulkDeleteGeminiRecruitmentsRemote(numericIds)
+  const result = await bulkDeleteGeminiRecruitmentsRemote(numericIds)
+  const failureCount = result?.failureCount ?? 0
+  if (failureCount < 1) return
+  const blocked = result?.failures?.find(
+    failure => failure.code === PROGRAM_HARD_DELETE_BLOCKED_CODE
+  )
+  if (blocked) {
+    throw new ProgramHardDeleteBlockedError(
+      result?.requestedCount ?? numericIds.length,
+      blocked.message,
+      result?.successCount ?? 0
+    )
+  }
+  throw new Error(
+    result?.failures?.[0]?.message?.trim() ||
+      `선택한 모집 공고 중 ${failureCount}건을 삭제하지 못했습니다.`
+  )
 }
 
 export type GeminiApprovedTrainingsDeleteResult = {

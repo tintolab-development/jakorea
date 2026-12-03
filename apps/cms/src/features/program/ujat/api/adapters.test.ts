@@ -24,7 +24,7 @@ import {
 import { shouldRetryQuery } from './errors'
 import { toRemoteListParams } from './list-params'
 import { parseRegistrationSnapshot } from './service-detail'
-import { resolveUjatRecruitAnnouncementTitle } from '@/features/program/ujat/lib/ujat-recruit-display-program'
+import { applyUjatRegistrationRecruitmentFormsToProgram, resolveUjatRecruitAnnouncementTitle } from '@/features/program/ujat/lib/ujat-recruit-display-program'
 
 const program: Program = {
   id: 'ujat-1',
@@ -146,6 +146,44 @@ describe('UJAT program adapters', () => {
     expect(update.recruitments?.some(row => 'attachmentFileObjectIds' in row)).toBe(false)
   })
 
+  it('typed RHF 모집 행의 썸네일을 overlay 없이 CREATE에 전달하고 PATCH에는 넣지 않는다', () => {
+    const pending: Program = {
+      ...program,
+      programRecruitments: [
+        { recruitmentType: 'PARTICIPANT', applicationType: 'ORGANIZATION', thumbnailFileObjectId: 901 },
+        { recruitmentType: 'VOLUNTEER', recruitTerm: 'FIRST_HALF', thumbnailFileObjectId: 902 },
+        { recruitmentType: 'VOLUNTEER', recruitTerm: 'SECOND_HALF', thumbnailFileObjectId: 903 },
+      ],
+    }
+    const request = toCreateRequest(pending, { draft, overlay: {} })
+    expect(request.recruitments?.find(row => row.recruitmentType === 'PARTICIPANT')?.thumbnailFileObjectId).toBe(901)
+    expect(request.recruitments?.find(row => row.recruitTerm === 'FIRST_HALF')?.thumbnailFileObjectId).toBe(902)
+    expect(request.recruitments?.find(row => row.recruitTerm === 'SECOND_HALF')?.thumbnailFileObjectId).toBe(903)
+    expect(toUpdateRequest(pending).recruitments?.some(row => 'thumbnailFileObjectId' in row)).toBe(false)
+  })
+
+  it('typed 등록 폼에서 제거한 썸네일을 기존 행이나 overlay로 되살리지 않는다', () => {
+    const base: Program = {
+      ...program,
+      programRecruitments: [
+        { recruitmentType: 'PARTICIPANT', applicationType: 'ORGANIZATION', thumbnailFileObjectId: 901 },
+        { recruitmentType: 'VOLUNTEER', recruitTerm: 'FIRST_HALF', thumbnailFileObjectId: 902 },
+        { recruitmentType: 'VOLUNTEER', recruitTerm: 'SECOND_HALF', thumbnailFileObjectId: 903 },
+      ],
+      ujatRegistrationOverlay: { 'recruitVolunteer.h1.detailInfo.thumbFileObjectId': 999 },
+    }
+    const values = programToDetailEditValues(base)
+    const pending = applyUjatRegistrationRecruitmentFormsToProgram(base, {
+      institution: { ...values, announcementTitle: '기관', recruitmentThumbnailFileObjectId: 911 },
+      volunteerH1: { ...values, announcementTitle: '상반기', recruitmentThumbnailFileObjectId: undefined },
+      volunteerH2: { ...values, announcementTitle: '하반기', recruitmentThumbnailFileObjectId: 913 },
+    })
+    const request = toCreateRequest(pending, { draft, overlay: base.ujatRegistrationOverlay ?? {} })
+    expect(request.recruitments?.find(row => row.recruitmentType === 'PARTICIPANT')?.thumbnailFileObjectId).toBe(911)
+    expect(request.recruitments?.find(row => row.recruitTerm === 'FIRST_HALF')?.thumbnailFileObjectId).toBeNull()
+    expect(request.recruitments?.find(row => row.recruitTerm === 'SECOND_HALF')?.thumbnailFileObjectId).toBe(913)
+  })
+
   it('create 요청은 programType·serviceDetailJson을 body 앞쪽에 둔다', () => {
     const request = toCreateRequest(program, { draft, overlay: {} })
     const keys = Object.keys(request)
@@ -215,6 +253,26 @@ describe('UJAT program adapters', () => {
     expect(mapped.ujatFirstHalfVolunteerCount).toBe(120)
     expect(mapped.volunteerTargets).toEqual(['대학생'])
     expect(mapped.startTime).toBe('09:00')
+  })
+
+  it('상세 진행 현황은 응답 루트 ujatProgressStatus를 저장 스냅샷보다 우선한다 (BE #240)', () => {
+    const request = toCreateRequest(program)
+    const base = {
+      id: program.id,
+      title: program.title,
+      serviceDetailJson: request.serviceDetailJson,
+    }
+    expect(
+      fromDetail({ ...base, ujatProgressStatus: 'EDUCATION_IN_PROGRESS' } as ProgramResponse)
+        .ujatProgressStatus
+    ).toBe('EDUCATION_IN_PROGRESS')
+    // 키가 오고 null이면 스냅샷(VOLUNTEER_RECRUITING)으로 대체하지 않는다
+    expect(
+      fromDetail({ ...base, ujatProgressStatus: null } as unknown as ProgramResponse)
+        .ujatProgressStatus
+    ).toBeUndefined()
+    // 키가 없는 구버전 서버는 기존 해석 유지
+    expect(fromDetail(base as ProgramResponse).ujatProgressStatus).toBe('VOLUNTEER_RECRUITING')
   })
 
   it('maps createdByName and updatedByName from detail JSON', () => {

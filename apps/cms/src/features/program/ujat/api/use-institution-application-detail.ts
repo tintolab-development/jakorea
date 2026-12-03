@@ -6,8 +6,11 @@ import { useMemo } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   approveOrganizationApplicationRemote,
+  cancelOrganizationApplicationApprovalRemote,
+  cancelOrganizationApplicationRejectionRemote,
   fetchOrganizationApplicationDetailRemote,
   rejectOrganizationApplicationRemote,
+  type ApplicationDecisionCancelRequestWithNotification,
   type OrganizationApplicationDetailDto,
   type OrganizationDecisionNotifyRequest,
 } from '@/features/program/general/api/applications-api-client'
@@ -176,6 +179,16 @@ export function useUjatInstitutionApplicationDetail(input: {
         reason,
         ...notify,
       })
+      await invalidate()
+    },
+    /** 승인 완료 → 승인 취소. 취소 뒤 상태·버튼은 재조회한 서버 값으로 바뀐다 */
+    cancelApprovalRemote: async (payload: ApplicationDecisionCancelRequestWithNotification) => {
+      await cancelOrganizationApplicationApprovalRemote(institutionId, payload)
+      await invalidate()
+    },
+    /** 신청 반려 → 반려 취소. 취소 뒤 상태·버튼은 재조회한 서버 값으로 바뀐다 */
+    cancelRejectionRemote: async (payload: ApplicationDecisionCancelRequestWithNotification) => {
+      await cancelOrganizationApplicationRejectionRemote(institutionId, payload)
       await invalidate()
     },
     tempRejectRemote: async () => {

@@ -200,6 +200,8 @@ export function useUjatVolunteerDocScreening({
     () => sortUjatVolunteerApplicants(list),
     [list]
   )
+  /** 「총 N건」 — 불러온 행 수가 아니라 서버 전체 건수 */
+  const totalCount = applicationsQuery.data?.pages[0]?.totalElements ?? 0
   const infiniteScrollResetKey = useMemo(
     () => `${programId}:${half}:${JSON.stringify(appliedFilters)}`,
     [appliedFilters, half, programId]
@@ -430,7 +432,7 @@ export function useUjatVolunteerDocScreening({
     handleRejectModalConfirm,
     handleBulkApproveConfirm,
     handleBulkRejectConfirm,
-    count: filteredSorted.length,
+    count: totalCount,
     openManagerDropdown,
     setOpenManagerDropdown,
     onManagerAEvaluationChange,

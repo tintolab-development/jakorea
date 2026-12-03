@@ -21,7 +21,11 @@ import { CmsButton } from '@/shared/ui/cms-button'
 import { CmsRadio } from '@/shared/ui/cms-radio'
 import { useProgramDetail } from '@/features/program/ujat/api/queries'
 import { useKoreanPublicHolidayDateKeys } from '@/features/program/ujat/api/korean-public-holidays'
-import { resolveUjatVolunteerInterviewScheduleDisplay } from '@/features/program/ujat/lib/ujat-volunteer-interview-schedule-display'
+import {
+  resolveUjatVolunteerInterviewAssignmentRange,
+  resolveUjatVolunteerInterviewScheduleDisplay,
+} from '@/features/program/ujat/lib/ujat-volunteer-interview-schedule-display'
+import { EMPTY_UJAT_VOLUNTEER_INTERVIEW_SCHEDULE } from '@/features/program/ujat/model/ujat-volunteer-interview-schedule'
 import {
   countSlotAssignments,
   formatInterviewAssignScheduledSummary,
@@ -33,6 +37,7 @@ import {
   getSlotsForDate,
   parseInterviewScheduleFromDisplay,
   resolveInterviewAssignModalCalendarState,
+  scopeUjatInterviewScheduleToApplicant,
   type InterviewAssignSlot,
   type ParsedInterviewSchedule,
 } from './schedule-utils'
@@ -64,6 +69,12 @@ export type UjatVolunteerInterviewAssignModalProps = {
   onConfirm: (payload: UjatInterviewAssignConfirmPayload) => void
 }
 
+function applicantAssignmentSummary(applicant: UjatVolunteerApplicantRow): string | null {
+  if (applicant.interviewAssignmentStatus !== 'assigned' ||
+      !applicant.assignedInterviewDateLabel || !applicant.assignedInterviewTime) return null
+  return applicant.assignedInterviewDateLabel + ' ' + normalizeTimeRangeKey(applicant.assignedInterviewTime)
+}
+
 export function UjatVolunteerInterviewAssignModal({
   open,
   applicant,
@@ -77,39 +88,45 @@ export function UjatVolunteerInterviewAssignModal({
 }: UjatVolunteerInterviewAssignModalProps) {
   // 스케줄을 주입한 호출(일반 프로그램)은 UJAT 상세·지역 정원을 조회하지 않는다.
   const programDetail = useProgramDetail(open && scheduleOverride == null ? programId : undefined)
+  const interviewRange = useMemo(
+    () => resolveUjatVolunteerInterviewAssignmentRange(programDetail.data, applicant.half),
+    [applicant.half, programDetail.data]
+  )
   const publicHolidayDateKeys = useKoreanPublicHolidayDateKeys({
-    from: programDetail.data?.interviewStartDate,
-    to: programDetail.data?.interviewEndDate,
-    enabled: open && !scheduleOverride,
+    from: interviewRange?.startIso,
+    to: interviewRange?.endIso,
+    enabled: open && !scheduleOverride && interviewRange != null,
   })
   const scheduleFromProgram = useMemo(() => {
     const program = programDetail.data
-    if (!program) {
-      return parseInterviewScheduleFromDisplay({
-        common: {
-          recurringUnavailable: '-',
-          specificUnavailableDates: '-',
-          availableTimeSlots: '-',
-        },
-        exceptions: [],
-      })
+    // No date range for this half means no assignable slots; never use another half or today.
+    if (!program || !interviewRange) {
+      return parseInterviewScheduleFromDisplay(EMPTY_UJAT_VOLUNTEER_INTERVIEW_SCHEDULE)
     }
     return parseInterviewScheduleFromDisplay(
       resolveUjatVolunteerInterviewScheduleDisplay(program, applicant.half, {
         allowOverlayFallback: false,
       }),
-      {
-        startIso: program.interviewStartDate,
-        endIso: program.interviewEndDate,
-      },
-      publicHolidayDateKeys
+      interviewRange,
+      publicHolidayDateKeys,
+      { enforceUjatUnavailableDays: true }
     )
-  }, [applicant.half, programDetail.data, publicHolidayDateKeys])
-  const schedule = scheduleOverride ?? scheduleFromProgram
+  }, [applicant.half, programDetail.data, interviewRange, publicHolidayDateKeys])
+  // The general/individual screen already injects its own schedule. Do not change it.
+  const isUjatApplicantScope = scheduleOverride == null
+  const applicantSelection = useMemo(
+    () => isUjatApplicantScope
+      ? scopeUjatInterviewScheduleToApplicant(scheduleFromProgram, applicant)
+      : null,
+    [isUjatApplicantScope, scheduleFromProgram, applicant]
+  )
+  const schedule = scheduleOverride ?? applicantSelection?.schedule ?? scheduleFromProgram
+  const scheduleNotReady = isUjatApplicantScope &&
+    (programDetail.isLoading || programDetail.isError || !programDetail.data)
 
   const assignedDateKeys = useMemo(
-    () => getAssignedInterviewDateKeys(allApplicants),
-    [allApplicants]
+    () => getAssignedInterviewDateKeys(isUjatApplicantScope ? [applicant] : allApplicants),
+    [allApplicants, applicant, isUjatApplicantScope]
   )
 
   const applicantAssignedSlotKey = useMemo(
@@ -134,12 +151,12 @@ export function UjatVolunteerInterviewAssignModal({
   const disabledDate = useMemo(
     () => (date: Dayjs) => {
       const key = date.format('YYYY-MM-DD')
-      if (!schedule.clickableDateKeys.has(key)) return true
-      /** 시간대 선택 후 다른 날짜 비활성 — 선택 해제 시 다시 변경 가능 */
-      if (selectedSlotKey != null && !date.isSame(selectedDate, 'day')) return true
+      if (scheduleNotReady || !schedule.clickableDateKeys.has(key)) return true
+      /** Shared legacy modal retains its selection lock; UJAT keeps every chosen date navigable. */
+      if (!isUjatApplicantScope && selectedSlotKey != null && !date.isSame(selectedDate, 'day')) return true
       return false
     },
-    [schedule.clickableDateKeys, selectedDate, selectedSlotKey]
+    [schedule.clickableDateKeys, selectedDate, selectedSlotKey, scheduleNotReady, isUjatApplicantScope]
   )
 
   const scheduleTopRef = useRef<HTMLDivElement>(null)
@@ -156,7 +173,9 @@ export function UjatVolunteerInterviewAssignModal({
       scheduleMonth,
       selectedDate: initialSelectedDate,
       selectedSlotKey: initialSlotKey,
-    } = resolveInterviewAssignModalCalendarState(schedule, applicant)
+    } = resolveInterviewAssignModalCalendarState(schedule, applicant, {
+      requireExistingSlot: isUjatApplicantScope,
+    })
 
     setCurrentMonth(scheduleMonth)
     setSelectedDate(initialSelectedDate)
@@ -165,7 +184,7 @@ export function UjatVolunteerInterviewAssignModal({
     setManualNotifyAt(null)
     setDateTimePickerOpen(false)
     setNotifyError('')
-  }, [open, applicant, schedule])
+  }, [open, applicant, schedule, isUjatApplicantScope])
 
   const selectedDateKey = selectedDate.format('YYYY-MM-DD')
   const slotsForDay = useMemo(
@@ -185,11 +204,16 @@ export function UjatVolunteerInterviewAssignModal({
 
   const handleSelectDate = (date: Dayjs) => {
     if (disabledDate(date)) return
-    setSelectedDate(date)
-    setSelectedSlotKey(null)
+    if (!date.isSame(selectedDate, 'day')) {
+      setSelectedDate(date)
+      setSelectedSlotKey(null)
+    } else if (!isUjatApplicantScope) {
+      setSelectedSlotKey(null)
+    }
   }
 
   const handleSelectSlot = (slot: InterviewAssignSlot) => {
+    if (scheduleNotReady || !slotsForDay.some(candidate => candidate.key === slot.key)) return
     setSelectedSlotKey(prev => (prev === slot.key ? null : slot.key))
   }
 
@@ -209,7 +233,7 @@ export function UjatVolunteerInterviewAssignModal({
   }
 
   const handleConfirm = () => {
-    if (!selectedSlot) {
+    if (scheduleNotReady || !selectedSlot) {
       alertUjatVolunteerInterviewAssignSlotRequired()
       return
     }
@@ -267,7 +291,10 @@ export function UjatVolunteerInterviewAssignModal({
             <CmsButton variant="secondary" size="medium" type="button" onClick={onCancel}>
               취소
             </CmsButton>
-            <CmsButton variant="primary" size="medium" type="button" onClick={handleConfirm}>
+            <CmsButton
+              variant="primary" size="medium" type="button" onClick={handleConfirm}
+              disabled={isUjatApplicantScope && (scheduleNotReady || !selectedSlot)}
+            >
               {confirmLabel}
             </CmsButton>
           </div>
@@ -288,12 +315,22 @@ export function UjatVolunteerInterviewAssignModal({
                 programUnavailableDateKeys={programUnavailableDateKeys}
                 holidayDateKeys={schedule.holidayDateKeys}
                 assignedDateKeys={assignedDateKeys}
+                strictApplicantScope={isUjatApplicantScope}
                 disabledDate={disabledDate}
               />
             </div>
             <div className="ujat-volunteer-interview-assign-modal__slots-panel">
+              {isUjatApplicantScope && (
+                <div className="ujat-volunteer-interview-assign-modal__choice-count">
+                  신청한 면접 가능 일정 {applicantSelection?.selectedCount ?? 0}건
+                </div>
+              )}
               <div className="ujat-volunteer-interview-assign-modal__slots-list">
-                {slotsForDay.length === 0 ? (
+                {scheduleNotReady ? (
+                  <div className="ujat-volunteer-interview-assign-modal__slots-empty" role="status">
+                    {programDetail.isError ? '면접 일정을 불러오지 못했습니다. 다시 열어 주세요.' : '면접 일정을 불러오는 중입니다.'}
+                  </div>
+                ) : slotsForDay.length === 0 ? (
                   <div className="ujat-volunteer-interview-assign-modal__slots-empty" role="status">
                     이 날짜에 배정 가능한 시간대가 없습니다.
                   </div>
@@ -307,7 +344,8 @@ export function UjatVolunteerInterviewAssignModal({
                     )
                     const isSelected = selectedSlotKey === slot.key
                     /** 시간대 선택 시 나머지 항목 비활성화(재클릭으로 선택 해제) */
-                    const isDisabledBySiblingSelection = selectedSlotKey != null && !isSelected
+                    const isDisabledBySiblingSelection =
+                      !isUjatApplicantScope && selectedSlotKey != null && !isSelected
                     const isApplicantAssignedSlot = applicantAssignedSlotKey === slot.key
                     return (
                       <ParagraphChip
@@ -331,6 +369,9 @@ export function UjatVolunteerInterviewAssignModal({
                         <span className="ujat-volunteer-interview-assign-modal__slot-time">
                           {normalizeTimeRangeKey(slot.timeRange)}
                         </span>
+                        {isUjatApplicantScope && isApplicantAssignedSlot && (
+                          <span className="ujat-volunteer-interview-assign-modal__assigned-label">배정 완료</span>
+                        )}
                         <span className="ujat-volunteer-interview-assign-modal__slot-count">
                           {assignedCount}명
                         </span>
@@ -342,6 +383,25 @@ export function UjatVolunteerInterviewAssignModal({
             </div>
           </div>
 
+          {isUjatApplicantScope && applicantAssignmentSummary(applicant) && (
+            <div className="ujat-volunteer-interview-assign-modal__existing-assignment" role="status">
+              <span className="ujat-volunteer-interview-assign-modal__assigned-label">현재 배정 완료</span>
+              <span>{applicantAssignmentSummary(applicant)}</span>
+            </div>
+          )}
+          {!scheduleNotReady && applicantSelection && applicantSelection.unavailable.length > 0 && (
+            <div className="ujat-volunteer-interview-assign-modal__unavailable-choices">
+              <strong>신청한 일정 중 현재 배정 불가</strong>
+              <ul>
+                {applicantSelection.unavailable.map(choice => (
+                  <li key={choice.dateLabel + '|' + choice.timeRange}>
+                    {choice.dateLabel} {choice.timeRange}
+                  </li>
+                ))}
+              </ul>
+              <span>현재 면접 진행 가능 일정과 일치하지 않아 배정할 수 없습니다.</span>
+            </div>
+          )}
           <div className="ujat-volunteer-interview-assign-modal__summary-section">
             <DetailInfoForm title="" hideHeader mode="edit">
               <DetailInfoForm.Row type="single">

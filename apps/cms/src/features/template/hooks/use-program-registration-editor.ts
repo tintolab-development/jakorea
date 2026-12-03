@@ -9,6 +9,7 @@ import {
 } from 'react'
 import {
   applyGeneralParticipantAudienceSelection,
+  resolveProgramRegistrationParticipantDefaults,
   shouldResetParticipationScheduleDetailForAudience,
 } from '@/features/program/general/lib/participant-audience-selection'
 import { useTemplateWritingPreview } from '@/features/template/context/template-writing-preview-context'
@@ -219,18 +220,6 @@ export type ProgramRegistrationParticipantSelection = {
   volunteer: boolean
 }
 
-function getDefaultProgramRegistrationParticipant(
-  variant: ProgramRegistrationFormVariant
-): ProgramRegistrationParticipantSelection {
-  if (variant === 'economy') {
-    return { individual: false, organization: true, teacherInstructor: true, volunteer: false }
-  }
-  if (variant === 'trainedTeachers') {
-    return { individual: false, organization: true, teacherInstructor: false, volunteer: false }
-  }
-  return { individual: true, organization: false, teacherInstructor: false, volunteer: false }
-}
-
 function getDefaultEducationScheduleMode(
   variant: ProgramRegistrationFormVariant
 ): ProgramRegistrationEducationScheduleMode {
@@ -409,10 +398,11 @@ function withForcedProgramRegistrationSeedTitleRequired(
 }
 
 function createDefaultRegistrationEditorState(
-  variant: ProgramRegistrationFormVariant
+  variant: ProgramRegistrationFormVariant,
+  isRegistrationWizard: boolean
 ): ProgramRegistrationEditorState {
   return {
-    participant: getDefaultProgramRegistrationParticipant(variant),
+    participant: resolveProgramRegistrationParticipantDefaults(variant, isRegistrationWizard),
     programType: 'curriculum',
     sessionRoundType: 'single',
     educationFormScheduleDetail: 'common',
@@ -507,12 +497,9 @@ export function useProgramRegistrationEditor(
   const [activeParagraphId, setActiveParagraphId] = useState<string | null>(null)
   const [isDraftLoading, setIsDraftLoading] = useState(() => active)
   const [singleItemListActiveItemId, setSingleItemListActiveItemId] = useState<string | null>(null)
-  const [participant, setParticipant] = useState<ProgramRegistrationParticipantSelection>({
-    individual: true,
-    organization: false,
-    teacherInstructor: false,
-    volunteer: false,
-  })
+  const [participant, setParticipant] = useState<ProgramRegistrationParticipantSelection>(() =>
+    resolveProgramRegistrationParticipantDefaults(programRegistrationFormVariant, usesRegistrationWizardDraft)
+  )
   const [programType, setProgramType] = useState<ProgramRegistrationType>('curriculum')
   const [sessionRoundType, setSessionRoundType] =
     useState<ProgramRegistrationSessionRoundType>('single')
@@ -888,7 +875,9 @@ export function useProgramRegistrationEditor(
       setDraft(next)
       setActiveParagraphId(next.paragraphs[0]?.id ?? null)
       setSingleItemListActiveItemId(null)
-      applyEditorStateSnapshot(createDefaultRegistrationEditorState(programRegistrationFormVariant))
+      applyEditorStateSnapshot(
+        createDefaultRegistrationEditorState(programRegistrationFormVariant, usesRegistrationWizardDraft)
+      )
       if (programRegistrationFormVariant === 'general') {
         peekGeneralRegistrationWizardRhf()?.reset(createNewRegistrationWizardUiValues(), {
           keepDirty: false,
@@ -946,7 +935,10 @@ export function useProgramRegistrationEditor(
       setIsDraftLoading(true)
       setDraft(EMPTY_WRITING_FORM_DRAFT)
       setActiveParagraphId(null)
-      const defaults = createDefaultRegistrationEditorState(programRegistrationFormVariant)
+      const defaults = createDefaultRegistrationEditorState(
+        programRegistrationFormVariant,
+        usesRegistrationWizardDraft
+      )
       const variant = programRegistrationFormVariant
 
       const loadDraft = usesRegistrationWizardDraft
@@ -1233,7 +1225,11 @@ export function useProgramRegistrationEditor(
         })
         return
       }
-      const next = applyGeneralParticipantAudienceSelection('individual', checked)
+      const next = applyGeneralParticipantAudienceSelection(
+        'individual',
+        checked,
+        programRegistrationFormVariant === 'general' && usesRegistrationWizardDraft
+      )
       const nextParticipation = shouldResetParticipationScheduleDetailForAudience(next)
         ? 'common'
         : participationScheduleDetail
@@ -1279,6 +1275,7 @@ export function useProgramRegistrationEditor(
       programRegistrationFormVariant,
       programType,
       sessionRoundType,
+      usesRegistrationWizardDraft,
     ]
   )
 
@@ -1305,7 +1302,11 @@ export function useProgramRegistrationEditor(
         })
         return
       }
-      const next = applyGeneralParticipantAudienceSelection('organization', checked)
+      const next = applyGeneralParticipantAudienceSelection(
+        'organization',
+        checked,
+        programRegistrationFormVariant === 'general' && usesRegistrationWizardDraft
+      )
       const nextParticipation = shouldResetParticipationScheduleDetailForAudience(next)
         ? 'common'
         : participationScheduleDetail
@@ -1351,6 +1352,7 @@ export function useProgramRegistrationEditor(
       programRegistrationFormVariant,
       programType,
       sessionRoundType,
+      usesRegistrationWizardDraft,
     ]
   )
 

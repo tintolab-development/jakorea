@@ -574,12 +574,13 @@ export function renderFormParagraphBody(
       /* 필드형: 단락 카드 비선택이어도 셀 인풋·피커 유지. 동의서 fill은 양식 본문만 잠금.
        * 텍스트형 셀 편집은 구조 미잠금(사용자 신규/복제)일 때만. 카탈로그 행정정보 구비서류 표는 고정.
        * 개인정보·제3자 시드: 구조 잠금이어도 일부 셀·하단 안내만 authoring 수정 허용. */
-      const structureLockedPartialTextEdit =
+      const structureLockedPartialTextAuthoring =
         structureLocked &&
         isStructureLockedPartialTextParagraph(hp.id) &&
         paragraphInteractionMode === 'authoring' &&
-        !isPreviewReadonly &&
-        isParagraphSelected
+        !isPreviewReadonly
+      const structureLockedPartialTextEdit =
+        structureLockedPartialTextAuthoring && isParagraphSelected
       /**
        * 신청 양식 제3자 동의 「제공받는 곳」 — 단락 카드를 먼저 고르지 않아도 한 번 클릭으로 바로 입력(QA-0300).
        * 하단 안내 수정은 기존처럼 단락 선택 후에만 연다(`structureLockedPartialTextEdit`).
@@ -628,6 +629,9 @@ export function renderFormParagraphBody(
           lockColumnHeaders={lockColumnHeaders}
           allowDisclaimerBottomTextEdit={
             structureLockedPartialTextEdit && isStructureLockedPartialDisclaimerEdit(hp.id)
+          }
+          preserveDisclaimerBottomTextLayout={
+            structureLockedPartialTextAuthoring && isStructureLockedPartialDisclaimerEdit(hp.id)
           }
           bottomConsentPreviewInAuthoring={structureLockedConsentChoiceInteractive}
           bottomConsentDisplayOnly={bottomConsentChoiceDisplayOnly}

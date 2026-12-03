@@ -15,6 +15,7 @@ import { shouldUseUjatApplicationsRemoteApi } from '@/features/program/ujat/api/
 import { queryKeys as ujatQueryKeys } from '@/features/program/ujat/api/query-keys'
 import { invalidateUjatVolunteerApplicationLists } from '@/features/program/ujat/api/volunteer-application-list-cache'
 import {
+  cancelUjatVolunteerFinalFailRemote,
   giveUpUjatVolunteerApplicationRemote,
   submitUjatVolunteerFinalResultsRemote,
   submitUjatVolunteerInterviewEvaluationRemote,
@@ -45,7 +46,17 @@ import {
   openUjatVolunteerInterview2BulkPassModal,
 } from './actions'
 import type { UjatInterview2BulkPassConfirmPayload } from './bulk-pass-modal'
-import type { PermissionModalPayload } from '@/shared/components/permission-modal'
+import type {
+  PermissionModalNotifyTiming,
+  PermissionModalPayload,
+} from '@/shared/components/permission-modal'
+import type { VolunteerInterview2CancelFailConfirmPayload } from '@/features/program/general/lib/volunteer-interview2-cancel-fail'
+import {
+  APPLICATION_ACTION_CANCEL_FINAL_FAIL,
+  APPLICATION_ACTION_CANCEL_FINAL_PASS,
+  hasExplicitApplicationAction,
+} from '@/features/program/shared/lib/application-available-actions'
+import { MESSAGES } from '@/shared/constants/messages'
 import {
   guardUjatVolunteerInterview2Evaluation,
   guardUjatVolunteerInterview2Fail,
@@ -53,7 +64,10 @@ import {
   guardUjatVolunteerWithdrawActivity,
 } from '../applicant/guard-actions'
 import type { ActivityWithdrawScheduleModalPayload } from '@/features/program/shared/ui/activity-withdraw-schedule-modal'
-import { toScreeningNotifyFields } from '@/features/program/general/lib/application-decision-notify-timing'
+import {
+  toNestedDecisionNotification,
+  toScreeningNotifyFields,
+} from '@/features/program/general/lib/application-decision-notify-timing'
 import {
   computeUjatInterviewTotalScore,
   matchesUjatInterview2ScoreFilter,
@@ -149,6 +163,13 @@ export function useUjatVolunteerInterview2({
   const [bulkPassModalOpen, setBulkPassModalOpen] = useState(false)
   const [failModal, setFailModal] = useState<{ ids: string[]; volunteerName: string } | null>(null)
   const [resultCompleteKind, setResultCompleteKind] = useState<'pass' | 'fail' | null>(null)
+  /** 합격 취소·불합격 취소 팝업 대상 */
+  const [cancelPassTarget, setCancelPassTarget] = useState<UjatVolunteerApplicantRow | null>(null)
+  const [cancelFailTarget, setCancelFailTarget] = useState<UjatVolunteerApplicantRow | null>(null)
+  /** 세션 내 합격/불합격 알림 시점 — 취소 팝업 「알림 발송됨/발송 예정」 분기(일반 프로그램과 같음) */
+  const [finalResultNotifyById, setFinalResultNotifyById] = useState<
+    Record<string, PermissionModalNotifyTiming>
+  >({})
   const [now, setNow] = useState(() => dayjs())
   const finalResultInFlightRef = useRef(false)
 
@@ -182,6 +203,9 @@ export function useUjatVolunteerInterview2({
     setBulkPassModalOpen(false)
     setFailModal(null)
     setResultCompleteKind(null)
+    setCancelPassTarget(null)
+    setCancelFailTarget(null)
+    setFinalResultNotifyById({})
     setNow(dayjs())
   }, [programId, half])
 
@@ -235,6 +259,26 @@ export function useUjatVolunteerInterview2({
   const calendarEvents = useMemo(
     () => mapUjatVolunteerAssignedInterviewToCalendarEvents(filteredSorted),
     [filteredSorted]
+  )
+
+  const rememberFinalResultNotifyTiming = useCallback(
+    (ids: readonly string[], timing: PermissionModalNotifyTiming | undefined) => {
+      if (!timing) return
+      setFinalResultNotifyById(prev => {
+        const next = { ...prev }
+        for (const id of ids) next[id] = timing
+        return next
+      })
+    },
+    []
+  )
+
+  const withFinalResultNotifyTiming = useCallback(
+    (row: UjatVolunteerApplicantRow) => {
+      const timing = finalResultNotifyById[row.id]
+      return { ...row, ...(timing ? { finalResultNotifyTiming: timing } : {}) }
+    },
+    [finalResultNotifyById]
   )
 
   const applySecondInterviewStatus = useCallback(
@@ -322,9 +366,10 @@ export function useUjatVolunteerInterview2({
       )
       setFailModal(null)
       if (!ok) return
+      rememberFinalResultNotifyTiming(failModal.ids, payload.notifyTiming)
       setResultCompleteKind('fail')
     },
-    [applySecondInterviewStatus, failModal]
+    [applySecondInterviewStatus, failModal, rememberFinalResultNotifyTiming]
   )
 
   const closeResultCompleteModal = useCallback(() => {
@@ -352,6 +397,7 @@ export function useUjatVolunteerInterview2({
       const ok = await applySecondInterviewStatus(ids, payload.passType, undefined, notify)
       setBulkPassModalOpen(false)
       if (!ok) return
+      rememberFinalResultNotifyTiming(ids, payload.notifyTiming)
       setSelectedRowKeys([])
       const passTypeLabel =
         UJAT_INTERVIEW2_BULK_PASS_TYPE_OPTIONS.find(option => option.value === payload.passType)
@@ -369,7 +415,7 @@ export function useUjatVolunteerInterview2({
         content: `선택한 ${ids.length}건이 ${passTypeLabel} 처리되었습니다. (알림: ${notifyLabel})`,
       })
     },
-    [applySecondInterviewStatus, selectedRowKeys, showAlert]
+    [applySecondInterviewStatus, rememberFinalResultNotifyTiming, selectedRowKeys, showAlert]
   )
 
   const requestInterview2Pass = useCallback(
@@ -399,6 +445,97 @@ export function useUjatVolunteerInterview2({
       })
     },
     []
+  )
+
+  /** 2차 면접 합격(예비 합격 포함) 처리된 신청 — 서버가 `CANCEL_FINAL_PASS`를 줄 때만 */
+  const requestCancelInterview2Pass = useCallback((row: UjatVolunteerApplicantRow) => {
+    if (!hasExplicitApplicationAction(row.availableActions, APPLICATION_ACTION_CANCEL_FINAL_PASS)) {
+      return
+    }
+    setCancelPassTarget(row)
+  }, [])
+
+  const closeCancelPassModal = useCallback(() => {
+    setCancelPassTarget(null)
+  }, [])
+
+  /**
+   * 합격 취소 → 자동 반려(FAIL). 일반 프로그램과 같은 계약: final-result FAIL
+   * (서류 승인 취소 `cancel-approval`은 쓰지 않는다).
+   */
+  const confirmCancelInterview2Pass = useCallback(
+    async (payload: PermissionModalPayload) => {
+      if (!cancelPassTarget) return
+      const { id } = cancelPassTarget
+      const notify = toScreeningNotifyFields(payload.notifyTiming, payload.manualNotifyAt)
+      const ok = await applySecondInterviewStatus(
+        [id],
+        'fail',
+        payload.reason.trim() || '합격 취소',
+        notify
+      )
+      if (!ok) return
+      rememberFinalResultNotifyTiming([id], payload.notifyTiming)
+      setCancelPassTarget(null)
+      showAlert({ title: '취소 완료', content: MESSAGES.success.cancelled })
+    },
+    [applySecondInterviewStatus, cancelPassTarget, rememberFinalResultNotifyTiming, showAlert]
+  )
+
+  /** 2차 면접 불합격 처리된 신청 — 서버가 `CANCEL_FINAL_FAIL`을 줄 때만 */
+  const requestCancelInterview2Fail = useCallback((row: UjatVolunteerApplicantRow) => {
+    if (!hasExplicitApplicationAction(row.availableActions, APPLICATION_ACTION_CANCEL_FINAL_FAIL)) {
+      return
+    }
+    setCancelFailTarget(row)
+  }, [])
+
+  const closeCancelFailModal = useCallback(() => {
+    setCancelFailTarget(null)
+  }, [])
+
+  /** 불합격 취소 → 심사 대기. 일반 프로그램과 같은 `cancel-rejection` 계약 */
+  const confirmCancelInterview2Fail = useCallback(
+    async (payload: VolunteerInterview2CancelFailConfirmPayload) => {
+      if (!cancelFailTarget) return
+      if (finalResultInFlightRef.current) return
+      finalResultInFlightRef.current = true
+      const { id } = cancelFailTarget
+      const reason =
+        payload.variant === 'alreadySent' ? payload.reason : payload.reason.trim() || '불합격 취소'
+      const notification =
+        payload.variant === 'alreadySent'
+          ? toNestedDecisionNotification(payload.notifyTiming, payload.manualNotifyAt)?.notification
+          : undefined
+      try {
+        await cancelUjatVolunteerFinalFailRemote(id, reason, notification)
+      } catch (error: unknown) {
+        if (!shouldSkipLocalApiErrorAlert(error)) {
+          showAlert({
+            title: '불합격 취소 실패',
+            content:
+              formatApplicationEligibilityConflictMessage(error) ??
+              extractApiErrorMessage((error as { response?: { data?: unknown } })?.response?.data, {
+                httpStatus: getApiErrorHttpStatus(error),
+                fallback: '불합격 취소에 실패했습니다. 잠시 후 다시 시도해 주세요.',
+              }),
+          })
+        }
+        await invalidateVolunteerLists()
+        return
+      } finally {
+        finalResultInFlightRef.current = false
+      }
+      await invalidateVolunteerLists()
+      setFinalResultNotifyById(prev => {
+        const next = { ...prev }
+        delete next[id]
+        return next
+      })
+      setCancelFailTarget(null)
+      showAlert({ title: '취소 완료', content: MESSAGES.success.cancelled })
+    },
+    [cancelFailTarget, invalidateVolunteerLists, showAlert]
   )
 
   const requestWithdrawActivity = useCallback((row: UjatVolunteerApplicantRow) => {
@@ -470,7 +607,7 @@ export function useUjatVolunteerInterview2({
         await submitUjatVolunteerInterviewEvaluationRemote(row.interviewAssignmentId, {
           ...(payload.managerAScore != null ? { managerAScore: payload.managerAScore } : {}),
           ...(payload.managerBScore != null ? { managerBScore: payload.managerBScore } : {}),
-          comment: payload.interviewEvaluationRemark?.trim() || undefined,
+          comment: payload.interviewEvaluationRemark?.trim() || null,
         })
         setList(prev => patchUjatVolunteerInterviewEvaluation(prev, row.id, payload))
         await invalidateVolunteerLists()
@@ -552,6 +689,14 @@ export function useUjatVolunteerInterview2({
     withdrawTarget,
     requestInterview2Pass,
     requestInterview2Fail,
+    cancelPassTarget: cancelPassTarget ? withFinalResultNotifyTiming(cancelPassTarget) : null,
+    requestCancelInterview2Pass,
+    closeCancelPassModal,
+    confirmCancelInterview2Pass,
+    cancelFailTarget: cancelFailTarget ? withFinalResultNotifyTiming(cancelFailTarget) : null,
+    requestCancelInterview2Fail,
+    closeCancelFailModal,
+    confirmCancelInterview2Fail,
     saveInterviewEvaluation,
     fetchNextPage: applicationsQuery.fetchNextPage,
     hasNextPage: applicationsQuery.hasNextPage,

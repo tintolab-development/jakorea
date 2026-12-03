@@ -90,4 +90,20 @@ describe('gemini delete-guide', () => {
       '**선택한 3개의 항목** 중 삭제가 불가한 항목이 포함되어 있습니다.\n신청 기관 또는 교육 진행 이력이 있는 공고는 삭제할 수 없습니다.'
     )
   })
+
+  it('BE deletable이 있으면 신청 수보다 우선한다', () => {
+    // 취소·반려 신청만 있어 신청 수는 있지만 BE가 삭제 가능으로 판정
+    expect(
+      geminiRecruitmentDeleteBlocked({ organizationApplicationCount: 2, deletable: true })
+    ).toBe(false)
+    expect(
+      geminiRecruitmentDeleteBlocked({ organizationApplicationCount: 0, deletable: false })
+    ).toBe(true)
+  })
+
+  it('deletable이 null이면 신청 수 기준', () => {
+    expect(
+      geminiRecruitmentDeleteBlocked({ organizationApplicationCount: 1, deletable: null })
+    ).toBe(true)
+  })
 })

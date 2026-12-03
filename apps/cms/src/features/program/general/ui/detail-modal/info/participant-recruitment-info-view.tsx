@@ -8,6 +8,8 @@ import {
 } from '@/features/program/trained-teachers/lib/recruitment-display-labels'
 import { useEffect } from 'react'
 import { Controller } from 'react-hook-form'
+import { isStartedGeneralRecruitmentInfoOnly } from '@/features/program/general/lib/common-info-edit-policy'
+import { StartedRecruitmentEndDateField } from './started-recruitment-end-date-field'
 import {
   patchInstitutionApplicationProgramBridge,
   resolveInstitutionApplicationProgramBridge,
@@ -139,14 +141,17 @@ export function GeneralProgramParticipantRecruitmentInfoView({
   form,
   isEdit,
   variant = 'default',
+  legacyInfoOnly = false,
 }: {
   program: Program
   form?: UseFormReturn<ProgramDetailEditFormValues>
   isEdit: boolean
   /** `general`: 일반 프로그램 상세 시안 문구·구성. 생략 시 기존(1사1교·교육받은 교사 등) 유지 */
   variant?: 'default' | 'general'
+  legacyInfoOnly?: boolean
 }) {
   useInstitutionApplicationProgramBridge()
+  const infoOnly = legacyInfoOnly || isStartedGeneralRecruitmentInfoOnly(program, 'PARTICIPANT')
   const display = resolveGeneralProgramParticipantRecruitmentDisplay(
     program,
     isEdit && form
@@ -165,6 +170,10 @@ export function GeneralProgramParticipantRecruitmentInfoView({
 
   useEffect(() => {
     const base = resolveInstitutionApplicationProgramBridge(program)
+    if (infoOnly) {
+      patchInstitutionApplicationProgramBridge(base)
+      return
+    }
     patchInstitutionApplicationProgramBridge({
       ...base,
       preEducationNoticeRequired:
@@ -189,6 +198,7 @@ export function GeneralProgramParticipantRecruitmentInfoView({
   }, [
     program,
     isEdit,
+    infoOnly,
     preEducationField,
     maxInstructorsField,
     maxClassField,
@@ -205,7 +215,7 @@ export function GeneralProgramParticipantRecruitmentInfoView({
     isIndividual &&
     resolveParticipantRecruitmentInterviewEnabled(
       program,
-      isEdit && form ? editInterviewValue : undefined
+      isEdit && form && !infoOnly ? editInterviewValue : undefined
     )
   const isCompanySchool = isCompanySchoolProgram(program)
   // 교육받은 교사 — 공고 게시|학생 명단 1행, 사전 안내·수료증 비노출 (기존 유형 렌더 불변)
@@ -232,6 +242,7 @@ export function GeneralProgramParticipantRecruitmentInfoView({
 
   const studentListField = (
     <DetailInfoForm.Field
+      readOnlyDisplay={infoOnly}
       label="학생 명단 제출 여부"
       validationKey={`${recruitKeyPrefix}.studentListRequired`}
       view={
@@ -240,7 +251,7 @@ export function GeneralProgramParticipantRecruitmentInfoView({
           : display.studentListLabel
       }
       edit={
-        isEdit && form ? (
+        isEdit && form && !infoOnly ? (
           <Controller
             name="studentListRequired"
             control={form.control}
@@ -262,6 +273,7 @@ export function GeneralProgramParticipantRecruitmentInfoView({
 
   const documentPassField = (
     <DetailInfoForm.Field
+      readOnlyDisplay={infoOnly}
       label="1차 서류 합격자 발표"
       validationKey={[
         `${recruitKeyPrefix}.docDeadlineIso`,
@@ -274,7 +286,7 @@ export function GeneralProgramParticipantRecruitmentInfoView({
         />
       }
       edit={
-        isEdit && form ? (
+        isEdit && form && !infoOnly ? (
           <div className="program-detail-info-tab__result-row">
             <Controller
               name="documentPassAnnouncementDate"
@@ -317,6 +329,7 @@ export function GeneralProgramParticipantRecruitmentInfoView({
 
   const interviewPeriodField = (
     <DetailInfoForm.Field
+      readOnlyDisplay={infoOnly}
       label="2차 면접 기간"
       validationKey={[
         `${recruitKeyPrefix}.interviewRangeSeal`,
@@ -331,7 +344,7 @@ export function GeneralProgramParticipantRecruitmentInfoView({
         />
       }
       edit={
-        isEdit && form ? (
+        isEdit && form && !infoOnly ? (
           <div className="program-detail-info-tab__result-row">
             <Controller
               name="interviewStartDate"
@@ -382,6 +395,7 @@ export function GeneralProgramParticipantRecruitmentInfoView({
   const recruitmentPeriodField = (
     <DetailInfoForm.Field
       label="참여자 모집 기간"
+      readOnlyDisplay={legacyInfoOnly}
       validationKey={`${recruitKeyPrefix}.recruitRangeSeal`}
       view={
         isTrainedTeachers
@@ -389,7 +403,13 @@ export function GeneralProgramParticipantRecruitmentInfoView({
           : display.recruitmentPeriodLabel
       }
       edit={
-        isEdit && form ? (
+        isEdit && form && !legacyInfoOnly && infoOnly ? (
+          <StartedRecruitmentEndDateField
+            form={form}
+            name="applicationEndDate"
+            periodLabel={display.recruitmentPeriodLabel}
+          />
+        ) : isEdit && form && !legacyInfoOnly ? (
           <Controller
             name="applicationStartDate"
             control={form.control}
@@ -419,6 +439,7 @@ export function GeneralProgramParticipantRecruitmentInfoView({
 
   const finalPassField = (
     <DetailInfoForm.Field
+      readOnlyDisplay={infoOnly}
       label="최종 합격자 발표"
       validationKey={[
         `${recruitKeyPrefix}.finalAnnounceIso`,
@@ -438,7 +459,7 @@ export function GeneralProgramParticipantRecruitmentInfoView({
         )
       }
       edit={
-        isEdit && form ? (
+        isEdit && form && !infoOnly ? (
           <div className="program-detail-info-tab__result-row">
             <Controller
               name="resultAnnouncementDate"
@@ -518,10 +539,11 @@ export function GeneralProgramParticipantRecruitmentInfoView({
             />
             {isIndividual ? (
               <DetailInfoForm.Field
+                readOnlyDisplay={infoOnly}
                 label="참여자 면접 유무"
                 view={display.interviewEnabledLabel ?? '-'}
                 edit={
-                  isEdit && form ? (
+                  isEdit && form && !infoOnly ? (
                     <Controller
                       name="participantRecruitmentInterviewEnabled"
                       control={form.control}
@@ -551,11 +573,12 @@ export function GeneralProgramParticipantRecruitmentInfoView({
             <DetailInfoForm.Row type="double">
               {studentListField}
               <DetailInfoForm.Field
+                readOnlyDisplay={infoOnly}
                 label="사전 안내 사항 작성 여부"
                 validationKey={`${recruitKeyPrefix}.preguidanceRequired`}
                 view={display.preEducationNoticeLabel}
                 edit={
-                  isEdit && form ? (
+                  isEdit && form && !infoOnly ? (
                     <Controller
                       name="participantRecruitmentPreEducationRequired"
                       control={form.control}
@@ -581,11 +604,12 @@ export function GeneralProgramParticipantRecruitmentInfoView({
               <DetailInfoForm.Row type={isTrainedTeachers ? 'single' : 'double'}>
                 {isTrainedTeachers ? null : (
                   <DetailInfoForm.Field
+                    readOnlyDisplay={infoOnly}
                     label="배정 가능 최대 강사 수"
                     validationKey={`${recruitKeyPrefix}.maxAssignableInstructors`}
                     view={display.maxInstructorsLabel}
                     edit={
-                      isEdit && form ? (
+                      isEdit && form && !infoOnly ? (
                         <NumberWithSuffixEdit
                           form={form}
                           name="participantRecruitmentMaxInstructors"
@@ -597,12 +621,13 @@ export function GeneralProgramParticipantRecruitmentInfoView({
                   />
                 )}
                 <DetailInfoForm.Field
+                  readOnlyDisplay={infoOnly}
                   label="신청 가능 최대 학급 수"
                   validationKey={`${recruitKeyPrefix}.maxClassCount`}
                   fullRow={isTrainedTeachers}
                   view={display.maxClassLabel}
                   edit={
-                    isEdit && form ? (
+                    isEdit && form && !infoOnly ? (
                       <NumberWithSuffixEdit
                         form={form}
                         name="participantRecruitmentMaxClassCount"
@@ -622,12 +647,13 @@ export function GeneralProgramParticipantRecruitmentInfoView({
                 >
                   {showMaxScheduleCountField ? (
                     <DetailInfoForm.Field
+                      readOnlyDisplay={infoOnly}
                       label="신청 가능 최대 일정 수"
                       validationKey={`${recruitKeyPrefix}.maxScheduleCount`}
                       fullRow={!showMaxSessionsPerDayField}
                       view={display.maxScheduleCountLabel}
                       edit={
-                        isEdit && form ? (
+                        isEdit && form && !infoOnly ? (
                           <NumberWithSuffixEdit
                             form={form}
                             name="participantRecruitmentMaxScheduleCount"
@@ -640,12 +666,13 @@ export function GeneralProgramParticipantRecruitmentInfoView({
                   ) : null}
                   {showMaxSessionsPerDayField ? (
                     <DetailInfoForm.Field
+                      readOnlyDisplay={infoOnly}
                       label="신청 가능 1일 최대 차시"
                       validationKey={`${recruitKeyPrefix}.maxSessionsPerDay`}
                       fullRow={!showMaxScheduleCountField}
                       view={display.maxSessionsPerDayLabel}
                       edit={
-                        isEdit && form ? (
+                        isEdit && form && !infoOnly ? (
                           <NumberWithSuffixEdit
                             form={form}
                             name="participantRecruitmentMaxSessionsPerDay"
@@ -670,11 +697,12 @@ export function GeneralProgramParticipantRecruitmentInfoView({
         >
           <DetailInfoForm.Row type="double">
             <DetailInfoForm.Field
+              readOnlyDisplay={infoOnly}
               label="프로그램 운영 기간"
               validationKey={`${recruitKeyPrefix}.programRangeSeal`}
               view={display.operationPeriodLabel}
               edit={
-                isEdit && form ? (
+                isEdit && form && !infoOnly ? (
                   <Controller
                     name="participantProgramOperationStartDate"
                     control={form.control}
@@ -711,10 +739,10 @@ export function GeneralProgramParticipantRecruitmentInfoView({
             />
             <DetailInfoForm.Field
               label="참여자 모집 현황"
-              readOnlyDisplay={!(isEdit && form)}
+              readOnlyDisplay={infoOnly || !(isEdit && form)}
               view={statusView}
               edit={
-                isEdit && form ? (
+                isEdit && form && !infoOnly ? (
                   <span className="form-editor-template-field-hint-text">
                     {RECRUIT_PROGRESS_HINT}
                   </span>
@@ -725,11 +753,12 @@ export function GeneralProgramParticipantRecruitmentInfoView({
 
           <DetailInfoForm.Row type="double">
             <DetailInfoForm.Field
+              readOnlyDisplay={infoOnly}
               label="교육 대상"
               validationKey={`${recruitKeyPrefix}.targetLevels`}
               view={display.targetLabel}
               edit={
-                isEdit && form ? (
+                isEdit && form && !infoOnly ? (
                   <Controller
                     name="targetLevels"
                     control={form.control}
@@ -751,11 +780,12 @@ export function GeneralProgramParticipantRecruitmentInfoView({
               }
             />
             <DetailInfoForm.Field
+              readOnlyDisplay={infoOnly}
               label="교육 대상 상세"
               validationKey={`${recruitKeyPrefix}.targetLevelDetail`}
               view={display.targetDetailLabel}
               edit={
-                isEdit && form ? (
+                isEdit && form && !infoOnly ? (
                   <Controller
                     name="educationTargetDetail"
                     control={form.control}

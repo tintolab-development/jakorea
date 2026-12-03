@@ -1,6 +1,7 @@
 import type { UseFormReturn } from 'react-hook-form'
 import type { GeneralProgramCommonInfoEditFormValues } from '@/features/program/general/model/common-info-edit-schema'
 import type { GeneralProgramParticipantType, Program } from '@/types/domain'
+import type { ProgramRegistrationFormVariant } from '@/features/template/model/program-registration-draft'
 import { getGeneralParticipantTypes } from '@/features/program/general/lib/detail-meta'
 import { isGeneralIndividualProgram } from '@/features/program/general/lib/survey-audience'
 import { TEMPLATE_FORM_PARTICIPANT_TYPE_OPTIONS } from '@/features/template/lib/template-form-select-options'
@@ -65,19 +66,36 @@ export function resolveGeneralParticipantAudienceSelectValue(
   return flags.individual ? 'individual' : 'organization'
 }
 
-/** [개인]/[기관] 상호 배타 — 한쪽 해제 시 반대쪽 자동 선택 */
+/** 신규 일반 프로그램 등록만 미선택으로 시작하고 다른 화면의 기존 기본값은 유지한다. */
+export function resolveProgramRegistrationParticipantDefaults(
+  variant: ProgramRegistrationFormVariant,
+  isRegistrationWizard: boolean
+): GeneralParticipantRegistrationFlags {
+  if (variant === 'economy') {
+    return { individual: false, organization: true, teacherInstructor: true, volunteer: false }
+  }
+  if (variant === 'trainedTeachers') {
+    return { individual: false, organization: true, teacherInstructor: false, volunteer: false }
+  }
+  return {
+    individual: !(variant === 'general' && isRegistrationWizard),
+    organization: false,
+    teacherInstructor: false,
+    volunteer: false,
+  }
+}
+
+/** [개인]/[기관] 상호 배타 — 신규 일반 등록에서만 두 대상 미선택을 허용한다. */
 export function applyGeneralParticipantAudienceSelection(
   kind: GeneralParticipantAudienceKind,
-  checked: boolean
+  checked: boolean,
+  allowUnselected = false
 ): GeneralParticipantAudienceFlags {
+  if (!checked && allowUnselected) return { individual: false, organization: false }
   if (kind === 'individual') {
-    return checked
-      ? { individual: true, organization: false }
-      : { individual: false, organization: true }
+    return { individual: checked, organization: !checked }
   }
-  return checked
-    ? { individual: false, organization: true }
-    : { individual: true, organization: false }
+  return { individual: !checked, organization: checked }
 }
 
 /** 기관 대상으로 전환될 때 참여 일정 상세를 공통으로 되돌린다 */

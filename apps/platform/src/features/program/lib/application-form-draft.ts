@@ -709,9 +709,32 @@ function mergeAnswerIntoParagraph(
   if (
     typeof answer.bodyText === 'string' &&
     next.kind === 'single_item' &&
-    next.variant === 'short_essay'
+    (next.variant === 'short_essay' || next.variant === 'session_plan_short_essay')
   ) {
     next = { ...next, bodyText: answer.bodyText }
+  }
+  // 다항목 서술형(UJAT 교육계획서·일지 차시별 도입·전개·마무리 등) — 제출 형식 `items[{ id, bodyText }]`을 그대로 되돌린다.
+  if (
+    Array.isArray(answer.items) &&
+    next.kind === 'single_item' &&
+    (next.variant === 'short_essay' || next.variant === 'session_plan_short_essay') &&
+    (next.items?.length ?? 0) > 0
+  ) {
+    const textById = new Map<string, string>()
+    for (const item of answer.items) {
+      if (isRecord(item) && typeof item.id === 'string' && typeof item.bodyText === 'string') {
+        textById.set(item.id, item.bodyText)
+      }
+    }
+    if (textById.size > 0) {
+      next = {
+        ...next,
+        items: (next.items ?? []).map(item => {
+          const bodyText = textById.get(item.id)
+          return bodyText == null ? item : { ...item, bodyText }
+        }),
+      }
+    }
   }
   if (
     Array.isArray(answer.selectedPreviewMultipleIds) &&

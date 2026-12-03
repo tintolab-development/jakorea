@@ -487,30 +487,35 @@ function mapVolunteerGrade(value: unknown): UjatVolunteerGrade | '' {
   return typeof value === 'string' ? (value.trim() as UjatVolunteerGrade | '') : ''
 }
 
+const SEOUL_INTERVIEW_CLOCK = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+})
+
 export function formatAssignedInterviewFromIso(
   startAt?: string | null,
-  endAt?: string | null
+  endAt?: string | null,
+  options?: { seoul?: boolean }
 ): { assignedInterviewDateLabel?: string; assignedInterviewTime?: string } {
   if (!startAt?.trim()) return {}
   const start = new Date(startAt)
   if (Number.isNaN(start.getTime())) return {}
-  const y = start.getFullYear()
-  const m = String(start.getMonth() + 1).padStart(2, '0')
-  const d = String(start.getDate()).padStart(2, '0')
-  const hh = String(start.getHours()).padStart(2, '0')
-  const mm = String(start.getMinutes()).padStart(2, '0')
-  const startLabel = `${hh}:${mm}`
+  const dateLabel = options?.seoul
+    ? toSeoulYmd(startAt)?.replaceAll('-', '.')
+    : `${start.getFullYear()}.${String(start.getMonth() + 1).padStart(2, '0')}.${String(start.getDate()).padStart(2, '0')}`
+  const startLabel = options?.seoul
+    ? SEOUL_INTERVIEW_CLOCK.format(start)
+    : `${String(start.getHours()).padStart(2, '0')}:${String(start.getMinutes()).padStart(2, '0')}`
   let timeRange = startLabel
   if (endAt?.trim()) {
     const end = new Date(endAt)
     if (!Number.isNaN(end.getTime())) {
       const eh = String(end.getHours()).padStart(2, '0')
       const em = String(end.getMinutes()).padStart(2, '0')
-      timeRange = `${startLabel} ~ ${eh}:${em}`
+      timeRange = `${startLabel} ~ ${options?.seoul ? SEOUL_INTERVIEW_CLOCK.format(end) : `${eh}:${em}`}`
     }
   }
   return {
-    assignedInterviewDateLabel: `${y}.${m}.${d}`,
+    assignedInterviewDateLabel: dateLabel,
     assignedInterviewTime: timeRange,
   }
 }
@@ -525,16 +530,13 @@ function mapInterviewAvailability(
     if (!startAt?.trim()) continue
     const start = new Date(startAt)
     if (Number.isNaN(start.getTime())) continue
-    const dateLabel = formatDateDotWithWeekday(start)
-    const hh = String(start.getHours()).padStart(2, '0')
-    const mm = String(start.getMinutes()).padStart(2, '0')
-    let timeRange = `${hh}:${mm}`
+    const dateLabel = formatDateDotWithWeekday(toSeoulYmd(startAt))
+    const startLabel = SEOUL_INTERVIEW_CLOCK.format(start)
+    let timeRange = startLabel
     if (endAt?.trim()) {
       const end = new Date(endAt)
       if (!Number.isNaN(end.getTime())) {
-        const eh = String(end.getHours()).padStart(2, '0')
-        const em = String(end.getMinutes()).padStart(2, '0')
-        timeRange = `${hh}:${mm} ~ ${eh}:${em}`
+        timeRange = `${startLabel} ~ ${SEOUL_INTERVIEW_CLOCK.format(end)}`
       }
     }
     const daySlots = grouped.get(dateLabel) ?? []
@@ -542,6 +544,36 @@ function mapInterviewAvailability(
     grouped.set(dateLabel, daySlots)
   }
   return Array.from(grouped, ([dateLabel, daySlots]) => ({ dateLabel, slots: daySlots }))
+}
+
+type InterviewEvaluationRemarkSource = {
+  evaluatorOrder?: number | null
+  remark?: string | null
+  submittedAt?: string | null
+}
+
+/**
+ * 면접 평가 비고. 저장 요청의 `comment`는 그 요청으로 쓴 평가 행(담당자 A·B)의 `remark`로 내려온다.
+ * 화면 비고는 하나이므로 가장 최근에 저장된 행의 값을 쓰고, 저장 시각이 없으면 A → B 순으로 비어 있지 않은 값을 쓴다.
+ */
+export function pickUjatInterviewEvaluationRemark(
+  evaluations: readonly InterviewEvaluationRemarkSource[] | null | undefined
+): string | undefined {
+  const slots = (evaluations ?? []).filter(
+    item => item.evaluatorOrder === 1 || item.evaluatorOrder === 2
+  )
+  const timeOf = (item: InterviewEvaluationRemarkSource): number => {
+    const time = item.submittedAt ? Date.parse(item.submittedAt) : Number.NaN
+    return Number.isNaN(time) ? Number.NEGATIVE_INFINITY : time
+  }
+  const latest = slots
+    .filter(item => timeOf(item) !== Number.NEGATIVE_INFINITY)
+    .sort((left, right) => timeOf(right) - timeOf(left))[0]
+  if (latest) return latest.remark?.trim() || undefined
+  const ordered = [...slots].sort(
+    (left, right) => (left.evaluatorOrder ?? 0) - (right.evaluatorOrder ?? 0)
+  )
+  return ordered.map(item => item.remark?.trim()).find(Boolean) || undefined
 }
 
 export function mapVolunteerApplicationToUjatApplicantRow(
@@ -567,7 +599,8 @@ export function mapVolunteerApplicationToUjatApplicantRow(
 
   const assigned = formatAssignedInterviewFromIso(
     dto.assignedInterviewStartAt,
-    dto.assignedInterviewEndAt
+    dto.assignedInterviewEndAt,
+    { seoul: true }
   )
   const interviewAvailability = mapInterviewAvailability(dto.interviewAvailability)
   const interviewEvals = dto.interviewEvaluations ?? []
@@ -627,6 +660,7 @@ export function mapVolunteerApplicationToUjatApplicantRow(
     ...(dto.interviewAssignmentId != null
       ? { interviewAssignmentId: dto.interviewAssignmentId }
       : {}),
+    ...(dto.availableActions != null ? { availableActions: dto.availableActions } : {}),
     englishName: '',
     ...(dto.memberId != null ? { memberId: String(dto.memberId) } : {}),
     id1365: dto.id1365?.trim() || '',
@@ -643,6 +677,7 @@ export function mapVolunteerApplicationToUjatApplicantRow(
     managerBScore: scoreB,
     totalScore:
       scoreA != null && scoreB != null ? scoreA + scoreB : scoreA != null ? scoreA : scoreB,
+    interviewEvaluationRemark: pickUjatInterviewEvaluationRemark(interviewEvals),
     assignedInterviewStartAt: dto.assignedInterviewStartAt?.trim() || undefined,
     assignedInterviewEndAt: dto.assignedInterviewEndAt?.trim() || undefined,
     ...assigned,

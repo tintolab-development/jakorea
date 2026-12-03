@@ -9502,9 +9502,7 @@
           },
           "details": {
             "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            },
+            "additionalProperties": {},
             "description": "전이 충돌 등 부가 컨텍스트. 없으면 null입니다.",
             "nullable": true
           },
@@ -9986,6 +9984,16 @@
           },
           "exclusion": {
             "$ref": "#/components/schemas/ExclusionPolicy"
+          },
+          "startTime": {
+            "type": "string",
+            "description": "Optional Seoul-local start time (HH:mm) for pre/post education.",
+            "nullable": true
+          },
+          "endTime": {
+            "type": "string",
+            "description": "Optional Seoul-local end time (HH:mm) for pre/post education.",
+            "nullable": true
           }
         }
       },
@@ -12006,7 +12014,10 @@
       },
       "AttendanceManagerUpdateRequest": {
         "type": "object",
-        "description": "UJAT 기관 열(organizationApplicationId) 출결 담당자 지정/해제 요청. 같은 교육일(scheduleId)에 기관이 여러 개면 열마다 담당자가 다르다. CMS 지역 배정 모달의 기관별 선택은 서로 덮어쓰지 않는다.",
+        "required": [
+          "organizationApplicationId",
+          "participantId"
+        ],
         "properties": {
           "organizationApplicationId": {
             "type": "integer",
@@ -12016,13 +12027,11 @@
           "participantId": {
             "type": "integer",
             "format": "int64",
-            "description": "출결 담당자로 지정할 program_participant.id. 이 organizationApplicationId 열에 ASSIGNED인 봉사자만 허용. null이면 해당 열(scheduleId+organizationApplicationId)의 출결 담당을 해제한다. 0이나 다른 id로 치환하지 않는다. JSON null로 보낸다.",
-            "nullable": true
+            "nullable": true,
+            "description": "출결 담당자로 지정할 program_participant.id. 이 organizationApplicationId 열에 ASSIGNED인 봉사자만 허용. null이면 해당 열(scheduleId+organizationApplicationId)의 출결 담당을 해제한다. 0이나 다른 id로 치환하지 않는다. JSON null로 보낸다."
           }
         },
-        "required": [
-          "organizationApplicationId"
-        ]
+        "description": "UJAT 기관 열(organizationApplicationId) 출결 담당자 지정/해제 요청. 같은 교육일(scheduleId)에 기관이 여러 개면 열마다 담당자가 다르다. CMS 지역 배정 모달의 기관별 선택은 서로 덮어쓰지 않는다."
       },
       "CapacityLimitRequest": {
         "type": "object",
@@ -12765,7 +12774,7 @@
           },
           "assignedProgramTypes": {
             "type": "array",
-            "description": "일정 위젯에 노출할 프로그램 유형. MASTER는 general/company_school/ujat/gemini/trained_teacher 전부, 그 외는 담당 프로그램이 있는 유형만",
+            "description": "일정 위젯에 노출할 프로그램 유형. MASTER는 등록된(삭제 제외) 프로그램이 있는 유형만, 그 외는 담당 프로그램이 있는 유형만",
             "items": {
               "type": "string"
             }
@@ -14571,6 +14580,14 @@
             "items": {
               "$ref": "#/components/schemas/SettlementApplicationEvidenceAttachmentRequest"
             }
+          },
+          "correctionRequestReason": {
+            "type": "string",
+            "description": "강사비 정정 요청 사유(선택). 반려 후 지급조서 재신청 화면의 [강사비 정정 요청하기]로 다시 제출할 때만 보낸다. 값이 있으면 새 신청 회차를 제출하면서 같은 거래에서 지급 정정을 요청한다(최초 제출의 correctionRequestReason과 같은 동작). 비우거나 공백이면 일반 재제출이다.",
+            "example": "강사 등급이 잘못 적용되었습니다.",
+            "maxLength": 500,
+            "minLength": 0,
+            "nullable": true
           }
         }
       },
@@ -16323,7 +16340,7 @@
         "properties": {
           "category": {
             "type": "string",
-            "maxLength": 100,
+            "maxLength": 255,
             "minLength": 0
           },
           "programId": {
@@ -23371,7 +23388,7 @@
           },
           "otherMatters": {
             "type": "string",
-            "description": "강사·봉사자 기타사항. null 유지, \"\" 비움. 참여자 행에는 저장해도 포털 참여자 상세에는 내려가지 않는다.",
+            "description": "강사·봉사자 및 UJAT 모집 행 기타사항. null 유지, \"\" 비움. 일반 참여자 행에는 저장하지 않는다.",
             "nullable": true
           },
           "interviewEnabled": {
@@ -23458,6 +23475,12 @@
             "description": "봉사자 모집 대상 상세. 이 모집 행만 저장. null 생략은 기존 유지, \"\" 또는 clearFields 항목은 해당 행만 비움. UJAT VOLUNTEER는 recruitTerm이 다른 행으로 복사하지 않는다.",
             "nullable": true
           },
+          "activityTerm": {
+            "type": "string",
+            "description": "UJAT 계열 봉사자 활동 기수. 공백 제거 후 숫자 1~3자리. null/생략은 유지, 빈 문자열 또는 clearFields의 activityTerm은 비움. 다른 모집 유형에는 저장하지 않는다.",
+            "example": "36",
+            "nullable": true
+          },
           "expectedRevision": {
             "type": "integer",
             "format": "int64",
@@ -23466,7 +23489,7 @@
           },
           "clearFields": {
             "type": "array",
-            "description": "null 로 비울 필드 이름. 예: [\"maxCount\",\"remarks\",\"interviewConfig\"]",
+            "description": "null 로 비울 필드 이름. 예: [\"maxCount\",\"remarks\",\"interviewConfig\",\"activityTerm\"]",
             "items": {
               "type": "string"
             },
@@ -23485,6 +23508,17 @@
               "type": "integer",
               "format": "int64"
             },
+            "nullable": true
+          },
+          "educationTargetDetail": {
+            "type": "string",
+            "description": "UJAT 참여기관 기존 모집행 PATCH 전용 교육 대상 상세. 모집 시작 전, expectedRevision 및 expectedProgramUpdatedAt과 함께 전송. 등록/프로그램 전체 PATCH에서는 기존 최상위 교육 대상 상세 필드를 사용한다.",
+            "nullable": true
+          },
+          "expectedProgramUpdatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UJAT 참여기관 교육 대상 상세 수정 전용 프로그램 GET updatedAt 동시성 토큰.",
             "nullable": true
           }
         },
@@ -23815,10 +23849,10 @@
           },
           "thirdPartyRecipient": {
             "type": "string",
-            "description": "제3자 동의 「제공받는 곳(기관명)」. trim 후 1~200자. CMS_PROGRESS_ADD(일반 GENERAL* 및 UJAT 교육 진행 추가 등록)에서 thirdPartyConsent=AGREE이면 필수이며 누락·공백·'-'는 422 VOLUNTEER_THIRD_PARTY_RECIPIENT_REQUIRED. wire에 빈 문자열·'-'를 보내지 말고 미입력은 null/생략. 저장 위치: form_response.raw_answers_jsonb 및 form_response_answer의 program-volunteer-application-seed-third-party(UJAT는 ujat-…-seed-third-party) 객체(dataRows[0][0]·fieldDataRows[0][0].value·thirdPartyRecipient).",
+            "nullable": true,
+            "minLength": 1,
             "maxLength": 200,
-            "minLength": 0,
-            "nullable": true
+            "description": "제3자 동의 「제공받는 곳(기관명)」. trim 후 1~200자. CMS_PROGRESS_ADD(일반 GENERAL* 및 UJAT 교육 진행 추가 등록)에서 thirdPartyConsent=AGREE이면 필수이며 누락·공백·'-'는 422 VOLUNTEER_THIRD_PARTY_RECIPIENT_REQUIRED. wire에 빈 문자열·'-'를 보내지 말고 미입력은 null/생략. 저장 위치: form_response.raw_answers_jsonb 및 form_response_answer의 program-volunteer-application-seed-third-party(UJAT는 ujat-…-seed-third-party) 객체(dataRows[0][0]·fieldDataRows[0][0].value·thirdPartyRecipient)."
           },
           "id1365": {
             "type": "string",
@@ -23838,20 +23872,12 @@
             "$ref": "#/components/schemas/PreviousJaProgramRequest"
           },
           "previousUjatTerm": {
-            "description": "사용자 홈 UJAT 봉사 신청서의 이전 활동 기수. CMS_PROGRESS_ADD에서는 생략 가능하며 없으면 기수를 invent하지 않습니다. certificateFileIds가 있으면 ADMIN이 업로드한 VOLUNTEER_APPLICATION_EVIDENCE(CLEAN·AVAILABLE)만 받으며 form_submission_file에 연결됩니다.",
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/PreviousUjatTermRequest"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "$ref": "#/components/schemas/VolunteerPreviousUjatTermRequest"
           },
           "educationRegionCode": {
             "type": "string",
-            "description": "사용자 홈 UJAT 봉사 신청서의 희망 교육 활동 지역. CMS_PROGRESS_ADD에서는 생략 가능. GET /api/admin/ujat/education-regions 의 code. 대소문자 무시. 없거나 매핑 실패 시 서울로 채우지 않습니다. 생략하면 preferred region은 null입니다.",
-            "nullable": true
+            "nullable": true,
+            "description": "사용자 홈 UJAT 봉사 신청서의 희망 교육 활동 지역. CMS_PROGRESS_ADD에서는 생략 가능. UJAT 교육지역 code. 불일치 시 400 UJAT_EDUCATION_REGION_CODE_UNKNOWN. 서울 치환 없음. 생략 시 지역 null."
           },
           "recruitHalf": {
             "type": "string",
@@ -23868,14 +23894,14 @@
           },
           "applicationType": {
             "type": "string",
-            "description": "사용자 홈 UJAT 봉사 신청서 유형. CMS_PROGRESS_ADD에서는 생략 가능(없으면 NEW/기수를 invent하지 않음). UJAT_GRADUATE여도 freeTextItems 4문항(intro, educationExperience, necessity, jaExperience)은 필수입니다.",
+            "nullable": true,
             "enum": [
               "NEW",
               "UJAT_GRADUATE",
               "new",
               "ujat-graduate"
             ],
-            "nullable": true
+            "description": "사용자 홈 UJAT 봉사 신청서 유형. CMS_PROGRESS_ADD에서는 생략 가능(없으면 NEW/기수를 invent하지 않음). UJAT_GRADUATE여도 freeTextItems 4문항(intro, educationExperience, necessity, jaExperience)은 필수입니다."
           },
           "freeTextItems": {
             "$ref": "#/components/schemas/FreeTextItemsRequest"
@@ -24399,28 +24425,28 @@
         "properties": {
           "semesterType": {
             "type": "string",
-            "description": "반기",
             "enum": [
               "FIRST_HALF",
               "SECOND_HALF"
             ],
-            "example": "SECOND_HALF"
+            "example": "SECOND_HALF",
+            "description": "반기"
           },
           "mode": {
             "type": "string",
-            "description": "PREVIEW 또는 DOWNLOAD. 생략하면 PREVIEW.",
+            "nullable": true,
             "enum": [
               "PREVIEW",
               "DOWNLOAD"
             ],
-            "example": "PREVIEW",
-            "nullable": true
+            "default": "PREVIEW",
+            "description": "PREVIEW 또는 DOWNLOAD. 생략하면 PREVIEW."
           },
           "fileName": {
             "type": "string",
-            "description": "mode=DOWNLOAD일 때 브라우저가 저장하는 파일명. 파일 다운로드 이력 파일명으로 기록합니다. 생략하면 서버 규칙 이름을 기록합니다.",
+            "nullable": true,
             "example": "[JA Korea] CMS 어드민_1365 봉사시간 등록 양식_261110.xlsx",
-            "nullable": true
+            "description": "mode=DOWNLOAD일 때 브라우저가 저장하는 파일명. 파일 다운로드 이력 파일명으로 기록합니다. 생략하면 서버 규칙 이름을 기록합니다. '/', '\\'는 ','로 저장합니다."
           }
         },
         "required": [
@@ -24437,23 +24463,28 @@
           "minutes": {
             "type": "integer",
             "format": "int32",
-            "description": "1365 인정 분. COMPLETED는 인정 분, ABSENT는 0, NOT_COMPLETED는 null.",
-            "nullable": true
+            "nullable": true,
+            "description": "1365 인정 분. COMPLETED는 인정 분, ABSENT는 0, NOT_COMPLETED는 null."
           },
           "status": {
             "type": "string",
-            "description": "COMPLETED=종료+출석(PRESENT/LATE), ABSENT=종료+결석/공결(ABSENT/EXCUSED), NOT_COMPLETED=종료 전이거나 출결 미기록(FE는 -)",
             "enum": [
               "COMPLETED",
               "ABSENT",
               "NOT_COMPLETED"
-            ]
+            ],
+            "description": "COMPLETED=종료+출석(PRESENT/LATE), ABSENT=종료+결석/공결(ABSENT/EXCUSED), NOT_COMPLETED=종료 전이거나 출결 미기록(FE는 -)"
           },
           "shortfall": {
             "type": "boolean",
             "description": "COMPLETED이고 인정 분이 1365 인정 구간 길이보다 짧으면 true(지각·조퇴)."
           }
-        }
+        },
+        "required": [
+          "scheduleId",
+          "status",
+          "shortfall"
+        ]
       },
       "Ujat1365SemesterRegistrationFormColumn": {
         "type": "object",
@@ -24464,26 +24495,29 @@
           },
           "date": {
             "type": "string",
-            "description": "일정 시작일(Asia/Seoul)",
-            "example": "2026-11-06"
+            "nullable": true,
+            "example": "2026-11-06",
+            "description": "일정 시작일(Asia/Seoul)"
           },
           "completed": {
             "type": "boolean",
             "description": "일정 종료 시각이 지났으면 true"
           }
-        }
+        },
+        "required": [
+          "scheduleId",
+          "completed"
+        ]
       },
       "Ujat1365SemesterRegistrationFormColumns": {
         "type": "object",
         "properties": {
           "openingCeremony": {
+            "nullable": true,
             "description": "해당 반기 PRE_EDUCATION(발대식) 일정. 없으면 null.",
-            "oneOf": [
+            "allOf": [
               {
                 "$ref": "#/components/schemas/Ujat1365SemesterRegistrationFormColumn"
-              },
-              {
-                "type": "null"
               }
             ]
           },
@@ -24494,7 +24528,10 @@
               "$ref": "#/components/schemas/Ujat1365SemesterRegistrationFormColumn"
             }
           }
-        }
+        },
+        "required": [
+          "sessions"
+        ]
       },
       "Ujat1365SemesterRegistrationFormResponse": {
         "type": "object",
@@ -24528,7 +24565,14 @@
               "$ref": "#/components/schemas/Ujat1365SemesterRegistrationFormVolunteer"
             }
           }
-        }
+        },
+        "required": [
+          "programId",
+          "semesterType",
+          "mode",
+          "columns",
+          "volunteers"
+        ]
       },
       "Ujat1365SemesterRegistrationFormVolunteer": {
         "type": "object",
@@ -24539,7 +24583,8 @@
           },
           "memberId": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "nullable": true
           },
           "name": {
             "type": "string",
@@ -24547,37 +24592,35 @@
           },
           "birthDate": {
             "type": "string",
-            "description": "생년월일 원문",
+            "nullable": true,
             "example": "1999-01-11",
-            "nullable": true
+            "description": "생년월일 원문"
           },
           "external1365Id": {
             "type": "string",
-            "description": "1365 ID 원문. 없으면 null.",
-            "nullable": true
+            "nullable": true,
+            "description": "1365 ID 원문. 없으면 null."
           },
           "educationRegionCode": {
             "type": "string",
-            "example": "SEOUL",
-            "nullable": true
+            "nullable": true,
+            "example": "SEOUL"
           },
           "educationRegionName": {
             "type": "string",
-            "example": "서울",
-            "nullable": true
+            "nullable": true,
+            "example": "서울"
           },
           "givenUp": {
             "type": "boolean",
-            "description": "활동 포기 여부. 포기 이후 교육일은 출결이 없으므로 NOT_COMPLETED입니다."
+            "description": "활동 포기 여부. 포기 이후 교육일은 출결이 없으므로 NOT_COMPLETED."
           },
           "openingCeremony": {
+            "nullable": true,
             "description": "columns.openingCeremony가 null이면 null.",
-            "oneOf": [
+            "allOf": [
               {
                 "$ref": "#/components/schemas/Ujat1365SemesterRegistrationFormCell"
-              },
-              {
-                "type": "null"
               }
             ]
           },
@@ -24588,7 +24631,12 @@
               "$ref": "#/components/schemas/Ujat1365SemesterRegistrationFormCell"
             }
           }
-        }
+        },
+        "required": [
+          "participantId",
+          "givenUp",
+          "sessions"
+        ]
       },
       "OrganizationProgressRemovalRequest": {
         "type": "object",
@@ -28379,7 +28427,7 @@
           "studentCount": {
             "type": "integer",
             "format": "int32",
-            "description": "그 학급의 학생 수. 없으면 null. 총원을 나누어 만들지 않음",
+            "description": "그 학급의 학생 수. 없으면 null. 총원을 나누어 만들지 않음. UJAT 계열: 교재 준비수량 기준(학생 1명당 1권). 임시 배정 전에는 신청서 학생 수. 임시 배정 후 기관 확인 완료 전(확인 중·수정 요청)에는 임시 배정 저장 시점의 학생 수이며, 이 구간에 담당 교사가 학년별 신청 정보를 저장해도 바뀌지 않습니다. 기관이 확인을 완료하면 교육 진행 정보 확인 단계에서 담당 교사가 마지막으로 고친 값으로 바뀝니다(수정 요청 후 다시 확인하면 그때 값으로 다시 바뀜). 같은 학년·반이 아닌 학급(관리자 학급 추가 등)은 관리자 입력값을 유지합니다.",
             "nullable": true
           }
         }
@@ -28421,11 +28469,12 @@
           },
           "textbookName": {
             "type": "string",
-            "description": "학년 블록에 저장된 교재명. 없으면 null. 프로그램 공통 교재명으로 채우지 않습니다.",
+            "description": "그 학년의 교재명(교재는 교육 학년에 맞춰 정하며, 학년이 여러 개면 학년별로 따로 정합니다). UJAT 계열 결정 순서: 학년 블록·신청서에 저장된 교재명 → 신청 교재(textbookId)가 이 학년에 저장된 교재 → 신청 교재가 사업 분야+이 학년 매칭에 포함되면 그 교재 → 사업 분야+이 학년으로 매칭되는 교재가 하나뿐이면 그 교재(여럿이면 프로그램 교육 대상으로 좁혀 하나일 때만). 매칭이 없거나 하나로 정해지지 않으면 null. 프로그램 공통 교재명을 모든 학년에 복사하지 않습니다.",
             "nullable": true
           },
           "textbookNameEn": {
             "type": "string",
+            "description": "textbookName과 같은 교재의 영문명. 없으면 null.",
             "nullable": true
           },
           "kitCount": {
@@ -28627,8 +28676,8 @@
           },
           "parkingInfo": {
             "type": "string",
-            "description": "기타 특이사항(주차·전달사항) 스냅샷. Portal guidance(other-notes 등)에서 프로젝션. 없으면 null.",
-            "nullable": true
+            "nullable": true,
+            "description": "기타 특이사항(주차·전달사항) 스냅샷. Portal guidance(other-notes 등)에서 프로젝션. 없으면 null. 성범죄 조회서 요청은 detail 전용 컬럼 없음(form sex-offense 단락)."
           },
           "snackAvailability": {
             "type": "string",
@@ -28739,7 +28788,7 @@
           },
           "scheduleConfirmStatus": {
             "type": "string",
-            "description": "UJAT 일정 확인 상태. 정의된 wire enum 또는 null.",
+            "description": "UJAT 일정 확인 상태. 정의된 wire enum 또는 null. 임시 배정(TEMP_ASSIGNED) 후 기관 확인 상태가 없으면 institution_checking, 임시 배정 전이면 null",
             "enum": [
               "institution_checking",
               "institution_confirmed",
@@ -28773,35 +28822,48 @@
           },
           "textbookNameEn": {
             "type": "string",
-            "description": "신청에 연결된 교재 영문명. 교재가 없으면 null. 프로그램 공통 교재명으로 채우지 않습니다.",
-            "nullable": true
+            "nullable": true,
+            "description": "신청에 연결된 교재 영문명. 없으면 null."
           },
           "textbookDeliveryStatus": {
             "type": "string",
-            "description": "저장된 교재 배송 상태. 없으면 null. PREPARING으로 기본 채움하지 않습니다.",
+            "nullable": true,
             "enum": [
               "PREPARING",
               "SHIPPING",
               "DELIVERED",
               "NOT_APPLICABLE"
             ],
-            "nullable": true
+            "description": "저장된 교재 배송 상태. 없으면 null. PREPARING으로 기본 채움하지 않습니다."
           },
           "kitCount": {
             "type": "integer",
             "format": "int32",
-            "description": "저장된 키트 수. UJAT는 저장값이 없으면 null이며 학생 수/24로 계산하지 않습니다. textbookKits와 같은 값입니다.",
-            "nullable": true
+            "nullable": true,
+            "description": "저장된 키트 수. UJAT는 저장값이 없으면 null이며 학생 수/24로 계산하지 않습니다. textbookKits와 같은 값입니다."
           },
           "bookCount": {
             "type": "integer",
             "format": "int32",
-            "description": "저장된 교재 권수. 없으면 null. textbookQuantity와 같은 값입니다.",
-            "nullable": true
+            "nullable": true,
+            "description": "저장된 교재 권수. 없으면 null. textbookQuantity와 같은 값입니다."
           },
           "temporaryScheduleAssigned": {
             "type": "boolean",
             "description": "UJAT이고 temporaryAssignmentStatus가 TEMP_ASSIGNED일 때만 boolean. false는 임시 배정(일정 미배정), true는 활성 임시 교육일 슬롯이 있는 임시 배정(일정 배정 완료). 평가 대기·임시 반려·UJAT가 아니면 null. null과 false를 구분한다. false를 평가 대기로 읽지 않는다.",
+            "nullable": true
+          },
+          "participantStatus": {
+            "type": "string",
+            "description": "이 신청에서 만들어진 참여 기관 participant의 상태 원문(program_participant.participant_status). participant가 없으면 null. 활동 포기 후에는 GIVE_UP 계열 값입니다.",
+            "nullable": true
+          },
+          "participantAvailableActions": {
+            "type": "array",
+            "description": "참여 기관 participant에 허용된 동작(AvailableActions.organizationParticipant). GIVE_UP이 없으면 활동 포기를 할 수 없습니다. participant가 없으면 null.",
+            "items": {
+              "type": "string"
+            },
             "nullable": true
           }
         }
@@ -32551,7 +32613,7 @@
           },
           "otherMatters": {
             "type": "string",
-            "description": "강사·봉사자 행 기타사항. 참여자·기관 행과 빈 값은 null. 프로그램 공통 기타사항으로 채우지 않는다.",
+            "description": "강사·봉사자 및 UJAT 모집 행 기타사항. 일반 참여자·기관 행과 빈 값은 null. 프로그램 공통 기타사항으로 채우지 않는다.",
             "nullable": true
           },
           "applicationType": {
@@ -32705,11 +32767,30 @@
             "description": "봉사자 모집 대상 상세. 이 모집 행 typed 컬럼만. 없으면 null. overlay·프로그램 컬럼·다른 반기 행으로 채우지 않는다. VOLUNTEER가 아니면 null.",
             "nullable": true
           },
+          "activityTerm": {
+            "type": "string",
+            "description": "UJAT 계열 봉사자 모집 행 활동 기수. 숫자만(최대 3자리, 예: 36). UJAT 계열 봉사자 모집 행 외에는 null.",
+            "example": "36",
+            "maxLength": 3,
+            "pattern": "^[0-9]{1,3}$",
+            "nullable": true
+          },
           "contentRevision": {
             "type": "integer",
             "format": "int64",
             "description": "행 내용 수정 revision. PATCH expectedRevision 과 비교한다.",
             "nullable": true
+          },
+          "ujatRecruitmentInfoWindow": {
+            "description": "UJAT recruitment information edit window (advisory; write policy is authoritative). Other types omit it.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/UjatRecruitmentInfoWindow"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -32798,6 +32879,18 @@
               "cancelled",
               "not_proceeded"
             ]
+          },
+          "ujatProgressStatus": {
+            "type": "string",
+            "description": "Asia/Seoul 기준 canonical UJAT 교육·모집 일정으로 계산한 진행 현황. 목록 GET과 같은 계산식(UjatProgressStatusPolicy)을 쓴다. UJAT 계열만 반환하며, 근거 데이터가 부족하면 null.",
+            "enum": [
+              "EDUCATION_SCHEDULED",
+              "PARTICIPANT_RECRUITING",
+              "VOLUNTEER_RECRUITING",
+              "EDUCATION_IN_PROGRESS",
+              "PROGRAM_ENDED"
+            ],
+            "nullable": true
           },
           "businessArea": {
             "type": "string"
@@ -33172,6 +33265,15 @@
             "description": "해당 일정에 연결된 program_curriculum_session 건수(커리큘럼 차시). 없으면 null. sessionNo(회차)를 넣지 않음. 사전교육은 null. 정산 인정 차시와 별개.",
             "nullable": true
           },
+          "semesterType": {
+            "type": "string",
+            "description": "UJAT 일정 상·하반기. 기관 신청 목록 recruitHalf 필터와 같은 판정: program_schedule.term → halfPlans MAIN_EDUCATION 반기 기간 → schedule 이름 → Asia/Seoul 달력월. UJAT가 아닌 프로그램은 null.",
+            "enum": [
+              "FIRST_HALF",
+              "SECOND_HALF"
+            ],
+            "nullable": true
+          },
           "startDate": {
             "type": "string"
           },
@@ -33259,6 +33361,29 @@
           },
           "maxAmount": {
             "type": "number"
+          }
+        }
+      },
+      "UjatRecruitmentInfoWindow": {
+        "type": "object",
+        "properties": {
+          "firstEducationDate": {
+            "type": "string",
+            "format": "date",
+            "description": "First main education day in Asia/Seoul, null when none is registered or the calendar is invalid.",
+            "nullable": true
+          },
+          "editable": {
+            "type": "boolean",
+            "description": "Read-time information edit permission by calendar and recruitment status, excluding account permissions."
+          },
+          "mediaPreconditionsSupported": {
+            "type": "boolean",
+            "description": "Server supports guarded UJAT row media writes using If-Match."
+          },
+          "inlineImageBindingSupported": {
+            "type": "boolean",
+            "description": "Server atomically binds UJAT recruitment row inline images during PATCH, without replacing other row links."
           }
         }
       },
@@ -37277,38 +37402,33 @@
       },
       "VolunteerActivityRegionUpdateRequest": {
         "type": "object",
-        "description": "봉사자 신청 희망 교육 활동 지역 수정. educationRegionCode는 지역 마스터 code(예: seoul, SEOUL, gyeonggi_south). 한글 라벨 금지.",
+        "required": [
+          "educationRegionCode"
+        ],
         "properties": {
           "educationRegionCode": {
             "type": "string",
-            "description": "ujat_education_region.code. 대소문자·하이픈/언더스코어는 마스터 code로 정규화한다.",
-            "example": "seoul",
             "maxLength": 100,
-            "minLength": 0
+            "description": "ujat_education_region.code. 예: seoul, SEOUL, gyeonggi_south. 한글 라벨 금지. 저장·응답은 마스터 code."
           }
-        },
-        "required": [
-          "educationRegionCode"
-        ]
+        }
       },
       "VolunteerActivityRegionUpdateResponse": {
         "type": "object",
-        "description": "봉사자 신청 희망 교육 활동 지역 수정 결과. GET 목록 preferredRegion/preferredRegionCode 및 상세 ujat.preferredActivityRegion과 같다.",
         "properties": {
           "applicationId": {
             "type": "integer",
-            "format": "int64",
-            "description": "봉사자 신청 id"
+            "format": "int64"
           },
           "preferredRegion": {
             "type": "string",
-            "description": "지역 마스터 라벨. 목록 preferredRegion·상세 ujat.preferredActivityRegion과 동일",
-            "example": "서울"
+            "description": "마스터 라벨. GET 목록 preferredRegion 및 상세 ujat.preferredActivityRegion과 동일",
+            "nullable": true
           },
           "preferredRegionCode": {
             "type": "string",
-            "description": "저장된 지역 마스터 code. 요청 seoul은 SEOUL로 정규화. 목록 preferredRegionCode와 동일",
-            "example": "SEOUL"
+            "description": "마스터 code. GET 목록 preferredRegionCode와 동일",
+            "nullable": true
           }
         }
       },
@@ -41677,8 +41797,16 @@
           },
           "schedules": {
             "type": "array",
+            "description": "UJAT typed halfPlans 존재 시 CMS 반기·단계·행 공개 요약. 모집 반기 필터 적용. 명시적 빈 계획은 []; 미등록 레거시 및 일반 프로그램은 기존 일정.",
             "items": {
               "$ref": "#/components/schemas/ScheduleResponse"
+            }
+          },
+          "scheduleOptionLookup": {
+            "type": "array",
+            "description": "UJAT CMS 요약과 분리한 신청 일정 ID 조회 전용 실제 공개 일정. 같은 모집 반기 범위, 기존 실제 날짜와 회차 유지. 빈 배열도 유효하며 레거시·비UJAT는 생략.",
+            "items": {
+              "$ref": "#/components/schemas/ScheduleOptionLookupResponse"
             }
           },
           "curricula": {
@@ -42067,6 +42195,33 @@
             "type": "string",
             "description": "GENERAL_INDIVIDUAL 교육 진행 장소. 일정 별 상이일 때 이 일정 주소. 사전교육 행은 생략.",
             "nullable": true
+          }
+        }
+      },
+      "ScheduleOptionLookupResponse": {
+        "type": "object",
+        "properties": {
+          "scheduleId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sessionNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "scheduleName": {
+            "type": "string"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scheduleKind": {
+            "type": "string"
           }
         }
       },
@@ -44654,6 +44809,13 @@
             "items": {
               "$ref": "#/components/schemas/MemberPortalInstructorAvailableScheduleSlot"
             }
+          },
+          "interviewAvailabilitySlots": {
+            "type": "array",
+            "description": "봉사자(VOLUNTEER)·개인 참여자(INDIVIDUAL) 신청서에서 고른 「면접 진행 가능 일정」. 관리자 신청 상세 interviewAvailability와 같은 원천(program_interview_application_slot→program_interview_slot). startAt 및 interviewSlotId 오름차순. 그 밖의 신청 유형이거나 선택이 없으면 [].",
+            "items": {
+              "$ref": "#/components/schemas/PortalInterviewAvailabilitySlot"
+            }
           }
         }
       },
@@ -44975,6 +45137,32 @@
           },
           "certificateStatus": {
             "type": "string"
+          }
+        }
+      },
+      "PortalInterviewAvailabilitySlot": {
+        "type": "object",
+        "description": "신청자가 선택한 면접 가능 일정 한 행. 배정된 면접 일정과는 별개이다.",
+        "properties": {
+          "interviewSlotId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "program_interview_slot id"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "면접 시작 시각(ISO-8601 UTC)"
+          },
+          "endAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "면접 종료 시각(ISO-8601 UTC)"
+          },
+          "label": {
+            "type": "string",
+            "description": "Asia/Seoul 표시 라벨 yyyy년 M월 d일(요일) HH:mm ~ HH:mm",
+            "example": "2026년 12월 2일(수) 17:00 ~ 17:30"
           }
         }
       },
@@ -52816,6 +53004,66 @@
           }
         }
       },
+      "ApiResponseListUjatInterviewSelectedSlotResponse": {
+        "type": "object",
+        "description": "공통 API 응답 래퍼. 오류 응답에서는 success=false, data=null, message에는 사용자 표시용 한국어 문구를 담고, error에는 프론트 분기용 구조화 오류 정보를 담습니다.",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "요청 처리 성공 여부",
+            "example": false
+          },
+          "data": {
+            "type": "array",
+            "description": "성공 응답 데이터. 오류 응답에서는 null입니다.",
+            "items": {
+              "$ref": "#/components/schemas/UjatInterviewSelectedSlotResponse"
+            },
+            "nullable": true
+          },
+          "message": {
+            "type": "string",
+            "description": "오류 또는 안내 메시지. 화면에 바로 표시할 수 있는 사용자용 한국어 문구입니다.",
+            "example": "현재 상태에서는 요청을 처리할 수 없습니다.",
+            "nullable": true
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorDetail",
+            "description": "구조화된 오류 정보. 성공 응답에서는 null입니다.",
+            "nullable": true
+          },
+          "detail": {
+            "type": "string",
+            "description": "RFC7807 detail과 같은 사용자 표시 문구. 오류에서만 채우며 message와 동일합니다.",
+            "example": "면접이 아직 종료되지 않았습니다.",
+            "nullable": true
+          }
+        }
+      },
+      "UjatInterviewSelectedSlotResponse": {
+        "type": "object",
+        "description": "UJAT 면접 선택 슬롯별 신청자 집계 (Asia/Seoul)",
+        "properties": {
+          "date": {
+            "type": "string",
+            "example": "2027-03-05"
+          },
+          "startTime": {
+            "type": "string",
+            "example": "09:00"
+          },
+          "endTime": {
+            "type": "string",
+            "example": "09:30"
+          },
+          "applicantCount": {
+            "type": "integer",
+            "format": "int32",
+            "example": 2,
+            "minimum": 1
+          }
+        }
+      },
       "ProgramPostListItemResponse": {
         "type": "object",
         "properties": {
@@ -53853,7 +54101,7 @@
           },
           "recruitHalf": {
             "type": "string",
-            "description": "응답 필드. 학교 연 1회 신청은 null. 명시적 volunteer recruit_term이 있을 때만 FIRST_HALF|SECOND_HALF. 목록 쿼리 recruitHalf는 이 값 등호가 아니라 확정 session 교육일 학기 필터.",
+            "description": "응답 필드. 학교 연 1회 신청은 null. 명시적 volunteer recruit_term이 있을 때만 FIRST_HALF|SECOND_HALF. 목록 쿼리 recruitHalf는 이 값 등호가 아니라 확정 session 교육일 학기 필터(판정 순서: program_schedule.term → halfPlans MAIN_EDUCATION 반기 기간 → schedule 이름 → Asia/Seoul 달력월).",
             "enum": [
               "FIRST_HALF",
               "SECOND_HALF"
@@ -53954,6 +54202,7 @@
           },
           "sessions": {
             "type": "array",
+            "description": "임시 배정 또는 승인 후 확정 진행일. recruitHalf를 지정한 목록 조회는 해당 교육 반기의 일정만 반환하며, 미지정 시 전체 일정. scheduleDate는 기관 포함 조건이며 해당 반기 일정 전체를 유지합니다.",
             "items": {
               "$ref": "#/components/schemas/Session"
             }
@@ -53996,7 +54245,7 @@
           },
           "scheduleConfirmStatus": {
             "type": "string",
-            "description": "UJAT 일정 확인 상태. 저장값이 없으면 null. institution_checking으로 기본값을 넣지 않음",
+            "description": "일정 확인 상태. 미매핑·UJAT 외 null. 임시 배정(TEMP_ASSIGNED) 후 기관 확인 상태가 없으면 institution_checking, 임시 배정 전이면 null. temporaryAssignmentStatus를 대체하지 않음",
             "enum": [
               "institution_checking",
               "institution_confirmed",
@@ -55498,10 +55747,12 @@
           },
           "scheduleId": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "nullable": true
           },
           "educationRegionCode": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "reallocationRequired": {
             "type": "boolean"
@@ -55515,22 +55766,23 @@
           "existingPrimaryParticipantId": {
             "type": "integer",
             "format": "int64",
-            "description": "1인 배정 슬롯이면 기존 배정 봉사자 participantId. 선택한 후보는 두 번째 봉사자(SECONDARY)로 추가된다. 빈 슬롯·2인 슬롯이면 null. 2인 슬롯에서 이 값으로 추가 배정을 시도하지 않는다.",
-            "nullable": true
+            "nullable": true,
+            "description": "1인 배정 슬롯이면 기존 배정 봉사자 participantId. 선택한 후보는 두 번째 봉사자(SECONDARY)로 추가된다. 빈 슬롯·2인 슬롯이면 null. 2인 슬롯에서 이 값으로 추가 배정을 시도하지 않는다."
           },
           "assignedVolunteerCount": {
             "type": "integer",
-            "format": "int32",
             "description": "이 educationSlotId의 assignmentStatus=ASSIGNED distinct 인원. 0=빈 슬롯, 1=1인(SECONDARY 추가 가능), 2=가득 참. 같은 일정의 다른 학급·REASSIGNMENT_REQUIRED·giveUp·취소는 세지 않는다. omit/null 금지. GET candidates는 2인이어도 409가 아니라 200과 candidates=[] 을 반환한다. POST direct-assignment만 2인일 때 409."
           }
         },
         "required": [
-          "assignedVolunteerCount"
+          "assignedVolunteerCount",
+          "candidates",
+          "reallocationRequired"
         ]
       },
       "EducationProgressSummaryResponse": {
         "type": "object",
-        "description": "UJAT 교육 진행 요약. regions는 []이며 null이 아니다. educationRegionCode를 생략하면 활성 교육 지역 마스터 전 열이 나온다. programYear는 program.business_year(없으면 business_start_date의 달력연도). UTC slice 금지. firstHalfActivityTerm/secondHalfActivityTerm은 저장된 순수 기수 숫자만(예: \"36\"). 회차·커리큘럼 문구가 순수 기수가 아니면 null. FE 카피: 학교 1학기/2학기/{programYear}년 종합, 봉사단 선발 예정 인원 / {term}기 최종 합격 / {programYear} 봉사단 최종 인원.",
+        "description": "UJAT 교육 진행 요약. regions는 []이며 null이 아니다. educationRegionCode를 생략하면 활성 교육 지역 마스터 전 열이 나온다. programYear는 program.business_year(없으면 business_start_date의 달력연도). UTC slice 금지. firstHalfActivityTerm/secondHalfActivityTerm은 반기별 활성 봉사자 모집 행의 activity_term 숫자 문자열만(예: \"36\"). 미저장·삭제 시 null. 공고명·회차·커리큘럼 대체 조회 없음. FE 카피: 학교 1학기/2학기/{programYear}년 종합, 봉사단 선발 예정 인원 / {term}기 최종 합격 / {programYear} 봉사단 최종 인원.",
         "properties": {
           "programId": {
             "type": "integer",
@@ -55544,12 +55796,12 @@
           },
           "firstHalfActivityTerm": {
             "type": "string",
-            "description": "1학기 표시용 기수 숫자 문자열. 예: \"36\". 미저장·비순수 기수면 null. invent 금지.",
+            "description": "1학기 표시용 기수 숫자 문자열. 예: \"36\". 활성 모집 행 activity_term 기준. 미저장·삭제 시 null. invent 금지.",
             "nullable": true
           },
           "secondHalfActivityTerm": {
             "type": "string",
-            "description": "2학기 표시용 기수 숫자 문자열. 예: \"37\". 미저장·비순수 기수면 null. invent 금지.",
+            "description": "2학기 표시용 기수 숫자 문자열. 예: \"37\". 활성 모집 행 activity_term 기준. 미저장·삭제 시 null. invent 금지.",
             "nullable": true
           },
           "regions": {
@@ -55743,16 +55995,18 @@
           },
           "educationSlotId": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "nullable": true
           },
           "assignmentGroupId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "nullable": true
           },
           "classLabel": {
             "type": "string",
-            "description": "학급 라벨. ASSIGNED/REASSIGNMENT_REQUIRED는 class_label_snapshot, 없으면 교육 슬롯 class_label. UNASSIGNED는 null. 빈 문자열 금지",
-            "nullable": true
+            "nullable": true,
+            "description": "학급 라벨. ASSIGNED/REASSIGNMENT_REQUIRED는 class_label_snapshot, 없으면 교육 슬롯 class_label. UNASSIGNED는 null. 빈 문자열 금지"
           },
           "attendanceManager": {
             "type": "boolean",
@@ -55769,23 +56023,23 @@
           },
           "assignmentStatus": {
             "type": "string",
-            "description": "대문자. ASSIGNED | UNASSIGNED | REASSIGNMENT_REQUIRED",
             "enum": [
               "ASSIGNED",
               "UNASSIGNED",
               "REASSIGNMENT_REQUIRED"
-            ]
+            ],
+            "description": "대문자. ASSIGNED | UNASSIGNED | REASSIGNMENT_REQUIRED. 라벨만 있고 상태 없는 셀 금지"
           },
           "replacementParticipantId": {
             "type": "integer",
             "format": "int64",
-            "description": "대체 봉사자 program_participant.id. unavailable=false이면 null",
-            "nullable": true
+            "nullable": true,
+            "description": "대체 봉사자 program_participant.id. unavailable=false이면 null"
           },
           "replacementVolunteerName": {
             "type": "string",
-            "description": "대체 봉사자 회원명 원문. 없으면 null. 빈 문자열 금지. unavailable=false이면 null",
-            "nullable": true
+            "nullable": true,
+            "description": "대체 봉사자 회원명 원문. 없으면 null. 빈 문자열 금지. unavailable=false이면 null"
           }
         }
       },
@@ -55802,6 +56056,7 @@
           "educationStartAt": {
             "type": "string",
             "format": "date-time",
+            "nullable": true,
             "description": "교육 시작 시각(offset date-time). 달력일은 Asia/Seoul. UTC date slice(0,10) 금지"
           },
           "organizationApplicationId": {
@@ -55810,21 +56065,21 @@
           },
           "organizationName": {
             "type": "string",
-            "description": "기관명. 없으면 null. 빈 문자열 금지",
-            "nullable": true
+            "nullable": true,
+            "description": "기관명. 없으면 null. 빈 문자열 금지"
           },
           "organizationRegion": {
             "type": "string",
-            "description": "기관 시군구 또는 시/도. 없으면 null(빈 문자열 금지)",
-            "nullable": true
+            "nullable": true,
+            "description": "기관 시군구 또는 시/도. 없으면 null. 빈 문자열 금지"
           },
           "educationRegionCode": {
             "type": "string",
+            "nullable": true,
             "description": "확정 슬롯 ujat_organization_class_schedule_assignment.education_region_code. 기관 신청/임시배정/확정 일정에 저장된 코드. 기본값 SEOUL invent 금지"
           },
           "classCount": {
             "type": "integer",
-            "format": "int32",
             "description": "확정 학급 슬롯 수 참고값. 학급 행 SSOT가 아니며 classCount로 N반을 invent하지 않는다"
           },
           "educationSlots": {
@@ -55846,18 +56101,18 @@
           },
           "classLabel": {
             "type": "string",
-            "description": "슬롯 class_label 원문. 없으면 null. grade+className으로 합성하지 않음",
-            "nullable": true
+            "nullable": true,
+            "description": "슬롯 class_label 원문. 없으면 null. grade+className으로 합성하지 않음"
           },
           "grade": {
             "type": "string",
-            "description": "학년 원문. 없으면 null",
-            "nullable": true
+            "nullable": true,
+            "description": "학년 원문. 없으면 null"
           },
           "className": {
             "type": "string",
-            "description": "반 이름 원문. 없으면 null",
-            "nullable": true
+            "nullable": true,
+            "description": "반 이름 원문. 없으면 null"
           }
         }
       },
@@ -55897,7 +56152,8 @@
           },
           "memberId": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "nullable": true
           },
           "volunteerName": {
             "type": "string",
@@ -55905,27 +56161,28 @@
           },
           "contact": {
             "type": "string",
-            "description": "목록용 마스킹 연락처(member.phone). PrivacyMaskingSupport.maskPhone. 원문이 없으면 null. 빈 문자열 금지. 봉사 합격 목록 VolunteerApplicationListItemResponse.contact와 동일 정책",
-            "nullable": true
+            "nullable": true,
+            "description": "목록용 마스킹 연락처(member.phone). PrivacyMaskingSupport.maskPhone. 원문이 없으면 null. 빈 문자열 금지. VolunteerApplicationListItemResponse.contact와 동일 정책"
           },
           "email": {
             "type": "string",
-            "description": "목록용 마스킹 이메일(member.email). PrivacyMaskingSupport.maskEmail. 원문이 없으면 null. 빈 문자열 금지. VolunteerApplicationListItemResponse.email과 동일 정책",
-            "nullable": true
+            "nullable": true,
+            "description": "목록용 마스킹 이메일(member.email). PrivacyMaskingSupport.maskEmail. 원문이 없으면 null. 빈 문자열 금지. VolunteerApplicationListItemResponse.email과 동일 정책"
           },
           "educationRegionCode": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "participantStatus": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "giveUp": {
             "type": "boolean"
           },
           "totalAssignedDays": {
             "type": "integer",
-            "format": "int32",
-            "description": "UJAT 교육 진행 배정일수. 이 응답 columns의 ASSIGNED 셀 distinct scheduleId 수. educationRegionCode가 있으면 그 지역 확정 일정과, 그 지역 봉사자가 ASSIGNED인 다른 지역 일정을 포함한다. semesterType/recruitHalf가 있으면 그 반기만 센다(미지정이면 전 반기). cells=[]이면 0. 봉사 합격 목록 VolunteerApplicationListItemResponse.totalAssignedDays는 전 반기·전 지역이며 이 지역 필터 값으로 덮지 않는다"
+            "description": "UJAT 교육 진행 배정일수. 이 응답 columns의 ASSIGNED 셀 distinct scheduleId 수. educationRegionCode가 있으면 그 지역 확정 일정과 그 지역 봉사자가 ASSIGNED인 다른 지역 일정을 포함한다. semesterType/recruitHalf가 있으면 그 반기만 센다(미지정이면 전 반기). cells=[]이면 0. 봉사 합격 목록 VolunteerApplicationListItemResponse.totalAssignedDays는 전 반기·전 지역이며 이 지역 필터 값으로 덮지 않는다"
           },
           "cells": {
             "type": "array",
@@ -58395,6 +58652,11 @@
       },
       "NotificationCatalogCategory": {
         "type": "object",
+        "required": [
+          "categoryCode",
+          "categoryLabel",
+          "variables"
+        ],
         "properties": {
           "categoryCode": {
             "type": "string",
@@ -58415,6 +58677,17 @@
       "NotificationCatalogVariableItem": {
         "type": "object",
         "description": "카탈로그 변수 1건. enabled=삽입/발송-피커 사용 허용 SSOT(값 존재와 무관). 알림톡 발송 피커(프로그램 지정 시): 본문 키 ⊆ catalog && enabled=true.",
+        "required": [
+          "key",
+          "token",
+          "requiresProgram",
+          "enabled",
+          "programGroups",
+          "recruitmentTypes",
+          "participantTypes",
+          "memberTypes",
+          "manualInputRequired"
+        ],
         "properties": {
           "key": {
             "type": "string",
@@ -58428,8 +58701,8 @@
           },
           "description": {
             "type": "string",
-            "description": "보조 설명. 시스템 전용 키는 「CMS Admin 수동 발송 불가」 안내. 없으면 null",
-            "nullable": true
+            "nullable": true,
+            "description": "보조 설명. 시스템 전용 키는 「CMS Admin 수동 발송 불가」 안내. 없으면 null"
           },
           "requiresProgram": {
             "type": "boolean",
@@ -58441,51 +58714,68 @@
           },
           "programGroups": {
             "type": "array",
-            "description": "허용 프로그램 유형 그룹. 비면 제한 없음",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "허용 프로그램 유형 그룹. 비면 제한 없음"
           },
           "recruitmentTypes": {
             "type": "array",
-            "description": "필요 모집 유형 PARTICIPANT|INSTRUCTOR|VOLUNTEER. 비면 제한 없음",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "필요 모집 유형 PARTICIPANT|INSTRUCTOR|VOLUNTEER. 비면 제한 없음"
           },
           "participantTypes": {
             "type": "array",
-            "description": "허용 참여 유형. 비면 제한 없음. PARTICIPANT|INSTRUCTOR|VOLUNTEER.",
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "enum": [
+                "PARTICIPANT",
+                "INSTRUCTOR",
+                "VOLUNTEER"
+              ]
+            },
+            "description": "허용 참여 유형. 비면 제한 없음. PARTICIPANT|INSTRUCTOR|VOLUNTEER."
           },
           "memberTypes": {
             "type": "array",
-            "description": "허용 회원 유형. 비면 제한 없음. GENERAL|SCHOOL_TEACHER|INSTRUCTOR|TEACHER_AND_INSTRUCTOR|ADMIN.",
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "enum": [
+                "GENERAL",
+                "SCHOOL_TEACHER",
+                "INSTRUCTOR",
+                "TEACHER_AND_INSTRUCTOR",
+                "ADMIN"
+              ]
+            },
+            "description": "허용 회원 유형. 비면 제한 없음. GENERAL|SCHOOL_TEACHER|INSTRUCTOR|TEACHER_AND_INSTRUCTOR|ADMIN."
           },
           "sourceMode": {
             "type": "string",
+            "nullable": true,
             "description": "값 소스. SERVER_RESOLVED=서버 정본(요청 덮어쓰기 불가), MANUAL_ALLOWED=CMS 수동 발송 입력 허용, EVENT_ONLY=자동 이벤트 전용. enabled와 독립.",
             "enum": [
               "SERVER_RESOLVED",
               "MANUAL_ALLOWED",
               "EVENT_ONLY"
-            ],
-            "nullable": true
+            ]
           },
           "manualInputRequired": {
             "type": "boolean",
-            "description": "이번 발송에서 수신자별 직접 입력으로 받는 변수인지. programId 미전달(대상 프로그램 미선택)일 때만 true가 될 수 있다: EVENT_ONLY 또는 requiresProgram=true인 SERVER_RESOLVED 키(수신자 정보로 서버가 채우는 키 제외). programId가 있으면 항상 false(기존 검사·치환 그대로). FE는 템플릿 본문 키 중 이 값이 true인 키만 수신자 설정 입력 칼럼으로 그린다. 알림 링크 경로(MANUAL_ALLOWED)는 false: 칼럼 없이 보내면 서버가 템플릿별 기본 마이페이지 목록 경로를 쓰고 요청 값이 있으면 요청 값이 우선",
+            "description": "이번 발송에서 수신자별 직접 입력으로 받는 변수인지. programId 미전달(대상 프로그램 미선택)일 때만 true가 될 수 있다: EVENT_ONLY 또는 requiresProgram=true인 SERVER_RESOLVED 키(수신자 정보로 서버가 채우는 키 제외). programId가 있으면 항상 false(기존 검사·치환 그대로). FE는 템플릿 본문 키 중 이 값이 true인 키만 수신자 설정 입력 칼럼으로 그린다. 알림 링크 경로(MANUAL_ALLOWED)는 false: 칼럼 없이 보내면 서버가 템플릿별 기본 마이페이지 목록 경로(/mypage/education|lectures|volunteer, /mypage/settings?tab=consents)를 쓰고, 요청 값이 있으면 요청 값이 우선. 경로표에 없는 템플릿은 기존처럼 필수 누락 실패",
             "example": true
           }
         }
       },
       "NotificationTemplateVariableCatalogResponse": {
         "type": "object",
+        "required": [
+          "totalCount",
+          "categories",
+          "systemManualSendQaEnabled"
+        ],
         "properties": {
           "totalCount": {
             "type": "integer",
@@ -58988,15 +59278,15 @@
             "type": "string",
             "format": "date-time"
           },
-          "memberId": {
-            "type": "integer",
-            "format": "int64",
-            "description": "사람 회원 행의 canonical memberId. 관리자 행에서는 null입니다."
-          },
           "adminAccountId": {
             "type": "integer",
             "format": "int64",
             "description": "관리자 행의 canonical adminAccountId. 사람 회원 행에서는 null입니다."
+          },
+          "memberId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "사람 회원 행의 canonical memberId. 관리자 행에서는 null입니다."
           }
         }
       },
@@ -60274,6 +60564,24 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "deletable": {
+            "type": "boolean",
+            "description": "지금 DELETE /api/admin/gemini/trainings/recruitments/{programId}를 호출하면 삭제 가드를 통과하는지. 프로그램 목록 deletable과 같은 판정(현재 유효한 신청 없음 + 교육·활동 이력 없음)이며 권한은 판정에 넣지 않는다. organizationApplicationCount와 달리 취소·반려된 신청은 막지 않는다. 판정하지 못하면 null.",
+            "nullable": true
+          },
+          "deleteBlockers": {
+            "type": "array",
+            "description": "삭제할 수 없는 이유 코드. 삭제 API 409 PROGRAM_HARD_DELETE_BLOCKED의 blockers와 같은 코드·순서. 삭제할 수 있으면 []. 판정하지 못하면 null.",
+            "enum": [
+              "VALID_APPLICATION_EXISTS",
+              "DATA_INTEGRITY_GIVE_UP_WITHOUT_ACTIVITY",
+              "ACTIVITY_ALREADY_STARTED"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
           }
         }
       },
@@ -63121,6 +63429,1013 @@
           },
           "status": {
             "type": "string"
+          }
+        }
+      },
+      "OrganizationApplicationSession": {
+        "type": "object",
+        "description": "확정된 기관 교육 일정. GENERAL_ORGANIZATION 응답에서는 grade/className/classLabel을 반환하지 않으며, UJAT 등 기존 유형은 해당 정책에 따라 사용할 수 있습니다.",
+        "properties": {
+          "scheduleId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sessionNo": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "scheduleName": {
+            "type": "string",
+            "nullable": true
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "임시 배정 또는 승인 후 확정 진행일. UJAT 교육 진행 참여 기관 「교육 진행 일정」열"
+          },
+          "endAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "grade": {
+            "type": "string",
+            "nullable": true,
+            "description": "GENERAL_ORGANIZATION에서는 미반환. 다른 프로그램 유형의 기존 응답에만 사용합니다."
+          },
+          "className": {
+            "type": "string",
+            "nullable": true,
+            "description": "GENERAL_ORGANIZATION에서는 미반환. 다른 프로그램 유형의 기존 응답에만 사용합니다."
+          },
+          "classLabel": {
+            "type": "string",
+            "nullable": true,
+            "description": "GENERAL_ORGANIZATION에서는 미반환. 다른 프로그램 유형의 기존 응답에만 사용합니다."
+          },
+          "assignmentStatus": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "OrganizationApplicationSessionResponse": {
+        "type": "object",
+        "properties": {
+          "scheduleId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "requestedScheduleId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "resolvedScheduleId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "scheduleUnresolved": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "sessionNo": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "scheduleName": {
+            "type": "string",
+            "nullable": true
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "endAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "assignmentStatus": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "VolunteerPreviousUjatTermRequest": {
+        "type": "object",
+        "required": [
+          "term",
+          "year"
+        ],
+        "properties": {
+          "term": {
+            "type": "string"
+          },
+          "year": {
+            "type": "string"
+          },
+          "certificateFileIds": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "type": "string"
+            },
+            "description": "이전 기수 수료증 fileObjectId 문자열 목록. 숫자만 허용. 본인(ADMIN) 업로드·VOLUNTEER_APPLICATION_EVIDENCE·대상 PROGRAM owner·CLEAN·AVAILABLE/CONFIRMED. 연결 키는 ujat-program-application-volunteer-seed-previous-term. 없는 id/타 프로그램 owner/CERTIFICATE_TEMPLATE·CERTIFICATE_ASSET purpose → 400 VOLUNTEER_PREVIOUS_UJAT_FILE_INVALID. PENDING_SCAN·미확정 업로드 → 409 VOLUNTEER_PREVIOUS_UJAT_FILE_PENDING_SCAN."
+          }
+        }
+      },
+      "MemberPortalEducationScheduleItem": {
+        "type": "object",
+        "properties": {
+          "scheduleId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "운영 program_schedule.id. 교육 진행 정의만 있고 운영 행이 없으면 null."
+          },
+          "sessionNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "endAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "allDay": {
+            "type": "boolean"
+          },
+          "locationName": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "addressDetail": {
+            "type": "string"
+          },
+          "scheduleStatus": {
+            "type": "string",
+            "description": "교육 진행 뱃지. COMPLETED | IN_PROGRESS | SCHEDULED | UNSCHEDULED. MATCHED는 지망 배정 코드이며 이 필드에 넣지 않는다."
+          },
+          "attendanceStatus": {
+            "type": "string",
+            "nullable": true,
+            "description": "PRESENT | LATE | ABSENT | EXCUSED. 예정·미기록이면 null."
+          },
+          "absenceReasonStatus": {
+            "type": "string"
+          },
+          "absenceReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "저장된 결석 사유 본문"
+          },
+          "assignmentCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "surveyCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "satisfactionCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "availableActions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sessionLabel": {
+            "type": "string",
+            "nullable": true,
+            "description": "커리큘럼 행 라벨 원문(예: 1차시) 또는 TRAINED_TEACHER 기관 운영 일정의 지망 라벨(예: 1지망). MATCHED 지망을 커리큘럼 차시로 치환하지 않는다. 없으면 null."
+          },
+          "unitName": {
+            "type": "string",
+            "nullable": true
+          },
+          "content": {
+            "type": "string",
+            "nullable": true
+          },
+          "scheduleLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "scheduleName": {
+            "type": "string",
+            "nullable": true,
+            "description": "일정형 일정명. CMS 공통정보 scheduleDetails[].name 원문. 예: 오리엔테이션 / 개회식. 저장값이 없거나 정의와 매칭되지 않으면 null이며 scheduleLabel·운영 슬롯 제목으로 채우지 않는다."
+          },
+          "blockKind": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "PRE_EDUCATION",
+              "SUB",
+              "EVENT"
+            ]
+          },
+          "progressTimeLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "groupTimes": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "$ref": "#/components/schemas/MemberPortalEducationScheduleGroupTime"
+            }
+          },
+          "assignment": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MemberPortalEducationScheduleAssignment"
+              }
+            ]
+          },
+          "teamRole": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "LEADER",
+              "MEMBER",
+              "INDIVIDUAL"
+            ],
+            "description": "해당 회차 기준 본인 팀 역할. CMS scheduleDetails[].participationMethodLabel이 개인이면 INDIVIDUAL. 팀이면 회차 응답 스냅샷을 우선하고 없으면 현재 참여자 또는 신청 팀 정보를 사용합니다. 일정별 참여 라벨이 있는 프로그램에서 라벨 없는 회차(예: 사전교육)는 null이며 다른 회차 팀 정보로 합성하지 않습니다. 프로그램 단위 팀(공통/커리큘럼·행 라벨 없음)은 기존과 같이 팀 정보를 사용합니다. 비팀 프로그램·미확인 팀은 null."
+          },
+          "teamName": {
+            "type": "string",
+            "nullable": true,
+            "description": "해당 회차 기준 본인 팀명. INDIVIDUAL·비팀 프로그램·미확인 팀·일정별 참여 라벨 없는 회차(예: 사전교육)이면 null이며 다른 회차 값으로 합성하지 않습니다."
+          },
+          "assignmentStatus": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "ASSIGNED",
+              "UNASSIGNED",
+              "REASSIGNMENT_REQUIRED"
+            ],
+            "description": "UJAT 봉사자 일정 배정 상태. CMS allocation-matrix 셀과 같은 스냅샷. ASSIGNED | UNASSIGNED | REASSIGNMENT_REQUIRED. 비UJAT 또는 미배정이면 null"
+          },
+          "classLabel": {
+            "type": "string",
+            "nullable": true,
+            "description": "UJAT 봉사자 학급 라벨. allocation-matrix cell.classLabel과 동일 SSOT. UNASSIGNED는 null. 빈 문자열 금지. 비UJAT이면 null"
+          },
+          "organizationName": {
+            "type": "string",
+            "nullable": true,
+            "description": "UJAT 배정 기관명. 없으면 null. 빈 문자열 금지. locationName과 별개"
+          },
+          "preferenceRank": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true,
+            "description": "TRAINED_TEACHER 기관 신청 MATCHED 지망 순위(양수). 배열 index·session_no로 채우지 않는다. 없거나 해당 없으면 null."
+          }
+        }
+      },
+      "MemberPortalEducationScheduleGroupTime": {
+        "type": "object",
+        "properties": {
+          "startTime": {
+            "type": "string"
+          },
+          "endTime": {
+            "type": "string"
+          }
+        }
+      },
+      "MemberPortalEducationScheduleAssignment": {
+        "type": "object",
+        "description": "교육일정 회차 과제 블록. CMS 공통정보 회차별 과제 설정(assignmentEnabled·과제 제출 기간)이 ON인 회차에만 내려간다. INDIVIDUAL·ORGANIZATION 신청만 대상이며 INSTRUCTOR·VOLUNTEER는 항상 null. 과제 양식(form-binding)과 무관하다. 객체가 없으면 FE는 과제 UI를 숨긴다.",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "submitStartAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "submitEndAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "periodLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NOT_SUBMITTED",
+              "SUBMITTED",
+              "FEEDBACK",
+              "REVISION_SUBMITTED"
+            ]
+          },
+          "formResponseId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "과제 제출 ID(form_response.id). 피드백이 있으면 피드백이 달린 제출본 ID이며 GET /api/portal/me/form-responses/{formResponseId}/feedback 키로 쓴다. 미제출이면 null(생략)."
+          },
+          "submissions": {
+            "type": "array",
+            "nullable": true,
+            "description": "최신 제출본의 파일·링크만 반환하며 이전 revision 이력은 포함하지 않는다. 미제출이면 null(생략).",
+            "items": {
+              "$ref": "#/components/schemas/MemberPortalEducationScheduleAssignmentSubmission"
+            }
+          },
+          "canSubmit": {
+            "type": "boolean",
+            "description": "최초 제출 가능. 과제 설정 ON, 제출 기간 내, 본인 참여 회차(scheduleId 존재), 미제출일 때 true. 현재 정책상 submitEndAt 이후 미제출 최초 제출은 허용하지 않습니다."
+          },
+          "canResubmit": {
+            "type": "boolean",
+            "description": "수정 제출 가능. 제출 이력 있음, 마감 전, 본인 제출, form_response.response_status가 SUBMITTED 또는 REJECTED일 때 true. APPROVED/COMPLETED면 false. GET /api/portal/me/form-responses/{formResponseId}/feedback 의 canResubmit과 동일 규칙."
+          },
+          "responseStatus": {
+            "type": "string",
+            "nullable": true,
+            "description": "제출본 form_response.response_status. 미제출이면 null(생략). APPROVED/REJECTED/SUBMITTED/COMPLETED 등. status(FEEDBACK 등)와 별도로 승인 여부를 구분한다.",
+            "enum": [
+              "SUBMITTED",
+              "APPROVED",
+              "REJECTED",
+              "COMPLETED"
+            ]
+          }
+        }
+      },
+      "MemberPortalEducationScheduleAssignmentSubmission": {
+        "type": "object",
+        "description": "최신 제출본의 파일·URL 항목만 반환한다. 이력 전체는 포함하지 않는다. kind=FILE이면 실제 file_object.id인 id·fileObjectId와 원본 fileName, kind=URL이면 실제 form_response_answer.id인 id와 저장된 url을 반환한다. 미해당 필드는 null/생략(NON_NULL).",
+        "properties": {
+          "id": {
+            "description": "안정적인 제출물 항목 ID. FILE은 실제 file_object.id, URL은 실제 form_response_answer.id입니다."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "FILE",
+              "URL"
+            ]
+          },
+          "fileName": {
+            "type": "string",
+            "nullable": true,
+            "description": "FILE만. 원본 파일명."
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "description": "URL만. 저장된 URL. 신규 제출은 https://만 허용한다."
+          },
+          "fileObjectId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "FILE 항목의 file_object.id. 수정 제출 시 유지할 파일은 이 값을 fileObjectIds에 다시 보낸다. URL 항목에는 없다."
+          }
+        }
+      },
+      "MemberPortalAssignmentSubmissionRequest": {
+        "type": "object",
+        "description": "회차 과제 제출. POST는 최초 제출, PUT은 전달된 fileObjectIds와 urls를 최종 제출 집합으로 저장한다(이전 revision과 물리 파일은 보존). fileObjectIds와 urls 중 하나 이상 필수이며 파일 최대 10개·파일당 최대 20MB·전체 파일 용량 최대 100MB, URL 최대 20개, 파일·URL 합계 최대 20개다. 예: 파일만 {\"fileObjectIds\":[1001]}, URL만 {\"urls\":[\"https://drive.google.com/...\"]}, 혼합 {\"fileObjectIds\":[1001],\"urls\":[\"https://youtu.be/...\"]}.",
+        "properties": {
+          "fileObjectIds": {
+            "type": "array",
+            "maxItems": 10,
+            "description": "선택. 본인이 filePurpose=ASSIGNMENT_ATTACHMENT로 업로드·confirm하고 scanStatus=CLEAN, uploadStatus=AVAILABLE(레거시 CONFIRMED)인 파일. 파일당 최대 20MB, 전체 파일 용량 최대 100MB. 10개 초과는 422 ASSIGNMENT_FILE_COUNT_EXCEEDED. 빈 배열·생략 가능(urls가 있을 때).",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "urls": {
+            "type": "array",
+            "maxItems": 20,
+            "description": "선택. https:// 만 허용. trim 후 검증, 최대 4096자, userinfo(user:pass@) 거부, 중복은 첫 등장만 유지. 빈 배열·생략 가능(fileObjectIds가 있을 때).",
+            "items": {
+              "type": "string",
+              "maxLength": 4096,
+              "example": "https://drive.google.com/file/d/..."
+            }
+          }
+        }
+      },
+      "ApiResponseIndividualSettlementReviewDecision": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "$ref": "#/components/schemas/IndividualSettlementReviewDecision"
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          },
+          "error": {
+            "$ref": "#/components/schemas/StructuredErrorResponse"
+          }
+        }
+      },
+      "StructuredErrorResponse": {
+        "type": "object",
+        "description": "공통 오류 응답입니다.",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "성공 여부",
+            "example": false
+          },
+          "data": {
+            "nullable": true,
+            "description": "오류 응답에서는 null입니다."
+          },
+          "message": {
+            "type": "string",
+            "nullable": true,
+            "description": "사용자에게 표시할 안전한 오류 메시지"
+          },
+          "error": {
+            "$ref": "#/components/schemas/ApiErrorDetail",
+            "nullable": true,
+            "description": "MASKED에서는 null이며 UNMASKED에서만 원문"
+          },
+          "birthYear": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true,
+            "description": "기본 응답에서 표시 가능한 출생 연도"
+          }
+        }
+      },
+      "ApiErrorDetail": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string",
+            "nullable": true
+          },
+          "traceId": {
+            "type": "string",
+            "nullable": true
+          },
+          "details": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "IndividualSettlementReviewDecision": {
+        "type": "object",
+        "properties": {
+          "settlementApplicationId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "revisionNo": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "reviewedByAdminId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "reviewedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "ApiResponseIndividualSettlementReviewDetail": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "$ref": "#/components/schemas/IndividualSettlementReviewDetail"
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          },
+          "error": {
+            "$ref": "#/components/schemas/StructuredErrorResponse"
+          }
+        }
+      },
+      "IndividualSettlementReviewDetail": {
+        "type": "object",
+        "description": "Settlement application detail including current status, immutable revision history, receipts, and available actions.",
+        "properties": {
+          "settlementApplicationId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "programId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "programName": {
+            "type": "string"
+          },
+          "individualApplicationId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "applicationStatus": {
+            "type": "string"
+          },
+          "participantId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "memberId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "memberName": {
+            "type": "string"
+          },
+          "programScheduleId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "scheduleName": {
+            "type": "string"
+          },
+          "scheduleStartAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "scheduleEndAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "latestRevisionNo": {
+            "type": "integer"
+          },
+          "revisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IndividualSettlementReviewRevision"
+            }
+          },
+          "availableActions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "applicationType": {
+            "type": "string",
+            "enum": [
+              "INDIVIDUAL",
+              "VOLUNTEER"
+            ],
+            "description": "참여자(INDIVIDUAL) 또는 봉사자(VOLUNTEER) 영수증 정산"
+          },
+          "volunteerApplicationId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "VOLUNTEER 신청의 program_volunteer_application.id. INDIVIDUAL 신청은 null."
+          },
+          "institutionName": {
+            "type": "string",
+            "nullable": true,
+            "description": "최신 Revision 제출 시점의 참여 기관명(document_context_snapshot.institutionName). 정산 목록 기관명과 같은 기준(배정 기관 → 일정 단일 기관 → 일정 장소명)으로 제출 때 저장한 값이며 프로그램명·주소로 대신 채우지 않는다. 개인형(GENERAL_INDIVIDUAL) 프로그램은 항상 null(화면에서 열 숨김), 기관형에서 저장된 값이 없으면 null(화면 \"-\")."
+          },
+          "scheduledPaymentDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2026-11-20",
+            "description": "지급(이체) 예정일(YYYY-MM-DD). 승인 때 보낸 scheduledPaymentDate로 만든 계좌 지급 건(sourceType=INDIVIDUAL_SETTLEMENT, sourceId=settlementApplicationId)의 expected_transfer_date 현재 값이다. 승인 전·반려 등 계좌 지급 건이 없으면 null(화면 \"-\")."
+          }
+        }
+      },
+      "IndividualSettlementReviewRevision": {
+        "type": "object",
+        "properties": {
+          "revisionId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "revisionNo": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "rejectionReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reviewedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "reviewedByAdminId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IndividualSettlementReviewItem"
+            }
+          },
+          "institutionName": {
+            "type": "string",
+            "nullable": true,
+            "description": "이 Revision 제출 시점의 참여 기관명(document_context_snapshot.institutionName). 개인형(GENERAL_INDIVIDUAL) 프로그램은 항상 null, 기관형에서 저장된 값이 없으면 null."
+          }
+        },
+        "required": [
+          "revisionId",
+          "revisionNo",
+          "status",
+          "submittedAt",
+          "items"
+        ]
+      },
+      "IndividualSettlementReviewItem": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "itemType": {
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "evidenceRequired": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "description": "산출 항목 설명. 백엔드가 정산 제출 시점에 생성·저장한 값이며 이후 설정 변경에도 바뀌지 않는다. FE는 그대로 표시하고 조립·재생성하지 않는다. 없으면 null."
+          },
+          "receipts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IndividualSettlementReviewReceipt"
+            }
+          },
+          "oneWayDistanceKm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true,
+            "description": "제출 시점 편도 km 스냅샷. 기존 건은 null. 심사 화면은 이 값만 사용하고 거리를 다시 계산하지 않는다."
+          }
+        },
+        "required": [
+          "itemId",
+          "itemType",
+          "itemName",
+          "amount",
+          "evidenceRequired",
+          "receipts"
+        ]
+      },
+      "IndividualSettlementReviewReceipt": {
+        "type": "object",
+        "properties": {
+          "receiptId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "originalReceiptId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "revisionNo": {
+            "type": "integer"
+          },
+          "expenseType": {
+            "type": "string"
+          },
+          "expenseDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "receiptStatus": {
+            "type": "string"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IndividualSettlementReviewFileRef"
+            }
+          },
+          "transitLabel": {
+            "type": "string",
+            "nullable": true,
+            "description": "대중교통 수단 한글 라벨. 버스(시내·시외·고속 등) | 지하철 | 기차(KTX·SRT·무궁화호 등) | 항공기 | 기타. 없으면 null."
+          },
+          "transitCode": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "bus",
+              "subway",
+              "train",
+              "flight",
+              "other"
+            ],
+            "description": "대중교통 수단 코드. bus | subway | train | flight | other. 없으면 null."
+          }
+        },
+        "required": [
+          "receiptId",
+          "revisionNo",
+          "expenseType",
+          "expenseDate",
+          "amount",
+          "receiptStatus",
+          "files"
+        ]
+      },
+      "IndividualSettlementReviewFileRef": {
+        "type": "object",
+        "properties": {
+          "fileObjectId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "fileSize": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          }
+        },
+        "required": [
+          "fileObjectId",
+          "fileName",
+          "contentType"
+        ]
+      },
+      "PageResponseIndividualSettlementReviewListItem": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IndividualSettlementReviewListItem"
+            }
+          },
+          "page": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer"
+          }
+        }
+      },
+      "IndividualSettlementReviewListItem": {
+        "type": "object",
+        "properties": {
+          "settlementApplicationId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "개인 정산 신청 ID. rowType=NOT_APPLIED(정산 신청 전 봉사 일정) 행만 null."
+          },
+          "programId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "individualApplicationId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "participantId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "memberId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "memberName": {
+            "type": "string"
+          },
+          "programScheduleId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "scheduleName": {
+            "type": "string"
+          },
+          "scheduleStartAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "scheduleEndAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "latestRevisionNo": {
+            "type": "integer",
+            "nullable": true,
+            "description": "rowType=NOT_APPLIED 행은 null."
+          },
+          "status": {
+            "type": "string",
+            "nullable": true,
+            "description": "최신 Revision 상태. rowType=NOT_APPLIED 행은 null(화면 처리 현황 \"-\")."
+          },
+          "totalAmount": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "최신 Revision 신청 금액 합계. rowType=NOT_APPLIED 행은 null(화면 금액 \"-\")."
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "reviewedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "rejected": {
+            "type": "boolean"
+          },
+          "rejectionReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "applicationType": {
+            "type": "string",
+            "enum": [
+              "INDIVIDUAL",
+              "VOLUNTEER"
+            ],
+            "description": "참여자(INDIVIDUAL) 또는 봉사자(VOLUNTEER) 영수증 정산"
+          },
+          "volunteerApplicationId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "VOLUNTEER 신청의 program_volunteer_application.id. INDIVIDUAL 신청은 null."
+          },
+          "rowType": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "SETTLEMENT_APPLICATION",
+              "NOT_APPLIED"
+            ],
+            "description": "참여 봉사자 정산 현황(programId+participantId+applicationType=VOLUNTEER)에서만 채운다. SETTLEMENT_APPLICATION=정산 신청 행, NOT_APPLIED=정산 신청 전인 배정 봉사 일정 행(settlementApplicationId·status·totalAmount·latestRevisionNo null, 상세·승인·반려 대상 아님). 다른 조회에서는 null."
+          },
+          "lectureProgressStatus": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "SCHEDULED",
+              "COMPLETED",
+              "GAVE_UP"
+            ],
+            "description": "참여 봉사자 정산 현황에서만 채우는 봉사 일정 진행 여부(강사 정산 현황 lectureProgressStatus와 같은 규칙). SCHEDULED=진행 예정(일정 종료 전), COMPLETED=진행 완료(일정 종료), GAVE_UP=활동 포기 시점에 걸친 일정. 다른 조회에서는 null."
+          },
+          "scheduleKind": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "PRE_EDUCATION",
+              "EDUCATION",
+              "CLOSING",
+              "SESSION"
+            ],
+            "description": "일정 종류(program_schedule.schedule_kind). 강사 정산 현황 scheduleKind와 같은 값. 모든 조회에서 채우며, 값이 비어 있는 일정은 null."
+          },
+          "paymentStatus": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "WAITING_PAYMENT",
+              "FAILED",
+              "PAID"
+            ],
+            "description": "영수증 [확인] 때 만든 계좌 지급 건(sourceType=INDIVIDUAL_SETTLEMENT, sourceId=settlementApplicationId)의 현재 지급 상태. PAID=계좌 지급 완료(화면 처리 현황 「계좌 지급 완료」, 지급조서 일괄 다운로드 대상). 승인 전·반려·미신청(NOT_APPLIED) 등 계좌 지급 건이 없으면 null. status(Revision 상태)는 바꾸지 않는다."
+          }
+        }
+      },
+      "IndividualSettlementReviewRequest": {
+        "type": "object",
+        "required": [
+          "expectedRevisionNo"
+        ],
+        "properties": {
+          "expectedRevisionNo": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "description": "Optional decision reason used to explain rejection of a settlement revision."
+          },
+          "scheduledPaymentDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2026-11-20",
+            "description": "승인(확인) 시 필수. 계좌 지급 예정일, KST 기준 오늘 또는 이후. 강사 지급조서 확인과 같은 규칙이며 누락 시 400 SCHEDULED_PAYMENT_DATE_REQUIRED, 오늘 이전이면 400 SCHEDULED_PAYMENT_DATE_MUST_BE_TODAY_OR_LATER. 승인하면 이 날짜로 계좌 지급 건(sourceType=INDIVIDUAL_SETTLEMENT, WAITING_PAYMENT)이 만들어진다. 반려에는 쓰지 않는다."
           }
         }
       },

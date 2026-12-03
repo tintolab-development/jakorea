@@ -4,6 +4,7 @@
   "src/features/program/lib/map-from-cms.selfcheck.ts",
   "src/features/program/lib/apply-form-drafts.selfcheck.ts",
   "src/features/program/lib/ujat-preferred-education-schedule-options.selfcheck.ts",
+  "src/features/program/lib/ujat-education-region-name.selfcheck.ts",
   "src/features/program/lib/ujat-application-fill-placeholders.selfcheck.ts",
   "src/features/program/lib/apply-form-schedule.selfcheck.ts",
   "src/features/program/lib/portal-application-hidden-paragraph-ids.selfcheck.ts",
@@ -89,5 +90,6 @@
   "src/features/program/lib/gemini-program-period-label.selfcheck.ts",
   "src/features/mypage/education/settlements/lib/gemini-settlement-status.selfcheck.ts",
   "src/features/mypage/education/applications/lib/ujat-volunteer-application-content-from-answers.selfcheck.ts",
-  "src/features/mypage/education/notices/lib/format.selfcheck.ts"
+  "src/features/mypage/education/notices/lib/format.selfcheck.ts",
+  "src/features/mypage/education/applications/lib/volunteer-application-extras-from-answers.selfcheck.ts"
 ]

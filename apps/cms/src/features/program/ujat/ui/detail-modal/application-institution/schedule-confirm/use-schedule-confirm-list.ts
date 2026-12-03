@@ -40,6 +40,7 @@ export function useUjatScheduleConfirmList(
   programId?: string | null
 ) {
   const remoteEnabled = shouldUseUjatApplicationsRemoteApi() && Boolean(programId)
+  const scopeProgramId = remoteEnabled ? programId : undefined
   const [pendingFilters, setPendingFilters] = useState<UjatScheduleConfirmFilters>(
     () => ({ ...EMPTY_UJAT_SCHEDULE_CONFIRM_FILTERS })
   )
@@ -76,8 +77,8 @@ export function useUjatScheduleConfirmList(
   )
 
   const allRows = useMemo(
-    () => buildUjatScheduleConfirmRows(regionKey, sourceRows),
-    [regionKey, sourceRows]
+    () => buildUjatScheduleConfirmRows(regionKey, sourceRows, scopeProgramId),
+    [regionKey, sourceRows, scopeProgramId]
   )
 
   const tableData = useMemo(
@@ -88,8 +89,8 @@ export function useUjatScheduleConfirmList(
   const columns = useUjatScheduleConfirmColumns()
 
   const filterFields = useMemo(
-    () => buildUjatScheduleConfirmFilterFields(regionKey),
-    [regionKey]
+    () => buildUjatScheduleConfirmFilterFields(regionKey, scopeProgramId, allRows.flatMap(row => row.confirmedScheduleIsoDates)),
+    [regionKey, scopeProgramId, allRows]
   )
 
   const handleFilterChange = useCallback((key: string, value: unknown) => {

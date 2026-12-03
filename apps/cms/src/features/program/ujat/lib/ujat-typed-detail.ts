@@ -33,6 +33,8 @@ export type UjatTypedScheduleRow = {
   regionCode?: string | null
   startDate?: string | null
   endDate?: string | null
+  startTime?: string | null
+  endTime?: string | null
   dates?: string[] | null
   scheduleIds?: number[] | null
   textbook?: { provisionMethod?: string | null; responsiblePerson?: string | null } | null
@@ -357,6 +359,8 @@ function canonicalHalf(plan: UjatTypedHalfPlan | null | undefined): string {
           regionCode: r.regionCode ?? null,
           startDate: r.startDate ?? null,
           endDate: r.endDate ?? null,
+          startTime: r.startTime ?? null,
+          endTime: r.endTime ?? null,
           dates: [...(r.dates ?? [])].sort(),
           scheduleIds: [...(r.scheduleIds ?? [])].sort((x, y) => x - y),
           textbook: r.textbook

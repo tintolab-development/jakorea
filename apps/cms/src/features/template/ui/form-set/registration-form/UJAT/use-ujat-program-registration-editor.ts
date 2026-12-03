@@ -43,6 +43,8 @@ import {
   createUjatBasicInfoFormDefaults,
   ujatBasicInfoFormValuesFromLegacyOverlay,
 } from '@/features/program/ujat/lib/ujat-basic-info-form'
+import { findUjatDefaultSponsorId } from '@/features/program/ujat/lib/ujat-registration-basic-info-defaults'
+import { useSponsorSelectOptions } from '@/features/sponsor/hooks/use-sponsor-options-query'
 import {
   loadUjatRegistrationTemplateSave,
   persistUjatRegistrationTemplateSave,
@@ -137,6 +139,11 @@ export function useUjatProgramRegistrationEditor(
     shouldUnregister: false,
   })
   const basicInfoValues = useWatch({ control: basicInfoForm.control }) as ProgramDetailEditFormValues
+  // 시안 기본 후원사(제이에이코리아)는 목록 id가 있어야 채울 수 있어, 처음 값으로 시작할 때만 목록을 받아 한 번 채운다.
+  const [sponsorDefaultPending, setSponsorDefaultPending] = useState(false)
+  const sponsorDefaultCatalog = useSponsorSelectOptions(
+    active && usesRegistrationWizardDraft && sponsorDefaultPending
+  )
 
   if (active && !usesRegistrationWizardDraft) {
     setUjatProgramRegistrationOverlayScope(templateCode)
@@ -146,6 +153,7 @@ export function useUjatProgramRegistrationEditor(
     legacyOverlayRef.current = {}
     if (!usesRegistrationWizardDraft) resetUjatProgramRegistrationOverlay()
     basicInfoForm.reset(createUjatBasicInfoFormDefaults())
+    setSponsorDefaultPending(true)
     educationScheduleForm.reset(EMPTY_UJAT_TYPED_DETAIL)
     const next = withForcedUjatRegistrationSeedTitleRequired(
       normalizeWritingFormDraft(createUjatProgramRegistrationDraft())
@@ -194,6 +202,7 @@ export function useUjatProgramRegistrationEditor(
         if (cancelled) return
         if (saved?.draft) {
           legacyOverlayRef.current = saved.overlay ?? {}
+          setSponsorDefaultPending(false)
           const savedBasicInfo = saved.editorState?.ujatBasicInfo
           basicInfoForm.reset(
             savedBasicInfo && typeof savedBasicInfo === 'object'
@@ -218,6 +227,7 @@ export function useUjatProgramRegistrationEditor(
         const legacy = localOnlyDraftPersistence ? loadUjatRegistrationTemplateSave() : null
         legacyOverlayRef.current = legacy?.overlay ?? {}
         basicInfoForm.reset(ujatBasicInfoFormValuesFromLegacyOverlay(legacy?.overlay ?? {}))
+        setSponsorDefaultPending(legacy == null)
         educationScheduleForm.reset(typedDetailFromUjatOverlay(legacy?.overlay ?? {}))
         const next = withForcedUjatRegistrationSeedTitleRequired(
           normalizeWritingFormDraft(legacy?.draft ?? createUjatProgramRegistrationDraft())
@@ -244,6 +254,16 @@ export function useUjatProgramRegistrationEditor(
     basicInfoForm,
     educationScheduleForm,
   ])
+
+  useEffect(() => {
+    if (!sponsorDefaultPending || sponsorDefaultCatalog.options.length === 0) return
+    setSponsorDefaultPending(false)
+    if (String(basicInfoForm.getValues('sponsorId') ?? '').trim()) return
+    const defaultSponsorId = findUjatDefaultSponsorId(sponsorDefaultCatalog.options)
+    if (!defaultSponsorId) return
+    basicInfoForm.setValue('sponsorId', defaultSponsorId)
+    basicInfoForm.setValue('sponsorManagementIds', [defaultSponsorId])
+  }, [basicInfoForm, sponsorDefaultCatalog.options, sponsorDefaultPending])
 
   useEffect(() => {
     if (!active) {

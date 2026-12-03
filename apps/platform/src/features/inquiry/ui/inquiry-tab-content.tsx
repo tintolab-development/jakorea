@@ -16,6 +16,7 @@ import { resolvePlatformErrorAlert } from '@/shared/lib/platform-error-alert'
 import { PFAlertModal, PFButton, PFModal, PFPagination, PFText } from '@/shared/ui'
 import cancelConfirmStyles from '@/features/mypage/education/applications/ui/cancel-confirm.module.css'
 import { readInquiryServerErrorMessage } from '../lib/inquiry-errors'
+import { resolveInquiryCategoryOptions } from '../lib/category-options'
 import { InquiryAccordionList } from './inquiry-accordion-list'
 import { OneToOneInquiryWriteModal } from './one-to-one-inquiry-write-modal'
 import styles from './inquiry-tab-content.module.css'
@@ -52,7 +53,7 @@ export function InquiryTabContent({ params, onParamsChange }: InquiryTabContentP
   /** 삭제 실패 — 시안 「처리 실패 / 처리 제한 / 네트워크 오류」 팝업 */
   const [deleteErrorAlert, setDeleteErrorAlert] = useState<PlatformAlertCopy | null>(null)
   const remoteDetail = useMyInquiryDetailQuery(remoteInquiries.enabled ? expandedId : null)
-  const writeOptions = useInquiryWriteOptionsQuery(remoteInquiries.enabled)
+  const writeOptions = useInquiryWriteOptionsQuery(remoteInquiries.enabled, isWriteModalOpen)
   const createInquiry = useCreateMyInquiryMutation()
   const deleteInquiry = useDeleteMyInquiryMutation()
 
@@ -215,11 +216,9 @@ export function InquiryTabContent({ params, onParamsChange }: InquiryTabContentP
         onClose={() => setIsWriteModalOpen(false)}
         onSubmit={handleCreateInquiry}
         programOptions={writeOptions.enabled ? writeOptions.programOptions : undefined}
-        categoryOptions={
-          writeOptions.enabled && writeOptions.categoryOptions.length > 0
-            ? writeOptions.categoryOptions
-            : undefined
-        }
+        categoryOptions={resolveInquiryCategoryOptions(remoteInquiries.enabled, writeOptions.categoryOptions)}
+        categoryOptionsStatus={remoteInquiries.enabled ? writeOptions.categoryOptionsStatus : 'ready'}
+        onRefreshCategories={remoteInquiries.enabled ? writeOptions.refreshCategories : undefined}
       />
     </div>
   )

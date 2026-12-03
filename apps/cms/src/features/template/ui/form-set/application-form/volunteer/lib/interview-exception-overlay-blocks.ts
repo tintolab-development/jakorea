@@ -127,3 +127,36 @@ export function reconcileVolunteerInterviewExceptionBlockKeys(args: {
   }
   return previous
 }
+
+/** 예외 일정 블록을 마지막으로 맞춘 범위(저장소·네임스페이스)와 그때의 「예외 일정 추가」 개수 */
+export type VolunteerInterviewExceptionBlockSyncMark = {
+  scope: string
+  count: number
+}
+
+/**
+ * 「예외 일정 추가」 개수 변화에 맞춰 화면 블록을 정한다.
+ *
+ * - 처음 그릴 때·범위(상반기/하반기 네임스페이스)가 바뀔 때는 저장된 예외 일정만 보인다.
+ *   이전 화면·다른 반기의 개수로 빈 블록을 만들면 탭을 옮길 때마다 예외 일정이 저절로 늘고,
+ *   빈 블록이 필수 항목 미입력으로 잡혀 등록이 막힌다.
+ * - 같은 범위에서 개수가 늘면 늘어난 만큼만 추가한다(저장된 블록을 먼저 맞춘다).
+ * - 개수가 줄거나 그대로면 블록을 바꾸지 않는다(삭제는 블록에서 직접 처리한다).
+ */
+export function nextVolunteerInterviewExceptionBlockKeys(args: {
+  previous: number[]
+  saved: number[]
+  count: number
+  scope: string
+  last: VolunteerInterviewExceptionBlockSyncMark | null
+}): number[] {
+  const { previous, saved, count, scope, last } = args
+  if (last == null || last.scope !== scope) return saved
+  const added = count - last.count
+  if (added <= 0) return previous
+  return reconcileVolunteerInterviewExceptionBlockKeys({
+    previous,
+    saved,
+    count: Math.max(count, previous.length + added),
+  })
+}

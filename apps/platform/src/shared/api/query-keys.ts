@@ -148,6 +148,9 @@ export const platformQueryKeys = {
       ] as const,
     /** 홈 캐러셀 — GET /api/portal/programs?page=0&size=8&sort=LATEST (Class C) */
     homePreview: () => [...platformQueryKeys.program.all(), 'home-preview'] as const,
+    /** UJAT 교육 지역(사용 중) — GET /api/portal/public/ujat/education-regions (기준 정보, 5분 stale) */
+    ujatEducationRegions: () =>
+      [...platformQueryKeys.program.all(), 'ujat-education-regions'] as const,
     /**
      * 공개 상세 — GET /api/portal/programs/{programId} (Class D)
      * applicationType·recruitmentId 가 있으면 동일 쿼리로 보낸다. 포커스 응답은
@@ -564,6 +567,14 @@ export const platformQueryKeys = {
         [
           ...platformQueryKeys.mypage.programApplications.all(),
           'assignments',
+          applicationType,
+          applicationId,
+        ] as const,
+      /** UJAT 봉사자 배정 기관 안내사항 — GET .../ujat/institution-guides */
+      ujatInstitutionGuides: (applicationType: string, applicationId: string) =>
+        [
+          ...platformQueryKeys.mypage.programApplications.all(),
+          'ujat-institution-guides',
           applicationType,
           applicationId,
         ] as const,

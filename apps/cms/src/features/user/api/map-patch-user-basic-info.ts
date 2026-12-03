@@ -257,9 +257,7 @@ export function mapPatchUserBasicInfoToAdminAccountApiRequest(
 
   if (patch.name !== undefined) body.name = patch.name
   if (patch.phone !== undefined) body.phone = patch.phone
-  // 바뀐 이메일만 patch에 담긴다(`draftToAdminAccountBasicInfoPatch`).
-  const email = patch.email?.trim()
-  if (email) body.email = email
+  // 기본 정보 수정 요청은 이메일을 받지 않는다. 로그인 식별자는 이 API에서 바꾸지 않는다.
   if (patch.gender !== undefined) {
     body.gender = toApiGender(patch.gender) ?? patch.gender
   }

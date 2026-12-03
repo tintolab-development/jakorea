@@ -4,6 +4,7 @@ import {
   mapOrganizationApplicationDetailToUjatInstitutionRow,
   mapOrganizationApplicationToUjatInstitutionRow,
   mapVolunteerApplicationToUjatApplicantRow,
+  pickUjatInterviewEvaluationRemark,
   toSeoulYmd,
 } from './applications-adapters'
 
@@ -539,6 +540,23 @@ describe('UJAT 봉사자 목록 adapter', () => {
     expect(row.totalAssignedDays).toBeNull()
   })
 
+  it('2차 면접 결과 취소 분기용 availableActions를 그대로 옮기고, 없으면 비워 둔다', () => {
+    const passed = mapVolunteerApplicationToUjatApplicantRow(
+      { id: 23, memberName: '합격자', availableActions: ['CANCEL_FINAL_PASS'] },
+      0,
+      '186290',
+      'h1'
+    )
+    expect(passed.availableActions).toEqual(['CANCEL_FINAL_PASS'])
+    const legacy = mapVolunteerApplicationToUjatApplicantRow(
+      { id: 24, memberName: '이전응답' },
+      0,
+      '186290',
+      'h1'
+    )
+    expect(legacy.availableActions).toBeUndefined()
+  })
+
   const mapStatus = (
     status: Partial<Parameters<typeof mapVolunteerApplicationToUjatApplicantRow>[0]>
   ) =>
@@ -630,6 +648,42 @@ describe('UJAT 봉사자 목록 adapter', () => {
     expect(row.totalScore).toBe(9)
   })
 
+  it('면접 평가 비고를 목록 행에 옮겨 저장 뒤 다시 받아도 유지한다', () => {
+    const row = mapStatus({
+      applicationStatus: 'DOCUMENT_PASSED',
+      documentStatus: 'DOCUMENT_PASSED',
+      interviewStatus: 'EVALUATED',
+      interviewEvaluations: [
+        { evaluatorOrder: 1, score: 4, remark: ' 성실함 ', submittedAt: '2026-12-03T11:00:00Z' },
+        { evaluatorOrder: 2, score: 1, remark: ' 성실함 ', submittedAt: '2026-12-03T11:00:00Z' },
+      ],
+    })
+
+    expect(row.interviewEvaluationRemark).toBe('성실함')
+  })
+
+  it('면접 평가 비고는 가장 최근에 저장된 행을 따른다', () => {
+    expect(
+      pickUjatInterviewEvaluationRemark([
+        { evaluatorOrder: 1, remark: '새 비고', submittedAt: '2026-12-03T12:00:00Z' },
+        { evaluatorOrder: 2, remark: '이전 비고', submittedAt: '2026-12-03T10:00:00Z' },
+      ])
+    ).toBe('새 비고')
+    expect(
+      pickUjatInterviewEvaluationRemark([
+        { evaluatorOrder: 1, remark: '', submittedAt: '2026-12-03T12:00:00Z' },
+        { evaluatorOrder: 2, remark: '이전 비고', submittedAt: '2026-12-03T10:00:00Z' },
+      ])
+    ).toBeUndefined()
+    expect(
+      pickUjatInterviewEvaluationRemark([
+        { evaluatorOrder: 2, remark: 'B 비고' },
+        { evaluatorOrder: 1, remark: '' },
+      ])
+    ).toBe('B 비고')
+    expect(pickUjatInterviewEvaluationRemark(undefined)).toBeUndefined()
+  })
+
   it.each([1, 2, 3, 4] as const)('ST-FIX-06 예비합격 rank %s를 보존한다', reserveRank => {
     const row = mapStatus({
       applicationStatus: 'RESERVE',
@@ -697,5 +751,27 @@ describe('UJAT 봉사자 목록 adapter', () => {
       'fail'
     )
     expect(mapStatus({ applicationStatus: 'GIVE_UP' }).interviewAssignmentStatus).toBe('withdrawn')
+  })
+})
+
+describe('UJAT volunteer interview timezone and exact choices', () => {
+  it('retains all distinct selected times and the assignment using Seoul calendar dates', () => {
+    const row = mapVolunteerApplicationToUjatApplicantRow({
+      id: 1, programId: 2,
+      applicationStatus: 'DOCUMENT_PASSED', interviewAssignmentStatus: 'ASSIGNED',
+      assignedInterviewStartAt: '2026-12-02T15:00:00Z',
+      assignedInterviewEndAt: '2026-12-02T15:30:00Z',
+      interviewAvailability: [
+        { startAt: '2026-12-02T15:00:00Z', endAt: '2026-12-02T15:30:00Z' },
+        { startAt: '2026-12-02T16:00:00Z', endAt: '2026-12-02T16:30:00Z' },
+        { startAt: '2026-12-03T15:00:00Z', endAt: '2026-12-03T15:30:00Z' },
+      ],
+    }, 0, '2', 'h2')
+    expect(row.interviewAvailability).toEqual([
+      { dateLabel: '2026.12.03(목)', slots: ['00:00 ~ 00:30', '01:00 ~ 01:30'] },
+      { dateLabel: '2026.12.04(금)', slots: ['00:00 ~ 00:30'] },
+    ])
+    expect(row.assignedInterviewDateLabel).toBe('2026.12.03')
+    expect(row.assignedInterviewTime).toBe('00:00 ~ 00:30')
   })
 })

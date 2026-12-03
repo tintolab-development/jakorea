@@ -27,3 +27,11 @@ export function resolveEducationIncomingDeeplinkBouncePath(
   if (applicationType === 'VOLUNTEER') return `/mypage/volunteer/VOLUNTEER/${id}`
   return null
 }
+
+/** 역할별 상세 경로의 구형 URL은 경로 자체가 신청 유형을 확정한다. 명시된 다른 유형은 허용하지 않는다. */
+export function readScopedApplicationTypeFromRoute<T extends 'INSTRUCTOR' | 'VOLUNTEER'>(
+  value: string | undefined,
+  scope: T,
+): T | null {
+  return value === undefined || value === scope ? scope : null
+}

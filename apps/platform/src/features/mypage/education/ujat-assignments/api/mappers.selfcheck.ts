@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { formatUjatAssignmentDateLabel, mapPortalUjatClassAssignments } from './mappers.ts'
+import { isUjatClassAssignmentConsentDownloadPath } from './consent-download-path.ts'
 
 assert.equal(formatUjatAssignmentDateLabel('2026-11-20'), '2026.11.20(금)')
 assert.equal(formatUjatAssignmentDateLabel('2026-04-03'), '2026.04.03(금)')
@@ -276,5 +277,24 @@ const emptyConsentPathIsHidden = mapPortalUjatClassAssignments({
 })
 assert.equal(emptyConsentPathIsHidden[0]?.consentDocumentsDownloadPath, null)
 assert.equal(emptyConsentPathIsHidden[0]?.totalClassCount, 0)
+
+// 파일 암호를 실을 다운로드 경로 — 서버가 준 기관 학급 배정 동의서 경로만 허용
+assert.equal(
+  isUjatClassAssignmentConsentDownloadPath(
+    '/api/portal/me/program-applications/ORGANIZATION/10/class-assignments/30/consent-documents',
+  ),
+  true,
+)
+for (const unsafe of [
+  '',
+  'https://evil.example/api/portal/me/program-applications/ORGANIZATION/10/class-assignments/30/consent-documents',
+  '//evil.example/api/portal/me/program-applications/ORGANIZATION/10/class-assignments/30/consent-documents',
+  '/api/portal/me/program-applications/ORGANIZATION/10/class-assignments/30/consent-documents?x=1',
+  '/api/portal/me/program-applications/ORGANIZATION/10/class-assignments/30/consent-documents#x',
+  '/api/portal/me/program-applications/INDIVIDUAL/10/class-assignments/30/consent-documents',
+  '/api/portal/me/program-applications/10/ujat/schedules/30/volunteer-consents/download',
+]) {
+  assert.equal(isUjatClassAssignmentConsentDownloadPath(unsafe), false, unsafe)
+}
 
 console.log('ujat-assignments mappers.selfcheck: ok')

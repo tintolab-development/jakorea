@@ -7,8 +7,8 @@ import {
 } from '@/features/settlement-management/api/settlement-api-client'
 import { invalidateSettlementLedgerCaches } from '@/features/settlement-management/api/invalidate-settlement-ledger-caches'
 import type {
-  IndividualSettlementApprovalTarget,
-  InstructorSettlementApplicationTarget,
+  IndividualSettlementBulkApprovalTarget,
+  InstructorSettlementBulkConfirmTarget,
   SettlementCorrectionApprovalRequest,
 } from '@/shared/api/generated/settlement/schemas'
 import type { PaymentOrderRejectNotificationType } from '@/features/settlement/lib/payment-order-reject-notification'
@@ -17,9 +17,9 @@ export type ConfirmPaymentStatementsInput = {
   statementIds: number[]
   lectureFeePaymentScheduledDate?: string
   /** 영수증(참여자·봉사자) 승인 대상 — 강사 지급조서와 한 트랜잭션(전체 성공 또는 전체 롤백) */
-  individualSettlementApplications?: IndividualSettlementApprovalTarget[]
+  individualSettlementApplications?: IndividualSettlementBulkApprovalTarget[]
   /** 확정 전 강사 정산 신청서 — 신청서 승인 + 지급조서 확인을 같은 트랜잭션에서 처리 */
-  instructorSettlementApplications?: InstructorSettlementApplicationTarget[]
+  instructorSettlementApplications?: InstructorSettlementBulkConfirmTarget[]
 }
 
 export type RejectPaymentStatementInput = {

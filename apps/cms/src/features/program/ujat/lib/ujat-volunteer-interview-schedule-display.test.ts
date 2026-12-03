@@ -2,9 +2,11 @@ import dayjs from 'dayjs'
 import { describe, expect, it } from 'vitest'
 import type { Program } from '@/types/domain'
 import {
+  resolveUjatVolunteerInterviewAssignmentRange,
   resolveUjatVolunteerInterviewScheduleDisplay,
   resolveUjatVolunteerInterviewScheduleEditSeed,
 } from './ujat-volunteer-interview-schedule-display'
+import { parseInterviewScheduleFromDisplay } from '@/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/schedule-utils'
 
 function slotLabel(startMs: number, endMs: number): string {
   return `${dayjs(startMs).format('HH:mm')} ~ ${dayjs(endMs).format('HH:mm')}`
@@ -205,5 +207,148 @@ describe('resolveUjatVolunteerInterviewScheduleEditSeed', () => {
       slotLabel(1790743800000, 1790744700000),
       slotLabel(1790744700000, 1790745600000),
     ])
+  })
+})
+
+
+describe('UJAT volunteer assignment period', () => {
+  const program = {
+    id: 'qa-program',
+    interviewStartDate: '2026-03-01',
+    interviewEndDate: '2026-03-31',
+    programRecruitments: [
+      {
+        recruitmentType: 'VOLUNTEER',
+        recruitTerm: 'FIRST_HALF',
+        interviewStartAt: '2026-03-02',
+        interviewEndAt: '2026-03-06',
+      },
+      {
+        recruitmentType: 'VOLUNTEER',
+        recruitTerm: 'SECOND_HALF',
+        interviewStartAt: '2026-08-31T15:00:00Z',
+        interviewEndAt: '2026-09-06T14:59:59Z',
+      },
+    ],
+  } as unknown as Program
+
+  it('uses only the selected half and Seoul calendar boundaries', () => {
+    expect(resolveUjatVolunteerInterviewAssignmentRange(program, 'h1')).toEqual({
+      startIso: '2026-03-02', endIso: '2026-03-06',
+    })
+    expect(resolveUjatVolunteerInterviewAssignmentRange(program, 'h2')).toEqual({
+      startIso: '2026-09-01', endIso: '2026-09-06',
+      startAtMs: Date.parse('2026-08-31T15:00:00Z'),
+      endAtMs: Date.parse('2026-09-06T14:59:59Z'),
+    })
+  })
+
+  it('never substitutes program-wide dates for a missing half', () => {
+    expect(resolveUjatVolunteerInterviewAssignmentRange({
+      ...program, programRecruitments: program.programRecruitments?.slice(0, 1),
+    }, 'h2')).toBeNull()
+    expect(resolveUjatVolunteerInterviewAssignmentRange(undefined, 'h1')).toBeNull()
+    expect(resolveUjatVolunteerInterviewAssignmentRange(null, 'h1')).toBeNull()
+  })
+
+  it('rejects incomplete or reversed recruitment periods', () => {
+    const h2 = program.programRecruitments![1]!
+    expect(resolveUjatVolunteerInterviewAssignmentRange({
+      ...program, programRecruitments: [{ ...h2, interviewEndAt: null }],
+    }, 'h2')).toBeNull()
+    expect(resolveUjatVolunteerInterviewAssignmentRange({
+      ...program, programRecruitments: [{ ...h2, interviewEndAt: '2026-08-01' }],
+    }, 'h2')).toBeNull()
+  })
+
+  it('rejects equal or reversed exact timestamps on the same Seoul calendar date', () => {
+    const h2 = program.programRecruitments![1]!
+    for (const interviewEndAt of ['2026-09-02T14:00:00', '2026-09-02T13:00:00']) {
+      expect(resolveUjatVolunteerInterviewAssignmentRange({
+        ...program,
+        programRecruitments: [{
+          ...h2,
+          interviewStartAt: '2026-09-02T14:00:00',
+          interviewEndAt,
+        }],
+      }, 'h2')).toBeNull()
+    }
+  })
+
+  it('interprets timezone-less exact bounds as Seoul timestamps', () => {
+    const h2 = program.programRecruitments![1]!
+    expect(resolveUjatVolunteerInterviewAssignmentRange({
+      ...program,
+      programRecruitments: [{
+        ...h2,
+        interviewStartAt: '2026-09-02T14:00:00',
+        interviewEndAt: '2026-09-02T15:00:00',
+      }],
+    }, 'h2')).toEqual({
+      startIso: '2026-09-02', endIso: '2026-09-02',
+      startAtMs: Date.parse('2026-09-02T14:00:00+09:00'),
+      endAtMs: Date.parse('2026-09-02T15:00:00+09:00'),
+    })
+  })
+
+  it('keeps only slots fully inside the exact window, including equality at either boundary', () => {
+    const exactRange = {
+      startIso: '2026-09-02', endIso: '2026-09-03',
+      startAtMs: dayjs('2026-09-02T14:00:00').valueOf(),
+      endAtMs: dayjs('2026-09-03T14:30:00').valueOf(),
+    }
+    const schedule = {
+      common: {
+        recurringUnavailable: '-',
+        specificUnavailableDates: '-',
+        availableTimeSlots: '13:30 ~ 14:00, 14:00 ~ 14:30, 14:15 ~ 14:45, 14:30 ~ 15:00',
+      },
+      exceptions: [],
+    }
+    const result = parseInterviewScheduleFromDisplay(schedule, exactRange, undefined, {
+      enforceUjatUnavailableDays: true,
+    })
+    expect(result.slotsByDateKey.get('2026-09-02')?.map(slot => slot.timeRange)).toEqual([
+      '14:00 ~ 14:30', '14:15 ~ 14:45', '14:30 ~ 15:00',
+    ])
+    expect(result.slotsByDateKey.get('2026-09-03')?.map(slot => slot.timeRange)).toEqual([
+      '13:30 ~ 14:00', '14:00 ~ 14:30',
+    ])
+    expect(parseInterviewScheduleFromDisplay(schedule, exactRange).slotsByDateKey.get('2026-09-02')).toHaveLength(4)
+  })
+
+  it('disables a UJAT date when every configured slot falls outside its exact window', () => {
+    const result = parseInterviewScheduleFromDisplay({
+      common: {
+        recurringUnavailable: '-',
+        specificUnavailableDates: '-',
+        availableTimeSlots: '10:00 ~ 10:30',
+      },
+      exceptions: [],
+    }, {
+      startIso: '2026-09-02', endIso: '2026-09-02',
+      startAtMs: dayjs('2026-09-02T14:00:00').valueOf(),
+      endAtMs: dayjs('2026-09-02T15:00:00').valueOf(),
+    }, undefined, { enforceUjatUnavailableDays: true })
+    expect(result.clickableDateKeys.size).toBe(0)
+    expect(result.slotsByDateKey.size).toBe(0)
+    expect(result.disabledDate(dayjs('2026-09-02'))).toBe(true)
+  })
+
+  it('builds assignable dates only inside the selected half', () => {
+    const range = resolveUjatVolunteerInterviewAssignmentRange(program, 'h2')!
+    const schedule = parseInterviewScheduleFromDisplay({
+      common: {
+        recurringUnavailable: '-',
+        specificUnavailableDates: '-',
+        availableTimeSlots: '10:00 ~ 10:30',
+      },
+      exceptions: [],
+    }, range, undefined, { enforceUjatUnavailableDays: true })
+    expect([...schedule.clickableDateKeys]).toEqual([
+      '2026-09-01', '2026-09-02', '2026-09-03',
+      '2026-09-04', '2026-09-05', '2026-09-06',
+    ])
+    expect(schedule.slotsByDateKey.has('2026-03-02')).toBe(false)
   })
 })

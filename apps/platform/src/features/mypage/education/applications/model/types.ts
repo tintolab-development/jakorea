@@ -303,10 +303,14 @@ export type EducationUjatVolunteerApplicationContent = {
   major: string
   educationExperienceLabel: string
   applicationRouteLabel: string
-  /** 수료자 — 이전 UJAT 활동 기수. 없으면 빈 문자열 */
+  /** 지원 형태(신규 봉사자 / UJAT 수료자 봉사자). 없으면 빈 문자열 */
+  applicationTypeLabel: string
+  /** 수료자 — 이전 UJAT 활동 기수(예: 30기, 2023년도). 없으면 빈 문자열 */
   previousTermLabel: string
-  /** 면접 진행 가능 일정. 없으면 빈 문자열 */
+  /** 면접 진행 가능 일정 — 일정 문구를 줄바꿈으로 이은 값. 없으면 빈 문자열 */
   interviewScheduleLabel: string
+  /** 면접 진행 가능 일정 중 관리자가 배정한 일정 문구(강조 표시). 없으면 빈 문자열 */
+  interviewAssignedLabel: string
 }
 
 export type EducationUjatTemporaryScheduleSlot = {

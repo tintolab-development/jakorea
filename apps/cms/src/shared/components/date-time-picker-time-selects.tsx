@@ -77,6 +77,8 @@ export interface DateTimePickerTimeInlineSelectsProps {
   /** 예약 가능한 최소 일시 */
   minDateTime?: Dayjs
   inputSize?: CmsControlSize
+  /** opt-in: 고를 수 있는 시각. 막힌 시·분 선택지는 비활성으로 보인다(목록에서 빼지 않음). */
+  isTimeAllowed?: (hour: number, minute: number) => boolean
 }
 
 /** 날짜·시간 팝오버 공용 시·분 셀렉트 (24시간) */
@@ -95,20 +97,35 @@ export function DateTimePickerTimeInlineSelects({
   date,
   minDateTime,
   inputSize = 'medium',
+  isTimeAllowed,
 }: DateTimePickerTimeInlineSelectsProps) {
   const allMinuteOptions = minuteOptionsForStep(minuteStep)
   const sameMinimumDate =
     date != null && minDateTime != null && minDateTime.isValid() && date.isSame(minDateTime, 'day')
   const minimumHour = sameMinimumDate && minDateTime != null ? minDateTime.hour() : undefined
   const minimumMinute = sameMinimumDate && minDateTime != null ? minDateTime.minute() : undefined
-  const hourOptions =
+  const hourOptionsByMinimum =
     minimumHour == null
       ? HOUR_OPTIONS
       : HOUR_OPTIONS.filter(option => Number(option.value) >= minimumHour)
-  const minuteOptions =
+  const minuteOptionsByMinimum =
     minimumHour == null || minimumMinute == null || Number(hour) !== minimumHour
       ? allMinuteOptions
       : allMinuteOptions.filter(option => Number(option.value) >= minimumMinute)
+  const hourOptions =
+    isTimeAllowed == null
+      ? hourOptionsByMinimum
+      : hourOptionsByMinimum.map(option => ({
+          ...option,
+          disabled: !allMinuteOptions.some(m => isTimeAllowed(Number(option.value), Number(m.value))),
+        }))
+  const minuteOptions =
+    isTimeAllowed == null
+      ? minuteOptionsByMinimum
+      : minuteOptionsByMinimum.map(option => ({
+          ...option,
+          disabled: !isTimeAllowed(Number(hour), Number(option.value)),
+        }))
   const selectCommon = {
     inputSize,
     withAllOption: false,

@@ -22,6 +22,7 @@ import type { ProgramDetailResponseSessionRound } from './programDetailResponseS
 import type { ProgramDetailResponseVenueKind } from './programDetailResponseVenueKind';
 import type { RecruitmentResponse } from './recruitmentResponse';
 import type { ScheduleDetailItem } from './scheduleDetailItem';
+import type { ScheduleOptionLookupResponse } from './scheduleOptionLookupResponse';
 import type { ScheduleRange } from './scheduleRange';
 import type { ScheduleResponse } from './scheduleResponse';
 
@@ -85,7 +86,10 @@ export interface ProgramDetailResponse {
   /** 후원사 표시명 배열. GEMINI_TRAINING은 관계가 비면 ["Google for Education"]. 저장된 이름이 있으면 그대로 둔다. GENERAL/UJAT 등 다른 유형은 빈 배열을 채우지 않는다. recruitmentId·applicationType 포커스와 무관하다. */
   sponsorNames?: string[];
   recruitments?: RecruitmentResponse[];
+  /** UJAT typed halfPlans 존재 시 CMS 반기·단계·행 공개 요약. 모집 반기 필터 적용. 명시적 빈 계획은 []; 미등록 레거시 및 일반 프로그램은 기존 일정. */
   schedules?: ScheduleResponse[];
+  /** UJAT CMS 요약과 분리한 신청 일정 ID 조회 전용 실제 공개 일정. 같은 모집 반기 범위, 기존 실제 날짜와 회차 유지. 빈 배열도 유효하며 레거시·비UJAT는 생략. */
+  scheduleOptionLookup?: ScheduleOptionLookupResponse[];
   curricula?: CurriculumResponse[];
   attachments?: AttachmentResponse[];
   /** 지원방법 안내 문장. applicationPathId와 별개이며 값이 없으면 null입니다. */

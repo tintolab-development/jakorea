@@ -32,6 +32,15 @@ export function splitPublicTextLines(
   return preferFallbackLineBreaks(lines, fallback)
 }
 
+/** 관리자 저장 문구가 있으면 공백을 무시한 fallback 비교를 하지 않는다. */
+export function splitAuthoritativePublicTextLines(
+  value: string | undefined | null,
+  fallback: readonly string[],
+): string[] {
+  if (!value?.trim()) return [...fallback]
+  return value.replace(/\r\n?/g, '\n').split('\n')
+}
+
 export function readOptionalText(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined
   const trimmed = value.trim()

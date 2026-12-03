@@ -12,6 +12,7 @@ import {
 } from '@/shared/lib/admin-file-upload'
 import { putProgramAttachments } from '@/features/program/shared/api/program-attachments'
 import { putProgramThumbnail } from '@/features/program/shared/api/program-thumbnail'
+import { assertRecruitmentThumbnailReady } from '@/features/program/shared/lib/recruitment-thumbnail-selection'
 import {
   putProgramRecruitmentAttachments,
   putProgramRecruitmentThumbnail,
@@ -40,7 +41,12 @@ export function trackRecruitDetailMediaUpload(task: Promise<unknown>): void {
 }
 
 export async function awaitRecruitDetailMediaUploads(): Promise<void> {
-  await pendingRecruitDetailMediaUploads
+  // An upload can be tracked while an earlier one is settling.
+  let pending: Promise<unknown>
+  do {
+    pending = pendingRecruitDetailMediaUploads
+    await pending
+  } while (pending !== pendingRecruitDetailMediaUploads)
 }
 
 /** canonical + 유형별 참여자 상세 정보 prefix (general-recruit-overlay 별칭과 정렬) */
@@ -309,6 +315,20 @@ export function withRecruitmentCreateMedia<T extends RecruitmentCreateMediaMatch
   return rows?.map(row => {
     const fromOverlay = recruitmentCreateMediaFieldsFromOverlay(overlay, row, variant)
     const rowThumb = (row as { thumbnailFileObjectId?: number | null }).thumbnailFileObjectId
+    const prefixes = overlayPrefixesForRecruitmentCreateMedia(row, variant)
+    const hasExplicitGeneralThumbnail = variant === 'general' && prefixes.some(prefix =>
+      [recruitDetailThumbFileObjectIdKey(prefix), recruitDetailThumbContentUrlKey(prefix), recruitDetailThumbFileNameKey(prefix)]
+        .some(key => Object.prototype.hasOwnProperty.call(overlay, key))
+    )
+    // UJAT typed rows are authoritative, including an explicit empty thumbnail.
+    // Legacy overlay-only callers still need the same fail-closed selection guard as GENERAL.
+    const hasTypedUjatThumbnail = variant === 'ujat' && rowThumb !== undefined
+    if (hasTypedUjatThumbnail) {
+      assertRecruitmentThumbnailReady(undefined, rowThumb)
+    } else {
+      const media = readRecruitDetailMediaFromOverlay(overlay, prefixes)
+      assertRecruitmentThumbnailReady(media.thumbFileName, fromOverlay.thumbnailFileObjectId)
+    }
     const rowAttachments = (row as { attachments?: { fileObjectId?: number }[] }).attachments
     const rowAttachmentIds = rowAttachments
       ?.map(item => item.fileObjectId)
@@ -316,9 +336,13 @@ export function withRecruitmentCreateMedia<T extends RecruitmentCreateMediaMatch
     return {
       ...row,
       ...fromOverlay,
-      ...(typeof rowThumb === 'number' && rowThumb > 0
+      ...(hasTypedUjatThumbnail
         ? { thumbnailFileObjectId: rowThumb }
-        : {}),
+        : hasExplicitGeneralThumbnail
+          ? { thumbnailFileObjectId: fromOverlay.thumbnailFileObjectId ?? null }
+          : typeof rowThumb === 'number' && rowThumb > 0
+            ? { thumbnailFileObjectId: rowThumb }
+            : {}),
       ...(rowAttachmentIds && rowAttachmentIds.length > 0
         ? { attachmentFileObjectIds: rowAttachmentIds }
         : {}),
@@ -349,6 +373,17 @@ export function pickRecruitmentCreateMediaOverlay(
   return out
 }
 
+/** Validate each selected scope independently; another tab's file must not satisfy it. */
+export function assertRecruitDetailThumbnailOverlayReady(
+  overlay: Record<string, unknown>,
+  prefixes: readonly string[] = PARTICIPANT_DETAIL_INFO_PREFIXES
+): void {
+  for (const prefix of prefixes) {
+    const media = readRecruitDetailMediaFromOverlay(overlay, [prefix])
+    assertRecruitmentThumbnailReady(media.thumbFileName, media.thumbFileObjectId)
+  }
+}
+
 /**
  * 1사1교·교육받은 교사 생성 직후 — ownerId=null draft 파일을 실제 programId 에 연결.
  * 첨부는 PUT /programs/{id}/attachments.
@@ -359,10 +394,13 @@ export async function bindRecruitDetailMediaAfterProgramCreate(
   programId: string,
   overlay: Record<string, unknown> = getRecruitDetailInfoRecord()
 ): Promise<void> {
+  assertRecruitDetailThumbnailOverlayReady(overlay)
   const numericId = parseFileObjectId(programId)
-  if (numericId == null) return
-
   const media = readRecruitDetailMediaFromOverlay(overlay)
+  if (numericId == null) {
+    if (media.thumbFileObjectId != null) throw new Error('썸네일을 연결할 프로그램 번호가 없습니다.')
+    return
+  }
   if (media.thumbFileObjectId != null) {
     await putProgramThumbnail(numericId, media.thumbFileObjectId)
   }

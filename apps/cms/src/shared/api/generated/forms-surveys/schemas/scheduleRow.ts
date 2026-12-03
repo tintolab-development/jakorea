@@ -21,4 +21,8 @@ export interface ScheduleRow {
   textbook?: TextbookPlan;
   excludedDates?: string[];
   exclusion?: ExclusionPolicy;
+  /** Optional Seoul-local start time (HH:mm) for pre/post education. */
+  startTime?: string | null;
+  /** Optional Seoul-local end time (HH:mm) for pre/post education. */
+  endTime?: string | null;
 }

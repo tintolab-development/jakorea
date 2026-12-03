@@ -12,13 +12,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { unwrapApiBody } from '@/features/data-management/api/unwrap-api-body'
 import { shouldUseUjatApplicationsRemoteApi } from '@/features/program/ujat/api/applications-remote-capabilities'
 import { queryKeys as ujatQueryKeys } from '@/features/program/ujat/api/query-keys'
-import { getJAKoreaCMSBackendAPIProgramProgressSubset } from '@/shared/api/generated/program-progress/program-progress-api'
+import { customInstance } from '@/shared/api/orval-mutator'
 import type { Ujat1365SemesterRegistrationFormRequestMode } from '@/shared/api/generated/program-progress/schemas/ujat1365SemesterRegistrationFormRequestMode'
 import type { Ujat1365SemesterRegistrationFormResponse } from '@/shared/api/generated/program-progress/schemas/ujat1365SemesterRegistrationFormResponse'
 import { getApiErrorCode, getApiErrorHttpStatus } from '@/shared/lib/extract-api-error-message'
 import type { EducationProgressHalfKey } from '../tabs'
-
-const programProgressApi = getJAKoreaCMSBackendAPIProgramProgressSubset()
 
 export async function fetchUjat1365SemesterRegistrationForm(input: {
   programId: string
@@ -32,10 +30,15 @@ export async function fetchUjat1365SemesterRegistrationForm(input: {
     throw new Error(`Invalid programId: ${input.programId}`)
   }
   return unwrapApiBody<Ujat1365SemesterRegistrationFormResponse>(
-    await programProgressApi.ujat1365SemesterRegistrationForm(numericProgramId, {
-      semesterType: input.half === 'h1' ? 'FIRST_HALF' : 'SECOND_HALF',
-      mode: input.mode,
-      ...(input.mode === 'DOWNLOAD' && input.fileName ? { fileName: input.fileName } : {}),
+    await customInstance({
+      url: `/api/admin/programs/${numericProgramId}/ujat/1365-registration-form`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: {
+        semesterType: input.half === 'h1' ? 'FIRST_HALF' : 'SECOND_HALF',
+        mode: input.mode,
+        ...(input.mode === 'DOWNLOAD' && input.fileName ? { fileName: input.fileName } : {}),
+      },
     })
   )
 }

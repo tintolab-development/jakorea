@@ -39,6 +39,7 @@ function normalizeMultipleOptions(options: SelectProps['options']): AdminSelectM
       options?: unknown[]
       tagColor?: string
       tagTextColor?: string
+      disabled?: boolean
     }
     if (Array.isArray(o.options)) return []
     if (o.value == null) return []
@@ -48,6 +49,7 @@ function normalizeMultipleOptions(options: SelectProps['options']): AdminSelectM
         label: String(o.label ?? o.value),
         tagColor: o.tagColor,
         tagTextColor: o.tagTextColor,
+        ...(o.disabled === true ? { disabled: true } : {}),
       },
     ]
   })

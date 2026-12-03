@@ -479,7 +479,6 @@ export function mapAccountPaymentDetailFromGetApi(
     accountHolder: displayHolder,
     accountPaymentStatus: mapPaymentStatusToAccountPaymentStatus(payment?.paymentStatus),
     instructorMemberId: resolveAccountPaymentMemberId(detail, row) ?? row.instructorMemberId,
-    ...(payment?.payeeType ? { payeeType: payment.payeeType } : {}),
     ...(payment?.sourceType?.trim() ? { sourceType: payment.sourceType.trim() } : {}),
   }
 

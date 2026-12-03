@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { readScopedApplicationTypeFromRoute } from '@/features/mypage/education/applications/lib/education-application-route'
 import { useAdminRegisteredNoticeRedirect } from '@/features/auth/admin-registered'
 import {
   buildInProgressDetailTabItems,
@@ -120,10 +121,6 @@ function readSection(search = window.location.search): DetailSection {
   return 'program'
 }
 
-function readLectureApplicationType(value: string | undefined): ProgramApplicationType | null {
-  return value === 'INSTRUCTOR' ? 'INSTRUCTOR' : null
-}
-
 function buildDetailPath(
   applicationId: string,
   section: DetailSection,
@@ -141,7 +138,7 @@ export function MypageLectureDetailPage() {
     applicationId: string
     applicationType?: string
   }>()
-  const routeApplicationType = readLectureApplicationType(applicationType)
+  const routeApplicationType = readScopedApplicationTypeFromRoute(applicationType, 'INSTRUCTOR')
   const remoteDetailEnabled = isRemoteApiConfigured() && routeApplicationType != null
   const [isAuthReady, setIsAuthReady] = useState(false)
   const section = readSection(location.search)
@@ -342,6 +339,8 @@ export function MypageLectureDetailPage() {
           applicationType: application.applicationType,
           applicationId: application.id,
           programId: application.programId,
+          recruitmentId: application.recruitmentId,
+          formBindingId: application.formBindingId,
         },
         {
           onSuccess: () => {

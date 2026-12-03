@@ -35,6 +35,7 @@ import {
   resolveGeminiDeleteBlockedModalCopy,
   resolveGeminiDeleteGuideModalCopy,
 } from '../../lib/delete-guide'
+import { isProgramHardDeleteBlockedError } from '@/features/program/shared/lib/program-delete-guide'
 import { DeleteBlockedGuideModal } from '@/shared/ui/delete-blocked-guide-modal'
 import { useToday } from '../../hooks/use-today'
 import { GEMINI_RECRUITMENT_ADD_PARAM } from '../../lib/recruitment/add-url'
@@ -211,7 +212,7 @@ function GeminiRecruitmentDetailFullPageModalContent({
   }, [])
 
   const handleInfoEditClick = useCallback(() => {
-    if (!canGeminiRecruitmentInfoEdit(detail?.applicationPeriodStart)) {
+    if (!canGeminiRecruitmentInfoEdit(detail?.trainingRequestPeriodStart)) {
       void showAlert({
         title: getGeminiRecruitmentInfoEditBlockedAlertTitle(),
         content: getGeminiRecruitmentInfoEditBlockedAlertMessage(),
@@ -219,11 +220,11 @@ function GeminiRecruitmentDetailFullPageModalContent({
       return
     }
     handleInfoEdit()
-  }, [detail?.applicationPeriodStart, handleInfoEdit, showAlert])
+  }, [detail?.trainingRequestPeriodStart, handleInfoEdit, showAlert])
 
   const handleInfoSaveClick = useCallback(async () => {
     if (!isEditModeInfo || infoDraft == null) return
-    if (!canGeminiRecruitmentInfoEdit(detail?.applicationPeriodStart)) {
+    if (!canGeminiRecruitmentInfoEdit(detail?.trainingRequestPeriodStart)) {
       void showAlert({
         title: getGeminiRecruitmentInfoEditBlockedAlertTitle(),
         content: getGeminiRecruitmentInfoEditBlockedAlertMessage(),
@@ -245,7 +246,7 @@ function GeminiRecruitmentDetailFullPageModalContent({
       })
     }
   }, [
-    detail?.applicationPeriodStart,
+    detail?.trainingRequestPeriodStart,
     handleInfoCancel,
     handleInfoSave,
     infoDraft,
@@ -272,8 +273,13 @@ function GeminiRecruitmentDetailFullPageModalContent({
         queryKey: geminiVisitingTrainingQueryKeys.recruitmentList(),
       })
       showDeleteCompletedAlert()
-    } catch {
+    } catch (error) {
       setDeleteModalOpen(false)
+      if (isProgramHardDeleteBlockedError(error)) {
+        setDeleteBlockedCopy(resolveGeminiDeleteBlockedModalCopy('공고', 1))
+        setDeleteBlockedOpen(true)
+        return
+      }
       showAlert({
         title: '안내',
         content: '모집 공고 등록/삭제를 처리하지 못했습니다.\n잠시 후 다시 시도해 주세요.',

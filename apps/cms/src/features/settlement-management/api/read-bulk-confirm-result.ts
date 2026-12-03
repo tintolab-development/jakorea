@@ -15,7 +15,6 @@ export function readSettlementBulkConfirmResult(
   return {
     ...source,
     results: asArray(source.results),
-    individualSettlementApplicationResults: asArray(source.individualSettlementApplicationResults),
     instructorSettlementApplicationResults: asArray(source.instructorSettlementApplicationResults),
   }
 }

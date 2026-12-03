@@ -44,6 +44,11 @@ export type CreateRichTextExtensionsOptions = {
   placeholder?: string
   /** 읽기 전용 뷰어에서 링크 클릭 허용 */
   openLinksOnClick?: boolean
+  /**
+   * 문서 끝이 목록·표 등일 때 빈 단락을 덧붙이는 StarterKit `trailingNode`. 기본 켜짐(에디터).
+   * 읽기 전용 뷰어는 끈다 — 클릭만 해도 빈 단락이 붙어 높이가 바뀐다.
+   */
+  trailingNode?: boolean
   /** `full`: superscript·emoji·filehandler 포함 (기본) */
   preset?: 'full' | 'basic'
   /** 앱별 추가 확장 (메일 변수 atom 등) */

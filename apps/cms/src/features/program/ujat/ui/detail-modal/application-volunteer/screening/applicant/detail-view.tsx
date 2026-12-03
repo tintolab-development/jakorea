@@ -36,6 +36,11 @@ import {
   VOLUNTEER_INTERVIEW_REASSIGN_BLOCKED_ALERT,
 } from '@/features/program/shared/lib/volunteer-interview-reassign'
 import { guardUjatVolunteerInterview2Evaluation } from './guard-actions'
+import {
+  APPLICATION_ACTION_CANCEL_FINAL_FAIL,
+  APPLICATION_ACTION_CANCEL_FINAL_PASS,
+  hasExplicitApplicationAction,
+} from '@/features/program/shared/lib/application-available-actions'
 import '@/shared/components/detail-info-form/detail-info-form.css'
 import './detail.css'
 
@@ -65,6 +70,10 @@ type Interview2DetailProps = {
   onWithdrawActivity?: () => void
   onInterviewFail?: () => void
   onInterviewPass?: () => void
+  /** 면접 합격 처리된 신청 — 「합격 취소」 */
+  onCancelInterviewPass?: () => void
+  /** 면접 불합격 처리된 신청 — 「불합격 취소」 */
+  onCancelInterviewFail?: () => void
   /** 인라인 면접 평가 저장. 편집 중 「면접 평가」 재클릭 시 호출 */
   onSaveInterviewEvaluation?: (payload: UjatVolunteerInterviewEvaluationPayload) => Promise<boolean>
 }
@@ -91,6 +100,8 @@ function Interview2ApplicantDetail({
   onWithdrawActivity,
   onInterviewFail,
   onInterviewPass,
+  onCancelInterviewPass,
+  onCancelInterviewFail,
   onSaveInterviewEvaluation,
 }: {
   applicant: UjatVolunteerApplicantRow
@@ -101,6 +112,8 @@ function Interview2ApplicantDetail({
   onWithdrawActivity?: () => void
   onInterviewFail?: () => void
   onInterviewPass?: () => void
+  onCancelInterviewPass?: () => void
+  onCancelInterviewFail?: () => void
   onSaveInterviewEvaluation?: (payload: UjatVolunteerInterviewEvaluationPayload) => Promise<boolean>
 }) {
   const canWrite = useUjatCanWrite()
@@ -112,6 +125,17 @@ function Interview2ApplicantDetail({
   const statusTickRows = useMemo(() => [applicant], [applicant])
   useInterview2EffectiveStatusTick(statusTickRows, getUjatInterview2NextStatusTransitionDelayMs)
   const interviewNotEnded = resolveUjatEffectiveSecondInterviewStatus(applicant) === 'waiting'
+  // 결과 처리 후 버튼 구성 — 서버 `availableActions` 기준(일반 프로그램과 같음)
+  // 승인(합격): 「합격 취소」·개인정보 상세보기 / 반려(불합격): 「불합격 취소」·개인정보 상세보기
+  const canCancelFinalPass = hasExplicitApplicationAction(
+    applicant.availableActions,
+    APPLICATION_ACTION_CANCEL_FINAL_PASS
+  )
+  const canCancelFinalFail = hasExplicitApplicationAction(
+    applicant.availableActions,
+    APPLICATION_ACTION_CANCEL_FINAL_FAIL
+  )
+  const showInterviewDecisionActions = !canCancelFinalPass && !canCancelFinalFail
 
   useEffect(() => {
     setIsEvaluationEditing(false)
@@ -161,8 +185,32 @@ function Interview2ApplicantDetail({
   )
 
   // 평가 중: 「취소」「평가 완료」만 노출 (정보 수정 취소/저장 공통 UI)
+  const personalInfoRevealButton = (
+    <PersonalInfoRevealButton
+      disabled={programPrivacyPending}
+      labelMode="stickyReveal"
+      revealed={personalInfoRevealed}
+      cmsVariant="primary"
+      cmsSize="large"
+      onClick={openPersonalInfoRevealConfirm} />
+  )
+
   const headerActions = isEvaluationMode ? (
     evaluationActions
+  ) : !showInterviewDecisionActions ? (
+    <>
+      {canCancelFinalPass ? (
+        <CmsButton type="button" variant="delete" size="large" onClick={onCancelInterviewPass}>
+          합격 취소
+        </CmsButton>
+      ) : null}
+      {canCancelFinalFail ? (
+        <CmsButton type="button" variant="delete" size="large" onClick={onCancelInterviewFail}>
+          불합격 취소
+        </CmsButton>
+      ) : null}
+      {personalInfoRevealButton}
+    </>
   ) : (
     <>
       <>
@@ -191,13 +239,7 @@ function Interview2ApplicantDetail({
           </CmsButton>
         </>
       {evaluationActions}
-      <PersonalInfoRevealButton
-        disabled={programPrivacyPending}
-        labelMode="stickyReveal"
-        revealed={personalInfoRevealed}
-        cmsVariant="primary"
-        cmsSize="large"
-        onClick={openPersonalInfoRevealConfirm} />
+      {personalInfoRevealButton}
     </>
   )
 
@@ -313,6 +355,8 @@ export function ApplicantDetailView(props: ApplicantDetailViewProps) {
         onWithdrawActivity={props.onWithdrawActivity}
         onInterviewFail={props.onInterviewFail}
         onInterviewPass={props.onInterviewPass}
+        onCancelInterviewPass={props.onCancelInterviewPass}
+        onCancelInterviewFail={props.onCancelInterviewFail}
         onSaveInterviewEvaluation={props.onSaveInterviewEvaluation}
       />
     )

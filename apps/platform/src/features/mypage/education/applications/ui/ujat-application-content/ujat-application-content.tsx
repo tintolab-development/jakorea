@@ -26,6 +26,11 @@ const EMPTY_INSTITUTION = {
   otherRequests: '',
 } as const
 
+/** 시안 표 항목은 값이 비어도 행을 유지하고 `-`로 보여 준다(일반 프로그램 신청 내용 표와 같은 규칙) */
+function displayInstitutionField(value: string): string {
+  return value.trim() || '-'
+}
+
 function paddedIndex(index: number): string {
   return String(index + 1).padStart(2, '0')
 }
@@ -110,7 +115,14 @@ export function UjatApplicationContent({ content }: UjatApplicationContentProps)
   const gradeBlocks = content?.gradeBlocks ?? []
   const classTimeBlocks = content?.classTimeBlocks ?? []
   const showPreferredDates = filledParts(preferredDates).length > 0
-  const showInstitution = Object.values(institution).some(value => value.trim().length > 0)
+  // 시안 표 항목(신청 기관명·기관 소재지·상세 주소·담당 교사 정보·기타 요청사항)만 본다. 신청 지역은 표에 없다.
+  const showInstitution = [
+    institution.name,
+    institution.address,
+    institution.addressDetail,
+    institution.teacherContact,
+    institution.otherRequests,
+  ].some(value => value.trim().length > 0)
 
   const displayGradeBlocks = gradeBlocks.flatMap(block => {
     const gradePart = filledParts([block.gradeLabel, block.classCountLabel]).join(' ')
@@ -126,7 +138,6 @@ export function UjatApplicationContent({ content }: UjatApplicationContentProps)
   })
   const showGradeBlocks = displayGradeBlocks.length > 0
   const showClassTimeBlocks = displayClassTimeBlocks.length > 0
-  const showNameAndAddress = Boolean(institution.name.trim() && institution.address.trim())
 
   return (
     <div className={styles.root}>
@@ -144,56 +155,33 @@ export function UjatApplicationContent({ content }: UjatApplicationContentProps)
       {showInstitution ? (
         <section className={styles.section} aria-label="신청 기관 정보">
           <PFFormFieldTable>
-            {institution.applicationRegion.trim() ? (
-              <PFFormFieldRow>
-                <PFFormField label="신청 지역" labelWidth="wider" fullWidth>
-                  <p className={styles.fieldValue}>{institution.applicationRegion}</p>
-                </PFFormField>
-              </PFFormFieldRow>
-            ) : null}
-            {showNameAndAddress ? (
-              <PFFormFieldRow type="double">
-                <PFFormField label="신청 기관명" labelWidth="wider">
-                  <p className={styles.fieldValue}>{institution.name}</p>
-                </PFFormField>
-                <PFFormField label="기관 소재지" labelWidth="wider">
-                  <p className={styles.fieldValue}>{institution.address}</p>
-                </PFFormField>
-              </PFFormFieldRow>
-            ) : institution.name.trim() ? (
-              <PFFormFieldRow>
-                <PFFormField label="신청 기관명" labelWidth="wider" fullWidth>
-                  <p className={styles.fieldValue}>{institution.name}</p>
-                </PFFormField>
-              </PFFormFieldRow>
-            ) : institution.address.trim() ? (
-              <PFFormFieldRow>
-                <PFFormField label="기관 소재지" labelWidth="wider" fullWidth>
-                  <p className={styles.fieldValue}>{institution.address}</p>
-                </PFFormField>
-              </PFFormFieldRow>
-            ) : null}
-            {institution.addressDetail.trim() ? (
-              <PFFormFieldRow>
-                <PFFormField label="상세 주소" labelWidth="wider" fullWidth>
-                  <p className={styles.fieldValue}>{institution.addressDetail}</p>
-                </PFFormField>
-              </PFFormFieldRow>
-            ) : null}
-            {institution.teacherContact.trim() ? (
-              <PFFormFieldRow>
-                <PFFormField label="담당 교사 정보" labelWidth="wider" fullWidth>
-                  <PipeSeparatedFieldValue value={institution.teacherContact} />
-                </PFFormField>
-              </PFFormFieldRow>
-            ) : null}
-            {institution.otherRequests.trim() ? (
-              <PFFormFieldRow>
-                <PFFormField label="기타 요청사항" labelWidth="wider" fullWidth>
-                  <p className={styles.fieldValue}>{institution.otherRequests}</p>
-                </PFFormField>
-              </PFFormFieldRow>
-            ) : null}
+            <PFFormFieldRow>
+              <PFFormField label="신청 기관명" labelWidth="wider" fullWidth>
+                <p className={styles.fieldValue}>{displayInstitutionField(institution.name)}</p>
+              </PFFormField>
+            </PFFormFieldRow>
+            <PFFormFieldRow type="double">
+              <PFFormField label="기관 소재지" labelWidth="wider">
+                <p className={styles.fieldValue}>{displayInstitutionField(institution.address)}</p>
+              </PFFormField>
+              <PFFormField label="상세 주소" labelWidth="wider">
+                <p className={styles.fieldValue}>
+                  {displayInstitutionField(institution.addressDetail)}
+                </p>
+              </PFFormField>
+            </PFFormFieldRow>
+            <PFFormFieldRow>
+              <PFFormField label="담당 교사 정보" labelWidth="wider" fullWidth>
+                <PipeSeparatedFieldValue value={institution.teacherContact} />
+              </PFFormField>
+            </PFFormFieldRow>
+            <PFFormFieldRow>
+              <PFFormField label="기타 요청사항" labelWidth="wider" fullWidth>
+                <p className={styles.fieldValue}>
+                  {displayInstitutionField(institution.otherRequests)}
+                </p>
+              </PFFormField>
+            </PFFormFieldRow>
           </PFFormFieldTable>
         </section>
       ) : null}

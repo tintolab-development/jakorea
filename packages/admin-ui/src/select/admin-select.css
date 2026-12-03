@@ -279,6 +279,18 @@
   background: rgba(0, 0, 0, 0.03);
 }
 
+.cms-select-multi__row--disabled {
+  cursor: not-allowed;
+}
+
+.cms-select-multi__row--disabled:hover {
+  background: transparent;
+}
+
+.cms-select-multi__row--disabled .cms-select-multi__label-pill {
+  color: var(--Content-disabled, rgba(61, 61, 61, 0.5));
+}
+
 .cms-select-multi__checkbox.ant-checkbox-wrapper {
   width: 100%;
   display: flex;

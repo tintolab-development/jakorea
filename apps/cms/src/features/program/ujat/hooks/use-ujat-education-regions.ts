@@ -10,6 +10,9 @@ import { UJAT_DEFAULT_EDUCATION_REGIONS } from '@/features/program/ujat/lib/ujat
 
 export function useUjatEducationRegions(): {
   regions: UjatEducationRegionOption[]
+  /** Authoritative active options for editors, without display-only defaults. */
+  activeRegions: UjatEducationRegionOption[]
+  activeRegionsReady: boolean
   labels: string[]
   sortOrderMap: Record<string, number>
 } {
@@ -24,16 +27,19 @@ export function useUjatEducationRegions(): {
     return () => window.removeEventListener(UJAT_EDUCATION_REGIONS_CHANGED_EVENT, handler)
   }, [remoteEnabled])
 
-  const regions = useMemo(() => {
+  const { regions, activeRegions } = useMemo(() => {
     if (remoteEnabled && listQuery.data) {
-      return listQuery.data
+      const active = listQuery.data
         .filter(row => row.active && row.regionKey.trim())
         .map(row => ({ key: row.regionKey, label: row.name }))
+      return { regions: active, activeRegions: active }
     }
     void version
     const live = listUjatEducationRegionsActive()
-    if (live.length > 0) return live
-    return UJAT_DEFAULT_EDUCATION_REGIONS.map(row => ({ key: row.key, label: row.label }))
+    const display = live.length > 0
+      ? live
+      : UJAT_DEFAULT_EDUCATION_REGIONS.map(row => ({ key: row.key, label: row.label }))
+    return { regions: display, activeRegions: remoteEnabled ? [] : live }
   }, [listQuery.data, remoteEnabled, version])
 
   const labels = useMemo(() => regions.map(row => row.label), [regions])
@@ -46,5 +52,11 @@ export function useUjatEducationRegions(): {
     return map
   }, [regions])
 
-  return { regions, labels, sortOrderMap }
+  return {
+    regions,
+    activeRegions,
+    activeRegionsReady: !remoteEnabled || (listQuery.isSuccess && !listQuery.isFetching),
+    labels,
+    sortOrderMap,
+  }
 }

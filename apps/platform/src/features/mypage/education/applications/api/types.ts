@@ -58,6 +58,11 @@ export type PortalProgramApplicationListItem = {
    * `elementary` | `middle` | `high` | `university` | `adult`
    */
   educationTargets?: string[] | null
+  /**
+   * 모집 대상 코드 배열. INSTRUCTOR·VOLUNTEER는 신청 모집 행 기준(공개 상세 `recruitmentTargets`와 같은 규칙),
+   * INDIVIDUAL·ORGANIZATION은 `educationTargets`와 같은 값. 없으면 `[]`. BE 배포 전 응답에는 필드가 없다.
+   */
+  recruitmentTargets?: string[] | null
   /** 교육형태 코드. 프로그램 상세 `educationForm`과 같은 값. `online` | `offline` | `hybrid` | `participant_selection` */
   educationForm?: string | null
   /** 교육형태 한글 라벨. 프로그램 상세와 같은 값. `perSchedule`이면 `null`. */
@@ -186,6 +191,16 @@ export type PortalTeacherAssignment = {
  * `MemberPortalApplicationDetail` (Portal me program-application detail).
  * @see JABACK `docs/frontend/mypage-application-content-interview-banner-frontend-handoff-2026-10-09.md`
  */
+/** 신청자가 고른 면접 진행 가능 일정 — BE가 Asia/Seoul 표시 문구(label)까지 내려준다. */
+export type PortalInterviewAvailabilitySlot = {
+  interviewSlotId?: number | null
+  /** ISO-8601 UTC */
+  startAt?: string | null
+  endAt?: string | null
+  /** 예: 「2026년 12월 2일(수) 17:00 ~ 17:30」 */
+  label?: string | null
+}
+
 export type PortalProgramApplicationDetail = PortalProgramApplicationListItem & {
   /**
    * FE overlay. 409 `PORTAL_ANSWER_PRIVACY_UNVERIFIABLE` 때 answers를 버리지 않고 코드를 표시한다.
@@ -212,6 +227,11 @@ export type PortalProgramApplicationDetail = PortalProgramApplicationListItem & 
   hasInterview?: boolean | null
   /** 없으면 BE `[]` — answers에 일정 키 없을 때 fallback */
   preferredScheduleBlocks?: PortalPreferredScheduleBlock[] | null
+  /**
+   * 신청자가 고른 면접 진행 가능 일정(VOLUNTEER·INDIVIDUAL). 그 밖의 유형은 `[]`.
+   * 시작 시각 오름차순. BE 배포 전에는 필드가 없을 수 있다.
+   */
+  interviewAvailabilitySlots?: PortalInterviewAvailabilitySlot[] | null
   /** ORGANIZATION 교재·배송 및 INDIVIDUAL CASE_D 강사 배정 정보. 없으면 `null`. */
   teacherAssignment?: PortalTeacherAssignment | null
   /**

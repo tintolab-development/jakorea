@@ -16,7 +16,6 @@ export class UjatRegistrationRequiredFieldsIncompleteError extends Error {
 import { UJAT_FORM_IPS_FIELD_LABELS } from '@/features/template/lib/template-form-select-options'
 import { listVolunteerInterviewExceptionBlockIds } from '@/features/template/ui/form-set/application-form/volunteer/lib/interview-schedule-overlay-sync'
 import {
-  interviewConfigHasSelectedSlots,
   parseRecruitmentInterviewConfig,
 } from '@/features/program/ujat/lib/recruitment-typed-contract'
 import {
@@ -55,6 +54,7 @@ import {
 import { peekGeneralRecruitOverlayRecord } from '@/features/template/ui/form-set/recruit-form/shared/general-recruit-overlay-sync'
 import { getSelectedOperationalTemplateCode } from '@/features/program/shared/lib/step-template-selection'
 import type { DefaultValues } from 'react-hook-form'
+import { isConcreteUjatRegionCode } from './ujat-region-date-rows'
 import type { UjatBasicInfoFormValues } from './ujat-basic-info-form'
 import type {
   UjatTypedDetail,
@@ -122,7 +122,7 @@ function typedRowDate(row: UjatTypedScheduleRow): string | null {
 
 function isTypedScheduleRowsIncomplete(rows: readonly UjatTypedScheduleRow[]): boolean {
   if (rows.length === 0) return true
-  return rows.some(row => isEmptyText(row.regionCode) || isEmptyText(typedRowDate(row)))
+  return rows.some(row => !isConcreteUjatRegionCode(row.regionCode) || isEmptyText(typedRowDate(row)))
 }
 
 function isTypedEducationMethodIncomplete(rows: readonly UjatTypedScheduleRow[]): boolean {
@@ -617,7 +617,7 @@ function listIncompleteTypedInstitutionRecruitment(
     )
   }
   pushReason(reasons, isEmptyFormStringList(values.targetLevels), `${p}.targetLevels`)
-  pushReason(reasons, isEmptyFormText(values.district), `${p}.targetLevelDetail`)
+  pushReason(reasons, isEmptyFormText(values.educationTargetDetail), `${p}.targetLevelDetail`)
   if (!skipSchedule) {
     pushReason(
       reasons,
@@ -736,10 +736,10 @@ function hasIncompleteTypedVolunteerInterviewSchedule(
   const config = parseRecruitmentInterviewConfig(values.volunteerInterviewConfig)
   if (config == null) return true
   if (isInterviewTimeRangeIncomplete(config.interviewTimeRange)) return true
-  if (!interviewConfigHasSelectedSlots(config)) return true
+  if (isEmptyStringList(config.selectedSlotKeys)) return true
   for (const exception of config.exceptions ?? []) {
     if (isEmptyText(exception.exceptionDate)) return true
-    if (!Array.isArray(exception.selectedSlotKeys) || exception.selectedSlotKeys.length === 0) {
+    if (isEmptyStringList(exception.selectedSlotKeys)) {
       return true
     }
   }

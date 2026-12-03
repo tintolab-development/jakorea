@@ -3,7 +3,10 @@ import { formatDisplayDateRange } from '@/shared/lib/format-display-date'
 import type { ProgramDetail, ProgramDetailCase } from '@/features/program'
 import { mapPortalCategoryLabel } from '@/features/program/lib/portal-category'
 import { mapApplicationWindowToRecruitmentStatus } from '@/features/program/lib/map-from-cms'
-import { mapPortalProgramEducationBadgeLabels } from '@/features/program/api/mappers'
+import {
+  mapPortalProgramEducationBadgeLabels,
+  resolvePortalRecruitmentTargetBadgeLabel,
+} from '@/features/program/api/mappers'
 import {
   formatInterviewAtLabel,
   resolveApplicationContentFromAnswers,
@@ -286,6 +289,9 @@ export function mapPortalProgramApplicationListItem(
   const educationBadgeLabels = hasEducationAudienceFields
     ? mapPortalProgramEducationBadgeLabels(row)
     : null
+  const staffApplication =
+    (applicationType === 'INSTRUCTOR' || applicationType === 'VOLUNTEER') &&
+    row.programType?.trim().toUpperCase() !== 'TRAINED_TEACHER'
 
   return {
     id: String(row.applicationId),
@@ -307,7 +313,10 @@ export function mapPortalProgramApplicationListItem(
       displayStatus,
     }),
     // QA-0210: 목록 교육대상·교육형태(BE-14)는 프로그램 상세 헤더 배지와 같은 함수로 만든다.
-    educationTargetLabel: educationBadgeLabels?.educationTargetLabel ?? '',
+    // 강사·봉사자 신청(교육 받은 교사 제외)은 모집 대상 코드로 태그를 만든다. 비었거나 BE 배포 전(undefined)이면 숨긴다.
+    educationTargetLabel: staffApplication
+      ? resolvePortalRecruitmentTargetBadgeLabel({ recruitmentTargets: row.recruitmentTargets })
+      : (educationBadgeLabels?.educationTargetLabel ?? ''),
     ...(educationBadgeLabels ? { educationForm: educationBadgeLabels.educationForm } : {}),
     educationFormLabel: educationBadgeLabels?.educationFormLabel ?? '',
     thumbnailUrl,
@@ -751,7 +760,10 @@ export function mapPortalProgramApplicationDetail(
   }
 
   if (mapped.detailCase === 'ujat-volunteer') {
-    const volunteerProfile = buildUjatVolunteerApplicationProfileFromAnswers(answers)
+    const volunteerProfile = buildUjatVolunteerApplicationProfileFromAnswers(answers, {
+      interviewAvailabilitySlots: detail.interviewAvailabilitySlots,
+      assignedInterviewStartAt: detail.assignedInterviewStartAt,
+    })
     if (volunteerProfile) mapped.ujatVolunteerApplicationContent = volunteerProfile
   }
 

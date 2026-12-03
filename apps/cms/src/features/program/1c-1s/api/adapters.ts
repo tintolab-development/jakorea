@@ -151,7 +151,7 @@ export function mapCompanySchoolListItemToProgram(dto: AdminProgramListItemDto):
     status: (dto.status as Status | undefined) ?? 'pending',
     lifecycleStatus: resolveCompanySchoolListLifecycle(dto),
     listDeleteBlocked: resolveProgramListDeleteBlocked({
-      lifecycleStatus: resolveCompanySchoolListLifecycle(dto),
+      deletable: dto.deletable,
       participantApprovedCount: dto.participantApprovedCount,
       approvedOrganizationApplicationCount: dto.approvedOrganizationApplicationCount,
       participatingSchoolCount: dto.participatingSchoolCount ?? dto.participatingOrganizationCount,

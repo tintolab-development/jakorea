@@ -3,6 +3,7 @@ import {
   hydrateMissingVolunteerInterviewOverlay,
   listFilledVolunteerInterviewExceptionBlockIds,
   listVolunteerInterviewExceptionBlockIds,
+  nextVolunteerInterviewExceptionBlockKeys,
   reconcileVolunteerInterviewExceptionBlockKeys,
 } from '@/features/template/ui/form-set/application-form/volunteer/lib/interview-schedule-overlay-sync'
 import {
@@ -136,5 +137,79 @@ describe('hydrateMissingVolunteerInterviewOverlay', () => {
     })
 
     expect(getGeneralRecruitOverlayRecord()[rangeSealKey]).toEqual(liveRangeSeal)
+  })
+})
+
+describe('nextVolunteerInterviewExceptionBlockKeys — 탭 이동·반기 전환 시 예외 일정 자동 추가 방지', () => {
+  const h1 = 'recruit|recruit.volunteer.h1.interview'
+  const h2 = 'recruit|recruit.volunteer.h2.interview'
+
+  it('처음 그릴 때는 남은 개수로 빈 블록을 만들지 않고 저장된 예외 일정만 보인다', () => {
+    expect(
+      nextVolunteerInterviewExceptionBlockKeys({ previous: [], saved: [], count: 2, scope: h2, last: null })
+    ).toEqual([])
+    expect(
+      nextVolunteerInterviewExceptionBlockKeys({ previous: [], saved: [7], count: 2, scope: h2, last: null })
+    ).toEqual([7])
+  })
+
+  it('상반기에서 하반기로 바뀌면 상반기 블록 id·개수를 넘기지 않는다', () => {
+    expect(
+      nextVolunteerInterviewExceptionBlockKeys({
+        previous: [101],
+        saved: [],
+        count: 1,
+        scope: h2,
+        last: { scope: h1, count: 1 },
+      })
+    ).toEqual([])
+  })
+
+  it('같은 반기에서 「예외 일정 추가」로 개수가 늘면 늘어난 만큼만 추가한다', () => {
+    const next = nextVolunteerInterviewExceptionBlockKeys({
+      previous: [101],
+      saved: [101],
+      count: 2,
+      scope: h1,
+      last: { scope: h1, count: 1 },
+    })
+    expect(next).toHaveLength(2)
+    expect(next[0]).toBe(101)
+  })
+
+  it('개수가 블록 수보다 늦게 맞춰져 있어도 추가 한 번에 블록 하나가 생긴다', () => {
+    const next = nextVolunteerInterviewExceptionBlockKeys({
+      previous: [101],
+      saved: [101],
+      count: 1,
+      scope: h1,
+      last: { scope: h1, count: 0 },
+    })
+    expect(next).toHaveLength(2)
+  })
+
+  it('개수가 줄거나 같으면(삭제 뒤 개수 동기화) 블록을 바꾸지 않는다', () => {
+    const previous = [101]
+    expect(
+      nextVolunteerInterviewExceptionBlockKeys({
+        previous,
+        saved: [101],
+        count: 1,
+        scope: h1,
+        last: { scope: h1, count: 2 },
+      })
+    ).toBe(previous)
+  })
+
+  it('저장본 복원으로 개수가 늘면 저장된 블록 id를 먼저 맞춘다', () => {
+    expect(
+      nextVolunteerInterviewExceptionBlockKeys({
+        previous: [],
+        saved: [301, 302],
+        count: 2,
+        scope: h1,
+        last: { scope: h1, count: 0 },
+      })
+    ).toEqual([301, 302])
   })
 })

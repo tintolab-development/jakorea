@@ -6,6 +6,7 @@ import { ADMIN_FILE_PURPOSE } from '@/shared/lib/admin-file-upload'
 import type { ProgramRecruitmentRequest } from '@/shared/api/generated/dashboard/schemas/programRecruitmentRequest'
 import type { ProgramRecruitmentAttachmentResponse } from '@/shared/api/generated/dashboard/schemas/programRecruitmentAttachmentResponse'
 import type { ProgramRecruitmentResponse } from '@/shared/api/generated/dashboard/schemas/programRecruitmentResponse'
+import { captureProgramThumbnailPreviewSession, isProgramThumbnailPreviewSessionCurrent, forgetProgramThumbnailPreviewBlob } from '@/features/program/shared/api/program-thumbnail-preview-cache'
 import type { ProgramThumbnailResponse } from '@/features/program/shared/api/program-thumbnail'
 
 function unwrapApiBody<T>(payload: unknown): T {
@@ -43,17 +44,44 @@ export function programRecruitmentThumbnailOwner(recruitmentId: number): AdminFi
   return programRecruitmentFileOwner(recruitmentId, ADMIN_FILE_PURPOSE.PROGRAM_THUMBNAIL)
 }
 
+/**
+ * 기존 모집행 PATCH 요청. `educationTargetDetail`·`expectedProgramUpdatedAt`(PATCH 전용)은
+ * 이제 생성 타입 `ProgramRecruitmentRequest`에 포함되어 있다(null·생략은 유지).
+ */
+export type ProgramRecruitmentRowPatchRequest = ProgramRecruitmentRequest
+
 /** PATCH …/recruitments/{recruitmentId} — 보낸 필드만 바꾼다. `""`는 비움, null·생략은 유지 */
 export async function patchProgramRecruitment(
   programId: number,
   recruitmentId: number,
+  body: ProgramRecruitmentRowPatchRequest,
+  options?: { skipGlobalErrorAlert?: boolean; syncInlineImages?: boolean }
+): Promise<ProgramRecruitmentResponse> {
+  const config = { url: rowPath(programId, recruitmentId), method: 'PATCH', data: body }
+  const updated = unwrapApiBody<ProgramRecruitmentResponse>(
+    options?.skipGlobalErrorAlert
+      ? await customInstance(config, { skipGlobalErrorAlert: true })
+      : await customInstance(config)
+  )
+  if (options?.syncInlineImages !== false) await syncProgramInlineImages(programId, [body, updated])
+  return updated
+}
+
+/** 1사1교·교육받은 교사 기존 모집행의 일반 정보만 수정. 실패 시 전체 PATCH로 우회하지 않는다. */
+export async function patchLegacyRecruitmentInfo(
+  programId: number,
+  recruitmentId: number,
+  expectedUpdatedAt: string,
   body: ProgramRecruitmentRequest
 ): Promise<ProgramRecruitmentResponse> {
-  const updated = unwrapApiBody<ProgramRecruitmentResponse>(
-    await customInstance({ url: rowPath(programId, recruitmentId), method: 'PATCH', data: body })
+  return unwrapApiBody<ProgramRecruitmentResponse>(
+    await customInstance({
+      url: `${rowPath(programId, recruitmentId)}/legacy-info`,
+      method: 'PATCH',
+      headers: { 'If-Match': `"${expectedUpdatedAt}"` },
+      data: body,
+    })
   )
-  await syncProgramInlineImages(programId, [body, updated])
-  return updated
 }
 
 /** DELETE …/recruitments/{recruitmentId}. 신청자 409 RECRUITMENT_HAS_APPLICATIONS, 구조 잠금 409 PROGRAM_STRUCTURE_EDIT_PERIOD_ENDED. 실패 시 행을 지우지 않는다. */
@@ -96,11 +124,14 @@ export async function putProgramRecruitmentThumbnail(
   recruitmentId: number,
   fileObjectId: number | null
 ): Promise<ProgramThumbnailResponse> {
-  return unwrapApiBody(
+  const session = captureProgramThumbnailPreviewSession()
+  const result = unwrapApiBody<ProgramThumbnailResponse>(
     await customInstance({
       url: `${rowPath(programId, recruitmentId)}/thumbnail`,
       method: 'PUT',
       data: { fileObjectId },
     })
   )
+  if (isProgramThumbnailPreviewSessionCurrent(session)) forgetProgramThumbnailPreviewBlob(fileObjectId)
+  return result
 }

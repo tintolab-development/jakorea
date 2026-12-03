@@ -29,6 +29,11 @@ import {
 } from '../lib/portal-recruitment.ts'
 import { readCanonicalPreEducationNoticeFlag } from '../lib/portal-application-hidden-paragraph-ids.ts'
 import { mapUjatEducationHalfRangesFromSchedules } from '../lib/ujat-preferred-education-schedule-options.ts'
+import {
+  canonicalUjatScheduleHalf,
+  mapUjatPublicScheduleCards,
+  scopeUjatPublicSchedules,
+} from '../lib/ujat-public-schedule-cards.ts'
 import type {
   PortalCurriculum,
   PortalEducationCurriculumSession,
@@ -737,12 +742,17 @@ function mapRecruitmentPhases(
     const seen = (typeSeen.get(typeKey) ?? 0) + 1
     typeSeen.set(typeKey, seen)
     const role = recruitmentRoleShort(row.recruitmentType)
-    const skipRolePrefix =
-      detailCase === 'ujat-volunteer' || detailCase === 'ujat-participant'
+    const isUjatCase = detailCase === 'ujat-volunteer' || detailCase === 'ujat-participant'
+    // UJAT 상세는 역할 접두어를 쓰지 않는다. 다만 상·하반기 봉사자 행이 함께 오면
+    // 블록이 같은 이름으로 반복되므로 반기 라벨(「상반기 봉사자」)만 붙인다(QA UJAT_봉사자 4).
+    const ujatSplitHalves = isUjatCase && (typeCounts.get(typeKey) ?? 0) > 1
+    const skipRolePrefix = isUjatCase && !ujatSplitHalves
     const halfTag = skipRolePrefix ? null : volunteerHalfRoleTag(row)
     const roleTag = skipRolePrefix
       ? null
-      : (halfTag ??
+      : ujatSplitHalves
+        ? halfTag
+        : (halfTag ??
         (qualify && (typeCounts.get(typeKey) ?? 0) > 1 ? `${role}${seen}` : qualify ? role : null))
     const selectionLabel = (base: string) => (roleTag ? `${roleTag} ${base}` : base)
     const periodLabel = halfTag
@@ -1253,6 +1263,30 @@ function resolvePortalRecruitmentTargetGroupLabel(remote: PortalProgramDetail): 
   return ''
 }
 
+/**
+ * 강사·봉사자 모집 공고·신청 카드 대상 태그 — 모집 대상 코드 라벨, 코드가 없으면 `recruitmentTarget` 문구.
+ * 둘 다 없으면 빈 문자열(태그 숨김). 교육 대상으로 대체하지 않는다.
+ */
+export function resolvePortalRecruitmentTargetBadgeLabel(remote: {
+  recruitmentTarget?: string | null
+  recruitmentTargets?: readonly string[] | null
+}): string {
+  const fromCodes = mapEducationTargets({
+    educationTargets: remote.recruitmentTargets ? [...remote.recruitmentTargets] : undefined,
+  })
+  if (fromCodes.keys.length > 0) return fromCodes.educationTargetLabel
+  return readString(remote.recruitmentTarget ?? undefined) ?? ''
+}
+
+function isStaffDetailCase(detailCase: ProgramDetailCase): boolean {
+  return detailCase === 'instructor' || detailCase === 'volunteer' || detailCase === 'ujat-volunteer'
+}
+
+function isStaffRecruitmentType(value: string | null | undefined): boolean {
+  const normalized = (value ?? '').trim().toUpperCase()
+  return normalized === 'INSTRUCTOR' || normalized === 'VOLUNTEER'
+}
+
 function resolvePortalRecruitmentTargetDetailLabel(remote: PortalProgramDetail): string {
   const detail = readString(remote.recruitmentTargetDetail)
   if (detail && !EDUCATION_TARGET_CODE.has(detail.toLowerCase())) return detail
@@ -1290,12 +1324,12 @@ function buildPortalBasicInfoFields(args: {
         { label: '모집 대상 상세', value: args.recruitmentTargetDetailLabel },
         { label: '모집 지역', value: args.educationVenueLabel },
       ])
+    // 강사·봉사자 모집 공고는 교육 대상 대신 모집 대상·모집 대상 상세만 보인다.
     case 'volunteer':
       return compactBasicInfoFields([
         { label: '사업 분야', value: args.businessFieldLabel },
         { label: '모집 대상', value: args.recruitmentTargetGroupLabel },
         { label: '모집 대상 상세', value: args.recruitmentTargetDetailLabel },
-        ...educationTargetBasicInfoFields(args),
         ...(!args.usesEducationProgressFields || args.educationFormLabel
           ? [{ label: '교육 형태', value: args.educationFormLabel }]
           : []),
@@ -1304,11 +1338,8 @@ function buildPortalBasicInfoFields(args: {
     case 'ujat-volunteer':
       return compactBasicInfoFields([
         { label: '사업 분야', value: args.businessFieldLabel },
-        {
-          label: '모집 대상',
-          value: args.recruitmentTargetGroupLabel,
-        },
-        ...educationTargetBasicInfoFields(args),
+        { label: '모집 대상', value: args.recruitmentTargetGroupLabel },
+        { label: '모집 대상 상세', value: args.recruitmentTargetDetailLabel },
         { label: '교육 장소', value: args.educationVenueLabel },
       ])
     case 'ujat-participant':
@@ -1482,7 +1513,16 @@ export function mapPortalProgramDetail(
   const legacySessions = mapSessions(remote.curricula)
   const legacyEventSchedules = legacySessions.length > 0 ? [] : mapEventSchedules(remote.schedules)
   const isUjatDetailCase = detailCase === 'ujat-participant' || detailCase === 'ujat-volunteer'
-  const ujatRuntimeSchedules = isUjatDetailCase ? mapUjatPublicEventSchedules(remote.schedules) : []
+  // exact focus 또는 서버가 단일 모집행으로 응답한 경우에만 반기를 확정한다.
+  const ujatRecruitmentHalf = isUjatDetailCase && recruitmentRows?.length === 1
+    ? canonicalUjatScheduleHalf(recruitmentRows[0]?.recruitTerm)
+    : undefined
+  // 신 API는 CMS 요약과 실제 신청 일정 ID를 분리한다. 빈 lookup도 신 계약임을 표시한다.
+  const hasUjatScheduleSummary = isUjatDetailCase && Array.isArray(remote.scheduleOptionLookup)
+  const ujatScopedSchedules = isUjatDetailCase
+    ? scopeUjatPublicSchedules(remote.schedules, ujatRecruitmentHalf)
+    : []
+  const ujatRuntimeSchedules = isUjatDetailCase ? mapUjatPublicEventSchedules(ujatScopedSchedules) : []
   const rowVisibility: EducationProgressRowVisibility = {
     showEducationForm: perScheduleEducationForm || !optionalText(remote.educationFormLabel),
     showAssignmentPeriod: isTrainedTeacher,
@@ -1503,11 +1543,10 @@ export function mapPortalProgramDetail(
         rowVisibility
       )
     : legacyEventSchedules
-  // UJAT's published schedule rows are the canonical half/pre-education/closing
-  // schedule source. A projected common-info structure may be present as well,
-  // but it must not hide the actual program_schedule rows returned by the portal API.
+  // CMS 요약이 명시적으로 비어 있으면 공통정보나 과거 실제 일정으로 되살리지 않는다.
+  // 구 API·CMS 미리보기는 종전의 폴백 계약을 유지한다.
   const eventSchedules =
-    isUjatDetailCase && ujatRuntimeSchedules.length > 0
+    isUjatDetailCase && (hasUjatScheduleSummary || ujatRecruitmentHalf != null || ujatRuntimeSchedules.length > 0)
       ? ujatRuntimeSchedules
       : projectedScheduleDetails.length > 0
         ? projectedScheduleDetails
@@ -1624,7 +1663,10 @@ export function mapPortalProgramDetail(
     recruitmentStatus,
     educationTargetKey: targets.key,
     educationTargetKeys: targets.keys,
-    educationTargetLabel: educationBadgeLabels.educationTargetLabel,
+    // 강사·봉사자 모집 공고(교육 받은 교사 제외)는 대상 태그도 모집 대상으로 보인다.
+    educationTargetLabel: isStaffDetailCase(portalBasicInfoLayoutCase(programType, detailCase))
+      ? resolvePortalRecruitmentTargetBadgeLabel(remote)
+      : educationBadgeLabels.educationTargetLabel,
     educationForm,
     educationFormLabel: educationBadgeLabels.educationFormLabel,
     thumbnailUrl,
@@ -1691,9 +1733,16 @@ export function mapPortalProgramDetail(
     sessions,
     eventSchedules,
     ...(isUjatDetailCase
-      ? { ujatEducationHalfRanges: mapUjatEducationHalfRangesFromSchedules(remote.schedules) }
+      ? {
+          ujatEducationHalfRanges: mapUjatEducationHalfRangesFromSchedules(ujatScopedSchedules),
+          ...(hasUjatScheduleSummary || ujatRecruitmentHalf != null || ujatScopedSchedules.length > 0
+            ? { ujatScheduleCards: mapUjatPublicScheduleCards(ujatScopedSchedules, ujatRecruitmentHalf) }
+            : {}),
+        }
       : {}),
-    scheduleOptionLookup: mapPortalScheduleOptionLookup(remote.schedules),
+    scheduleOptionLookup: mapPortalScheduleOptionLookup(
+      hasUjatScheduleSummary ? remote.scheduleOptionLookup : remote.schedules,
+    ),
     recruitmentPhaseGroupLabel: recruitmentPhaseGroupLabel(detailCase),
     recruitmentPhases: mapRecruitmentPhases(
       selected?.ambiguous
@@ -1772,6 +1821,9 @@ export function mapPortalProgramListItem(remote: PortalProgramListItem): Program
   const appStart = toDate(remote.recruitmentStartAt)
   const appEnd = toDate(remote.recruitmentEndAt)
   const recruitmentStatus = mapRecruitmentStatus(remote.recruitmentStatus, undefined)
+  const staffRecruitmentRow =
+    (readString(remote.programType)?.toUpperCase() ?? '') !== 'TRAINED_TEACHER' &&
+    (isStaffRecruitmentType(remote.recruitmentType) || isStaffRecruitmentType(remote.applicationType))
 
   return {
     id: String(programId),
@@ -1790,8 +1842,13 @@ export function mapPortalProgramListItem(remote: PortalProgramListItem): Program
     recruitmentStatus,
     educationTargetKey: targets.key,
     educationTargetKeys: targets.keys,
+    // 강사·봉사자 모집 행은 교육 대상 대신 모집 대상(`recruitmentTargets`)을 태그로 보인다.
     educationTargetLabel:
-      targets.key != null ? targets.educationTargetLabel : PROGRAM_TAB_LABEL[category],
+      staffRecruitmentRow
+        ? resolvePortalRecruitmentTargetBadgeLabel(remote)
+        : targets.key != null
+          ? targets.educationTargetLabel
+          : PROGRAM_TAB_LABEL[category],
     educationForm,
     educationFormLabel: EDUCATION_FORM_LABEL[educationForm],
     applicationTypes: (remote.availableApplicationTypes ?? [])

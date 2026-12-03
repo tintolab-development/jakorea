@@ -3,6 +3,7 @@ import { useMediaQuery } from '@/shared/hooks/use-media-query'
 import { usePrefersReducedMotion } from '@/shared/hooks/use-prefers-reduced-motion'
 import { HERO_PHASE_STEP_DELTA, HERO_PHASE_STEP_MS } from '../lib/hero-copy'
 import {
+  DEFAULT_WORLDWIDE_STOP_PROGRESS,
   getNextIntroductionScrollY,
   getPreviousIntroductionScrollY,
   getValueStepScrollY,
@@ -10,6 +11,8 @@ import {
   resolveHeroPhaseWheelStep,
   resolveIntroductionScrollState,
   resolveWorldwideRevealProgress,
+  resolveWorldwideStopProgress,
+  WHEEL_GESTURE_GAP_MS,
   type IntroductionScrollState,
 } from '../lib/introduction-scroll-phase'
 import type { IntroductionPageContent } from '../model/types'
@@ -17,6 +20,9 @@ import { GlobalValuePanel } from './global-value-section'
 import { HeroStage } from './hero-section'
 import heroStyles from './hero-section.module.css'
 import styles from './introduction-scroll.module.css'
+
+/** 스텝 부드러운 스크롤이 목표에 도착하지 못해도 휠 차단을 푸는 상한 */
+const STEP_MAX_FLIGHT_MS = 1500
 
 const INITIAL_STATE: IntroductionScrollState = {
   heroPhase: 'idle',
@@ -36,6 +42,8 @@ export function IntroductionScroll({ view }: { view: IntroductionPageContent }) 
   const lastRevealPxRef = useRef(0)
   const scrollRangeRef = useRef(1)
   const maxRevealRef = useRef(0)
+  /** 06 다음 정지점: Worldwide 프레임 상단이 화면 맨 위에 오는 hold 진행도 */
+  const worldwideStopRef = useRef(DEFAULT_WORLDWIDE_STOP_PROGRESS)
   const prefersReducedMotion = usePrefersReducedMotion()
   const isPcUp = useMediaQuery('(min-width: 1080px)')
   const [mediaReady, setMediaReady] = useState(false)
@@ -81,6 +89,31 @@ export function IntroductionScroll({ view }: { view: IntroductionPageContent }) 
     let stepLockedUntil = 0
     let lastWheelEventAt = 0
     let lastWheelAbsDelta = 0
+    /** 진행 중인 스텝의 목표 위치 — 도착 전에는 휠이 기본 스크롤로 새어 부드러운 스크롤을 끊지 않게 막는다 */
+    let stepTargetY: number | null = null
+    let stepStartedAt = 0
+    /** 마지막 스텝을 일으킨 손짓이 아직 이어지는 중인지(간격 WHEEL_GESTURE_GAP_MS 미만) */
+    let stepGesture = false
+
+    const startStep = (top: number, now: number) => {
+      stepLockedUntil = now + HERO_PHASE_STEP_MS
+      stepTargetY = top
+      stepStartedAt = now
+      stepGesture = true
+      wheelAccum = 0
+      window.scrollTo({ top, behavior: 'smooth' })
+    }
+
+    /** 잠금 시간 안이거나 목표에 아직 도착하지 않음(최대 STEP_MAX_FLIGHT_MS) */
+    const isStepInFlight = (now: number) => {
+      if (now < stepLockedUntil) return true
+      if (stepTargetY == null) return false
+      if (Math.abs(window.scrollY - stepTargetY) <= 2 || now - stepStartedAt > STEP_MAX_FLIGHT_MS) {
+        stepTargetY = null
+        return false
+      }
+      return true
+    }
 
     const currentHeroState = (): IntroductionScrollState => scrollStateRef.current
 
@@ -93,9 +126,7 @@ export function IntroductionScroll({ view }: { view: IntroductionPageContent }) 
           ? getNextIntroductionScrollY(state, scrollRangeRef.current, valueCount)
           : getPreviousIntroductionScrollY(state, scrollRangeRef.current, valueCount)
       if (top == null) return false
-      stepLockedUntil = now + HERO_PHASE_STEP_MS
-      wheelAccum = 0
-      window.scrollTo({ top, behavior: 'smooth' })
+      startStep(top, now)
       return true
     }
 
@@ -107,6 +138,21 @@ export function IntroductionScroll({ view }: { view: IntroductionPageContent }) 
         0,
         (content?.offsetHeight ?? 0) - (viewport?.clientHeight ?? 0),
       )
+      measureWorldwideStop()
+    }
+
+    /*
+     * Worldwide 상단(content 기준) → 정지 진행도. 목록 영역은 항상 100vh라 단계와 무관하게 일정하고,
+     * reveal transform은 content 전체에 걸려 상대 위치에 영향이 없다.
+     */
+    const measureWorldwideStop = () => {
+      const content = valueContentRef.current
+      const worldwide = content?.querySelector<HTMLElement>('[data-ja-worldwide]')
+      const worldwideTop =
+        content && worldwide
+          ? worldwide.getBoundingClientRect().top - content.getBoundingClientRect().top
+          : 0
+      worldwideStopRef.current = resolveWorldwideStopProgress(worldwideTop, maxRevealRef.current)
     }
 
     const applyWorldwideReveal = (revealPx: number) => {
@@ -152,13 +198,30 @@ export function IntroductionScroll({ view }: { view: IntroductionPageContent }) 
       const target = event.target
       if (target instanceof HTMLElement && target.closest('input, textarea, select, [contenteditable="true"]')) return
 
-      const state = currentHeroState()
       const now = performance.now()
+      const gap = now - lastWheelEventAt
+      const absDelta = Math.abs(event.deltaY)
+      const prevAbsDelta = lastWheelAbsDelta
+      lastWheelEventAt = now
+      lastWheelAbsDelta = absDelta
+      if (gap >= WHEEL_GESTURE_GAP_MS) stepGesture = false
+      /*
+       * 스텝 이동 중, 그리고 그 스텝을 일으킨 손짓의 관성 꼬리는 막는다.
+       * 막지 않으면 06 구간을 지난 뒤(정지점 계산상 '일반 스크롤')의 휠이 기본 스크롤로 새어
+       * 부드러운 스크롤을 끊고 지나쳐 Worldwide 상단이 잘린 채 멈춘다.
+       */
+      if (isStepInFlight(now) || (stepGesture && isWheelInertia(gap, absDelta, prevAbsDelta))) {
+        event.preventDefault()
+        wheelAccum = 0
+        return
+      }
+
+      const state = currentHeroState()
       const goingDown = event.deltaY > 0
       /* Mission 이후(Push·accordion·Worldwide 진입)는 정지점 스텝 */
       const isValuePhase =
         getValueStepScrollY(
-          Math.max(0, window.scrollY), scrollRangeRef.current, valueCount, goingDown ? 1 : -1,
+          Math.max(0, window.scrollY), scrollRangeRef.current, valueCount, goingDown ? 1 : -1, worldwideStopRef.current,
         ) != null
       if (!isValuePhase) {
         if (state.isFramePushed || state.heroPhase === 'exit') return
@@ -167,14 +230,6 @@ export function IntroductionScroll({ view }: { view: IntroductionPageContent }) 
       }
 
       event.preventDefault()
-      const gap = now - lastWheelEventAt
-      const absDelta = Math.abs(event.deltaY)
-      const prevAbsDelta = lastWheelAbsDelta
-      lastWheelEventAt = now
-      lastWheelAbsDelta = absDelta
-      /* 잠금 중·잠금 직후 관성 꼬리는 새 스텝으로 세지 않음(항목 건너뜀 방지) */
-      if (now < stepLockedUntil) return
-      if (isWheelInertia(gap, absDelta, prevAbsDelta)) return
       if (gap > 220) wheelAccum = 0
       const stepped = resolveHeroPhaseWheelStep(wheelAccum, event.deltaY, HERO_PHASE_STEP_DELTA)
       wheelAccum = stepped.accumulated
@@ -182,12 +237,10 @@ export function IntroductionScroll({ view }: { view: IntroductionPageContent }) 
 
       if (isValuePhase) {
         const top = getValueStepScrollY(
-          Math.max(0, window.scrollY), scrollRangeRef.current, valueCount, stepped.direction,
+          Math.max(0, window.scrollY), scrollRangeRef.current, valueCount, stepped.direction, worldwideStopRef.current,
         )
         if (top == null) return
-        stepLockedUntil = now + HERO_PHASE_STEP_MS
-        wheelAccum = 0
-        window.scrollTo({ top, behavior: 'smooth' })
+        startStep(top, now)
         return
       }
       stepHeroPhase(stepped.direction)
@@ -212,17 +265,20 @@ export function IntroductionScroll({ view }: { view: IntroductionPageContent }) 
       if (downKeys.has(event.key)) direction = 1
       if (upKeys.has(event.key)) direction = -1
       if (direction === 0) return
+      /* 스텝 이동 중 키 입력이 기본 스크롤로 새어 부드러운 스크롤을 끊지 않게 */
+      if (isStepInFlight(performance.now())) {
+        event.preventDefault()
+        return
+      }
       const valueTop = getValueStepScrollY(
-        Math.max(0, window.scrollY), scrollRangeRef.current, valueCount, direction,
+        Math.max(0, window.scrollY), scrollRangeRef.current, valueCount, direction, worldwideStopRef.current,
       )
       if (valueTop != null) {
         const top = valueTop
         event.preventDefault()
         const now = performance.now()
-        if (now < stepLockedUntil) return
-        stepLockedUntil = now + HERO_PHASE_STEP_MS
-        wheelAccum = 0
-        window.scrollTo({ top, behavior: 'smooth' })
+        if (isStepInFlight(now)) return
+        startStep(top, now)
         return
       }
       if (state.isFramePushed || state.heroPhase === 'exit') return

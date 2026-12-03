@@ -15,8 +15,9 @@ export interface GradeBlock {
   gradeLabel?: string | null;
   classCount?: number | null;
   classes?: ClassRoom[];
-  /** 학년 블록에 저장된 교재명. 없으면 null. 프로그램 공통 교재명으로 채우지 않습니다. */
+  /** 그 학년의 교재명(교재는 교육 학년에 맞춰 정하며, 학년이 여러 개면 학년별로 따로 정합니다). UJAT 계열 결정 순서: 학년 블록·신청서에 저장된 교재명 → 신청 교재(textbookId)가 이 학년에 저장된 교재 → 신청 교재가 사업 분야+이 학년 매칭에 포함되면 그 교재 → 사업 분야+이 학년으로 매칭되는 교재가 하나뿐이면 그 교재(여럿이면 프로그램 교육 대상으로 좁혀 하나일 때만). 매칭이 없거나 하나로 정해지지 않으면 null. 프로그램 공통 교재명을 모든 학년에 복사하지 않습니다. */
   textbookName?: string | null;
+  /** textbookName과 같은 교재의 영문명. 없으면 null. */
   textbookNameEn?: string | null;
   /** 학년 블록에 저장된 키트 수. 없으면 null. */
   kitCount?: number | null;

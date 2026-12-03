@@ -2434,21 +2434,20 @@ describe('mapOrganizationApplicationListSessionsToConfirmedSessions', () => {
 })
 
 describe('mapInstructorApplicationToApplicantInstructorRow — 개인형 캘린더 필드', () => {
-  it('availableScheduleIds가 []여도 행은 남고, activityWithdrawn을 그대로 옮긴다', () => {
+  it('availableScheduleIds가 []여도 행은 남고, 활동 포기 여부는 목록에 없다', () => {
     const row = mapInstructorApplicationToApplicantInstructorRow(
       instructorApplicationListItemFixture({
         id: 91,
         instructorName: '김제이',
         applicationStatus: 'APPROVED',
         availableScheduleIds: [],
-        activityWithdrawn: true,
       }),
       0,
       '5001'
     )
     expect(row.id).toBe('91')
     expect(row.availableScheduleIds).toBeUndefined()
-    expect(row.activityWithdrawn).toBe(true)
+    expect(row.activityWithdrawn).toBeUndefined()
   })
 
   it('구버전 응답(activityWithdrawn 없음)은 필드를 만들지 않는다', () => {
@@ -2463,42 +2462,19 @@ describe('mapInstructorApplicationToApplicantInstructorRow — 개인형 캘린�
 })
 
 describe('참여 강사 강사비 정본 매핑 (A4)', () => {
-  it('participants instructorFeePolicy를 강사 행의 강사비 필드로 옮긴다', () => {
+  it('participants 목록에는 강사비 정본이 없어 강사비 필드를 비운다', () => {
     const row = mapParticipantToParticipatingInstructorRow(
       participantListItemFixture({
         participantId: 1695024,
         participantType: 'INSTRUCTOR',
-        instructorFeePolicy: {
-          basisType: 'special_lecture',
-          measure: '차시당',
-          amount: 150000,
-          instructorFeeGrade: 'GRADE_2',
-        },
-        instructorFeePolicySource: 'PARTICIPANT',
-      }),
-      0,
-      '186469'
-    )
-    expect(row.lectureFeeBasisType).toBe('special_lecture')
-    expect(row.lectureFeeMeasure).toBe('차시당')
-    expect(row.lectureFeeAmount).toBe('150000')
-    expect(row.instructorFeePolicySource).toBe('PARTICIPANT')
-    expect(row.lectureFeeBasisDisplay).toBeTruthy()
-  })
-
-  it('instructorFeePolicy가 null이면 강사비 필드를 비운다(미등록)', () => {
-    const row = mapParticipantToParticipatingInstructorRow(
-      participantListItemFixture({
-        participantId: 1695025,
-        participantType: 'INSTRUCTOR',
-        instructorFeePolicy: null,
-        instructorFeePolicySource: 'PARTICIPANT',
       }),
       0,
       '186469'
     )
     expect(row.lectureFeeBasisType).toBeUndefined()
+    expect(row.lectureFeeMeasure).toBeUndefined()
     expect(row.lectureFeeAmount).toBeUndefined()
+    expect(row.instructorFeePolicySource).toBeUndefined()
   })
 
   it('서버 정규화 코드(PER_CLASS)도 차시당으로 읽는다', () => {

@@ -157,6 +157,25 @@ export function buildTemporaryScheduleSlotsFromDraft(input: {
   return slots
 }
 
+/**
+ * 학급을 선택했는데 그 날짜의 scheduleId가 없는 기관.
+ * 이런 날짜를 빼고 저장하면 PUT이 생략되거나(빈 요청 = 변경 없음 판정)
+ * 일부 날짜만 담긴 전체 교체 요청이 되므로 저장 전에 막는다.
+ */
+export function collectUnmappedScheduleAssignInstitutionIds(
+  regionState: UjatScheduleAssignRegionState,
+  scheduleIdByIsoDate: ReadonlyMap<string, number>
+): string[] {
+  const ids = new Set<string>()
+  for (const day of Object.values(regionState.days)) {
+    if (scheduleIdByIsoDate.has(day.isoDate)) continue
+    for (const row of day.rows) {
+      if (row.institutionRowId && row.gradeValues.length > 0) ids.add(row.institutionRowId)
+    }
+  }
+  return [...ids]
+}
+
 export function buildTemporaryScheduleSaveRequest(input: {
   regionKey: UjatInstitutionApplicationRegionKey
   regionState: UjatScheduleAssignRegionState
@@ -165,6 +184,12 @@ export function buildTemporaryScheduleSaveRequest(input: {
   defaultStudentCount?: number
   studentCountByClass?: Map<string, number>
 }): UjatTemporaryScheduleSaveRequest | null {
+  // 전체 교체 PUT에서 ID 누락 날짜만 버리면 기존 배정까지 삭제될 수 있다.
+  if (Object.values(input.regionState.days).some(day =>
+    !input.scheduleIdByIsoDate.has(day.isoDate) && day.rows.some(row =>
+      row.institutionRowId === input.institutionRowId && row.gradeValues.length > 0
+    )
+  )) return null
   const slots = buildTemporaryScheduleSlotsFromDraft(input)
   if (slots.length === 0) return null
   return {
@@ -229,9 +254,6 @@ export function applyTemporaryScheduleSlotsToDraft(input: {
   for (const [isoDate, gradeValues] of gradeValuesByIso) {
     const day = next.days[isoDate]
     if (!day) continue
-    const withoutInstitution = day.rows.filter(
-      row => row.institutionRowId !== input.institutionRowId
-    )
     const assignRow: UjatScheduleAssignRow = {
       id: `remote-${input.institutionRowId}-${isoDate}`,
       institutionRowId: input.institutionRowId,
@@ -239,9 +261,38 @@ export function applyTemporaryScheduleSlotsToDraft(input: {
     }
     next.days[isoDate] = {
       ...day,
-      rows: [...withoutInstitution.filter(r => r.institutionRowId != null || r.gradeValues.length > 0), assignRow, createEmptyRow()],
+      rows: placeRemoteAssignRow(day.rows, assignRow),
     }
   }
 
   return next
+}
+
+function isEmptyScheduleAssignRow(row: UjatScheduleAssignRow): boolean {
+  return row.institutionRowId == null && row.gradeValues.length === 0
+}
+
+/**
+ * 서버 배정 행을 날짜의 행 목록에 넣는다. 빈 항목은 [추가 배정]으로만 생기므로 여기서 새로 붙이지 않는다.
+ * 같은 기관 행 자리(없으면 첫 빈 항목 자리)를 대신하고, 나머지 행(사용자가 추가·삭제한 결과)은 그대로 둔다.
+ */
+function placeRemoteAssignRow(
+  rows: readonly UjatScheduleAssignRow[],
+  assignRow: UjatScheduleAssignRow
+): UjatScheduleAssignRow[] {
+  const institutionRowId = assignRow.institutionRowId
+  let slotIndex = rows.findIndex(row => row.institutionRowId === institutionRowId)
+  if (slotIndex < 0) slotIndex = rows.findIndex(isEmptyScheduleAssignRow)
+
+  const placed: UjatScheduleAssignRow[] = []
+  rows.forEach((row, index) => {
+    if (index === slotIndex) {
+      placed.push(assignRow)
+      return
+    }
+    if (row.institutionRowId === institutionRowId) return
+    placed.push(row)
+  })
+  if (slotIndex < 0) placed.push(assignRow)
+  return placed
 }

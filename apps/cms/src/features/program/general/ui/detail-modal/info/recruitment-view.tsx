@@ -22,8 +22,9 @@ import {
 import { resolveGeneralRecruitDetailDisplayProgram } from '@/features/program/general/lib/general-recruit-overlay-to-program'
 import { isGeneralIndividualProgram } from '@/features/program/general/lib/survey-audience'
 import { isTrainedTeachersDetailProgram } from '@/features/program/trained-teachers/lib/is-trained-teachers-detail-program'
-import { canGeneralProgramRecruitmentInfoEdit } from '@/features/program/general/lib/common-info-edit-policy'
+import { canGeneralProgramRecruitmentInfoEdit, isStartedGeneralRecruitmentInfoOnly } from '@/features/program/general/lib/common-info-edit-policy'
 import { recruitmentEditTypeForDetailTab } from '@/features/program/shared/lib/program-edit-window'
+import type { LegacyRecruitmentInfoMode } from '@/features/program/general/lib/legacy-recruitment-info-save'
 import { GeneralProgramParticipantRecruitmentInfoView } from './participant-recruitment-info-view'
 import { GeneralProgramInstructorRecruitmentInfoView } from './instructor-recruitment-info-view'
 import { GeneralProgramVolunteerRecruitmentInfoView } from './volunteer-recruitment-info-view'
@@ -59,6 +60,7 @@ export function GeneralProgramRecruitmentView({
   remoteStrict = false,
   variant = 'default',
   participantDetailVariant,
+  legacyInfoMode,
 }: {
   program: Program
   activeRecruitTab: GeneralRecruitTabKey
@@ -95,6 +97,7 @@ export function GeneralProgramRecruitmentView({
    * 1사1교 상세: `company-school`(설명·썸네일·첨부 HWP·10개·총 100MB·placeholder 시안 문구).
    */
   participantDetailVariant?: DetailInfoSectionVariant
+  legacyInfoMode?: LegacyRecruitmentInfoMode | null
 }) {
   const handleOpenPreview = useCallback(() => {
     onOpenRecruitmentPreview?.(activeRecruitTab)
@@ -110,10 +113,11 @@ export function GeneralProgramRecruitmentView({
     )
   }
 
-  const recruitmentEditable = canGeneralProgramRecruitmentInfoEdit(
-    program,
-    recruitmentEditTypeForDetailTab(activeRecruitTab)
-  )
+  const recruitmentEditable = legacyInfoMode != null
+    ? legacyInfoMode !== 'blocked'
+    : canGeneralProgramRecruitmentInfoEdit(program, recruitmentEditTypeForDetailTab(activeRecruitTab))
+  const legacyInfoOnly = legacyInfoMode === 'scoped'
+  const infoOnly = legacyInfoOnly || isStartedGeneralRecruitmentInfoOnly(program, recruitmentEditTypeForDetailTab(activeRecruitTab))
   const isEditMode =
     recruitmentEditable &&
     ((activeRecruitTab === 'institutions' && isEditModeInstitutions) ||
@@ -132,6 +136,7 @@ export function GeneralProgramRecruitmentView({
     case 'institutions':
       recruitment = (
         <GeneralProgramParticipantRecruitmentInfoView
+          legacyInfoOnly={legacyInfoOnly}
           program={program}
           isEdit={isEditModeInstitutions && recruitmentEditable}
           form={isEditModeInstitutions && recruitmentEditable ? institutionsForm : undefined}
@@ -142,12 +147,13 @@ export function GeneralProgramRecruitmentView({
       participantInterviewSchedule = (
         <GeneralProgramParticipantInterviewScheduleSection
           program={program}
-          isEdit={isEditModeInstitutions && recruitmentEditable}
-          form={isEditModeInstitutions && recruitmentEditable ? institutionsForm : undefined}
+          isEdit={isEditModeInstitutions && recruitmentEditable && !infoOnly}
+          form={isEditModeInstitutions && recruitmentEditable && !infoOnly ? institutionsForm : undefined}
         />
       )
       detail = (
         <DetailInfoSection
+          legacyInfoOnly={legacyInfoOnly}
           program={resolveGeneralRecruitDetailDisplayProgram(program, 'participant', {
             strictRemote: remoteStrict,
           })}
@@ -165,6 +171,7 @@ export function GeneralProgramRecruitmentView({
     case 'instructors':
       recruitment = (
         <GeneralProgramInstructorRecruitmentInfoView
+          legacyInfoOnly={legacyInfoOnly}
           program={program}
           isEdit={isEditModeInstructors && recruitmentEditable}
           form={isEditModeInstructors && recruitmentEditable ? instructorsForm : undefined}
@@ -173,6 +180,7 @@ export function GeneralProgramRecruitmentView({
       )
       detail = (
         <InstructorDetailInfoSection
+          legacyInfoOnly={legacyInfoOnly}
           program={resolveGeneralRecruitDetailDisplayProgram(program, 'instructor', {
             strictRemote: remoteStrict,
           })}
@@ -209,8 +217,8 @@ export function GeneralProgramRecruitmentView({
             <GeneralProgramVolunteerInterviewScheduleSection
               variant={variant}
               program={program}
-              isEdit={isEditModeVolunteers && recruitmentEditable}
-              form={isEditModeVolunteers && recruitmentEditable ? volunteersForm : undefined}
+              isEdit={isEditModeVolunteers && recruitmentEditable && !infoOnly}
+              form={isEditModeVolunteers && recruitmentEditable && !infoOnly ? volunteersForm : undefined}
             />
           </div>
         </>
@@ -261,6 +269,13 @@ export function GeneralProgramRecruitmentView({
           }
         />
         <div className="recruitment-view__body">
+          {isEditMode && infoOnly && (
+            <p role="note" className="form-editor-template-field-hint-text">
+              {legacyInfoOnly
+                ? '모집 시작 이후에는 공고 게시 여부, 문의처, 비고 및 프로그램 설명을 수정할 수 있습니다. 모집 기간, 신청 설정, 본문 서식 및 파일은 조회 전용입니다.'
+                : '모집 시작 이후에는 공고 게시 여부, 모집 종료일, 문의처, 비고 및 공고 상세 정보만 수정할 수 있습니다. 기존 신청과 면접에 영향을 주는 항목은 조회 전용입니다.'}
+            </p>
+          )}
           {recruitment}
           {participantInterviewSchedule}
           <div className="detail-info-form--gap">{detail}</div>

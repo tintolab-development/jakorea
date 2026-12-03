@@ -469,6 +469,10 @@ export type ParagraphTimePickerPopoverProps = {
   minuteStep?: number
   /** opt-in: 활성 행의 분 셀렉트도 강조 */
   emphasizeActiveMinute?: boolean
+  /** opt-in: 행별로 고를 수 있는 시각. 막힌 시·분은 비활성 선택지로 보인다. */
+  isTimeAllowed?: (phase: 'start' | 'end', hour: number, minute: number) => boolean
+  /** opt-in: 「설정」 버튼만 막는다(초안 시각이 허용 범위 밖일 때). */
+  applyDisabled?: boolean
 }
 
 export function ParagraphTimePickerPopover({
@@ -498,6 +502,8 @@ export function ParagraphTimePickerPopover({
   inputSize = 'medium',
   minuteStep,
   emphasizeActiveMinute = false,
+  isTimeAllowed,
+  applyDisabled = false,
 }: ParagraphTimePickerPopoverProps) {
   const { popoverRef, popoverStyle } = useDateTimePickerPopoverLayer({
     open,
@@ -524,6 +530,11 @@ export function ParagraphTimePickerPopover({
       onMinuteChange={setM}
       minuteStep={minuteStep}
       emphasizeActiveMinute={emphasizeActiveMinute}
+      isTimeAllowed={
+        isTimeAllowed
+          ? (hour, minute) => isTimeAllowed(phase === 'end' ? 'end' : 'start', hour, minute)
+          : undefined
+      }
       getPopupContainer={() => popoverRef.current ?? document.body}
       disabled={disabled}
       hourActive={
@@ -600,7 +611,7 @@ export function ParagraphTimePickerPopover({
             variant="primary"
             size="medium"
             onClick={onApply}
-            disabled={disabled} >
+            disabled={disabled || applyDisabled} >
             설정
           </CmsButton>
         </div>

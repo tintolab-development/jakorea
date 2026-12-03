@@ -11,6 +11,7 @@ import type { UseFormReturn } from 'react-hook-form'
 import type { Program } from '@/types/domain'
 import {
   programToGeneralCommonInfoEditValues,
+  retainSponsorManagerContactIdsForSponsors,
   type GeneralProgramCommonInfoEditFormValues,
 } from '@/features/program/general/model/common-info-edit-schema'
 import {
@@ -35,12 +36,22 @@ import {
 } from '@/features/program/general/api/get-general-program-api-error'
 import { getApiErrorField } from '@/shared/lib/extract-api-error-message'
 import { resolveProgramDetailSaveApiFormField } from '@/features/program/shared/lib/program-detail-save-api-error'
+import { resolveGeneralProgramCommonInfo } from '@/features/program/general/lib/detail-common-info-display'
+import { isGeneralIndividualParticipantSelection } from '@/features/program/general/lib/survey-audience'
+import {
+  isPreEducationCurriculumSession,
+  padCurriculumSessionLabel,
+} from '@/features/program/general/lib/schedule-detail-form'
+import {
+  isSponsorContactUnselectedLabel,
+  SPONSOR_CONTACT_UNSELECTED_VALUE,
+} from '@/features/program/shared/lib/sponsor-contact-unselected-option'
 
 export const TRAINED_TEACHERS_DEDICATED_DETAIL_SAVE_KIND =
   'trained-teachers-dedicated-path' as const
 
 export type GeneralProgramCommonInfoSaveResult =
-  | { ok: true }
+  | { ok: true; unchanged?: true }
   | {
       ok: false
       kind: 'validation'
@@ -77,6 +88,106 @@ function collectDirtyFormKeys(dirtyFields: unknown): ReadonlySet<string> | undef
   return new Set(Object.keys(dirtyFields as Record<string, unknown>))
 }
 
+// RHF dirty metadata alone is insufficient: some programmatic writes omit shouldDirty.
+function equalCommonInfoFormValue(left: unknown, right: unknown): boolean {
+  if (Object.is(left, right)) return true
+  if (left == null || right == null || typeof left !== 'object' || typeof right !== 'object') {
+    return false
+  }
+  if (Array.isArray(left) || Array.isArray(right)) {
+    if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false
+  } else if (Object.getPrototypeOf(left) !== Object.prototype ||
+    Object.getPrototypeOf(right) !== Object.prototype) {
+    return false
+  }
+  const a = left as Record<string, unknown>
+  const b = right as Record<string, unknown>
+  const keys = Object.keys(a)
+  return keys.length === Object.keys(b).length &&
+    keys.every(key => Object.prototype.hasOwnProperty.call(b, key) &&
+      equalCommonInfoFormValue(a[key], b[key]))
+}
+
+/**
+ * Compare against the reset baseline, permitting only known, deterministic edit-view
+ * initialization effects. Never ignore an entire nested row or a dirty contact edit.
+ * A no-op does not persist any of these display normalizations.
+ */
+export function hasUnchangedGeneralCommonInfoValues(
+  form: Pick<UseFormReturn<GeneralProgramCommonInfoEditFormValues>, 'getValues' | 'formState'>,
+  program?: Program
+): boolean {
+  const baseline = form.formState.defaultValues
+  if (!baseline || Object.keys(baseline).length === 0) return false
+  const current = form.getValues()
+  if (equalCommonInfoFormValue(current, baseline)) return true
+
+  const expected = { ...baseline }
+  const dirty = form.formState.dirtyFields
+  if (!dirty || typeof dirty !== 'object' || Array.isArray(dirty)) return false
+  // KpiSection zeroes only counters which have no editable input for this audience.
+  if (isGeneralIndividualParticipantSelection(
+    Boolean(baseline.participantIndividual), Boolean(baseline.participantOrganization)
+  )) {
+    if (!dirty?.kpiFinalSchools && current.kpiFinalSchools === 0) expected.kpiFinalSchools = 0
+    if (!dirty?.kpiFinalClasses && current.kpiFinalClasses === 0) expected.kpiFinalClasses = 0
+  }
+  if (baseline.participantTeacherInstructor === false && !dirty?.kpiInstructorCount &&
+      current.kpiInstructorCount === 0) expected.kpiInstructorCount = 0
+  if (baseline.participantVolunteer === false && !dirty?.kpiVolunteerCount &&
+      current.kpiVolunteerCount === 0) expected.kpiVolunteerCount = 0
+
+  // CurriculumSection derives regular labels from the selected round kind.
+  // Only labels can differ here: length, order, titles, dates and content must match.
+  if (baseline.educationStructure === 'curriculum' &&
+      (baseline.sessionRound === 'single' || baseline.sessionRound === 'multi') &&
+      Array.isArray(baseline.curriculumSessions) &&
+      Array.isArray(current.curriculumSessions) &&
+      baseline.curriculumSessions.length === current.curriculumSessions.length) {
+    const round = baseline.sessionRound
+    let regularIndex = 0
+    expected.curriculumSessions = baseline.curriculumSessions.map((row, index) => {
+      if (!row || isPreEducationCurriculumSession(row)) return row
+      const label = padCurriculumSessionLabel(regularIndex++, round)
+      return current.curriculumSessions[index]?.sessionLabel === label
+        ? { ...row, sessionLabel: label }
+        : row
+    })
+  }
+
+  // BasicInfoSection filters invalid legacy contact refs on mount (shouldDirty:false).
+  // An explicit contact/sponsor selection must still take the normal write path.
+  if (program && dirty && !dirty.sponsorManagementIds && !dirty.sponsorManagerContactIds &&
+      !dirty.sponsorManagerContactId && Array.isArray(baseline.sponsorManagementIds) &&
+      Array.isArray(baseline.sponsorManagerContactIds) &&
+      baseline.sponsorManagementIds.every(id => typeof id === 'string') &&
+      baseline.sponsorManagerContactIds.every(id => typeof id === 'string')) {
+    const sponsorIds = baseline.sponsorManagementIds as string[]
+    const contactIds = baseline.sponsorManagerContactIds as string[]
+    const retained = retainSponsorManagerContactIdsForSponsors(sponsorIds, contactIds)
+    const common = resolveGeneralProgramCommonInfo(program)
+    const storedLine = common.sponsorManagerLine?.trim() || program.managerName?.trim() || ''
+    // Filtering invalid refs may leave an empty list for one render before
+    // the unselected option is inserted. Both are deterministic view states.
+    const filtered =
+      !equalCommonInfoFormValue(retained, contactIds) &&
+      equalCommonInfoFormValue(current.sponsorManagerContactIds, retained)
+    const unselected =
+      sponsorIds.length > 0 &&
+      retained.length === 0 &&
+      (!storedLine || isSponsorContactUnselectedLabel(storedLine)) &&
+      equalCommonInfoFormValue(current.sponsorManagerContactIds, [SPONSOR_CONTACT_UNSELECTED_VALUE])
+    if (
+      (filtered || unselected) &&
+      current.sponsorManagerContactId === (current.sponsorManagerContactIds[0] ?? '')
+    ) {
+      expected.sponsorManagerContactIds = current.sponsorManagerContactIds
+      expected.sponsorManagerContactId = current.sponsorManagerContactId
+    }
+  }
+  return equalCommonInfoFormValue(current, expected)
+}
+
 const EMPTY_SPONSOR_ROWS: SponsorManagementRow[] = []
 
 export function useGeneralProgramCommonInfoSave({
@@ -109,6 +220,11 @@ export function useGeneralProgramCommonInfoSave({
     try {
       if (isTrainedTeachersDetailProgram(program)) {
         return { ok: false, kind: TRAINED_TEACHERS_DEDICATED_DETAIL_SAVE_KIND }
+      }
+      // Existing incomplete legacy records must not be rewritten on an unchanged save.
+      // Actual changes still follow every existing validation and persistence guard.
+      if (isEditMode && hasUnchangedGeneralCommonInfoValues(form, program)) {
+        return { ok: true, unchanged: true }
       }
       const values = form.getValues()
       const changedFormKeys = collectDirtyFormKeys(dirtyFields)
@@ -182,6 +298,7 @@ export function useGeneralProgramCommonInfoSave({
     detailedProgramCatalog,
     paymentItemOptions,
     dirtyFields,
+    isEditMode,
   ])
 
   /** `catalogOverride`: 수정 진입 직전에 받아 둔 세부 프로그램 목록 (hook 상태가 아직 갱신 전일 때) */

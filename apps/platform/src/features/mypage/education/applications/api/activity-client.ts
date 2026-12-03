@@ -1047,6 +1047,48 @@ export async function submitPortalSurveyResponse(
   }
 }
 
+export type PortalFormRevisionBody = {
+  answers: Record<string, unknown>
+  fileObjectIdsByQuestion?: Record<string, number[]>
+}
+
+/**
+ * POST 설문·만족도 재제출 — 이미 제출한 응답(`formResponseId`)의 새 revision.
+ * 신규 제출 API로 다시 보내면 BE 중복 제출 정책에 걸려 409(`ALREADY_PROCESSED`)가 된다.
+ */
+export async function revisePortalFormResponse(
+  formResponseId: number,
+  body: PortalFormRevisionBody
+): Promise<unknown> {
+  const { data } = await axiosClient.post<unknown>(
+    `/api/portal/me/form-responses/${formResponseId}/revisions`,
+    {
+      answers: body.answers,
+      ...(body.fileObjectIdsByQuestion == null
+        ? {}
+        : { fileObjectIdsByQuestion: body.fileObjectIdsByQuestion }),
+    }
+  )
+  return unwrapEnvelope(data)
+}
+
+/** GET 내 폼 응답 상세에서 제출 답변만 — 설문·만족도 [다시 작성하기] 시 기존 답변 채움 */
+export async function fetchPortalFormResponseAnswers(
+  formResponseId: number,
+  signal?: AbortSignal
+): Promise<Record<string, unknown>> {
+  const { data } = await axiosClient.get<unknown>(
+    `/api/portal/me/form-responses/${formResponseId}`,
+    { signal }
+  )
+  const detail = unwrapEnvelope<unknown>(data)
+  if (!detail || typeof detail !== 'object' || Array.isArray(detail)) return {}
+  const answers = (detail as { answers?: unknown }).answers
+  return answers && typeof answers === 'object' && !Array.isArray(answers)
+    ? (answers as Record<string, unknown>)
+    : {}
+}
+
 export async function fetchExpenseReceipts(
   applicationType: ProgramApplicationType,
   applicationId: string,

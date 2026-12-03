@@ -3,6 +3,8 @@
  */
 
 import { Controller } from 'react-hook-form'
+import { isStartedGeneralRecruitmentInfoOnly } from '@/features/program/general/lib/common-info-edit-policy'
+import { StartedRecruitmentEndDateField } from './started-recruitment-end-date-field'
 import type { UseFormReturn } from 'react-hook-form'
 import type { Program } from '@/types/domain'
 import type { ProgramDetailEditFormValues } from '@/features/program/shared/model/program-detail-edit-schema'
@@ -41,14 +43,17 @@ export function GeneralProgramInstructorRecruitmentInfoView({
   form,
   isEdit,
   variant = 'default',
+  legacyInfoOnly = false,
 }: {
   program: Program
   form?: UseFormReturn<ProgramDetailEditFormValues>
   isEdit: boolean
   /** `general`: 일반 프로그램 상세 시안 문구·구성. 생략 시 기존(1사1교·교육받은 교사 등) 유지 */
   variant?: 'default' | 'general'
+  legacyInfoOnly?: boolean
 }) {
   const display = resolveGeneralProgramInstructorRecruitmentDisplay(program)
+  const infoOnly = legacyInfoOnly || isStartedGeneralRecruitmentInfoOnly(program, 'INSTRUCTOR')
 
   const formMode = isEdit && form ? 'edit' : 'view'
   const lifecycle = display.recruitmentStatusLifecycle
@@ -103,11 +108,12 @@ export function GeneralProgramInstructorRecruitmentInfoView({
         <DetailInfoForm title="강사 모집 정보" hideHeader mode={formMode} className={FORM_CLASS}>
           <DetailInfoForm.Row type="double">
             <DetailInfoForm.Field
+              readOnlyDisplay={infoOnly}
               label="프로그램 운영 기간"
               validationKey="recruit.instructor.programRangeSeal"
               view={display.operationPeriodLabel}
               edit={
-                isEdit && form ? (
+                isEdit && form && !infoOnly ? (
                   <Controller
                     name="instructorProgramOperationStartDate"
                     control={form.control}
@@ -144,10 +150,10 @@ export function GeneralProgramInstructorRecruitmentInfoView({
             />
             <DetailInfoForm.Field
               label="강사 모집 현황"
-              readOnlyDisplay={!(isEdit && form)}
+              readOnlyDisplay={infoOnly || !(isEdit && form)}
               view={statusView}
               edit={
-                isEdit && form ? (
+                isEdit && form && !infoOnly ? (
                   <span className="form-editor-template-field-hint-text">
                     {RECRUIT_PROGRESS_HINT}
                   </span>
@@ -158,11 +164,12 @@ export function GeneralProgramInstructorRecruitmentInfoView({
 
           <DetailInfoForm.Row type="double">
             <DetailInfoForm.Field
+              readOnlyDisplay={infoOnly}
               label="모집 대상"
               validationKey="recruit.instructor.recruitTargets"
               view={display.instructorTargetLabel}
               edit={
-                isEdit && form ? (
+                isEdit && form && !infoOnly ? (
                   <Controller
                     name="instructorTargets"
                     control={form.control}
@@ -184,11 +191,12 @@ export function GeneralProgramInstructorRecruitmentInfoView({
               }
             />
             <DetailInfoForm.Field
+              readOnlyDisplay={infoOnly}
               label="모집 대상 상세"
               validationKey="recruit.instructor.recruitTargetDetail"
               view={display.instructorTargetDetailLabel}
               edit={
-                isEdit && form ? (
+                isEdit && form && !infoOnly ? (
                   <Controller
                     name="instructorTargetDetail"
                     control={form.control}
@@ -211,10 +219,17 @@ export function GeneralProgramInstructorRecruitmentInfoView({
           <DetailInfoForm.Row type="double">
             <DetailInfoForm.Field
               label="강사 모집 기간"
+              readOnlyDisplay={legacyInfoOnly}
               validationKey="recruit.instructor.recruitRangeSeal"
               view={display.recruitmentPeriodLabel}
               edit={
-                isEdit && form ? (
+                isEdit && form && !legacyInfoOnly && infoOnly ? (
+                  <StartedRecruitmentEndDateField
+                    form={form}
+                    name="instructorApplicationEndDate"
+                    periodLabel={display.recruitmentPeriodLabel}
+                  />
+                ) : isEdit && form && !legacyInfoOnly ? (
                   <Controller
                     name="instructorApplicationStartDate"
                     control={form.control}
@@ -246,6 +261,7 @@ export function GeneralProgramInstructorRecruitmentInfoView({
               }
             />
             <DetailInfoForm.Field
+              readOnlyDisplay={infoOnly}
               label="최종 합격자 발표"
               validationKey={[
                 'recruit.instructor.finalAnnounceIso',
@@ -258,7 +274,7 @@ export function GeneralProgramInstructorRecruitmentInfoView({
                 />
               }
               edit={
-                isEdit && form ? (
+                isEdit && form && !infoOnly ? (
                   <div className="program-detail-info-tab__result-row">
                     <Controller
                       name="finalPassAnnouncementDate"

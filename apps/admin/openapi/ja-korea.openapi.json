@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "http://jakorea-homepage.ngrok.app",
+      "url": "http://localhost:8081",
       "description": "Generated server url"
     }
   ],
@@ -3586,7 +3586,8 @@
           "postalCode": {
             "type": "string",
             "maxLength": 20,
-            "minLength": 0
+            "minLength": 0,
+            "pattern": "^\\d{5}$"
           },
           "representativeName": {
             "type": "string",
@@ -3596,7 +3597,8 @@
           "businessRegistrationNumber": {
             "type": "string",
             "maxLength": 50,
-            "minLength": 0
+            "minLength": 0,
+            "pattern": "^\\d{3}-\\d{2}-\\d{5}$"
           },
           "phone": {
             "type": "string",
@@ -4350,9 +4352,7 @@
           "statNumber": {
             "type": "integer",
             "format": "int64",
-            "minimum": 0,
-            "maximum": 9007199254740991,
-            "description": "JA Worldwide reach figure; optional for legacy requests"
+            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -4400,10 +4400,7 @@
           },
           "statNumber": {
             "type": "integer",
-            "format": "int64",
-            "minimum": 0,
-            "maximum": 9007199254740991,
-            "description": "JA Worldwide reach figure; optional for legacy requests"
+            "format": "int64"
           }
         }
       },
@@ -10513,10 +10510,7 @@
           },
           "statNumber": {
             "type": "integer",
-            "format": "int64",
-            "minimum": 0,
-            "maximum": 9007199254740991,
-            "description": "JA Worldwide reach figure; optional for legacy requests"
+            "format": "int64"
           }
         }
       },

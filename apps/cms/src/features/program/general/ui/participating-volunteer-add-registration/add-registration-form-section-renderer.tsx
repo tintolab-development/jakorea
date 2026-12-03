@@ -13,7 +13,7 @@ import { HorizontalTableParagraphBody } from '@/features/template/ui/paragraph/t
 import { MultipleChoice } from '@/features/template/ui/paragraph/single-item/multiple-choice'
 import { FormParagraphSectionHeader } from '@/features/template/ui/shared/form-paragraph-section-header'
 import { PARTICIPATING_VOLUNTEER_ADD_REGISTRATION_IDS } from '@/features/program/general/lib/participating-volunteer-add-registration-draft'
-import { resolveVolunteerConsentHorizontalTableInteractionProps } from '@/features/program/shared/lib/volunteer-add-registration-consent-horizontal-table'
+import { VOLUNTEER_ADD_REGISTRATION_CONSENT_TABLE_READONLY_PROPS } from '@/features/program/shared/lib/volunteer-add-registration-consent-horizontal-table'
 import { resolveParticipatingVolunteerSeedSectionDescription } from './add-registration-section-header'
 import {
   PARTICIPATING_VOLUNTEER_ADD_REGISTRATION_PLUGIN_BODIES,
@@ -57,10 +57,8 @@ function HorizontalTableDraftParagraphSection({
   onChange: (next: HorizontalTableParagraph) => void
 }) {
   const description = resolveParticipatingVolunteerSeedSectionDescription(paragraph.paragraphDescription)
-  const tableInteraction = resolveVolunteerConsentHorizontalTableInteractionProps(
-    paragraph.id,
-    PARTICIPATING_VOLUNTEER_ADD_REGISTRATION_IDS.thirdPartyConsent
-  )
+  // 개인정보·제3자 표 본문은 읽기 전용(「제공받는 곳」은 등록된 신청 양식 값을 보여 주기만 한다)
+  const tableInteraction = VOLUNTEER_ADD_REGISTRATION_CONSENT_TABLE_READONLY_PROPS
 
   return (
     <section className="participating-volunteer-add-registration-modal__section">

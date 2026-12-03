@@ -3,10 +3,7 @@ import type { TrainedTeacherProgramDetailRequest } from '@/shared/api/generated/
 import type { TrainedTeacherProgramDetailResponse } from '@/shared/api/generated/dashboard/schemas/trainedTeacherProgramDetailResponse'
 import { parseCompatibleBoolean } from '@/features/program/trained-teachers/lib/common-info-persist'
 import { clearTeacherTrainingScheduleIfOff } from '@/features/program/trained-teachers/lib/teacher-training-schedule'
-import {
-  normalizeTeacherTrainingEducationFormat,
-  resolveTeacherTrainingScheduleName,
-} from '@/features/program/trained-teachers/lib/teacher-training-block'
+import { resolveTeacherTrainingScheduleName } from '@/features/program/trained-teachers/lib/teacher-training-block'
 
 export const TRAINED_TEACHER_INFO_CONFIG_JSON_VERSION = 1 as const
 
@@ -158,21 +155,13 @@ function readTeacherTrainingTypedFields(
     NonNullable<Program['generalCommonInfo']>,
     'teacherTrainingEducationFormat' | 'teacherTrainingSchedule'
   > = {}
-  if (Object.prototype.hasOwnProperty.call(dto, 'teacherTrainingEducationFormat')) {
-    out.teacherTrainingEducationFormat =
-      normalizeTeacherTrainingEducationFormat(dto.teacherTrainingEducationFormat) ?? null
-  }
-  if (Object.prototype.hasOwnProperty.call(dto, 'teacherTrainingSchedule')) {
-    const schedule = dto.teacherTrainingSchedule
-    out.teacherTrainingSchedule =
-      schedule != null
-        ? {
-            scheduleId: schedule.scheduleId,
-            scheduleName: schedule.scheduleName ?? null,
-            startAt: schedule.startAt ?? null,
-            endAt: schedule.endAt ?? null,
-          }
-        : null
+  const scheduleName = dto.teacherTrainingScheduleName?.trim()
+  if (scheduleName) {
+    out.teacherTrainingSchedule = {
+      scheduleName,
+      startAt: null,
+      endAt: null,
+    }
   }
   return out
 }
@@ -300,9 +289,6 @@ export function mapTrainedTeacherInfoSaveToRequest(
   payload: TrainedTeachersCommonInfoSavePayload
 ): TrainedTeacherProgramDetailRequest {
   const trainingEnabled = payload.commonInfo.teacherTrainingEnabled === true
-  const educationFormat = trainingEnabled
-    ? normalizeTeacherTrainingEducationFormat(payload.commonInfo.teacherTrainingEducationFormat)
-    : undefined
   return {
     teacherTrainingEnabled: trainingEnabled,
     educationJournalEnabled:
@@ -312,8 +298,6 @@ export function mapTrainedTeacherInfoSaveToRequest(
     teacherTrainingScheduleName: trainingEnabled
       ? resolveTeacherTrainingScheduleName(payload.commonInfo.teacherTrainingScheduleName)
       : '',
-    // 미선택이면 생략(=기존 유지). OFF 저장은 BE가 함께 지운다.
-    ...(educationFormat ? { teacherTrainingEducationFormat: educationFormat } : {}),
     configJson: serializeTrainedTeacherInfoConfigJson(payload),
   }
 }

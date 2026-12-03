@@ -27,6 +27,30 @@ function parseAnswerDisplayText(answer: FormResponseAnswerResponse): string {
   return raw
 }
 
+/**
+ * 다항목 문단(교육계획서 차시별 도입·전개·마무리 등)은 BE가 최상위 키 한 행에
+ * `{ bodyText, items: [{ id, bodyText }] }`로 저장한다. 항목 칸을 채우려면 items를 항목 id로 펼친다.
+ */
+function readNestedItemTexts(answer: FormResponseAnswerResponse): Array<[string, string]> {
+  const raw = answer.answerValueJson?.trim()
+  if (!raw) return []
+  try {
+    const parsed = JSON.parse(raw) as unknown
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return []
+    const items = (parsed as { items?: unknown }).items
+    if (!Array.isArray(items)) return []
+    return items.flatMap(item => {
+      if (!item || typeof item !== 'object') return []
+      const row = item as { id?: unknown; bodyText?: unknown }
+      const id = typeof row.id === 'string' ? row.id.trim() : ''
+      const text = typeof row.bodyText === 'string' ? row.bodyText : ''
+      return id && text.trim() !== '' ? [[id, text] as [string, string]] : []
+    })
+  } catch {
+    return []
+  }
+}
+
 function buildAnswerTextByKey(
   answers: readonly FormResponseAnswerResponse[] | null | undefined
 ): Map<string, string> {
@@ -34,6 +58,9 @@ function buildAnswerTextByKey(
   for (const answer of answers ?? []) {
     const key = answer.questionKeySnapshot?.trim()
     if (!key) continue
+    for (const [itemId, itemText] of readNestedItemTexts(answer)) {
+      map.set(itemId, itemText)
+    }
     const text = parseAnswerDisplayText(answer)
     if (text === '') continue
     map.set(key, text)

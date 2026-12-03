@@ -25,6 +25,8 @@ import {
 import { ParticipatingVolunteerAddRegistrationPluginProvider, useParticipatingVolunteerAddRegistrationPluginState } from '@/features/program/general/lib/participating-volunteer-add-registration-plugin-state'
 import { buildVolunteerParticipantRegisterRequest } from '@/features/program/general/lib/participating-volunteer-participant-register-request'
 import type { VolunteerParticipantRegisterRequest } from '@/features/program/general/api/program-progress-api-client'
+import type { VolunteerApplicationRecruitmentRef } from '@/features/program/general/lib/registered-volunteer-third-party-recipient'
+import { useRegisteredVolunteerThirdPartyRecipient } from '@/features/program/general/hooks/use-registered-volunteer-third-party-recipient'
 import { PARTICIPATING_VOLUNTEER_ADD_REGISTRATION_SECTIONS } from './participating-volunteer-add-registration/add-registration-form-section-config'
 import { ParticipatingVolunteerAddRegistrationFormSectionRenderer } from './participating-volunteer-add-registration/add-registration-form-section-renderer'
 import '@/features/template/ui/form-editor/form-editor-horizontal-table.css'
@@ -43,8 +45,33 @@ export interface ParticipatingVolunteerAddRegistrationModalProps {
    * `ujat` — UJAT 진행 현황 Figma 14672:63639: 경험 여부 「있음 / 없음」, 자유 작성 1~4번 문항 `*` 숨김. 그 외 동작은 `default`와 같다.
    */
   preset?: ParticipatingVolunteerAddRegistrationDraftPreset
+  /**
+   * 「제공받는 곳」을 읽을 봉사자 모집 행(UJAT는 반기 모집 행). 생략 시 프로그램의 봉사자 신청 양식을 표시 순서대로 본다.
+   */
+  volunteerRecruitment?: VolunteerApplicationRecruitmentRef | null
   onClose: () => void
   onConfirm: (payload: VolunteerParticipantRegisterRequest) => void | Promise<void>
+}
+
+/** 제3자 표 「제공받는 곳」 셀 — 등록된 신청 양식 값(없으면 「-」)을 읽기 전용으로 채운다. */
+function withRegisteredThirdPartyRecipient(
+  paragraphs: WritingFormParagraph[],
+  recipient: string | null
+): WritingFormParagraph[] {
+  return paragraphs.map(paragraph => {
+    if (
+      paragraph.variant !== 'horizontal_table' ||
+      paragraph.id !== PARTICIPATING_VOLUNTEER_ADD_REGISTRATION_IDS.thirdPartyConsent
+    ) {
+      return paragraph
+    }
+    const [firstRow = [], ...restRows] = paragraph.fieldDataRows ?? []
+    const [, ...restCells] = firstRow
+    return {
+      ...paragraph,
+      fieldDataRows: [[{ kind: 'text' as const, value: recipient ?? '-' }, ...restCells], ...restRows],
+    }
+  })
 }
 
 const CONSENT_PARAGRAPH_IDS = new Set<string>([
@@ -59,6 +86,7 @@ function ParticipatingVolunteerAddRegistrationModalBody({
   hideBasicInfoSection,
   zIndex = 1100,
   preset = 'default',
+  volunteerRecruitment,
   onClose,
   onConfirm,
 }: ParticipatingVolunteerAddRegistrationModalProps) {
@@ -72,6 +100,16 @@ function ParticipatingVolunteerAddRegistrationModalBody({
   )
   const [paragraphs, setParagraphs] = useState(initialDraft.paragraphs)
   const [submitting, setSubmitting] = useState(false)
+  const { recipient: registeredRecipient, loading: recipientLoading } =
+    useRegisteredVolunteerThirdPartyRecipient({
+      programId,
+      recruitment: volunteerRecruitment,
+      enabled: open,
+    })
+  const displayParagraphs = useMemo(
+    () => withRegisteredThirdPartyRecipient(paragraphs, registeredRecipient),
+    [paragraphs, registeredRecipient]
+  )
 
   useEffect(() => {
     if (!open) return
@@ -113,7 +151,7 @@ function ParticipatingVolunteerAddRegistrationModalBody({
     }
 
     if (isGeneralInstitution) {
-      const disagreedLabels = paragraphs
+      const disagreedLabels = displayParagraphs
         .filter(
           paragraph =>
             paragraph.variant === 'horizontal_table' &&
@@ -132,7 +170,7 @@ function ParticipatingVolunteerAddRegistrationModalBody({
 
     const built = buildVolunteerParticipantRegisterRequest({
       memberId: numericMemberId,
-      paragraphs,
+      paragraphs: displayParagraphs,
       pluginValues,
       hideBasicInfoSection: hideBasicInfoSection ?? false,
     })
@@ -178,7 +216,12 @@ function ParticipatingVolunteerAddRegistrationModalBody({
       <CmsButton variant="secondary" size="large" onClick={onClose} disabled={submitting}>
         닫기
       </CmsButton>
-      <CmsButton variant="primary" size="large" onClick={handleConfirm} disabled={submitting}>
+      <CmsButton
+        variant="primary"
+        size="large"
+        onClick={handleConfirm}
+        disabled={submitting || recipientLoading}
+      >
         추가 등록
       </CmsButton>
     </>
@@ -201,7 +244,7 @@ function ParticipatingVolunteerAddRegistrationModalBody({
             <ParticipatingVolunteerAddRegistrationFormSectionRenderer
               key={section.key}
               section={section}
-              paragraphs={paragraphs}
+              paragraphs={displayParagraphs}
               onParagraphChange={updateParagraph}
               sectionContext={sectionContext}
             />

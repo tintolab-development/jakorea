@@ -51,15 +51,15 @@ export function buildVolunteerAssignmentNotificationByOrganization(
   for (const row of source) {
     const organizationApplicationId = row.organizationApplicationId
     if (organizationApplicationId == null || !Number.isFinite(organizationApplicationId)) continue
-    const status = normalizeVolunteerAssignmentNotificationStatus(row.assignmentNotificationStatus)
+    const status = normalizeVolunteerAssignmentNotificationStatus(undefined)
     if (status == null) continue
     const key = String(Math.trunc(organizationApplicationId))
     const previous = byOrganization.get(key)
     if (previous && STATUS_PRIORITY[previous.status] >= STATUS_PRIORITY[status]) continue
     byOrganization.set(key, {
       status,
-      sentAt: row.assignmentNotificationSentAt?.trim() || null,
-      scheduledAt: row.assignmentNotificationScheduledAt?.trim() || null,
+      sentAt: null,
+      scheduledAt: null,
     })
   }
   return byOrganization

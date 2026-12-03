@@ -70,10 +70,13 @@ export function UjatRecruitVolunteerDetailInfoParagraph(props: UjatRecruitParagr
       <VolunteerDetailInfoSection
         program={props.program}
         isEditMode={mode === 'edit'}
+        mediaReadOnly={props.startedInfoOnly}
         form={props.form}
         onRegisterGetAdditionalContentHtml={props.onRegisterGetAdditionalContentHtml}
         sectionTitle={props.sectionTitle}
         sectionTitleOnly
+        // 저장하지 않은 항목은 '-' — 예시 문구(mock 기본값)를 조회에만 띄우면 수정 시 사라져 보인다(학교 모집과 동일)
+        emptyReadDisplay="dash"
         // UJAT 등록 위저드 — 시안(4082:105354·105632) placeholder·썸네일 「파일 선택」. 프로그램 상세는 생략(기존 문구)
         placeholderOverrides={
           registrationFormDesign ? RECRUIT_TEMPLATE_DETAIL_PLACEHOLDERS : undefined
@@ -81,6 +84,8 @@ export function UjatRecruitVolunteerDetailInfoParagraph(props: UjatRecruitParagr
         thumbnailButtonLabel={
           registrationFormDesign ? RECRUIT_TEMPLATE_UJAT_THUMBNAIL_BUTTON_LABEL : undefined
         }
+        // 등록 위저드·프로그램 상세 모두 스크롤되는 전체 화면 모달 — 에디터 높이 조절을 모달 높이로 묶지 않는다.
+        resizeInScrollableContainer
         hideFormHeader={props.hideSectionHeader}
       />
     )

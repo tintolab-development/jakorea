@@ -53,6 +53,8 @@ type UjatEducationDocumentFillModalProps = {
   scheduleId: number | null
   applicationType: ProgramApplicationType | null | undefined
   applicationId: string | null | undefined
+  /** 「봉사자 정보」 칸 값 */
+  userInfoValues?: Record<string, string>
   onClose: () => void
 }
 
@@ -65,6 +67,7 @@ export function UjatEducationDocumentFillModal({
   scheduleId,
   applicationType,
   applicationId,
+  userInfoValues,
   onClose,
 }: UjatEducationDocumentFillModalProps) {
   const title = kind ? ujatEducationDocumentTitle(kind) : '교육 문서'
@@ -333,6 +336,7 @@ export function UjatEducationDocumentFillModal({
                 readOnly={readOnly}
                 onDownloadFile={handleDownloadFile}
                 downloadingFileObjectId={downloadingFileObjectId}
+                userInfoValues={userInfoValues}
               />
               {readOnly ? null : (
                 <div className={styles.actions}>

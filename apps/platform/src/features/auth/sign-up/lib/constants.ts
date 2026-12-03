@@ -35,6 +35,8 @@ export const schoolGradeOptions = [
   '10학년',
   '11학년',
   '12학년',
+  '졸업예정',
+  '졸업유예',
 ] as const
 
 export type SchoolGrade = (typeof schoolGradeOptions)[number]

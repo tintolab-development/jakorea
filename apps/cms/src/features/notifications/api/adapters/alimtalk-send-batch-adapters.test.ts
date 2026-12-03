@@ -275,6 +275,7 @@ describe('alimtalk-send-batch-adapters placeholders', () => {
               participantTypes: [],
               memberTypes: ['GENERAL'],
               sourceMode: 'SERVER_RESOLVED',
+              manualInputRequired: false,
             },
             {
               key: '프로그램명',
@@ -287,6 +288,7 @@ describe('alimtalk-send-batch-adapters placeholders', () => {
               participantTypes: [],
               memberTypes: [],
               sourceMode: 'SERVER_RESOLVED',
+              manualInputRequired: true,
             },
             {
               key: '알림 링크 경로',
@@ -299,6 +301,7 @@ describe('alimtalk-send-batch-adapters placeholders', () => {
               participantTypes: [],
               memberTypes: [],
               sourceMode: 'MANUAL_ALLOWED',
+              manualInputRequired: false,
             },
             {
               key: '서비스 탈퇴일시',
@@ -311,6 +314,7 @@ describe('alimtalk-send-batch-adapters placeholders', () => {
               participantTypes: [],
               memberTypes: [],
               sourceMode: 'EVENT_ONLY',
+              manualInputRequired: false,
             },
           ],
         },
@@ -325,6 +329,7 @@ describe('alimtalk-send-batch-adapters placeholders', () => {
         programGroups: [],
         memberTypes: ['GENERAL'],
         sourceMode: 'SERVER_RESOLVED',
+        manualInputRequired: false,
       }),
       expect.objectContaining({
         key: '프로그램명',
@@ -332,6 +337,8 @@ describe('alimtalk-send-batch-adapters placeholders', () => {
         requiresProgram: true,
         programGroups: ['GENERAL'],
         sourceMode: 'SERVER_RESOLVED',
+        // BE manualInputRequired를 그대로 옮긴다(대상 프로그램 미선택 직접 입력 판단 SSOT)
+        manualInputRequired: true,
       }),
       expect.objectContaining({
         key: '알림 링크 경로',

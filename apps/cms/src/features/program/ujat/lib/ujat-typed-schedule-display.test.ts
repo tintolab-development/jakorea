@@ -141,6 +141,19 @@ describe('UJAT 상세 조회 — 사전교육·해단식 일정 날짜별 묶음
     expect(lines[1]).toMatch(/^.+ : 2026\.02\.27/)
   })
 
+  it('한 날짜 안의 지역은 고른 순서가 아니라 지역 관리 순서로 보인다', () => {
+    const text = resolveUjatHalfScheduleGroupedTextFromTypedDetail(
+      withPreRows([
+        preRow(1, 'INCHEON', '2026-02-25'),
+        preRow(2, 'DAEGU', '2026-02-25'),
+        preRow(3, 'SEOUL', '2026-02-25'),
+      ]),
+      'h1',
+      'pre'
+    )
+    expect(text).toBe('서울, 인천, 대구 : 2026.02.25(수)')
+  })
+
   it('지역·날짜가 모두 없는 행은 빼고, 일정이 없으면 - 를 돌려준다', () => {
     expect(
       resolveUjatHalfScheduleGroupedTextFromTypedDetail(withPreRows([preRow(1, null, null)]), 'h1', 'pre')

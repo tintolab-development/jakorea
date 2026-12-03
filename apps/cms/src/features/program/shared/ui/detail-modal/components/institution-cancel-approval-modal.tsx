@@ -19,6 +19,10 @@ export type InstitutionCancelApprovalModalProps = {
   zIndex?: number
   /** 기본 three(즉시·발표일에 맞춰서·직접 설정). 1사1교는 발표일이 없어 two */
   notifyTimingOptions?: 'two' | 'three'
+  /** 목록 행(ApplicantSchoolRow)이 없는 화면(UJAT 등) — 기관명 */
+  subjectName?: string
+  /** 목록 행이 없는 화면 — 승인 알림 발송 여부로 고른 문구 분기 */
+  notifyVariant?: InstitutionCancelApprovalNotifyVariant
 }
 
 export function resolveInstitutionCancelApprovalNotifyVariantFromRow(
@@ -35,9 +39,11 @@ export function InstitutionCancelApprovalModal({
   onConfirm,
   zIndex,
   notifyTimingOptions,
+  subjectName,
+  notifyVariant,
 }: InstitutionCancelApprovalModalProps) {
-  const variant = resolveInstitutionCancelApprovalNotifyVariantFromRow(institution)
-  const schoolName = institution?.schoolName ?? ''
+  const variant = notifyVariant ?? resolveInstitutionCancelApprovalNotifyVariantFromRow(institution)
+  const schoolName = subjectName ?? institution?.schoolName ?? ''
 
   return (
     <PermissionModal

@@ -37,6 +37,24 @@
   padding-bottom: 0;
 }
 
+/*
+ * 지역별 교육 배정 봉사자 0명 — '-' 자리표시 행 표가 본문 높이를 채운다(Figma 17468:382416).
+ * 본문·info-tab을 세로 flex로 바꿔 남는 높이를 표(region/assignment-table.css)에 넘긴다.
+ */
+.ujat-program-detail-fullpage-modal
+  .detail-fullpage-modal__content:has(.ujat-region-assignment-table__frame--empty) {
+  display: flex;
+  flex-direction: column;
+}
+
+.ujat-program-detail-fullpage-modal
+  .detail-fullpage-modal__content:has(.ujat-region-assignment-table__frame--empty)
+  > .program-detail-fullpage-modal__info-tab {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
 /* 공통 정보 — 탭 없이 상단 액션만 (스크린샷) */
 .ujat-program-detail-fullpage-modal .ujat-detail-modal__info-header {
   flex-shrink: 0;

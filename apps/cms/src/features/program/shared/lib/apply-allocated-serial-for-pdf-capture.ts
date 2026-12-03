@@ -59,7 +59,7 @@ export async function applyAllocatedSerialForPdfCapture(args: {
   if (!isIssuedCertificateSerial(serialNumber) || issueId == null) {
     throw new CertificateSerialAllocateError('고유번호 응답이 올바르지 않습니다.')
   }
-  const issuedAt = parseCertificateIssuedAt(allocated.issuedAt)
+  const issuedAt = parseCertificateIssuedAt(undefined)
   flushSync(() => {
     args.applySerial(serialNumber)
     args.applyIssuedAt?.(issuedAt ?? new Date())

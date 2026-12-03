@@ -19,7 +19,7 @@ export interface OrganizationApplicationListItemResponse {
   programName?: string;
   programType?: string;
   recruitmentId?: number;
-  /** 응답 필드. 학교 연 1회 신청은 null. 명시적 volunteer recruit_term이 있을 때만 FIRST_HALF|SECOND_HALF. 목록 쿼리 recruitHalf는 이 값 등호가 아니라 확정 session 교육일 학기 필터. */
+  /** 응답 필드. 학교 연 1회 신청은 null. 명시적 volunteer recruit_term이 있을 때만 FIRST_HALF|SECOND_HALF. 목록 쿼리 recruitHalf는 이 값 등호가 아니라 확정 session 교육일 학기 필터(판정 순서: program_schedule.term → halfPlans MAIN_EDUCATION 반기 기간 → schedule 이름 → Asia/Seoul 달력월). */
   recruitHalf?: OrganizationApplicationListItemResponseRecruitHalf;
   organizationId?: number;
   organizationName?: string;
@@ -48,6 +48,7 @@ export interface OrganizationApplicationListItemResponse {
   grade?: string | null;
   regionSido?: string;
   regionSigungu?: string;
+  /** 임시 배정 또는 승인 후 확정 진행일. recruitHalf를 지정한 목록 조회는 해당 교육 반기의 일정만 반환하며, 미지정 시 전체 일정. scheduleDate는 기관 포함 조건이며 해당 반기 일정 전체를 유지합니다. */
   sessions?: Session[];
   /** 신청자가 고른 교육 진행 희망일. UJAT은 신청서 「교육 진행 희망일」 원문과 왕복하며 startAt(Asia/Seoul 해당일 00:00)이 날짜 열 O/- 의 SSOT. 빈 배열이면 해당 열은 전부 -. 임시배정·승인 후 확정 진행일은 sessions[].startAt. 다른 컬럼으로 채우지 않음. */
   preferredEducationSchedules?: PreferredEducationScheduleResponse[];
@@ -60,7 +61,7 @@ export interface OrganizationApplicationListItemResponse {
   affiliatedFinancialCompany?: string | null;
   /** UJAT 교육 지역 코드. 배정 슬롯 또는 신청 지역 답이 하나의 코드로 모이면 그 코드. 없으면 null. regionSido로 대체하지 않음 */
   educationRegionCode?: string | null;
-  /** UJAT 일정 확인 상태. 저장값이 없으면 null. institution_checking으로 기본값을 넣지 않음 */
+  /** 일정 확인 상태. 미매핑·UJAT 외 null. 임시 배정(TEMP_ASSIGNED) 후 기관 확인 상태가 없으면 institution_checking, 임시 배정 전이면 null. temporaryAssignmentStatus를 대체하지 않음 */
   scheduleConfirmStatus?: OrganizationApplicationListItemResponseScheduleConfirmStatus;
   /** 신청에 배정된 강사 수. 0명이면 null */
   assignedInstructorCount?: number | null;

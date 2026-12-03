@@ -16,4 +16,6 @@ export interface IndividualSettlementReviewRevision {
   reviewedAt?: string | null;
   reviewedByAdminId?: number | null;
   items: IndividualSettlementReviewItem[];
+  /** 이 Revision 제출 시점의 참여 기관명(document_context_snapshot.institutionName). 개인형(GENERAL_INDIVIDUAL) 프로그램은 항상 null, 기관형에서 저장된 값이 없으면 null. */
+  institutionName?: string | null;
 }

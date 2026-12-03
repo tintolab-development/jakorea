@@ -11,6 +11,13 @@ import {
   PRE_EDUCATION_HEADING_LABEL,
 } from '@/features/program/general/lib/schedule-detail-form'
 import { useUjatEducationRegions } from '@/features/program/ujat/hooks/use-ujat-education-regions'
+import { useCmsAlert } from '@/shared/ui'
+import { ujatScheduleDatePatch, ujatSchedulePickerRange } from '@/features/program/ujat/lib/ujat-schedule-clock'
+import {
+  groupUjatRegionDateRows, hasLinkedUjatSchedule, nextUjatRegionRowOrder,
+  replaceUjatRegionGroupRegions, isConcreteUjatRegionCode, resolveUjatRegionSelectChange,
+  ujatRegionSelectValue, UJAT_SELECT_ALL_REGIONS, withUjatStageFields,
+} from '@/features/program/ujat/lib/ujat-region-date-rows'
 import {
   type UjatEducationDelivery,
   type UjatHalfSemesterKey,
@@ -160,80 +167,155 @@ function TypedRegionDateMultiScheduleRows({
   form: UjatScheduleForm
   detail: UjatTypedDetail | undefined
 }) {
-  const { regions } = useUjatEducationRegions()
-  // 등록 양식 시안(4082:104345·5767:194428): 교육 지역 셀렉트 320 · 일정 캘린더 240 — 프로그램 상세는 기존 360 유지
+  const { activeRegions, activeRegionsReady } = useUjatEducationRegions()
+  const regionOptions = activeRegions.filter(
+    region => isConcreteUjatRegionCode(region.key) && region.label.trim() !== '전체'
+  )
+  const activeRegionKeys = regionOptions.map(region => region.key)
+  const { showAlert } = useCmsAlert()
   const registrationFormDesign = useRegistrationFormDesign()
   const regionSelectWidth = registrationFormDesign ? 320 : 360
   const datePickerWidth = registrationFormDesign ? 240 : 360
+  const [emptyRow] = useState(() => newTypedScheduleRow(half, section, 1, registrationFormDesign))
   const rows = typedRowsFor(detail, half, section)
-  const visibleRows =
-    rows.length > 0 ? rows : [newTypedScheduleRow(half, section, 1, registrationFormDesign)]
+  const visibleRows = rows.length > 0 ? rows : [emptyRow]
+  const groups = groupUjatRegionDateRows(visibleRows)
 
-  const updateRow = (rowId: string, patch: Partial<UjatTypedScheduleRow>) => {
-    updateTypedRows(form, half, section, current => {
-      const source = current.length > 0 ? current : visibleRows
-      return source.map(row => (row.rowId === rowId ? { ...row, ...patch } : row))
-    })
-  }
+  const showLinkedScheduleAlert = () => showAlert({
+    title: '일정을 확인해 주세요',
+    content: '실제 교육 일정이 연결된 지역이나 날짜는 이 화면에서 삭제 또는 변경할 수 없습니다. 연결된 교육 일정을 먼저 확인해 주세요.',
+  })
 
   return (
     <div className="half-education-schedule__schedule-rows">
-      {visibleRows.map((row, index) => (
-        <div key={row.rowId ?? index} className="detail-info-form-inputs-wrapper half-education-schedule__schedule-row">
-          <CmsSelect
-            inputSize="small"
-            placeholder="교육 지역을 선택해 주세요"
-            options={regions.map(region => ({ label: region.label, value: region.key }))}
-            value={row.regionCode ?? undefined}
-            onChange={value => updateRow(String(row.rowId), { regionCode: value == null ? null : String(value) })}
-            style={{ width: regionSelectWidth }}
-          />
-          <DetailInfoForm.InputsSeparator />
-          <ParagraphDatePicker
-            inputSize="small"
-            mode="single"
-            presetMode="schedule"
-            customizable={false}
-            suppressAutoTodayWhenEmpty
-            placeholder="일정을 선택해 주세요"
-            value={row.startDate ? dayjs(row.startDate) : null}
-            onChange={next => {
-              const iso = next?.format('YYYY-MM-DD') ?? null
-              updateRow(String(row.rowId), { startDate: iso, endDate: iso, dates: iso ? [iso] : [] })
-            }}
-            width={datePickerWidth}
-          />
-          {index === 0 ? (
-            <AddScheduleRowButton
-              onClick={() =>
-                updateTypedRows(form, half, section, current => [
-                  ...(current.length > 0 ? current : visibleRows),
-                  newTypedScheduleRow(
-                    half,
-                    section,
-                    (current.length || visibleRows.length) + 1,
-                    registrationFormDesign
-                  ),
-                ])
-              }
-            />
-          ) : (
-            <ItemDeleteButton
-              className="item-delete-button"
-              aria-label="진행 일정 행 삭제"
-              onClick={event => {
-                event.stopPropagation()
-                updateTypedRows(form, half, section, current =>
-                  current.filter(item => item.rowId !== row.rowId).map((item, itemIndex) => ({
-                    ...item,
-                    displayOrder: itemIndex + 1,
-                  }))
+      {groups.map((group, index) => {
+        const row = group.rows[0]!
+        const ids = group.rows.map(item => String(item.rowId))
+        const linked = group.rows.some(hasLinkedUjatSchedule)
+        const clockRange = ujatSchedulePickerRange(row)
+        const writeDate = (range: [Dayjs, Dayjs] | null) => {
+          const patch = ujatScheduleDatePatch(range)
+          if (!patch) {
+            showAlert({ title: '일정을 확인해 주세요', content: '같은 날짜의 시작·종료 시간을 올바르게 선택해 주세요.' })
+            return
+          }
+          const source = typedRowsFor(form.getValues(), half, section)
+          const currentRows = source.length ? source : visibleRows
+          const members = currentRows.filter(item => ids.includes(String(item.rowId)))
+          if (members.length !== ids.length) return
+          if (members.some(hasLinkedUjatSchedule)) {
+            if (members.some(item => (item.startDate ?? null) !== patch.startDate ||
+              (item.endDate ?? null) !== patch.endDate ||
+              (item.startTime ?? null) !== patch.startTime ||
+              (item.endTime ?? null) !== patch.endTime)) showLinkedScheduleAlert()
+            return
+          }
+          updateTypedRows(form, half, section, current =>
+            (current.length ? current : visibleRows).map(item =>
+              ids.includes(String(item.rowId)) ? { ...item, ...patch } : item
+            )
+          )
+        }
+        return (
+          <div key={row.rowId ?? index} className="detail-info-form-inputs-wrapper half-education-schedule__schedule-row">
+            <CmsSelect
+              mode="multiple"
+              withAllOption={false}
+              inputSize="small"
+              placeholder="교육 지역을 선택해 주세요"
+              disabled={!activeRegionsReady}
+              loading={!activeRegionsReady}
+              options={[
+                ...(activeRegionKeys.length > 0
+                  ? [{ label: '전체', value: UJAT_SELECT_ALL_REGIONS }]
+                  : []),
+                ...regionOptions.map(region => ({ label: region.label, value: region.key })),
+                ...group.regionCodes.filter(code =>
+                  isConcreteUjatRegionCode(code) && !activeRegionKeys.includes(code)
+                ).map(code => ({ label: code, value: code })),
+              ]}
+              value={ujatRegionSelectValue(group.regionCodes, activeRegionKeys)}
+              onChange={value => {
+                if (!activeRegionsReady) return
+                const source = typedRowsFor(form.getValues(), half, section)
+                const currentRows = source.length ? source : visibleRows
+                const currentRegions = currentRows
+                  .filter(item => ids.includes(String(item.rowId)))
+                  .flatMap(item => item.regionCode ? [item.regionCode] : [])
+                const selected = resolveUjatRegionSelectChange(
+                  currentRegions,
+                  Array.isArray(value) ? value.map(String) : [],
+                  activeRegionKeys
                 )
+                const result = replaceUjatRegionGroupRegions(
+                  currentRows,
+                  ids,
+                  selected,
+                  order => newTypedScheduleRow(half, section, order, registrationFormDesign).rowId!
+                )
+                if (!result.ok) {
+                  if (result.reason === 'LINKED_SCHEDULE') showLinkedScheduleAlert()
+                  else showAlert({ title: '일정을 확인해 주세요', content: '일정이 변경되었습니다. 다시 선택해 주세요.' })
+                  return
+                }
+                updateTypedRows(form, half, section, () => result.rows)
               }}
+              style={{ width: regionSelectWidth }}
             />
-          )}
-        </div>
-      ))}
+            <DetailInfoForm.InputsSeparator />
+            <ParagraphDatePicker
+              inputSize="small"
+              mode="single"
+              presetMode="schedule"
+              customizable={false}
+              suppressAutoTodayWhenEmpty
+              placeholder="일정을 선택해 주세요"
+              showPeriodToggle={false}
+              value={clockRange?.[0] ?? (row.startDate ? dayjs(row.startDate) : null)}
+              appliedSurfaceRange={clockRange}
+              appliedSurfaceWithTime={clockRange != null}
+              onRangeChange={writeDate}
+              onChange={next => {
+                if (next == null) writeDate(null)
+              }}
+              width={datePickerWidth}
+            />
+            {index === 0 ? (
+              <AddScheduleRowButton
+                onClick={() =>
+                  updateTypedRows(form, half, section, current => {
+                    const source = current.length ? current : visibleRows
+                    return [
+                      ...source,
+                      withUjatStageFields(
+                        newTypedScheduleRow(
+                          half, section, nextUjatRegionRowOrder(source), registrationFormDesign
+                        ),
+                        source[0]
+                      ),
+                    ]
+                  })
+                }
+              />
+            ) : (
+              <ItemDeleteButton
+                className="item-delete-button"
+                aria-label="진행 일정 행 삭제"
+                onClick={event => {
+                  event.stopPropagation()
+                  if (linked) {
+                    showLinkedScheduleAlert()
+                    return
+                  }
+                  updateTypedRows(form, half, section, current =>
+                    current.filter(item => !ids.includes(String(item.rowId)))
+                  )
+                }}
+              />
+            )}
+          </div>
+        )
+      })}
     </div>
   )
 }

@@ -2,10 +2,11 @@
  * UJAT 프로그램 상세 풀페이지 모달 — `/programs/ujat?programId=…&lnb=…&tab=…`
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Spin, Typography } from 'antd'
+import { isAxiosError } from 'axios'
 import { DetailFullPageModal } from '@/shared/ui/detail-fullpage-modal'
 import { DetailFullpageBreadcrumb } from '@/shared/ui/detail-fullpage-breadcrumb'
 import {
@@ -52,6 +53,7 @@ import {
 import { useUjatEducationProgressVolunteerDetail } from './progress/volunteers/detail/use-detail'
 import { UjatInstitutionScheduleConfirmDetailPage } from './application-institution/schedule-confirm/detail-page'
 import type { Program } from '@/types/domain'
+import type { ProgramDetailEditFormValues } from '@/features/program/shared/model/program-detail-edit-schema'
 import {
   isUjatVolunteerApplicantDetailTab,
   parseUjatDetailLnb,
@@ -106,10 +108,17 @@ import { queryKeys as ujatProgramQueryKeys } from '@/features/program/ujat/api/q
 import { detail as fetchUjatProgramRemoteById } from '@/features/program/ujat/api/service'
 import {
   EMPTY_UJAT_TYPED_DETAIL,
-  syncUjatTypedDetailPhysicalSchedulesRemote,
-  updateUjatTypedDetailHalfRemote,
+  fetchUjatPhysicalScheduleDatesRemote,
+  fetchUjatTypedDetailRemote,
+  readUjatTypedSaveFailure,
+  saveUjatTypedEducationHalvesRemote,
   type UjatTypedDetail,
+  type UjatTypedSemesterType,
 } from '@/features/program/ujat/api/typed-detail-client'
+import {
+  adoptUjatTypedServerLinks,
+  mergeUjatPendingSyncHalves,
+} from '@/features/program/ujat/lib/typed-save-recovery'
 import { normalizeUjatTypedDetailForWrite } from '@/features/program/ujat/lib/ujat-typed-detail'
 import {
   omitRecruitmentTabScheduleFields,
@@ -136,7 +145,22 @@ import { UjatProgramDetailCommonInfoView } from './info/ujat-program-detail-comm
 import {
   canUjatProgramInfoEdit,
   canUjatRecruitmentInfoEdit,
+  isStartedUjatRecruitmentInfoOnly,
+  resolveUjatRecruitmentInfoRow,
 } from './info/ujat-program-info-edit'
+import {
+  buildStartedUjatRecruitmentInfoPlan,
+  captureStartedUjatRecruitmentSession,
+  persistStartedUjatRecruitmentInfo,
+  canRepresentStartedUjatInterviewConfig,
+  StartedUjatRecruitmentRefetchError,
+  type StartedUjatRecruitmentSession,
+} from '@/features/program/ujat/lib/started-ujat-recruitment-info-save'
+import {
+  buildUjatInstitutionEducationTargetSave,
+  captureUjatInstitutionEducationTargetSession,
+  type UjatInstitutionEducationTargetSession,
+} from '@/features/program/ujat/lib/ujat-institution-education-target-save'
 import {
   defaultEducationProgressTabForHalf,
   educationProgressScreenTitle,
@@ -150,7 +174,6 @@ import {
 } from './application-institution/tabs'
 import {
   formatUjatRegistrationRequiredFieldReasons,
-  listIncompleteUjatProgramRecruitmentInterviewScheduleRequiredFields,
   listIncompleteUjatProgramRecruitmentTypedRequiredFields,
 } from '@/features/program/ujat/lib/ujat-program-registration-required-fields'
 import {
@@ -170,11 +193,21 @@ import {
   PROGRAM_TYPE_SETTINGS_CHANGE_BLOCKED_MESSAGE,
   PROGRAM_TYPE_SETTINGS_CHANGE_BLOCKED_TITLE,
 } from '@/shared/lib/program-edit-window-error-message'
-import { useCmsAlert } from '@/shared/ui'
+import { useCmsAlert, showUpdateCompletedAlert } from '@/shared/ui'
 import { extractApiErrorMessage, getApiErrorCode } from '@/shared/lib/extract-api-error-message'
+import {
+  formatUjatTypedScheduleSaveError,
+  UJAT_TYPED_SCHEDULE_SAVE_DETAIL_ERROR_CODES,
+} from '@/features/program/ujat/lib/typed-schedule-save-error'
+import { showGlobalApiErrorAlert } from '@/shared/lib/show-global-api-error-alert'
 import { UJAT_NOTICE_EXPOSURE_TIMING_INVALID_CODE } from '@/features/template/lib/ujat-volunteer-notice-exposure'
-import { overlayRecordToInterviewConfig } from '@/features/program/ujat/lib/recruitment-typed-contract'
-import { getRecruitTypedInterviewRecord } from '@/features/template/ui/form-set/application-form/volunteer/lib/interview-schedule-overlay-sync'
+import { resolveUjatRecruitmentEditInterviewConfig } from '@/features/program/ujat/lib/recruitment-typed-contract'
+import {
+  fetchUjatInterviewSelectedSlots,
+  type UjatInterviewSelectedSlot,
+} from '@/features/program/ujat/api/interview-selected-slots'
+import { isGuardedUjatMediaBusy } from '@/features/program/ujat/api/guarded-recruitment-media'
+import { getRecruitTypedInterviewRecordForScope } from '@/features/program/shared/lib/recruit-typed-interview-record-bridge'
 import { ujatVolunteerRecruitInterviewNamespace } from '@/features/program/ujat/lib/ujat-recruit-volunteer-half-overlay'
 import { beginBlockingOverlay } from '@/shared/ui/blocking-overlay-store'
 import { ProgramEditInfoActions } from '@/features/program/shared/ui/program-edit-info-actions'
@@ -202,6 +235,13 @@ import { resolveRecruitmentFinalAnnouncementAt } from '@/features/program/shared
 const TAB_PARAM = 'tab'
 const LNB_PARAM = 'lnb'
 const EDIT_PARAM = 'edit'
+/** 부분 저장 뒤 최신 문서를 확보하지 못해 교육 일정 저장을 막을 때 던진다(요청은 보내지 않는다). */
+class UjatEducationScheduleReloadRequiredError extends Error {
+  constructor() {
+    super('ujatEducationScheduleReloadRequired')
+    this.name = 'UjatEducationScheduleReloadRequiredError'
+  }
+}
 const UJAT_DETAIL_QUERY_PARAMS = [
   'programId',
   LNB_PARAM,
@@ -599,6 +639,10 @@ function UjatProgramDetailFullPageModalContent({
     defaultValues: EMPTY_UJAT_TYPED_DETAIL,
   })
   const educationScheduleBaselineRef = useRef<UjatTypedDetail>(EMPTY_UJAT_TYPED_DETAIL)
+  /** 부분 저장 뒤 실제 일정 동기화를 다시 확인할 반기. 저장이 모두 성공하면 비운다. */
+  const educationSchedulePendingSyncRef = useRef<UjatTypedSemesterType[]>([])
+  /** 부분 저장 뒤 최신 문서를 확보하지 못했으면 상세를 다시 불러오기 전까지 교육 일정 저장을 막는다. */
+  const educationScheduleReloadRequiredRef = useRef(false)
   const resetEducationScheduleForm = educationScheduleForm.reset
 
   useEffect(() => {
@@ -606,11 +650,46 @@ function UjatProgramDetailFullPageModalContent({
     if (searchParams.get(EDIT_PARAM) === 'info') return
     const next = displayProgram.ujatTypedDetail ?? EMPTY_UJAT_TYPED_DETAIL
     educationScheduleBaselineRef.current = next
+    educationScheduleReloadRequiredRef.current = false
     resetEducationScheduleForm(next)
   }, [displayProgram, resetEducationScheduleForm, searchParams])
 
+  /**
+   * 교육 일정 저장이 중간에 실패했을 때(BE #241 부분 저장).
+   * 서버에 반영된 것이 없으면 그대로 둔다. 일부라도 반영됐으면 최신 문서를 다시 받아
+   * 사용자 초안은 유지하고 서버 소유 값(revision·실제 일정 연결)만 반영한다.
+   * 다른 관리자 변경(revision 충돌)이거나 다시 받지 못하면 자동 재시도·덮어쓰기 없이 다시 불러오기를 요구한다.
+   */
+  const recoverUjatEducationSchedulePartialSave = useCallback(
+    async (id: string, error: unknown, attemptedHalves: readonly UjatTypedSemesterType[]) => {
+      const failure = readUjatTypedSaveFailure(error)
+      if (!failure || failure.completedWrites === 0) return
+      educationSchedulePendingSyncRef.current = mergeUjatPendingSyncHalves(
+        educationSchedulePendingSyncRef.current,
+        attemptedHalves
+      )
+      void queryClient.invalidateQueries({ queryKey: ujatProgramQueryKeys.detail('remote', id) })
+      invalidateUjatProgramListCaches(queryClient)
+      if (getApiErrorCode(error) === 'UJAT_TYPED_DETAIL_REVISION_CONFLICT') {
+        educationScheduleReloadRequiredRef.current = true
+        return
+      }
+      try {
+        const latest = await fetchUjatTypedDetailRemote(id)
+        educationScheduleBaselineRef.current = latest
+        educationScheduleForm.reset(adoptUjatTypedServerLinks(educationScheduleForm.getValues(), latest))
+      } catch {
+        educationScheduleReloadRequiredRef.current = true
+      }
+    },
+    [educationScheduleForm, queryClient]
+  )
+
   const persistUjatEducationSchedule = useCallback(
     async (id: string) => {
+      if (educationScheduleReloadRequiredRef.current) {
+        throw new UjatEducationScheduleReloadRequiredError()
+      }
       const snapshot = normalizeUjatTypedDetailForWrite(educationScheduleForm.getValues())
       const baseline = normalizeUjatTypedDetailForWrite(educationScheduleBaselineRef.current)
       const changedHalves = (['FIRST_HALF', 'SECOND_HALF'] as const).filter(semesterType => {
@@ -618,30 +697,29 @@ function UjatProgramDetailFullPageModalContent({
         const baselineHalfPlan = baseline.halfPlans?.find(item => item.semesterType === semesterType)
         return JSON.stringify(halfPlan ?? null) !== JSON.stringify(baselineHalfPlan ?? null)
       })
-      if (changedHalves.length === 0) {
+      const syncHalves = educationSchedulePendingSyncRef.current
+      if (changedHalves.length === 0 && syncHalves.length === 0) {
         return snapshot
       }
-      let current = snapshot
-      let expectedRevision = snapshot.revision ?? 0
-      for (const semesterType of changedHalves) {
-        const halfPlan = current.halfPlans?.find(item => item.semesterType === semesterType) ?? {
-          semesterType,
-          stages: [],
-        }
-        current = await updateUjatTypedDetailHalfRemote(
-          id,
-          semesterType,
-          expectedRevision,
-          halfPlan
-        )
-        expectedRevision = current.revision ?? expectedRevision
+      // 실제 일정 날짜로 기존 일정 id를 대응하고, 계획과 다른 연결 일정만 다시 보낸다.
+      const physicalDateById = await fetchUjatPhysicalScheduleDatesRemote(id)
+      let current: UjatTypedDetail
+      try {
+        current = await saveUjatTypedEducationHalvesRemote(id, snapshot, changedHalves, baseline, {
+          syncHalves,
+          physicalDateById,
+          skipGlobalErrorAlert: true,
+        })
+      } catch (error) {
+        await recoverUjatEducationSchedulePartialSave(id, error, [...changedHalves, ...syncHalves])
+        throw error
       }
-      current = await syncUjatTypedDetailPhysicalSchedulesRemote(id, current, changedHalves)
+      educationSchedulePendingSyncRef.current = []
       educationScheduleBaselineRef.current = current
       educationScheduleForm.reset(current)
       return current
     },
-    [educationScheduleForm]
+    [educationScheduleForm, recoverUjatEducationSchedulePartialSave]
   )
 
   const volunteerRecruitKindRef = useRef<UjatRecruitDisplayKind>('volunteer_h1')
@@ -1030,6 +1108,14 @@ function UjatProgramDetailFullPageModalContent({
                 setSearchParams(next, { replace: true })
               } catch (error) {
                 const code = getApiErrorCode(error)
+                const typedSaveFailure = readUjatTypedSaveFailure(error)
+                if (error instanceof UjatEducationScheduleReloadRequiredError) {
+                  void showAlert({
+                    title: '교육 일정을 저장하지 못했습니다.',
+                    content: 'UJAT 프로그램 상세를 다시 불러오지 못했습니다.',
+                  })
+                  throw error
+                }
                 if (code === 'UJAT_TYPED_DETAIL_REVISION_CONFLICT') {
                   void showAlert({
                     title: '일정이 변경되었습니다.',
@@ -1040,6 +1126,25 @@ function UjatProgramDetailFullPageModalContent({
                     title: '일정을 변경할 수 없습니다.',
                     content: '이미 교육 진행에 연결된 일정은 삭제하거나 교체할 수 없습니다. 기존 일정은 유지해 주세요.',
                   })
+                } else if (
+                  code &&
+                  UJAT_TYPED_SCHEDULE_SAVE_DETAIL_ERROR_CODES.has(code) &&
+                  (typedSaveFailure || code.startsWith('UJAT_TYPED_'))
+                ) {
+                  // BE #241 — 서버 문구 + 문제가 된 교육 행·날짜(details, 없으면 저장 중이던 행)를 함께 안내한다.
+                  const failedRow =
+                    typedSaveFailure?.failedStep.kind === 'row' ? typedSaveFailure.failedStep : null
+                  void showAlert({
+                    title: '교육 일정을 저장하지 못했습니다.',
+                    content: formatUjatTypedScheduleSaveError(error, {
+                      semesterType: typedSaveFailure?.failedStep.semesterType,
+                      educationName: failedRow?.educationName,
+                      physicalDateById: typedSaveFailure?.physicalDateById,
+                    }),
+                  })
+                } else if (typedSaveFailure && isAxiosError(error)) {
+                  // 교육 일정 쓰기는 전역 오류 팝업을 끄고 보냈다 — 화면 전용 안내가 없는 오류는 공통 안내를 띄운다.
+                  showGlobalApiErrorAlert(error)
                 }
                 handleError(error, { context: 'ujatProgramDetailFullpageModal.saveEdit' })
                 throw error
@@ -1148,19 +1253,36 @@ function UjatProgramDetailFullPageModalContent({
   }, [detailRequiredHighlight, displayProgram, educationScheduleForm, infoResetToProgram, setEditMode])
 
   const isEditModeRecruitParticipant =
-    open &&
+    open && canWrite &&
     activeRecruitTab === 'recruit_participant' &&
     editTab === 'recruit_participant' &&
     !!displayProgram &&
     canUjatRecruitmentInfoEdit(displayProgram, 'recruit_participant')
 
   const isEditModeRecruitVolunteer =
-    open &&
+    open && canWrite &&
     !!activeRecruitTab &&
     (activeRecruitTab === 'recruit_volunteer_h1' || activeRecruitTab === 'recruit_volunteer_h2') &&
     editTab === activeRecruitTab &&
     !!displayProgram &&
     canUjatRecruitmentInfoEdit(displayProgram, activeRecruitTab)
+
+  const institutionTargetSessionRef = useRef<{
+    programId: string
+    session: UjatInstitutionEducationTargetSession | null
+  } | null>(null)
+  useLayoutEffect(() => {
+    if (!isEditModeRecruitParticipant || !displayProgram) {
+      institutionTargetSessionRef.current = null
+      return
+    }
+    if (institutionTargetSessionRef.current?.programId !== displayProgram.id) {
+      institutionTargetSessionRef.current = {
+        programId: displayProgram.id,
+        session: captureUjatInstitutionEducationTargetSession(displayProgram),
+      }
+    }
+  }, [isEditModeRecruitParticipant, displayProgram])
 
   const institutionsForm = useProgramDetailEditForm({
     program: displayProgram,
@@ -1184,10 +1306,17 @@ function UjatProgramDetailFullPageModalContent({
     onSaveEdit: displayProgram
       ? async (draft, patch) => {
             try {
+              const values = institutionsForm.getValues()
+              const target = buildUjatInstitutionEducationTargetSave({
+                program: displayProgram,
+                session: institutionTargetSessionRef.current?.session ?? null,
+                value: values.educationTargetDetail,
+                defaultValue: institutionsForm.formState.defaultValues?.educationTargetDetail,
+              })
               const canonicalDraft = applyUjatRecruitFormValuesToProgram(
                 draft,
                 'institution',
-                institutionsForm.getValues()
+                values
               )
               const { registrationOverlay: _omitRegistrationOverlay, ...recruitPatch } = patch
               const remotePatch = omitRecruitmentTabScheduleFields({
@@ -1200,6 +1329,7 @@ function UjatProgramDetailFullPageModalContent({
                 draft: canonicalDraft,
                 patch: remotePatch,
                 audience: 'participant',
+                ujatInstitutionEducationTarget: target,
                 refetchProgram: async id => {
                   const next = await fetchUjatProgramRemoteById(id)
                   if (!next) throw new Error('UJAT 프로그램 상세를 다시 불러오지 못했습니다.')
@@ -1210,11 +1340,26 @@ function UjatProgramDetailFullPageModalContent({
               if (result.mode !== 'row') {
                 throw new Error('UJAT 참여 기관 모집 행을 찾지 못했습니다. 중복 행을 생성하지 않고 저장을 중단합니다.')
               }
+              // 「교육 대상」「교육 대상 상세」는 모집 행이 아니라 프로그램 단위 값 — 행 PATCH에 실리지 않는다.
+              const programLevelPatch = buildUjatInstitutionProgramLevelPatch(
+                displayProgram,
+                institutionsForm.getValues()
+              )
+              let savedProgram = result.program
+              if (programLevelPatch) {
+                const merged = { ...result.program, ...programLevelPatch }
+                if (onUpdateProgram) {
+                  savedProgram = await onUpdateProgram(merged.id, merged, programLevelPatch)
+                } else {
+                  await updateProgram(merged.id, merged)
+                  savedProgram = merged
+                }
+              }
               const scope = shouldUseRemoteApi() ? 'remote' : 'local'
               await syncOpenProgramDetailCache(
                 queryClient,
-                ujatProgramQueryKeys.detail(scope, result.program.id),
-                result.program,
+                ujatProgramQueryKeys.detail(scope, savedProgram.id),
+                savedProgram,
                 { refetch: false }
               )
               invalidateUjatProgramListCaches(queryClient)
@@ -1284,26 +1429,17 @@ function UjatProgramDetailFullPageModalContent({
                   content:
                     'UJAT 봉사자 모집은 면접이 필수입니다. 유효한 2차 면접 기간을 입력한 뒤 저장해 주세요.',
                 })
-                return
+                throw new Error('UJAT_VOLUNTEER_INTERVIEW_REQUIRED')
               }
               const volunteerKind = volunteerRecruitKindRef.current
               const volunteerHalf =
                 volunteerHalfFromRecruitDisplayKind(volunteerKind) ?? undefined
-              const liveInterview = getRecruitTypedInterviewRecord()
-              const interviewValues =
-                liveInterview != null && volunteerHalf
-                  ? {
-                      ...values,
-                      volunteerInterviewConfig: overlayRecordToInterviewConfig(
-                        liveInterview,
-                        ujatVolunteerRecruitInterviewNamespace(volunteerHalf)
-                      ),
-                    }
-                  : values
+              // The save handler has already validated and synchronized the active
+              // interview bridge into this form. Persist the same row values.
               const canonicalDraft = applyUjatRecruitFormValuesToProgram(
                 draft,
                 volunteerKind,
-                interviewValues
+                values
               )
               const { registrationOverlay: _omitRegistrationOverlay, ...recruitPatch } = patch
               const remotePatch = omitRecruitmentTabScheduleFields({
@@ -1394,6 +1530,56 @@ function UjatProgramDetailFullPageModalContent({
   })
 
   const isRecruitEditMode = isEditModeRecruitParticipant || isEditModeRecruitVolunteer
+  const startedInfoOnly = isRecruitEditMode && !!activeRecruitTab && !!displayProgram &&
+    isStartedUjatRecruitmentInfoOnly(displayProgram, activeRecruitTab)
+  const startedRecruitmentSessionRef = useRef<{
+    key: string
+    session: StartedUjatRecruitmentSession | null
+  } | null>(null)
+  const startedRecruitmentSavingRef = useRef(false)
+  const activeStartedRow = displayProgram && activeRecruitTab
+    ? resolveUjatRecruitmentInfoRow(displayProgram, activeRecruitTab) : undefined
+  const selectedSlotsProgramId = Number(displayProgram?.id)
+  const selectedSlotsRowId = activeStartedRow?.id
+  const selectedSlotsKey = startedInfoOnly && activeRecruitTab !== 'recruit_participant' &&
+    canRepresentStartedUjatInterviewConfig(activeStartedRow?.interviewConfig) &&
+    Number.isSafeInteger(selectedSlotsProgramId) && selectedSlotsProgramId > 0 &&
+    selectedSlotsRowId != null && Number.isSafeInteger(selectedSlotsRowId) && selectedSlotsRowId > 0
+    ? [selectedSlotsProgramId, selectedSlotsRowId, activeStartedRow?.contentRevision].join(':') : null
+  const [selectedSlotRead, setSelectedSlotRead] = useState<{
+    key: string
+    slots: UjatInterviewSelectedSlot[] | null
+  } | null>(null)
+  useEffect(() => {
+    setSelectedSlotRead(null)
+    if (!selectedSlotsKey || selectedSlotsRowId == null) return
+    const controller = new AbortController()
+    void fetchUjatInterviewSelectedSlots(selectedSlotsProgramId, selectedSlotsRowId, controller.signal)
+      .then(slots => {
+        if (!controller.signal.aborted) setSelectedSlotRead({ key: selectedSlotsKey, slots })
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setSelectedSlotRead({ key: selectedSlotsKey, slots: null })
+      })
+    return () => controller.abort()
+  }, [selectedSlotsKey, selectedSlotsProgramId, selectedSlotsRowId])
+  const verifiedInterviewSlots = selectedSlotsKey && selectedSlotRead?.key === selectedSlotsKey
+    ? selectedSlotRead.slots : null
+  const interviewSlotsLoading = Boolean(selectedSlotsKey && selectedSlotRead?.key !== selectedSlotsKey)
+
+  useLayoutEffect(() => {
+    if (!isRecruitEditMode || !displayProgram || !activeRecruitTab) {
+      startedRecruitmentSessionRef.current = null
+      return
+    }
+    const key = displayProgram.id + ':' + activeRecruitTab
+    if (startedRecruitmentSessionRef.current?.key !== key) {
+      startedRecruitmentSessionRef.current = {
+        key,
+        session: captureStartedUjatRecruitmentSession(displayProgram, activeRecruitTab),
+      }
+    }
+  }, [activeRecruitTab, displayProgram, isRecruitEditMode])
 
   const selectRecruitTab = useCallback(
     (tab: UjatRecruitTabKey) => {
@@ -1469,31 +1655,148 @@ function UjatProgramDetailFullPageModalContent({
   ])
 
   const handleRecruitmentSave = useCallback(async () => {
-    if (!activeRecruitTab) return
+    if (!activeRecruitTab || !displayProgram || !canWrite || !isRecruitEditMode) return
+    const activeRow = resolveUjatRecruitmentInfoRow(displayProgram, activeRecruitTab)
+    if (activeRow?.id != null && isGuardedUjatMediaBusy(Number(displayProgram.id), activeRow.id)) {
+      void showAlert({ title: '파일 저장 중', content: '파일 저장을 마친 뒤 모집 정보를 수정해 주세요.' })
+      return
+    }
+    if (!canUjatRecruitmentInfoEdit(displayProgram, activeRecruitTab)) {
+      void showAlert({
+        title: PROGRAM_RECRUITMENT_INFO_EDIT_BLOCKED_ALERT_TITLE,
+        content: PROGRAM_RECRUITMENT_ROW_EDIT_PERIOD_ENDED_MESSAGE,
+      })
+      return
+    }
+    if (startedRecruitmentSessionRef.current?.session ||
+        isStartedUjatRecruitmentInfoOnly(displayProgram, activeRecruitTab)) {
+      if (startedRecruitmentSavingRef.current) return
+      const form = activeRecruitTab === 'recruit_participant' ? institutionsForm : volunteersForm
+      const half = activeRecruitTab === 'recruit_volunteer_h1' ? 'h1' :
+        activeRecruitTab === 'recruit_volunteer_h2' ? 'h2' : null
+      const liveInterview = half && verifiedInterviewSlots !== null
+        ? getRecruitTypedInterviewRecordForScope({
+            programId: String(displayProgram.id),
+            namespace: ujatVolunteerRecruitInterviewNamespace(half),
+            formControl: volunteersForm.control,
+          }) : null
+      const rawValues = form.getValues()
+      const values = half && liveInterview !== null
+        ? { ...rawValues, volunteerInterviewConfig: resolveUjatRecruitmentEditInterviewConfig(
+            rawValues.volunteerInterviewConfig, half, liveInterview) }
+        : rawValues
+      const result = buildStartedUjatRecruitmentInfoPlan({
+        program: displayProgram,
+        tab: activeRecruitTab,
+        session: startedRecruitmentSessionRef.current?.session ?? null,
+        values,
+        defaults: form.formState.defaultValues,
+        interviewConfigVerified: half !== null && verifiedInterviewSlots !== null && liveInterview !== null,
+      })
+      if (!result.ok) {
+        void showAlert({ title: PROGRAM_RECRUITMENT_INFO_EDIT_BLOCKED_ALERT_TITLE, content: result.message })
+        return
+      }
+      // Validate the same owned live interview snapshot that the row PATCH will send.
+      const incompleteKeys = listIncompleteUjatProgramRecruitmentTypedRequiredFields(
+        activeRecruitTab === 'recruit_participant' ? { institution: values } :
+          activeRecruitTab === 'recruit_volunteer_h1' ? { volunteerH1: values } : { volunteerH2: values }
+      )
+      if (incompleteKeys.length > 0) {
+        detailRequiredHighlight.report(incompleteKeys)
+        void showAlert({
+          title: REQUIRED_FIELDS_INCOMPLETE_ALERT_TITLE,
+          content: buildRequiredFieldsIncompleteAlertContent(formatUjatRegistrationRequiredFieldReasons(incompleteKeys)),
+        })
+        return
+      }
+      if (!programDetailUjatRecruitEditSchema.safeParse(values).success) {
+        void showAlert({
+          title: REQUIRED_FIELDS_INCOMPLETE_ALERT_TITLE,
+          content: REQUIRED_FIELDS_INCOMPLETE_ALERT_MESSAGE,
+        })
+        return
+      }
+      startedRecruitmentSavingRef.current = true
+      const endOverlay = beginBlockingOverlay()
+      try {
+        if (result.plan) {
+          if (!shouldUseRemoteApi()) throw new Error('UJAT 프로그램 상세를 다시 불러오지 못했습니다.')
+          const saved = await persistStartedUjatRecruitmentInfo({
+            program: displayProgram,
+            plan: result.plan,
+            refetchProgram: async id => {
+              const next = await fetchUjatProgramRemoteById(id)
+              if (!next) throw new Error('UJAT 프로그램 상세를 다시 불러오지 못했습니다.')
+              return next
+            },
+          })
+          await syncOpenProgramDetailCache(queryClient, ujatProgramQueryKeys.detail('remote', saved.id), saved, { refetch: false })
+          invalidateUjatProgramListCaches(queryClient)
+        }
+        detailRequiredHighlight.clear()
+        setEditMode(null)
+        showUpdateCompletedAlert()
+      } catch (error) {
+        handleError(error, { context: 'ujatProgramDetailFullpageModal.saveEdit' })
+        if (getApiErrorCode(error) === 'RECRUITMENT_REVISION_CONFLICT') {
+          void showAlert({
+            title: '모집 정보가 변경되었습니다.',
+            content: '다른 관리자가 모집 정보를 먼저 저장했습니다. 입력값은 유지됩니다. 최신 모집 행을 확인한 뒤 다시 저장해 주세요.',
+          })
+        } else if (error instanceof StartedUjatRecruitmentRefetchError) {
+          setEditMode(null)
+          void queryClient.invalidateQueries({ queryKey: ujatProgramQueryKeys.detail('remote', displayProgram.id) })
+          invalidateUjatProgramListCaches(queryClient)
+          void showAlert({ title: '모집 정보 저장 안내', content: error.message + ' 상세 화면을 다시 열어 확인해 주세요.' })
+        } else if (isAxiosError(error)) {
+          showGlobalApiErrorAlert(error)
+        } else {
+          void showAlert({ title: '저장 실패', content: '모집 정보를 저장하지 못했습니다. 최신 정보를 확인해 주세요.' })
+        }
+      } finally {
+        startedRecruitmentSavingRef.current = false
+        endOverlay()
+      }
+      return
+    }
     const recruitHalf =
       activeRecruitTab === 'recruit_volunteer_h1'
         ? 'h1'
         : activeRecruitTab === 'recruit_volunteer_h2'
           ? 'h2'
           : null
-    const typedIncompleteKeys =
+    const volunteerValues = recruitHalf == null
+      ? null
+      : volunteersForm.getValues()
+    const currentVolunteerValues = volunteerValues && recruitHalf
+      ? {
+          ...volunteerValues,
+          volunteerInterviewConfig: resolveUjatRecruitmentEditInterviewConfig(
+            volunteerValues.volunteerInterviewConfig,
+            recruitHalf,
+            getRecruitTypedInterviewRecordForScope({
+              programId: String(displayProgram.id),
+              namespace: ujatVolunteerRecruitInterviewNamespace(recruitHalf),
+              formControl: volunteersForm.control,
+            })
+          ),
+        }
+      : null
+    // Validate the visible typed row, not the legacy template overlay. The live
+    // interview editor only flushes its bridge to RHF on unmount.
+    const incompleteKeys =
       activeRecruitTab === 'recruit_participant'
         ? listIncompleteUjatProgramRecruitmentTypedRequiredFields({
             institution: institutionsForm.getValues(),
           })
-        : recruitHalf == null
+        : currentVolunteerValues == null
           ? []
-          : listIncompleteUjatProgramRecruitmentTypedRequiredFields({
-              ...(recruitHalf === 'h1' ? { volunteerH1: volunteersForm.getValues() } : {}),
-              ...(recruitHalf === 'h2' ? { volunteerH2: volunteersForm.getValues() } : {}),
-            })
-    const interviewIncompleteKeys =
-      recruitHalf == null
-        ? []
-        : listIncompleteUjatProgramRecruitmentInterviewScheduleRequiredFields().filter(key =>
-            key.startsWith(`recruit.volunteer.${recruitHalf}`)
-          )
-    const incompleteKeys = [...typedIncompleteKeys, ...interviewIncompleteKeys]
+          : listIncompleteUjatProgramRecruitmentTypedRequiredFields(
+              recruitHalf === 'h1'
+                ? { volunteerH1: currentVolunteerValues }
+                : { volunteerH2: currentVolunteerValues }
+            )
     if (incompleteKeys.length > 0) {
       detailRequiredHighlight.report(incompleteKeys)
       console.debug('[ujat-detail] 모집정보 필수항목 미입력:', incompleteKeys)
@@ -1504,6 +1807,15 @@ function UjatProgramDetailFullPageModalContent({
         ),
       })
       return
+    }
+    if (currentVolunteerValues != null) {
+      // Synchronize only this half, so schema validation and PATCH see the
+      // exact config checked above (including an intentional clear).
+      volunteersForm.setValue(
+        'volunteerInterviewConfig',
+        currentVolunteerValues.volunteerInterviewConfig,
+        { shouldDirty: true }
+      )
     }
     const endOverlay = beginBlockingOverlay()
     try {
@@ -1520,13 +1832,18 @@ function UjatProgramDetailFullPageModalContent({
     }
   }, [
     activeRecruitTab,
+    canWrite,
     detailRequiredHighlight,
+    displayProgram,
     institutionsForm,
     institutionsTriggerSave,
+    isRecruitEditMode,
+    queryClient,
     setEditMode,
     showAlert,
     volunteersForm,
     volunteersTriggerSave,
+    verifiedInterviewSlots,
   ])
 
   const handleRecruitmentCancel = useCallback(() => {
@@ -1790,7 +2107,7 @@ function UjatProgramDetailFullPageModalContent({
                 activeTab={activeRecruitTab}
                 onSelectTab={selectRecruitTab}
                 canWrite={canWrite}
-                canEdit
+                canEdit={canUjatRecruitmentInfoEdit(displayProgram, activeRecruitTab)}
                 isEditMode={isRecruitEditMode}
                 onEdit={handleRecruitmentEdit}
                 onCancel={handleRecruitmentCancel}
@@ -1804,6 +2121,9 @@ function UjatProgramDetailFullPageModalContent({
                 sponsorName={sponsorName}
                 activeRecruitTab={activeRecruitTab}
                 isEditMode={isRecruitEditMode}
+                startedInfoOnly={startedInfoOnly}
+                selectedInterviewSlots={verifiedInterviewSlots}
+                interviewSlotsLoading={interviewSlotsLoading}
                 institutionsForm={isEditModeRecruitParticipant ? institutionsForm : undefined}
                 volunteersForm={isEditModeRecruitVolunteer ? volunteersForm : undefined}
                 registerInstitutionsAdditionalHtml={registerInstitutionsAdditionalHtml}
@@ -2016,4 +2336,27 @@ export function UjatProgramDetailFullPageModal(props: UjatProgramDetailFullPageM
       <UjatProgramDetailFullPageModalContent {...props} />
     </ProgramDetailActionGuard>
   )
+}
+
+function sameTrimmedList(a: readonly string[] | undefined, b: readonly string[] | undefined): boolean {
+  const left = (a ?? []).map(v => v.trim()).filter(Boolean)
+  const right = (b ?? []).map(v => v.trim()).filter(Boolean)
+  return left.length === right.length && left.every((v, i) => v === right[i])
+}
+
+/** 참여 기관 모집 수정 — 프로그램 단위(교육 대상·교육 대상 상세) 변경분만. 변경 없으면 null */
+function buildUjatInstitutionProgramLevelPatch(
+  baseline: Program,
+  values: ProgramDetailEditFormValues
+): Partial<Program> | null {
+  const patch: Partial<Program> = {}
+  const nextDetail = values.educationTargetDetail?.trim() || undefined
+  if (nextDetail !== (baseline.educationTargetDetail?.trim() || undefined)) {
+    patch.educationTargetDetail = nextDetail
+  }
+  if (values.targetLevels !== undefined && !sameTrimmedList(values.targetLevels, baseline.targetLevels)) {
+    patch.targetLevels = values.targetLevels
+    patch.targetLevel = values.targetLevels[0]
+  }
+  return Object.keys(patch).length > 0 ? patch : null
 }

@@ -37,8 +37,11 @@ export function isUjatDevAutofillCaseId(value: unknown): value is UjatDevAutofil
   )
 }
 
-/** 개발용 자동입력 사업 연도. 일정 프리셋(3/1~12/31)을 이 연도에 붙인다. */
-export const UJAT_DEV_AUTOFILL_DEFAULT_BUSINESS_YEAR = 2026
+/**
+ * 개발용 자동입력 사업 연도. 일정 프리셋(3/1~12/31)을 이 연도에 붙인다.
+ * 2026은 오늘이 운영 기간 안이라 진행 중으로 등록된다. 2027은 운영·모집이 모두 미래라 진행 예정이다.
+ */
+export const UJAT_DEV_AUTOFILL_DEFAULT_BUSINESS_YEAR = 2027
 
 export function resolveUjatDevAutofillDefaultBusinessYear(_referenceNow: Date = new Date()): number {
   return UJAT_DEV_AUTOFILL_DEFAULT_BUSINESS_YEAR

@@ -135,13 +135,14 @@ export function mapParticipatingSessionsToInstructorAssignOptions(
     isSessionDisabled?: (session: ParticipatingSchoolSession) => boolean
     /** 칩 순위 라벨. 기본 `N회차`({@link resolveAssignmentRoundSessionLabel}) — 1사1교는 회차 대신 지망 */
     resolveSessionRoundLabel?: (session: ParticipatingSchoolSession) => string
+    resolveSessionId?: (session: ParticipatingSchoolSession) => string
   }
 ): InstructorAssignSessionOption[] {
   if (!sessions?.length) return []
   return sessions.map(s => {
     const { dateLabel, timeLabel, scheduleLabel } = resolveInstructorAssignSessionDisplayLabels(s)
     return {
-      id: `session-${s.round}-${s.date}-${s.timeRange}`,
+      id: options?.resolveSessionId?.(s) ?? `session-${s.round}-${s.date}-${s.timeRange}`,
       dateLabel: dateLabel || undefined,
       timeLabel,
       scheduleLabel,

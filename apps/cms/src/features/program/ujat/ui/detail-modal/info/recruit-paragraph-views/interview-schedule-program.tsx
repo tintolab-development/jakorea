@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react'
-import type { UseFormReturn } from 'react-hook-form'
+import { useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
+import { useWatch, type UseFormReturn } from 'react-hook-form'
 import type { Program } from '@/types/domain'
 import type { ProgramDetailEditFormValues } from '@/features/program/shared/model/program-detail-edit-schema'
 import {
@@ -14,19 +14,25 @@ import {
   ujatVolunteerRecruitInterviewRangeSealKey,
 } from '@/features/program/ujat/lib/ujat-recruit-volunteer-half-overlay'
 import {
-  getRecruitTypedInterviewRecord,
   hydrateMissingVolunteerInterviewOverlay,
   listFilledVolunteerInterviewExceptionBlockIds,
-  setRecruitTypedInterviewRecordBridge,
 } from '@/features/template/ui/form-set/application-form/volunteer/lib/interview-schedule-overlay-sync'
+import {
+  releaseRecruitTypedInterviewRecordBridge,
+  setRecruitTypedInterviewRecordBridge,
+} from '@/features/program/shared/lib/recruit-typed-interview-record-bridge'
 import { pickUjatVolunteerRecruitmentRow } from '@/features/program/ujat/lib/ujat-recruit-display-program'
 import {
   interviewConfigFromLegacyOverlay,
   interviewConfigToLegacyOverlayRecord,
   overlayRecordToInterviewConfig,
+  resolveUjatRecruitmentEditInterviewConfig,
   parseRecruitmentInterviewConfig,
+  resolveUjatRecruitmentEditInterviewSeed,
 } from '@/features/program/ujat/lib/recruitment-typed-contract'
 import { RecruitFormVolunteerInterviewScheduleParagraph } from '@/features/template/ui/form-set/recruit-form/volunteer/paragraphs/recruit-form-volunteer-interview-schedule-paragraph'
+import type { InterviewProtectedSlot } from '@/features/template/ui/form-set/application-form/volunteer/lib/interview-protected-slots'
+import { normalizeFormInterviewPeriod } from '@/features/template/ui/form-set/shared/unavailable-dates-calendar-range'
 import { FormParagraphSectionHeader } from '@/features/template/ui/shared/form-paragraph-section-header'
 import { CmsButton } from '@/shared/ui'
 import { ButtonAddIcon } from '@/shared/ui/icons/ButtonIcons'
@@ -37,6 +43,26 @@ import './interview-schedule-program.css'
 const INTERVIEW_SCHEDULE_EDIT_DESCRIPTION =
   '서류 합격 시 면접이 진행됩니다. 면접이 진행 가능한 일정을 모두 선택해 주세요.'
 
+/** 모집행에 연결된 현재 RHF만 사용한다. 반기 전환/기간 삭제 시 legacy seal을 읽지 않는다. */
+function UjatFormBoundInterviewSchedule({
+  form,
+  ...props
+}: Omit<ComponentProps<typeof RecruitFormVolunteerInterviewScheduleParagraph>, 'formInterviewPeriod'> & {
+  form: UseFormReturn<ProgramDetailEditFormValues>
+}) {
+  const [start, end] = useWatch({
+    control: form.control,
+    name: ['interviewStartDate', 'interviewEndDate'],
+  })
+  const formInterviewPeriod = useMemo(() => normalizeFormInterviewPeriod(start, end), [start, end])
+  return (
+    <RecruitFormVolunteerInterviewScheduleParagraph
+      {...props}
+      formInterviewPeriod={formInterviewPeriod}
+    />
+  )
+}
+
 export function UjatRecruitInterviewScheduleProgramView({
   program,
   form,
@@ -46,7 +72,9 @@ export function UjatRecruitInterviewScheduleProgramView({
   highlightParagraphId,
   hideSectionHeader = false,
   exceptionScheduleCount = 0,
+  onExceptionScheduleCountChange,
   isTemplateAuthoring = false,
+  protectedInterviewSlots,
 }: {
   program: Program
   volunteerHalf?: UjatVolunteerRecruitHalf
@@ -55,10 +83,14 @@ export function UjatRecruitInterviewScheduleProgramView({
   hideSectionHeader?: boolean
   /** 등록 위저드 단락 헤더「예외 일정 추가」와 연동 */
   exceptionScheduleCount?: number
+  /** 단락 헤더 개수를 반기별 실제 예외 일정 블록 수에 맞춘다(삭제·반기 전환 반영) */
+  onExceptionScheduleCountChange?: (count: number) => void
   form?: UseFormReturn<ProgramDetailEditFormValues>
   isEdit: boolean
   /** 양식 작성 화면 — mock·미리보기 선택값을 넣지 않음 */
   isTemplateAuthoring?: boolean
+  /** 모집 시작 후 수정 — 신청자가 고른 면접 칸(조회 성공 시만). 편집기에서 처음부터 잠근다 */
+  protectedInterviewSlots?: readonly InterviewProtectedSlot[]
 }) {
   const display = resolveUjatVolunteerInterviewScheduleDisplay(program, volunteerHalf, {
     allowOverlayFallback: isTemplateAuthoring,
@@ -112,13 +144,10 @@ export function UjatRecruitInterviewScheduleProgramView({
       return
     }
 
-    if (!isEdit || !form) {
-      setRecruitTypedInterviewRecordBridge(null)
-      return
-    }
+    if (!isEdit || !form) return
 
     const ns = interviewNamespace ?? 'recruit.volunteer.interview'
-    const fromForm = parseRecruitmentInterviewConfig(form.getValues('volunteerInterviewConfig'))
+    const fromForm = form.getValues('volunteerInterviewConfig')
     const row = volunteerHalf
       ? pickUjatVolunteerRecruitmentRow(programSnapshot, volunteerHalf)
       : undefined
@@ -127,25 +156,23 @@ export function UjatRecruitInterviewScheduleProgramView({
       row && !Object.prototype.hasOwnProperty.call(row, 'interviewConfig')
         ? interviewConfigFromLegacyOverlay(programSnapshot.ujatRegistrationOverlay, ns)
         : null
-    const seed = fromForm ?? fromRow ?? fromLegacy
+    const seed = resolveUjatRecruitmentEditInterviewSeed(fromForm, fromRow, fromLegacy)
     const record = interviewConfigToLegacyOverlayRecord(seed, ns)
-    setRecruitTypedInterviewRecordBridge(record)
-    setExceptionBlockKeys(prev => {
-      if (prev.length > 0) return prev
-      const ids = listFilledVolunteerInterviewExceptionBlockIds(record, 'recruit', ns)
-      return ids.length > 0 ? ids : prev
+    const lease = setRecruitTypedInterviewRecordBridge(record, null, {
+      programId: String(programSnapshot.id),
+      namespace: ns,
+      formControl: form.control,
     })
+    setExceptionBlockKeys(listFilledVolunteerInterviewExceptionBlockIds(record, 'recruit', ns))
     return () => {
-      const live = getRecruitTypedInterviewRecord()
-      const prefix = `${ns}.`
-      const belongsToThisHalf =
-        live != null &&
-        (Object.keys(live).length === 0 || Object.keys(live).some(key => key.startsWith(prefix)))
-      if (live && belongsToThisHalf) {
-        form.setValue('volunteerInterviewConfig', overlayRecordToInterviewConfig(live, ns), {
+      const live = releaseRecruitTypedInterviewRecordBridge(lease)
+      if (live != null) {
+        const config = volunteerHalf
+          ? resolveUjatRecruitmentEditInterviewConfig(undefined, volunteerHalf, live)
+          : overlayRecordToInterviewConfig(live, ns)
+        form.setValue('volunteerInterviewConfig', parseRecruitmentInterviewConfig(config), {
           shouldDirty: true,
         })
-        setRecruitTypedInterviewRecordBridge(null)
       }
     }
   }, [
@@ -154,6 +181,7 @@ export function UjatRecruitInterviewScheduleProgramView({
     interviewRangeSealKey,
     isEdit,
     isTemplateAuthoring,
+    program.id,
     volunteerHalf,
   ])
 
@@ -192,12 +220,16 @@ export function UjatRecruitInterviewScheduleProgramView({
         />
       ) : null}
       {isFormEdit && form ? (
-        <RecruitFormVolunteerInterviewScheduleParagraph
+        <UjatFormBoundInterviewSchedule
+          form={form}
           exceptionScheduleCount={
             useParagraphHeadingExceptionControl ? exceptionScheduleCount : 0
           }
           exceptionBlockKeys={
             useParagraphHeadingExceptionControl ? undefined : exceptionBlockKeys
+          }
+          onExceptionScheduleCountChange={
+            useParagraphHeadingExceptionControl ? onExceptionScheduleCountChange : undefined
           }
           onRemoveExceptionBlock={
             useParagraphHeadingExceptionControl
@@ -213,6 +245,7 @@ export function UjatRecruitInterviewScheduleProgramView({
             volunteerHalf ? ujatVolunteerRecruitInterviewNamespace(volunteerHalf) : undefined
           }
           interviewRangeSealKey={interviewRangeSealKey}
+          protectedInterviewSlots={protectedInterviewSlots}
         />
       ) : (
         <UjatVolunteerInterviewScheduleReadonly data={display} />

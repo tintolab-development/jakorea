@@ -17,8 +17,10 @@ import {
 } from '@/features/template/ui/form-set/recruit-form/shared/recruit-detail-info-overlay'
 import {
   recruitDetailAttachmentFileNamesKey,
+  recruitDetailThumbContentUrlKey,
   recruitDetailThumbFileNameKey,
   recruitDetailThumbFileObjectIdKey,
+  resolveRecruitDetailThumbFileObjectId,
 } from '@/features/template/ui/form-set/recruit-form/shared/recruit-detail-info-media'
 import { resolveRecruitDetailTextFieldOverlayKey } from '@/features/template/ui/form-set/recruit-form/shared/recruit-detail-info-text-field-keys'
 import type { ParticipantRecruitmentAnnouncementPublishedValue } from '@/features/program/shared/lib/participant-recruitment-form-options'
@@ -73,7 +75,10 @@ export function buildGeminiRecruitmentSnapshotFromOverlay(
 ): GeminiRecruitmentAddFormSnapshot {
   const institution = getGeminiRecruitFormRecord()
   const detail = getRecruitDetailInfoRecord()
-  const thumbFileObjectId = readNumberOrNull(detail, recruitDetailThumbFileObjectIdKey(DETAIL_PREFIX))
+  const thumbFileObjectId = resolveRecruitDetailThumbFileObjectId(
+    detail[recruitDetailThumbFileObjectIdKey(DETAIL_PREFIX)],
+    detail[recruitDetailThumbContentUrlKey(DETAIL_PREFIX)]
+  )
   return normalizeGeminiRecruitmentAddFormSnapshot({
     title: readString(institution, GEMINI_RECRUIT_FIELD_KEYS.title),
     announcementPublished: (readString(

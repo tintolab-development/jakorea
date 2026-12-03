@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useCmsAlert } from '@/shared/ui'
 import { beginBlockingOverlay } from '@/shared/ui/blocking-overlay-store'
+import { awaitRecruitDetailMediaUploads } from '@/features/template/ui/form-set/recruit-form/shared/recruit-detail-info-media'
+import { assertRecruitmentThumbnailReady } from '@/features/program/shared/lib/recruitment-thumbnail-selection'
 import {
   buildRequiredFieldsIncompleteAlertContent,
   REQUIRED_FIELDS_INCOMPLETE_ALERT_TITLE,
@@ -43,7 +45,10 @@ import {
   programToUjatRecruitCanonicalFormValues,
   type UjatRecruitDisplayKind,
 } from '@/features/program/ujat/lib/ujat-recruit-display-program'
-import type { ProgramDetailEditFormValues } from '@/features/program/shared/model/program-detail-edit-schema'
+import {
+  programDetailUjatRecruitEditSchema,
+  type ProgramDetailEditFormValues,
+} from '@/features/program/shared/model/program-detail-edit-schema'
 import { mergeDevAutofillSparse } from '@/features/program/shared/lib/merge-dev-autofill-sparse'
 import { useProgramDetailEditForm } from '@/features/program/general/hooks/use-program-detail-edit-form'
 import {
@@ -328,12 +333,15 @@ export function useUjatProgramRegistrationFlow(
     (program: Program) => mapUjatRegistrationRecruitmentFormValues(program, 'volunteer_h2'),
     []
   )
+  // 모집 단계 필수 확인은 typed 필수 검사가 맡는다. 기본 편집 스키마를 쓰면 필수가 아닌
+  // 프로그램 설명 등이 포커스 이탈 때 빨간 오류로 뜬다 — 프로그램 상세와 같은 UJAT 모집 스키마를 쓴다.
   const institutionRecruitmentForm = useProgramDetailEditForm({
     program: registrationWizardBaseProgram,
     isEditMode: true,
     holdValuesWhileEditing: true,
     resetOnProgramChange: false,
     mapToValues: mapInstitutionRecruitmentFormValues,
+    schema: programDetailUjatRecruitEditSchema,
   })
   const volunteerH1RecruitmentForm = useProgramDetailEditForm({
     program: registrationWizardBaseProgram,
@@ -341,6 +349,7 @@ export function useUjatProgramRegistrationFlow(
     holdValuesWhileEditing: true,
     resetOnProgramChange: false,
     mapToValues: mapVolunteerH1RecruitmentFormValues,
+    schema: programDetailUjatRecruitEditSchema,
   })
   const volunteerH2RecruitmentForm = useProgramDetailEditForm({
     program: registrationWizardBaseProgram,
@@ -348,6 +357,7 @@ export function useUjatProgramRegistrationFlow(
     holdValuesWhileEditing: true,
     resetOnProgramChange: false,
     mapToValues: mapVolunteerH2RecruitmentFormValues,
+    schema: programDetailUjatRecruitEditSchema,
   })
 
   useEffect(() => {
@@ -938,27 +948,36 @@ export function useUjatProgramRegistrationFlow(
       return Promise.reject(new UjatRegistrationRequiredFieldsIncompleteError())
     }
 
-    const registrationOverlayForLog: Record<string, unknown> = {}
-    const programForLog =
-      buildRegistrationWizardLinkedProgram() ??
-      buildUjatProgramListRowFromRegistrationSnapshot({
-        id: 'debug',
-        overlay: registrationOverlayForLog,
-        basicInfo: registrationVm.basicInfoValues,
-      })
-    logRegistrationStepTransitionPayload({
-      program: programForLog,
-      variant: 'ujat',
-      ujatBaseRequest: toCreateRequest(programForLog, {
-        draft: registrationVm.draft,
-        overlay: registrationOverlayForLog,
-      }),
-      stepLabel: '등록 완료',
-    })
-
     const completion = (async () => {
       const endOverlay = beginBlockingOverlay()
       try {
+        // The service-level wait is too late if the caller has already captured a Program.
+        await awaitRecruitDetailMediaUploads()
+        for (const form of [institutionRecruitmentForm, volunteerH1RecruitmentForm, volunteerH2RecruitmentForm]) {
+          const values = form.getValues()
+          assertRecruitmentThumbnailReady(
+            values.recruitmentThumbnailFileName,
+            values.recruitmentThumbnailFileObjectId
+          )
+        }
+        const registrationOverlayForLog: Record<string, unknown> = {}
+        const programForTransitionLog =
+          buildRegistrationWizardLinkedProgram() ??
+          buildUjatProgramListRowFromRegistrationSnapshot({
+            id: 'debug',
+            overlay: registrationOverlayForLog,
+            basicInfo: registrationVm.basicInfoValues,
+          })
+        logRegistrationStepTransitionPayload({
+          program: programForTransitionLog,
+          variant: 'ujat',
+          ujatBaseRequest: toCreateRequest(programForTransitionLog, {
+            draft: registrationVm.draft,
+            overlay: registrationOverlayForLog,
+          }),
+          stepLabel: '등록 완료',
+        })
+
         const wagePaymentItemIds =
           registrationVm.basicInfoForm.getValues('wagePaymentItemIds') ?? []
         const paymentItems = await normalizeOverlayPaymentItemsBeforeSubmit(

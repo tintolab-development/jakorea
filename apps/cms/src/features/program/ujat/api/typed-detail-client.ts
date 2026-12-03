@@ -1,3 +1,4 @@
+import { ujatScheduleClock } from '@/features/program/ujat/lib/ujat-schedule-clock'
 import { unwrapApiBody } from '@/features/data-management/api/unwrap-api-body'
 import customInstance from '@/shared/api/orval-mutator'
 import { getApiErrorCode } from '@/shared/lib/extract-api-error-message'
@@ -32,6 +33,8 @@ export type UjatTypedScheduleRow = {
   regionCode?: string | null
   startDate?: string | null
   endDate?: string | null
+  startTime?: string | null
+  endTime?: string | null
   dates?: string[] | null
   scheduleIds?: number[] | null
   textbook?: UjatTypedTextbookPlan | null
@@ -204,24 +207,36 @@ export async function patchUjatTypedDetailRemote(
   return unwrapApiBody<UjatTypedDetail>(response)
 }
 
+/** 화면이 저장 오류를 직접 안내할 때 axios 전역 오류 팝업을 끈다(중복 안내 방지). */
+export type UjatTypedWriteRequestOptions = {
+  skipGlobalErrorAlert?: boolean
+}
+
+function typedWrite(config: Parameters<typeof customInstance>[0], options?: UjatTypedWriteRequestOptions) {
+  return options?.skipGlobalErrorAlert
+    ? customInstance<unknown>(config, { skipGlobalErrorAlert: true })
+    : customInstance<unknown>(config)
+}
+
 export async function updateUjatTypedDetailHalfRemote(
   programId: string,
   semesterType: UjatTypedSemesterType,
   expectedRevision: number,
-  halfPlan: UjatTypedHalfPlan
+  halfPlan: UjatTypedHalfPlan,
+  requestOptions?: UjatTypedWriteRequestOptions
 ): Promise<UjatTypedDetail> {
   const normalizedHalf = normalizeUjatTypedHalfPlanForWrite(
     halfPlan as Parameters<typeof normalizeUjatTypedHalfPlanForWrite>[0]
   ) as UjatTypedHalfPlan
   const putHalf = async (plan: UjatTypedHalfPlan) =>
-    customInstance<unknown>({
+    typedWrite({
       url: `/api/admin/programs/${encodeURIComponent(programId)}/ujat/typed-detail/halves/${semesterType}`,
       method: 'PUT',
       data: {
         expectedRevision,
         halfPlan: plan,
       },
-    })
+    }, requestOptions)
   let response: unknown
   try {
     response = await putHalf(normalizedHalf)
@@ -242,50 +257,247 @@ export async function syncUjatTypedDetailRowSchedulesRemote(
   stage: UjatTypedStage,
   rowId: string,
   expectedRevision: number,
-  schedules?: UjatTypedScheduleRequest[] | null
+  schedules?: UjatTypedScheduleRequest[] | null,
+  requestOptions?: UjatTypedWriteRequestOptions
 ): Promise<UjatTypedDetail> {
-  const response = await customInstance<unknown>({
+  const response = await typedWrite({
     url: `/api/admin/programs/${encodeURIComponent(programId)}/ujat/typed-detail/halves/${semesterType}/stages/${stage}/rows/${encodeURIComponent(rowId)}/schedules`,
     method: 'PUT',
     data: { expectedRevision, ...(schedules === undefined ? {} : { schedules }) },
-  })
+  }, requestOptions)
   return unwrapApiBody<UjatTypedDetail>(response)
+}
+
+/** 실제 일정(program_schedule)의 id와 서울 교육일 — 계획 날짜와 대조할 때만 쓴다. */
+export type UjatPhysicalScheduleDateById = ReadonlyMap<number, string>
+
+const SEOUL_OFFSET_MS = 9 * 60 * 60 * 1000
+
+/** ISO 8601 시각의 서울 날짜(YYYY-MM-DD). 한국은 서머타임이 없어 +09:00 고정이다. */
+export function seoulDateOfInstant(value: string | null | undefined): string | null {
+  if (typeof value !== 'string' || !value.trim()) return null
+  const ms = Date.parse(value)
+  if (Number.isNaN(ms)) return null
+  return new Date(ms + SEOUL_OFFSET_MS).toISOString().slice(0, 10)
+}
+
+export function physicalScheduleDatesFromProgramResponse(dto: unknown): Map<number, string> {
+  const schedules = isRecord(dto) && Array.isArray(dto.schedules) ? dto.schedules : []
+  const result = new Map<number, string>()
+  for (const schedule of schedules) {
+    if (!isRecord(schedule) || typeof schedule.id !== 'number') continue
+    const date = seoulDateOfInstant(typeof schedule.startAt === 'string' ? schedule.startAt : null)
+    if (date) result.set(schedule.id, date)
+  }
+  return result
+}
+
+/** GET /api/admin/programs/{id} 의 `schedules[]` — 실제 일정 날짜 SSOT. */
+export async function fetchUjatPhysicalScheduleDatesRemote(
+  programId: string
+): Promise<Map<number, string>> {
+  const response = await customInstance<unknown>({
+    url: `/api/admin/programs/${encodeURIComponent(programId)}`,
+    method: 'GET',
+  })
+  return physicalScheduleDatesFromProgramResponse(unwrapApiBody<unknown>(response))
 }
 
 function dateAtSeoul(date: string, endOfDay: boolean): string {
   return `${date}T${endOfDay ? '23:59:59' : '00:00:00'}+09:00`
 }
 
+function linkedPhysicalDates(
+  row: UjatTypedScheduleRow,
+  physicalDateById: UjatPhysicalScheduleDateById | null | undefined
+): { id: number; date: string }[] | null {
+  if (!physicalDateById) return null
+  const ids = row.scheduleIds ?? []
+  const linked = ids.flatMap(id => {
+    const date = physicalDateById.get(id)
+    return date ? [{ id, date }] : []
+  })
+  // 연결 일정 하나라도 실제 일정에서 찾지 못하면 대조 근거가 없다.
+  return linked.length === ids.length ? linked : null
+}
+
+/**
+ * 계획 날짜마다 기존 실제 일정 id를 붙인다.
+ * 실제 일정 날짜를 알면 같은 날짜의 일정을 먼저 유지하고, 남은 일정은 날짜 순서대로 바뀐 날짜에 붙인다
+ * (날짜 변경은 같은 id 유지, 삭제·재생성 우회 금지 — BE #241). 모르면 기존 배열 순서 대응을 유지한다.
+ */
+function scheduleIdsForDates(
+  row: UjatTypedScheduleRow,
+  rowDates: readonly string[],
+  physicalDateById: UjatPhysicalScheduleDateById | null | undefined
+): (number | null)[] {
+  const linked = linkedPhysicalDates(row, physicalDateById)
+  if (!linked) return rowDates.map((_, index) => row.scheduleIds?.[index] ?? null)
+  const remaining = [...linked].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id)
+  const ids: (number | null)[] = rowDates.map(date => {
+    const index = remaining.findIndex(item => item.date === date)
+    return index >= 0 ? remaining.splice(index, 1)[0]!.id : null
+  })
+  return ids.map(id => id ?? remaining.shift()?.id ?? null)
+}
+
+/** 연결된 실제 일정 날짜가 계획 날짜와 같은지. 대조 근거가 없으면 null. */
+export function typedRowPhysicalDatesMatch(
+  row: UjatTypedScheduleRow,
+  stage: UjatTypedStage,
+  physicalDateById: UjatPhysicalScheduleDateById | null | undefined
+): boolean | null {
+  const linked = linkedPhysicalDates(row, physicalDateById)
+  if (!linked) return null
+  const planned = typedScheduleRequestsForRow(row, stage).map(item => item.startAt?.slice(0, 10) ?? '')
+  const physical = linked.map(item => item.date)
+  return JSON.stringify([...planned].sort()) === JSON.stringify([...physical].sort())
+}
+
 export function typedScheduleRequestsForRow(
   row: UjatTypedScheduleRow,
-  stage: UjatTypedStage
+  stage: UjatTypedStage,
+  physicalDateById?: UjatPhysicalScheduleDateById | null
 ): UjatTypedScheduleRequest[] {
   const dates = (row.dates ?? []).filter(value => typeof value === 'string' && value.trim())
   const rowDates = dates.length > 0 ? dates : row.startDate ? [row.startDate] : []
   if (rowDates.length === 0) return []
+  const ids = scheduleIdsForDates(row, rowDates, physicalDateById)
   const role =
     stage === 'PRE_EDUCATION'
       ? 'PRE_EDUCATION'
       : stage === 'POST_EDUCATION'
         ? 'CLOSING'
         : 'EDUCATION'
+  const clock = stage !== 'MAIN_EDUCATION' ? ujatScheduleClock(row) : null
   return rowDates.map((date, index) => ({
-    id: row.scheduleIds?.[index] ?? null,
+    id: ids[index] ?? null,
     sessionNo: row.displayOrder ?? index + 1,
     scheduleName: row.educationName ?? null,
-    startAt: dateAtSeoul(date, false),
-    endAt: dateAtSeoul(stage === 'MAIN_EDUCATION' ? row.endDate ?? date : date, true),
-    allDay: true,
+    startAt: clock ? `${date}T${clock.startTime}:00+09:00` : dateAtSeoul(date, false),
+    endAt: clock ? `${date}T${clock.endTime}:00+09:00` : dateAtSeoul(stage === 'MAIN_EDUCATION' ? row.endDate ?? date : date, true),
+    allDay: !clock,
     scheduleRole: role,
   }))
+}
+
+export type UjatTypedSaveFailedStep =
+  | { kind: 'half'; semesterType: UjatTypedSemesterType }
+  | {
+      kind: 'row'
+      semesterType: UjatTypedSemesterType
+      stage: UjatTypedStage
+      rowId: string
+      educationName: string | null
+    }
+
+/** 반기 계획·행 실제 일정 저장 중 첫 실패 지점. 이후 쓰기는 하지 않는다. */
+export type UjatTypedSaveFailure = {
+  /** 실패 전에 성공한 쓰기 요청 수(0이면 서버에 반영된 것이 없다) */
+  completedWrites: number
+  failedStep: UjatTypedSaveFailedStep
+  /** 마지막으로 성공한 쓰기 응답 */
+  lastSaved: UjatTypedDetail | null
+  physicalDateById: UjatPhysicalScheduleDateById | null
+}
+
+const SAVE_FAILURE = Symbol('ujatTypedSaveFailure')
+
+function attachSaveFailure(error: unknown, failure: UjatTypedSaveFailure): unknown {
+  if (error && typeof error === 'object' && !(SAVE_FAILURE in error)) {
+    Object.defineProperty(error, SAVE_FAILURE, { value: failure, configurable: true })
+  }
+  return error
+}
+
+/** 저장 오류에 붙은 실패 지점. 원래 오류 객체를 그대로 다시 던지므로 오류 코드·문구 판정은 그대로 쓴다. */
+export function readUjatTypedSaveFailure(error: unknown): UjatTypedSaveFailure | null {
+  if (!error || typeof error !== 'object' || !(SAVE_FAILURE in error)) return null
+  return (error as { [SAVE_FAILURE]: UjatTypedSaveFailure })[SAVE_FAILURE]
+}
+
+export type UjatTypedEducationSaveOptions = UjatTypedWriteRequestOptions & {
+  /**
+   * 계획은 바뀌지 않았어도 실제 일정 동기화를 다시 확인할 반기(부분 저장 복구).
+   * 실제 일정 날짜가 계획과 다른 행만 다시 보낸다.
+   */
+  syncHalves?: readonly UjatTypedSemesterType[]
+  /** 저장 직전 실제 일정 날짜. 있으면 id 대응·미동기화 판정을 실제 날짜 기준으로 한다. */
+  physicalDateById?: UjatPhysicalScheduleDateById | null
+}
+
+type SaveProgress = { completedWrites: number; lastSaved: UjatTypedDetail | null }
+
+async function recordWrite(
+  progress: SaveProgress,
+  failedStep: UjatTypedSaveFailedStep,
+  physicalDateById: UjatPhysicalScheduleDateById | null,
+  write: () => Promise<UjatTypedDetail>
+): Promise<UjatTypedDetail> {
+  try {
+    const saved = await write()
+    progress.completedWrites += 1
+    progress.lastSaved = saved
+    return saved
+  } catch (error) {
+    throw attachSaveFailure(error, {
+      completedWrites: progress.completedWrites,
+      failedStep,
+      lastSaved: progress.lastSaved,
+      physicalDateById,
+    })
+  }
+}
+
+/** Each request must use the original editor snapshot, not a prior response with the other half's old values. */
+export async function saveUjatTypedEducationHalvesRemote(
+  programId: string,
+  snapshot: UjatTypedDetail,
+  changedHalves: readonly UjatTypedSemesterType[],
+  baseline?: UjatTypedDetail,
+  options: UjatTypedEducationSaveOptions = {},
+): Promise<UjatTypedDetail> {
+  const progress: SaveProgress = { completedWrites: 0, lastSaved: null }
+  const physicalDateById = options.physicalDateById ?? null
+  let current = snapshot
+  let revision = snapshot.revision ?? 0
+  for (const semesterType of changedHalves) {
+    const halfPlan = snapshot.halfPlans?.find(item => item.semesterType === semesterType) ?? {
+      semesterType, stages: [],
+    }
+    const expectedRevision = revision
+    current = await recordWrite(progress, { kind: 'half', semesterType }, physicalDateById, () =>
+      updateUjatTypedDetailHalfRemote(programId, semesterType, expectedRevision, halfPlan, options)
+    )
+    revision = current.revision ?? revision
+  }
+  const syncHalves = [...new Set([...changedHalves, ...(options.syncHalves ?? [])])]
+  return syncRows(programId, current, syncHalves, baseline, options, progress)
 }
 
 /** Create/update only the physical schedules represented by Typed rows. */
 export async function syncUjatTypedDetailPhysicalSchedulesRemote(
   programId: string,
   detail: UjatTypedDetail,
-  semesterTypes?: readonly UjatTypedSemesterType[]
+  semesterTypes?: readonly UjatTypedSemesterType[],
+  baseline?: UjatTypedDetail,
+  options: UjatTypedEducationSaveOptions = {},
 ): Promise<UjatTypedDetail> {
+  return syncRows(programId, detail, semesterTypes, baseline, options, {
+    completedWrites: 0,
+    lastSaved: null,
+  })
+}
+
+async function syncRows(
+  programId: string,
+  detail: UjatTypedDetail,
+  semesterTypes: readonly UjatTypedSemesterType[] | undefined,
+  baseline: UjatTypedDetail | undefined,
+  options: UjatTypedEducationSaveOptions,
+  progress: SaveProgress,
+): Promise<UjatTypedDetail> {
+  const physicalDateById = options.physicalDateById ?? null
   let current = detail
   for (const halfPlan of current.halfPlans ?? []) {
     const semesterType = halfPlan.semesterType
@@ -296,14 +508,41 @@ export async function syncUjatTypedDetailPhysicalSchedulesRemote(
       if (stage !== 'PRE_EDUCATION' && stage !== 'MAIN_EDUCATION' && stage !== 'POST_EDUCATION') continue
       for (const row of stagePlan.rows ?? []) {
         if (!row.rowId) continue
-        const schedules = typedScheduleRequestsForRow(row, stage)
-        current = await syncUjatTypedDetailRowSchedulesRemote(
-          programId,
-          semesterType,
-          stage,
-          row.rowId,
-          current.revision ?? 0,
-          schedules
+        const schedules = typedScheduleRequestsForRow(row, stage, physicalDateById)
+        if (baseline) {
+          const previousRow = baseline.halfPlans
+            ?.find(half => half.semesterType === semesterType)
+            ?.stages?.find(item => item.stage === stage)
+            ?.rows?.find(item => item.rowId === row.rowId)
+          // A region-only addition must not rewrite existing physical schedules:
+          // the server update also touches address, time, capacity and schedule version.
+          // A dated row with no physical links is not synchronized yet. Retry that row
+          // in the edited half, including when the plan itself did not change.
+          // 계획이 그대로여도 연결된 실제 일정 날짜가 계획과 다르면(부분 저장 뒤) 그 행만 다시 보낸다.
+          const hasPhysicalLinks = (row.scheduleIds?.length ?? 0) > 0
+          if (previousRow &&
+              JSON.stringify(typedScheduleRequestsForRow(previousRow, stage, physicalDateById)) === JSON.stringify(schedules) &&
+              (hasPhysicalLinks || schedules.length === 0) &&
+              (schedules.length === 0 || typedRowPhysicalDatesMatch(row, stage, physicalDateById) !== false)) {
+            continue
+          }
+          if (!previousRow && schedules.length === 0 && !(row.scheduleIds?.length)) continue
+        }
+        const rowId = row.rowId
+        const expectedRevision = current.revision ?? 0
+        current = await recordWrite(
+          progress,
+          { kind: 'row', semesterType, stage, rowId, educationName: row.educationName ?? null },
+          physicalDateById,
+          () => syncUjatTypedDetailRowSchedulesRemote(
+            programId,
+            semesterType,
+            stage,
+            rowId,
+            expectedRevision,
+            schedules,
+            options
+          )
         )
       }
     }
@@ -443,6 +682,8 @@ function overlayStageToRows(
             : stringValue(regionByRow?.[rowId])),
         startDate: stage === 'event' ? ujatTypedDate(dateByRow) ?? range.startDate : ujatTypedDate(dateByRow),
         endDate: stage === 'event' ? ujatTypedDate(dateByRow) ?? range.endDate : ujatTypedDate(dateByRow),
+        startTime: existing.startTime ?? null,
+        endTime: existing.endTime ?? null,
         dates: existing.dates ?? null,
         scheduleIds: existing.scheduleIds ?? scheduleIds,
         textbook: existing.textbook ?? textbook,
@@ -537,6 +778,9 @@ export function typedDetailFromUjatOverlay(
     schemaVersion: 1,
     halfPlans,
     common: Object.keys(common).length > 0 ? common : existing?.common ?? null,
+    // 서버 낙관적 잠금 버전은 기존 문서 값을 그대로 넘긴다. 빠지면 저장이 0으로 나가
+    // 「다른 관리자가 먼저 변경」 충돌이 난다(예전 Overlay 일정만 있는 프로그램의 일정 변경).
+    ...(existing?.revision != null ? { revision: existing.revision } : {}),
   }
 }
 

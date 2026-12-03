@@ -90,6 +90,15 @@ assert.equal(
 )
 assert.equal(toCareerNetSchoolLevel({ schoolGubun: '', schoolType: '' }), undefined)
 assert.equal(toCareerNetSchoolLevel({ schoolGubun: '', schoolType: '전문대학' }), '전문대학')
+assert.equal(toCareerNetSchoolLevel({ schoolGubun: '대학교' }), '대학교')
+assert.equal(toCareerNetSchoolLevel({ schoolType: '일반대학' }), '대학교')
+assert.equal(
+  mapSearchResultToSelectedSchool({
+    source: 'careerNet',
+    item: careerNetUniversity({ schoolGubun: '대학교', schoolType: '' }),
+  })?.schoolLevel,
+  '대학교',
+)
 // 학교급을 골라 검색했으면 그 값을 쓴다
 assert.equal(
   mapSearchResultToSelectedSchool(

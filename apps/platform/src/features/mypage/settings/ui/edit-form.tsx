@@ -18,6 +18,9 @@ import {
   AddressSearchModal,
   SchoolSearchModal,
   schoolGradeOptions,
+  getSchoolGradeEditOptions,
+  isGradeInSchoolLevel,
+  type SchoolLevel,
   type SchoolStatus,
   type SelectedSchool,
 } from '@/features/auth/sign-up'
@@ -82,6 +85,7 @@ export function SettingsEditForm({
   const [schoolNeisCode, setSchoolNeisCode] = useState('')
   const [schoolEducationOfficeCode, setSchoolEducationOfficeCode] = useState('')
   const [schoolSource, setSchoolSource] = useState<'neis' | 'careerNet' | undefined>()
+  const [schoolLevel, setSchoolLevel] = useState<SchoolLevel | null>(null)
   const [grade, setGrade] = useState(initial.grade)
   const [affiliationName, setAffiliationName] = useState(initial.affiliationName)
   const [address, setAddress] = useState(initial.address)
@@ -259,6 +263,7 @@ export function SettingsEditForm({
       setSchoolNeisCode('')
       setSchoolEducationOfficeCode('')
       setSchoolSource(undefined)
+      setSchoolLevel(null)
       setGrade('')
     } else {
       setAffiliationName('')
@@ -274,6 +279,9 @@ export function SettingsEditForm({
       setTeacherSchoolEducationOfficeCode(school.educationOfficeCode ?? '')
       setTeacherSchoolSource(school.source)
     } else {
+      const nextLevel = school.schoolLevel ?? null
+      setSchoolLevel(nextLevel)
+      if (!isGradeInSchoolLevel(grade, nextLevel, schoolGradeOptions)) setGrade('')
       setSchoolName(school.name)
       setSchoolOrganizationId(school.organizationId ?? null)
       setSchoolAddress(school.address ?? '')
@@ -591,7 +599,7 @@ export function SettingsEditForm({
                     placeholder="학년을 선택해 주세요"
                     value={grade}
                     onValueChange={setGrade}
-                    options={schoolGradeOptions.map(option => ({
+                    options={getSchoolGradeEditOptions(schoolLevel, schoolGradeOptions, grade).map(option => ({
                       value: option,
                       label: option,
                     }))}
