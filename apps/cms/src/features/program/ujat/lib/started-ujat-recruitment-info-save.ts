@@ -66,6 +66,21 @@ function comparableInterviewConfig(value: unknown): string | null {
   })
 }
 
+function roundCurriculumAt(rounds: unknown, index: number): string {
+  if (!Array.isArray(rounds)) return ''
+  const round = rounds[index] as { curriculum?: unknown } | undefined
+  return typeof round?.curriculum === 'string' ? round.curriculum.trim() : ''
+}
+
+function withoutRoundCurriculum(rounds: unknown, index: number | null): unknown {
+  if (!Array.isArray(rounds) || index == null) return rounds
+  return rounds.map((round, i) => {
+    if (i !== index || round == null || typeof round !== 'object') return round
+    const { curriculum: _curriculum, ...rest } = round as Record<string, unknown>
+    return rest
+  })
+}
+
 export function buildStartedUjatRecruitmentInfoPlan(args: {
   program: Program
   tab: UjatRecruitmentInfoTab
@@ -112,7 +127,15 @@ export function buildStartedUjatRecruitmentInfoPlan(args: {
   const values = args.values as Record<string, unknown>
   const defaults = args.defaults as Record<string, unknown>
   const changed = (key: string) => JSON.stringify(values[key]) !== JSON.stringify(defaults[key])
+  // 활동 기수(`rounds.{0|1}.curriculum`)는 모집 시작 후에도 고칠 수 있다. 회차의 다른 값은 잠근다.
+  const activityTermIndex = tab === 'recruit_volunteer_h1' ? 0 : tab === 'recruit_volunteer_h2' ? 1 : null
+  const activityTermOf = (source: Record<string, unknown>) =>
+    activityTermIndex == null ? '' : roundCurriculumAt(source.rounds, activityTermIndex)
+  const roundsChangedBeyondActivityTerm = () =>
+    JSON.stringify(withoutRoundCurriculum(values.rounds, activityTermIndex)) !==
+    JSON.stringify(withoutRoundCurriculum(defaults.rounds, activityTermIndex))
   for (const key of new Set([...Object.keys(values), ...Object.keys(defaults)])) {
+    if (key === 'rounds' && activityTermIndex != null && !roundsChangedBeyondActivityTerm()) continue
     if (!allowed.has(key) && !displayOnly.has(key) && changed(key)) {
       return { ok: false, message: '모집 시작 이후에는 신청 및 면접 관련 설정을 수정할 수 없습니다. 수정 취소 후 다시 시도해 주세요.' }
     }
@@ -163,6 +186,13 @@ export function buildStartedUjatRecruitmentInfoPlan(args: {
     if (notes) body.remarks = notes
     else clearFields.push('remarks')
     body.remarksNotApplicable = notApplicable
+  }
+  if (activityTermIndex != null) {
+    const nextTerm = activityTermOf(values)
+    if (nextTerm !== activityTermOf(defaults)) {
+      if (nextTerm) body.activityTerm = nextTerm
+      else clearFields.push('activityTerm')
+    }
   }
   if (clearFields.length) body.clearFields = clearFields
   if (Object.keys(body).length === 1) return { ok: true, plan: null }

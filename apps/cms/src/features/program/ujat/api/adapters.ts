@@ -499,6 +499,7 @@ function recruitmentRow(input: {
           ...(source?.volunteerTargetDetail !== undefined
             ? { volunteerTargetDetail: source.volunteerTargetDetail }
             : {}),
+          ...(source?.activityTerm?.trim() ? { activityTerm: source.activityTerm.trim() } : {}),
           ...(source?.noticeExposureTiming !== undefined
             ? { noticeExposureTiming: source.noticeExposureTiming }
             : {}),
@@ -672,6 +673,7 @@ export function buildUjatNewVolunteerHalfRowRequests(
       ...(row.volunteerTargetDetail !== undefined
         ? { volunteerTargetDetail: row.volunteerTargetDetail }
         : {}),
+      ...(row.activityTerm?.trim() ? { activityTerm: row.activityTerm.trim() } : {}),
       ...(row.noticeExposureTiming !== undefined
         ? { noticeExposureTiming: row.noticeExposureTiming }
         : {}),

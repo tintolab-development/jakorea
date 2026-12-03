@@ -95,6 +95,9 @@ function typedRecruitmentWindowFields(
     next.volunteerTargetDetail =
       typeof row.volunteerTargetDetail === 'string' ? row.volunteerTargetDetail : null
   }
+  if ('activityTerm' in row) {
+    next.activityTerm = typeof row.activityTerm === 'string' ? row.activityTerm : null
+  }
   if ('noticeExposureTiming' in row) {
     next.noticeExposureTiming = optionalNoticeExposure(row.noticeExposureTiming) ?? null
   }

@@ -580,6 +580,8 @@ export interface ProgramRecruitmentWindow {
   noticeExposureTiming?: RecruitmentNoticeExposureTiming | null
   volunteerTargets?: string[] | null
   volunteerTargetDetail?: string | null
+  /** UJAT 봉사자 모집 행 활동 기수(숫자 문자열, 예: "36"). 화면 표시는 「36기」. 다른 행은 null. */
+  activityTerm?: string | null
   remarksNotApplicable?: boolean | null
   interviewConfig?: RecruitmentInterviewConfig | null
   contentRevision?: number
