@@ -43,6 +43,44 @@ assert.equal(multiTargetOnline.educationTargetLabel, '초등학교, 대학(원)�
 assert.equal(multiTargetOnline.educationForm, 'online')
 assert.equal(multiTargetOnline.educationFormLabel, '온라인')
 
+// 강사·봉사자 신청 카드 태그는 모집 대상(recruitmentTargets). 비었거나 필드가 없으면 숨기고 교육 대상으로 대체하지 않는다.
+{
+  const volunteerBase = {
+    ...audienceBase,
+    applicationType: 'VOLUNTEER',
+    educationTargets: ['elementary'],
+    educationForm: 'offline',
+  }
+  assert.equal(
+    mapPortalProgramApplicationListItem({ ...volunteerBase, recruitmentTargets: ['university'] })
+      ?.educationTargetLabel,
+    '대학(원)생',
+  )
+  assert.equal(
+    mapPortalProgramApplicationListItem({ ...volunteerBase, recruitmentTargets: [] })
+      ?.educationTargetLabel,
+    '',
+  )
+  assert.equal(mapPortalProgramApplicationListItem(volunteerBase)?.educationTargetLabel, '')
+  assert.equal(
+    mapPortalProgramApplicationListItem({
+      ...volunteerBase,
+      applicationType: 'INSTRUCTOR',
+      recruitmentTargets: ['adult'],
+    })?.educationTargetLabel,
+    '성인',
+  )
+  // 참여자·기관 카드는 기존처럼 교육 대상
+  assert.equal(
+    mapPortalProgramApplicationListItem({
+      ...volunteerBase,
+      applicationType: 'ORGANIZATION',
+      recruitmentTargets: ['elementary'],
+    })?.educationTargetLabel,
+    '초등학생',
+  )
+}
+
 const singleTargetNoLabel = mapPortalProgramApplicationListItem({
   ...audienceBase,
   educationTargets: ['middle'],

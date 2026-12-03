@@ -1263,8 +1263,11 @@ function resolvePortalRecruitmentTargetGroupLabel(remote: PortalProgramDetail): 
   return ''
 }
 
-/** 강사·봉사자 모집 공고 대상 태그 — 모집 대상 코드 라벨, 코드가 없으면 `recruitmentTarget` 문구. */
-function resolvePortalRecruitmentTargetBadgeLabel(remote: {
+/**
+ * 강사·봉사자 모집 공고·신청 카드 대상 태그 — 모집 대상 코드 라벨, 코드가 없으면 `recruitmentTarget` 문구.
+ * 둘 다 없으면 빈 문자열(태그 숨김). 교육 대상으로 대체하지 않는다.
+ */
+export function resolvePortalRecruitmentTargetBadgeLabel(remote: {
   recruitmentTarget?: string | null
   recruitmentTargets?: readonly string[] | null
 }): string {
