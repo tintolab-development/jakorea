@@ -1496,6 +1496,8 @@ export function mapPortalProgramDetail(
   const ujatRecruitmentHalf = isUjatDetailCase && recruitmentRows?.length === 1
     ? canonicalUjatScheduleHalf(recruitmentRows[0]?.recruitTerm)
     : undefined
+  // 신 API는 CMS 요약과 실제 신청 일정 ID를 분리한다. 빈 lookup도 신 계약임을 표시한다.
+  const hasUjatScheduleSummary = isUjatDetailCase && Array.isArray(remote.scheduleOptionLookup)
   const ujatScopedSchedules = isUjatDetailCase
     ? scopeUjatPublicSchedules(remote.schedules, ujatRecruitmentHalf)
     : []
@@ -1520,11 +1522,10 @@ export function mapPortalProgramDetail(
         rowVisibility
       )
     : legacyEventSchedules
-  // UJAT's published schedule rows are the canonical half/pre-education/closing
-  // schedule source. A projected common-info structure may be present as well,
-  // but it must not hide the actual program_schedule rows returned by the portal API.
+  // CMS 요약이 명시적으로 비어 있으면 공통정보나 과거 실제 일정으로 되살리지 않는다.
+  // 구 API·CMS 미리보기는 종전의 폴백 계약을 유지한다.
   const eventSchedules =
-    isUjatDetailCase && (ujatRecruitmentHalf != null || ujatRuntimeSchedules.length > 0)
+    isUjatDetailCase && (hasUjatScheduleSummary || ujatRecruitmentHalf != null || ujatRuntimeSchedules.length > 0)
       ? ujatRuntimeSchedules
       : projectedScheduleDetails.length > 0
         ? projectedScheduleDetails
@@ -1710,12 +1711,14 @@ export function mapPortalProgramDetail(
     ...(isUjatDetailCase
       ? {
           ujatEducationHalfRanges: mapUjatEducationHalfRangesFromSchedules(ujatScopedSchedules),
-          ...(ujatRecruitmentHalf != null || ujatScopedSchedules.length > 0
+          ...(hasUjatScheduleSummary || ujatRecruitmentHalf != null || ujatScopedSchedules.length > 0
             ? { ujatScheduleCards: mapUjatPublicScheduleCards(ujatScopedSchedules, ujatRecruitmentHalf) }
             : {}),
         }
       : {}),
-    scheduleOptionLookup: mapPortalScheduleOptionLookup(remote.schedules),
+    scheduleOptionLookup: mapPortalScheduleOptionLookup(
+      hasUjatScheduleSummary ? remote.scheduleOptionLookup : remote.schedules,
+    ),
     recruitmentPhaseGroupLabel: recruitmentPhaseGroupLabel(detailCase),
     recruitmentPhases: mapRecruitmentPhases(
       selected?.ambiguous
