@@ -1263,6 +1263,27 @@ function resolvePortalRecruitmentTargetGroupLabel(remote: PortalProgramDetail): 
   return ''
 }
 
+/** 강사·봉사자 모집 공고 대상 태그 — 모집 대상 코드 라벨, 코드가 없으면 `recruitmentTarget` 문구. */
+function resolvePortalRecruitmentTargetBadgeLabel(remote: {
+  recruitmentTarget?: string | null
+  recruitmentTargets?: readonly string[] | null
+}): string {
+  const fromCodes = mapEducationTargets({
+    educationTargets: remote.recruitmentTargets ? [...remote.recruitmentTargets] : undefined,
+  })
+  if (fromCodes.keys.length > 0) return fromCodes.educationTargetLabel
+  return readString(remote.recruitmentTarget ?? undefined) ?? ''
+}
+
+function isStaffDetailCase(detailCase: ProgramDetailCase): boolean {
+  return detailCase === 'instructor' || detailCase === 'volunteer' || detailCase === 'ujat-volunteer'
+}
+
+function isStaffRecruitmentType(value: string | null | undefined): boolean {
+  const normalized = (value ?? '').trim().toUpperCase()
+  return normalized === 'INSTRUCTOR' || normalized === 'VOLUNTEER'
+}
+
 function resolvePortalRecruitmentTargetDetailLabel(remote: PortalProgramDetail): string {
   const detail = readString(remote.recruitmentTargetDetail)
   if (detail && !EDUCATION_TARGET_CODE.has(detail.toLowerCase())) return detail
@@ -1300,12 +1321,12 @@ function buildPortalBasicInfoFields(args: {
         { label: '모집 대상 상세', value: args.recruitmentTargetDetailLabel },
         { label: '모집 지역', value: args.educationVenueLabel },
       ])
+    // 강사·봉사자 모집 공고는 교육 대상 대신 모집 대상·모집 대상 상세만 보인다.
     case 'volunteer':
       return compactBasicInfoFields([
         { label: '사업 분야', value: args.businessFieldLabel },
         { label: '모집 대상', value: args.recruitmentTargetGroupLabel },
         { label: '모집 대상 상세', value: args.recruitmentTargetDetailLabel },
-        ...educationTargetBasicInfoFields(args),
         ...(!args.usesEducationProgressFields || args.educationFormLabel
           ? [{ label: '교육 형태', value: args.educationFormLabel }]
           : []),
@@ -1314,11 +1335,8 @@ function buildPortalBasicInfoFields(args: {
     case 'ujat-volunteer':
       return compactBasicInfoFields([
         { label: '사업 분야', value: args.businessFieldLabel },
-        {
-          label: '모집 대상',
-          value: args.recruitmentTargetGroupLabel,
-        },
-        ...educationTargetBasicInfoFields(args),
+        { label: '모집 대상', value: args.recruitmentTargetGroupLabel },
+        { label: '모집 대상 상세', value: args.recruitmentTargetDetailLabel },
         { label: '교육 장소', value: args.educationVenueLabel },
       ])
     case 'ujat-participant':
@@ -1642,7 +1660,10 @@ export function mapPortalProgramDetail(
     recruitmentStatus,
     educationTargetKey: targets.key,
     educationTargetKeys: targets.keys,
-    educationTargetLabel: educationBadgeLabels.educationTargetLabel,
+    // 강사·봉사자 모집 공고(교육 받은 교사 제외)는 대상 태그도 모집 대상으로 보인다.
+    educationTargetLabel: isStaffDetailCase(portalBasicInfoLayoutCase(programType, detailCase))
+      ? resolvePortalRecruitmentTargetBadgeLabel(remote)
+      : educationBadgeLabels.educationTargetLabel,
     educationForm,
     educationFormLabel: educationBadgeLabels.educationFormLabel,
     thumbnailUrl,
@@ -1797,6 +1818,9 @@ export function mapPortalProgramListItem(remote: PortalProgramListItem): Program
   const appStart = toDate(remote.recruitmentStartAt)
   const appEnd = toDate(remote.recruitmentEndAt)
   const recruitmentStatus = mapRecruitmentStatus(remote.recruitmentStatus, undefined)
+  const staffRecruitmentRow =
+    (readString(remote.programType)?.toUpperCase() ?? '') !== 'TRAINED_TEACHER' &&
+    (isStaffRecruitmentType(remote.recruitmentType) || isStaffRecruitmentType(remote.applicationType))
 
   return {
     id: String(programId),
@@ -1815,8 +1839,13 @@ export function mapPortalProgramListItem(remote: PortalProgramListItem): Program
     recruitmentStatus,
     educationTargetKey: targets.key,
     educationTargetKeys: targets.keys,
+    // 강사·봉사자 모집 행은 교육 대상 대신 모집 대상(`recruitmentTargets`)을 태그로 보인다.
     educationTargetLabel:
-      targets.key != null ? targets.educationTargetLabel : PROGRAM_TAB_LABEL[category],
+      staffRecruitmentRow
+        ? resolvePortalRecruitmentTargetBadgeLabel(remote)
+        : targets.key != null
+          ? targets.educationTargetLabel
+          : PROGRAM_TAB_LABEL[category],
     educationForm,
     educationFormLabel: EDUCATION_FORM_LABEL[educationForm],
     applicationTypes: (remote.availableApplicationTypes ?? [])

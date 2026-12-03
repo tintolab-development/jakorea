@@ -2124,10 +2124,12 @@ assert.equal(
   volunteerRecruitmentAudience.basicInfoFields.find(field => field.label === '모집 대상 상세')?.value,
   '고등학교 1~2학년, 경제·교육 관련 학과 재학생',
 )
+// 강사·봉사자 모집 공고는 교육 대상 대신 모집 대상만 보인다(항목·태그 모두).
 assert.equal(
-  volunteerRecruitmentAudience.basicInfoFields.find(field => field.label === '교육 대상')?.value,
-  '성인',
+  volunteerRecruitmentAudience.basicInfoFields.find(field => field.label === '교육 대상'),
+  undefined,
 )
+assert.equal(volunteerRecruitmentAudience.educationTargetLabel, '고등학교, 대학(원)생')
 
 const volunteerKeepsProgramEducationTarget = mapPortalProgramDetail(
   {
@@ -2146,7 +2148,8 @@ const volunteerKeepsProgramEducationTarget = mapPortalProgramDetail(
 )
 assert.ok(volunteerKeepsProgramEducationTarget)
 assert.deepEqual(volunteerKeepsProgramEducationTarget.educationTargetKeys, ['adult'])
-assert.equal(volunteerKeepsProgramEducationTarget.educationTargetLabel, '성인')
+// 교육 대상 값(필터·마이페이지 설문 등)은 유지하고, 화면 태그·기본정보는 모집 대상을 보인다.
+assert.equal(volunteerKeepsProgramEducationTarget.educationTargetLabel, '고등학교, 대학(원)생')
 assert.equal(volunteerKeepsProgramEducationTarget.educationTargetGroupLabel, '성인')
 assert.equal(volunteerKeepsProgramEducationTarget.educationTargetDetailLabel, '성인 일반')
 assert.equal(
@@ -2154,13 +2157,12 @@ assert.equal(
   '고등학생, 대학(원)생',
 )
 assert.equal(
-  volunteerKeepsProgramEducationTarget.basicInfoFields.find(field => field.label === '교육 대상')?.value,
-  '성인',
+  volunteerKeepsProgramEducationTarget.basicInfoFields.find(field => field.label === '교육 대상'),
+  undefined,
 )
 assert.equal(
-  volunteerKeepsProgramEducationTarget.basicInfoFields.find(field => field.label === '교육 대상 상세')
-    ?.value,
-  '성인 일반',
+  volunteerKeepsProgramEducationTarget.basicInfoFields.find(field => field.label === '교육 대상 상세'),
+  undefined,
 )
 
 const volunteerMissingEducationTarget = mapPortalProgramDetail(
@@ -2687,6 +2689,32 @@ assert.equal(
     mapPortalProgramEducationBadgeLabels({ educationTargets: ['elementary', 'university'] }).educationTargetLabel,
     '초등학교, 대학(원)생',
   )
+}
+
+// 목록 카드: 강사·봉사자 모집 행은 교육 대상 대신 모집 대상을 태그로 보인다.
+{
+  const staffRowBase = {
+    programId: 186300,
+    programType: 'GENERAL_ORGANIZATION',
+    title: '모집 대상 태그',
+    educationTargets: ['elementary'],
+    recruitmentTargets: ['university'],
+  }
+  const volunteerRow = mapPortalProgramListItem({ ...staffRowBase, recruitmentType: 'VOLUNTEER' })
+  assert.equal(volunteerRow?.educationTargetLabel, '대학(원)생')
+  const instructorRow = mapPortalProgramListItem({ ...staffRowBase, applicationType: 'INSTRUCTOR' })
+  assert.equal(instructorRow?.educationTargetLabel, '대학(원)생')
+  const participantRow = mapPortalProgramListItem({
+    ...staffRowBase,
+    recruitmentType: 'PARTICIPANT',
+  })
+  assert.equal(participantRow?.educationTargetLabel, '초등학생')
+  const staffWithoutTargets = mapPortalProgramListItem({
+    ...staffRowBase,
+    recruitmentType: 'VOLUNTEER',
+    recruitmentTargets: [],
+  })
+  assert.equal(staffWithoutTargets?.educationTargetLabel, '')
 }
 
 console.log('program portal mappers.selfcheck: ok')
