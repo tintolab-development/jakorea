@@ -4,6 +4,7 @@ import {
   DEFAULT_PROGRAM_APPLICATION_REQUEST_ERROR_MESSAGE,
   getProgramApplicationApiErrorMessage,
 } from '@/features/program/lib/application-api-error'
+import { useUjatEducationRegionNameResolver } from '@/features/program/api/ujat-education-regions'
 import chevronUpBlack32Url from '@/shared/assets/icons/chevron-up-black-32.svg'
 import { PFAlertModal, PFButton, PFLoadingSpinner, PFStateBadge, PFText } from '@/shared/ui'
 import { useApplicationSchedulesQuery } from '@/features/mypage/education/applications/api/activity-hooks'
@@ -73,6 +74,8 @@ export function UjatVolunteerSchedulePanel({
     formResponseId: number
   } | null>(null)
   const remoteSchedules = useApplicationSchedulesQuery(applicationType, applicationId)
+  // 신청서 지역 값이 교육 지역 code(`CUSTOM_…` 포함)일 수 있어 지역명으로 바꿔 문서에 넣는다.
+  const resolveRegionName = useUjatEducationRegionNameResolver(Boolean(volunteerRegionLabel?.trim()))
   const documentsQuery = useUjatEducationDocumentsQuery(applicationType, applicationId)
   const feedbackQuery = usePortalFormResponseFeedbackQuery({
     formResponseId: feedbackTarget?.formResponseId,
@@ -122,7 +125,7 @@ export function UjatVolunteerSchedulePanel({
       ? undefined
       : buildUjatEducationDocumentUserInfoValues({
           volunteerName,
-          regionLabel: volunteerRegionLabel,
+          regionLabel: volunteerRegionLabel ? resolveRegionName(volunteerRegionLabel) : volunteerRegionLabel,
           institutionName:
             fillScheduleItem?.organizationName?.trim() || fillScheduleItem?.locationName,
           classLabel: fillTarget.documents.classLabel || fillScheduleItem?.classLabel,

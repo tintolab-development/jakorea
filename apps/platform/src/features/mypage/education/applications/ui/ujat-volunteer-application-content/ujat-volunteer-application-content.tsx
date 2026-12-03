@@ -1,3 +1,4 @@
+import { useUjatEducationRegionNameResolver } from '@/features/program/api/ujat-education-regions'
 import { PFFormField, PFFormFieldRow, PFFormFieldTable, PFText } from '@/shared/ui'
 import type { EducationUjatVolunteerApplicationContent } from '../../model/types'
 import { hasUjatVolunteerApplicationProfile } from '../../lib/ujat-volunteer-application-content-from-answers'
@@ -35,6 +36,10 @@ export function UjatVolunteerApplicationContent({
   infoFields,
 }: UjatVolunteerApplicationContentProps) {
   const showProfile = hasUjatVolunteerApplicationProfile(profile)
+  // 신청 답변은 교육 지역 code(CMS 추가 지역 `CUSTOM_…` 포함)라 공개 교육 지역 목록으로 이름을 찾는다.
+  const resolveRegionName = useUjatEducationRegionNameResolver(
+    Boolean(profile?.preferredRegion.trim()),
+  )
   const hasIntro = Boolean(selfIntroMotivation?.trim())
   const scheduleLines = filterBlankMypagePreferredScheduleLines(preferredEducationScheduleLines ?? [])
   const hasSchedule =
@@ -60,7 +65,7 @@ export function UjatVolunteerApplicationContent({
           ...(profile.previousTermLabel.trim()
             ? [{ key: 'previous-term', label: '이전 UJAT 활동 기수', value: profile.previousTermLabel }]
             : []),
-          { key: 'preferred-region', label: '희망 교육 활동 지역', value: display(profile.preferredRegion) },
+          { key: 'preferred-region', label: '희망 교육 활동 지역', value: display(resolveRegionName(profile.preferredRegion)) },
           {
             key: 'education-experience',
             label: '교육 진행 경험 여부',
