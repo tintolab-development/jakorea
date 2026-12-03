@@ -49,6 +49,11 @@ export interface ParagraphTimePickerProps {
   minuteStep?: number
   /** opt-in: 활성 행의 분 셀렉트도 강조 */
   emphasizeActiveMinute?: boolean
+  /**
+   * opt-in: 시작·종료 행별로 고를 수 있는 시각. 막힌 시·분은 비활성 선택지로 보이고,
+   * 초안이 범위 밖이면 「설정」을 막는다. 없으면 기존 동작.
+   */
+  isTimeAllowed?: (phase: 'start' | 'end', hour: number, minute: number) => boolean
 }
 
 type FocusPhase = 'single' | 'start' | 'end'
@@ -71,6 +76,7 @@ export function ParagraphTimePicker({
   defaultStartTime,
   minuteStep,
   emphasizeActiveMinute = false,
+  isTimeAllowed,
 }: ParagraphTimePickerProps) {
   const rootRef = useRef<HTMLSpanElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -213,6 +219,11 @@ export function ParagraphTimePicker({
     setOpen(false)
   }
 
+  const draftOutOfRange =
+    isTimeAllowed != null &&
+    (!isTimeAllowed('start', parseNum(sHour, 0), parseNum(sMin, 0)) ||
+      (isEndTimeOn && !isTimeAllowed('end', parseNum(eHour, 0), parseNum(eMin, 0))))
+
   const handleEndTimeToggleOn = () => {
     populateDraftFromInstant(resolvedValue ?? resolveEmptyBase())
   }
@@ -293,6 +304,8 @@ export function ParagraphTimePicker({
         inputSize={inputSize}
         minuteStep={minuteStep}
         emphasizeActiveMinute={emphasizeActiveMinute}
+        isTimeAllowed={isTimeAllowed}
+        applyDisabled={draftOutOfRange}
       />
     </>
   )
