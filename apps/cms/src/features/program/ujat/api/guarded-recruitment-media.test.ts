@@ -97,8 +97,23 @@ describe('UJAT guarded media contract', () => {
     expect(await fetchGuardedUjatThumbnail(target)).toEqual(thumb)
     vi.mocked(customInstance).mockResolvedValueOnce(ok({ recruitments: [program.programRecruitments![0]] }))
     await expect(fetchGuardedUjatThumbnail(target)).rejects.toThrow()
-    vi.mocked(customInstance).mockResolvedValueOnce(ok({ recruitments: [{ ...program.programRecruitments![1], thumbnailFileObjectId: undefined }] }))
+    vi.mocked(customInstance).mockResolvedValueOnce(ok({ recruitments: [{ ...program.programRecruitments![1], thumbnailFileObjectId: 0 }] }))
     await expect(fetchGuardedUjatThumbnail(target)).rejects.toThrow()
+  })
+
+  it('reads the program detail body without an envelope, and still rejects a failed envelope', async () => {
+    vi.mocked(customInstance).mockResolvedValueOnce({ id: '8001', recruitments: program.programRecruitments })
+    expect(await fetchGuardedUjatThumbnail(target)).toEqual(thumb)
+    vi.mocked(customInstance).mockResolvedValueOnce({ success: false, data: { recruitments: program.programRecruitments } })
+    await expect(fetchGuardedUjatThumbnail(target)).rejects.toThrow()
+    vi.mocked(customInstance).mockResolvedValueOnce({ id: '8001' })
+    await expect(fetchGuardedUjatThumbnail(target)).rejects.toThrow()
+  })
+
+  it('treats a missing thumbnail key as no thumbnail', async () => {
+    const { thumbnailFileObjectId: _omitted, ...withoutKey } = program.programRecruitments![1]
+    vi.mocked(customInstance).mockResolvedValueOnce(ok({ recruitments: [withoutKey] }))
+    expect(await fetchGuardedUjatThumbnail(target)).toEqual({ ...thumb, fileObjectId: null })
   })
 
   it('clears thumbnail only with the expected current identity, and confirms returned null', async () => {

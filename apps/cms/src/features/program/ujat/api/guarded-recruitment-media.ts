@@ -44,6 +44,13 @@ function responseData(value: unknown): unknown {
   return body.data
 }
 
+/** 프로그램 상세 GET은 envelope 없이 본문을 바로 내려준다. envelope이 있으면 success: true만 받는다. */
+function programDetailData(value: unknown): Record<string, unknown> | null {
+  const body = record(value)
+  if (body && 'success' in body) return record(responseData(body))
+  return body
+}
+
 export function resolveGuardedUjatMediaTarget(program: Program): GuardedUjatMediaTarget | null {
   const programId = Number(program.id)
   if (program.backendProgramType !== 'UJAT' || !id(programId) || !id(program.activeRecruitmentId)) return null
@@ -129,9 +136,9 @@ export async function replaceGuardedUjatAttachments(
 /** The existing detail response is authoritative; no invented thumbnail GET route. */
 export async function fetchGuardedUjatThumbnail(target: GuardedUjatMediaTarget, signal?: AbortSignal): Promise<GuardedUjatThumbnail> {
   rowPath(target)
-  const data = record(responseData(await customInstance<unknown>({
+  const data = programDetailData(await customInstance<unknown>({
     url: '/api/admin/programs/' + target.programId, method: 'GET', signal,
-  }, { skipGlobalErrorAlert: true })))
+  }, { skipGlobalErrorAlert: true }))
   if (!Array.isArray(data?.recruitments)) return invalid()
   const rows = data.recruitments.map(record).filter(row => row?.id === target.recruitmentId)
   if (rows.length !== 1) return invalid()
@@ -139,9 +146,11 @@ export async function fetchGuardedUjatThumbnail(target: GuardedUjatMediaTarget, 
   if (!row || row.recruitmentType !== target.recruitmentType ||
       (target.recruitmentType === 'VOLUNTEER' && row.recruitTerm !== target.recruitTerm)) return invalid()
   const window = parseUjatRecruitmentInfoWindow(row.ujatRecruitmentInfoWindow)
+  // 썸네일이 없으면 키를 빼고 보내는 응답도 있어, 키 없음은 null(썸네일 없음)로 본다.
+  const fileObjectId = row.thumbnailFileObjectId ?? null
   if (window?.mediaPreconditionsSupported !== true ||
-      (row.thumbnailFileObjectId !== null && !id(row.thumbnailFileObjectId))) return invalid()
-  return { fileObjectId: row.thumbnailFileObjectId, originalFileName: null, window }
+      (fileObjectId !== null && !id(fileObjectId))) return invalid()
+  return { fileObjectId, originalFileName: null, window }
 }
 
 export async function replaceGuardedUjatThumbnail(
