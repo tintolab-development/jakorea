@@ -490,6 +490,7 @@ export function MypageVolunteerDetailPage() {
           applicationType={routeApplicationType}
           applicationId={application.id}
           applicationInfoBody={isUjatVolunteer ? volunteerApplicationBody : undefined}
+          isUjatVolunteer={isUjatVolunteer}
         />
       )
     }

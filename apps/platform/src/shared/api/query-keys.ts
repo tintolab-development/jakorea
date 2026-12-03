@@ -570,6 +570,14 @@ export const platformQueryKeys = {
           applicationType,
           applicationId,
         ] as const,
+      /** UJAT 봉사자 배정 기관 안내 — GET .../ujat/institution-guides (Class C, BE 요청 중) */
+      ujatInstitutionGuides: (applicationType: string, applicationId: string) =>
+        [
+          ...platformQueryKeys.mypage.programApplications.all(),
+          'ujat-institution-guides',
+          applicationType,
+          applicationId,
+        ] as const,
       /** UJAT 기관 봉사자 배정 현황 — GET .../class-assignments */
       classAssignments: (applicationType: string, applicationId: string) =>
         [

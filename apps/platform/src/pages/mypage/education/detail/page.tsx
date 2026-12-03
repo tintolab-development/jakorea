@@ -89,6 +89,11 @@ import {
   sanitizeUjatParticipantBasicInfoFields,
   shouldUseUjatApplicationContent,
 } from '@/features/mypage/education/applications/lib/ujat-portal-banner'
+import {
+  hasUjatInstitutionGuideValues,
+  ujatInstitutionGuideValuesFromAnswers,
+} from '@/features/mypage/education/applications/lib/ujat-institution-guide'
+import { UjatInstitutionGuideTable } from '@/features/mypage/education/applications/ui/ujat-institution-guide-table'
 import { educationUjatScheduleBannerPath } from '@/features/mypage/education/applications/lib/guidance-path'
 import type { EducationApplicationListItem } from '@/features/mypage/education/applications/model/types'
 import { PFButton, PFTabs, PFText } from '@/shared/ui'
@@ -788,6 +793,15 @@ export function MypageEducationDetailPage() {
       </PFText>
     )
 
+  // UJAT 기관 — 일정 확인 때 작성한 안내사항을 안내사항 탭 맨 위 표로 보여 준다(봉사자 상세와 같은 표)
+  const ujatInstitutionGuideValues = isUjatParticipant
+    ? ujatInstitutionGuideValuesFromAnswers(application.applicationAnswers)
+    : null
+  const ujatInstitutionGuideLeading =
+    ujatInstitutionGuideValues && hasUjatInstitutionGuideValues(ujatInstitutionGuideValues) ? (
+      <UjatInstitutionGuideTable values={ujatInstitutionGuideValues} />
+    ) : null
+
   const renderActivityBody = (active: EducationActivitySection) => {
     if (active === 'notice' && isActivityStatus) {
       return (
@@ -800,6 +814,7 @@ export function MypageEducationDetailPage() {
           applicationId={application.id}
           noticeWriteEnabled={showNoticeWrite}
           noticeWriteAuthorDisplayName={noticeWriteAuthorDisplayName}
+          leading={ujatInstitutionGuideLeading}
         />
       )
     }
