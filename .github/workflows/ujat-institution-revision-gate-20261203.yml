@@ -55,7 +55,7 @@ jobs:
       - name: CMS 타입 및 변경 파일 검사
         run: |
           pnpm --filter cms typecheck
-          pnpm --filter cms exec eslint src/features/program/ujat/api/use-institution-application-detail.revision-gate.test.tsx src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/detail-page.tsx src/features/program/ujat/lib/ujat-institution-approval-workflow.ts src/features/program/ujat/api/use-institution-application-detail.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/confirmed-detail-page.tsx src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/submit-revision-request.ts src/features/program/ujat/lib/ujat-institution-approval-workflow.test.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/confirmed-detail-page.revision-gate.test.tsx src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/submit-revision-request.test.ts
+          pnpm --filter cms exec eslint src/features/program/ujat/api/temporary-schedule-api.ts src/features/program/ujat/api/use-institution-application-detail.revision-gate.test.tsx src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/detail-page.tsx src/features/program/ujat/lib/ujat-institution-approval-workflow.ts src/features/program/ujat/api/use-institution-application-detail.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/confirmed-detail-page.tsx src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/submit-revision-request.ts src/features/program/ujat/lib/ujat-institution-approval-workflow.test.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/confirmed-detail-page.revision-gate.test.tsx src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/submit-revision-request.test.ts
       - name: 누락 및 건너뛴 테스트가 없는지 검증
         shell: bash
         run: |
@@ -67,7 +67,7 @@ jobs:
           assert.equal(result.success, true);
           for (const key of ['numFailedTests', 'numPendingTests', 'numTodoTests', 'numFailedTestSuites', 'numPendingTestSuites']) assert.equal(result[key], 0, key);
           assert.equal(result.numPassedTests, result.numTotalTests);
-          assert.ok(result.numTotalTests >= 69, 'Insufficient test execution');
+          assert.ok(result.numTotalTests >= 149, 'Insufficient test execution');
           assert.equal(result.testResults.length, expected.length);
           let count = 0;
           for (const file of expected) {

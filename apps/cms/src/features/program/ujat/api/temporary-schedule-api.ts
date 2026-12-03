@@ -31,6 +31,8 @@ export type UjatOrganizationScheduleSlotResponse = {
   organizationApplicationId?: number | null
   scheduleId?: number | null
   educationRegionCode?: string | null
+  /** 서버 임시 일정의 배정 revision. 과거 revision의 활성 잔존 행과 구분한다. */
+  revision?: number | null
   grade?: string | null
   className?: string | null
   classLabel?: string | null

@@ -48,9 +48,12 @@ const confirmed = {
   institutionConfirmationStatus: 'CONFIRMED',
 }
 const detail = {
-  ...confirmed, id: 1, scheduleConfirmStatus: 'institution_confirmed', temporaryScheduleAssigned: true,
+  ...confirmed, id: 1, programId: 100, scheduleConfirmStatus: 'institution_confirmed', temporaryScheduleAssigned: true,
 }
-const schedule = { ...confirmed, programId: 100, organizationApplicationId: 1 }
+const slot = { programId: 100, organizationApplicationId: 1, revision: 3, assignmentStatus: 'INSTITUTION_CONFIRMED' }
+const schedule = {
+  ...confirmed, programId: 100, organizationApplicationId: 1, assignmentRevision: 3, slots: [slot],
+}
 let queryClient: QueryClient
 function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -103,6 +106,21 @@ describe('수정 요청 직전 실제 조회', () => {
       })
     })
     await waitFor(() => expect(hook.result.current.revisionRequestReady).toBe(false))
+  })
+
+  it.each([
+    { slots: [] },
+    { slots: [{ ...slot, revision: 2 }] },
+    { slots: [{ ...slot, assignmentStatus: 'CANCELLED' }] },
+    { slots: [{ ...slot, organizationApplicationId: 2 }] },
+  ])('현재 활성 배정 revision이 없으면 모달 진입 전 차단한다', async ({ slots }) => {
+    const hook = await mount()
+    api.schedule.mockResolvedValueOnce({ ...schedule, slots })
+    await act(async () => {
+      expect(await hook.result.current.verifyRevisionRequest()).toEqual({
+        disabled: true, reason: UJAT_REVISION_REQUEST_STATUS_UNAVAILABLE_REASON,
+      })
+    })
   })
 
   it('다른 신청 기관의 임시 일정 응답을 거절한다', async () => {

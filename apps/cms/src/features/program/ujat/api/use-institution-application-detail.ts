@@ -134,18 +134,34 @@ export function useUjatInstitutionApplicationDetail(input: {
       if (
         !freshDetail.isSuccess || !freshSchedule.isSuccess || !detail || !schedule ||
         String(detail.id) !== institutionId ||
+        String(detail.programId) !== programId ||
         String(schedule.organizationApplicationId) !== institutionId ||
         String(schedule.programId) !== programId
       ) {
         return { disabled: true, reason: UJAT_REVISION_REQUEST_STATUS_UNAVAILABLE_REASON }
       }
-      return resolveUjatScheduleConfirmRevisionRequestGate({
+      const gate = resolveUjatScheduleConfirmRevisionRequestGate({
         ready: true,
         remoteEnabled: true,
         displayStatus: detail.scheduleConfirmStatus,
         workflow: resolveUjatInstitutionWorkflow(readUjatInstitutionWorkflowInput(detail, schedule)),
         schedule,
       })
+      if (gate.disabled) return gate
+      // BE는 현재 배정 revision의 활성 슬롯이 없으면 변경 이력/알림을 쓰지 않는다.
+      // 구 revision의 잔존 슬롯만 있는 응답도 작성 전에 막는다.
+      if (
+        !Number.isInteger(schedule.assignmentRevision) ||
+        !schedule.slots?.some(slot =>
+          slot.revision === schedule.assignmentRevision &&
+          String(slot.programId) === programId &&
+          String(slot.organizationApplicationId) === institutionId &&
+          slot.assignmentStatus !== 'CANCELLED'
+        )
+      ) {
+        return { disabled: true, reason: UJAT_REVISION_REQUEST_STATUS_UNAVAILABLE_REASON }
+      }
+      return gate
     } catch {
       return { disabled: true, reason: UJAT_REVISION_REQUEST_STATUS_UNAVAILABLE_REASON }
     }
