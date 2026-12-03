@@ -15,6 +15,7 @@ import { shouldUseUjatApplicationsRemoteApi } from '@/features/program/ujat/api/
 import { queryKeys as ujatQueryKeys } from '@/features/program/ujat/api/query-keys'
 import { notifyProgramApiUnavailable } from '@/features/program/shared/lib/program-api-unavailable'
 import { parseUjatVolAddMemberIdParam } from '@/features/program/ujat/lib/ujat-program-detail-url'
+import { pickUjatVolunteerRecruitmentRow } from '@/features/program/ujat/lib/ujat-recruit-display-program'
 import { useCmsAlert } from '@/shared/ui/cms-alert-modal-provider'
 import { attachUjatProgressVolunteerRegisterContext } from './ujat-volunteer-participant-register-request'
 
@@ -53,6 +54,7 @@ export function UjatVolunteerAddRegistrationModal({
       programId={program.id}
       hideBasicInfoSection
       preset="ujat"
+      volunteerRecruitment={pickUjatVolunteerRecruitmentRow(program, volunteerHalf) ?? null}
       zIndex={1200}
       onClose={onClose}
       onConfirm={async request => {
