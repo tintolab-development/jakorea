@@ -45,6 +45,11 @@ export type UnavailableDatesBulkExclusionsRowProps = {
    * 템플릿 편집 — 진행 불가일 모달 달력을 진입 월 샘플로 고정(미리보기와 동일)
    */
   freezeCalendarInteraction?: boolean
+  /**
+   * opt-in: 새로 켤 수 없는 토·일·공휴일 제외(이미 켜져 있으면 끄기는 가능).
+   * 예: 신청자가 고른 면접 날짜가 토요일이면 「토요일 제외」 잠금.
+   */
+  lockedRecurringExclusions?: { saturday?: boolean; sunday?: boolean; holiday?: boolean }
 }
 
 function resolveInitialExclusionState({
@@ -124,6 +129,7 @@ export function UnavailableDatesBulkExclusionsRow({
   exclusionState: controlledExclusionState,
   onExclusionChange,
   freezeCalendarInteraction = false,
+  lockedRecurringExclusions,
 }: UnavailableDatesBulkExclusionsRowProps) {
   const [internalExclusionState, setInternalExclusionState] = useState(() =>
     resolveInitialExclusionState({
@@ -233,7 +239,10 @@ export function UnavailableDatesBulkExclusionsRow({
       <CmsCheckbox
         checkboxSize="medium"
         checked={exclusionState.excludeSaturday}
-        disabled={recurringExclusionDisabled}
+        disabled={
+          recurringExclusionDisabled ||
+          (lockedRecurringExclusions?.saturday === true && !exclusionState.excludeSaturday)
+        }
         onChange={event =>
           handleRecurringExclusionChange('excludeSaturday', event.target.checked)
         }
@@ -243,7 +252,10 @@ export function UnavailableDatesBulkExclusionsRow({
       <CmsCheckbox
         checkboxSize="medium"
         checked={exclusionState.excludeSunday}
-        disabled={recurringExclusionDisabled}
+        disabled={
+          recurringExclusionDisabled ||
+          (lockedRecurringExclusions?.sunday === true && !exclusionState.excludeSunday)
+        }
         onChange={event => handleRecurringExclusionChange('excludeSunday', event.target.checked)}
       >
         일요일 제외
@@ -251,7 +263,10 @@ export function UnavailableDatesBulkExclusionsRow({
       <CmsCheckbox
         checkboxSize="medium"
         checked={exclusionState.excludeHoliday}
-        disabled={recurringExclusionDisabled}
+        disabled={
+          recurringExclusionDisabled ||
+          (lockedRecurringExclusions?.holiday === true && !exclusionState.excludeHoliday)
+        }
         onChange={event => handleRecurringExclusionChange('excludeHoliday', event.target.checked)}
       >
         공휴일 제외

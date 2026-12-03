@@ -2,8 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { UjatInstitutionApplicationRegionKey } from '../list/regions'
 import {
-  buildUjatScheduleAssignDates,
-  collectPreferredEducationIsoDates,
   resolveEducationSemesterForIsoDate,
   type UjatInstitutionEducationSemesterKey,
 } from '../education-schedule'
@@ -33,7 +31,7 @@ import {
 } from '@/features/program/ujat/api/planning-estimates-api'
 import { queryKeys as ujatQueryKeys } from '@/features/program/ujat/api/query-keys'
 import {
-  buildScheduleIdByIsoDateMap,
+  buildUjatScheduleAssignScheduleIdMap,
   fetchProgramSchedulesLoose,
   fetchUjatOrganizationScheduleAssignments,
   fetchUjatTemporarySchedule,
@@ -44,28 +42,34 @@ import {
   applyTemporaryScheduleSlotsToDraft,
   buildTemporaryScheduleSaveRequest,
   collectStudentCountByClass,
+  collectUnmappedScheduleAssignInstitutionIds,
   serializeRemoteTemporaryScheduleSlots,
   serializeTemporaryScheduleSlots,
 } from './temporary-schedule-mapper'
 import { toUjatEducationRegionCode } from '@/features/program/ujat/api/ujat-education-region-code'
 import { readApiErrorAlertMessage } from '@/shared/lib/extract-api-error-message'
+import { useRegisteredUjatScheduleAssignDates } from './use-registered-schedule-assign-dates'
 
 export function useUjatInstitutionScheduleAssign(
   regionKey: UjatInstitutionApplicationRegionKey,
   programId?: string | null
 ) {
   const remoteEnabled = shouldUseUjatApplicationsRemoteApi() && Boolean(programId)
+  const scopeProgramId = remoteEnabled ? programId : undefined
   const queryClient = useQueryClient()
   const [version, setVersion] = useState(0)
   // remote 활성 시 첫 paint부터 로딩 — 탭 전환 empty → content 시프트 방지
   const [hydrating, setHydrating] = useState(() => remoteEnabled)
   const [saving, setSaving] = useState(false)
+  const [hydrationError, setHydrationError] = useState<unknown>(null)
   const [organizationNamesByApplicationId, setOrganizationNamesByApplicationId] = useState<
     Record<string, string>
   >({})
   const hydratedKeyRef = useRef<string | null>(null)
   const studentCountByClassRef = useRef<Map<string, number>>(new Map())
   const hydratedSignatureByInstitutionRef = useRef<Map<string, string>>(new Map())
+  const hydratedProjectionByInstitutionRef = useRef<Map<string, string>>(new Map())
+  const unresolvedInstitutionIdsRef = useRef<Set<string>>(new Set())
   const educationRegionCode = toUjatEducationRegionCode(regionKey)
   const listQuery = useMemo(
     () => ({ educationRegionCode }),
@@ -79,6 +83,7 @@ export function useUjatInstitutionScheduleAssign(
     }
     // programId 지연 주입·재조회 시 skeleton 유지
     hydratedKeyRef.current = null
+    setHydrationError(null)
     setHydrating(true)
   }, [programId, remoteEnabled])
 
@@ -113,28 +118,28 @@ export function useUjatInstitutionScheduleAssign(
     [remoteQuery.data]
   )
 
-  const preferredIsoDates = useMemo(
-    () => collectPreferredEducationIsoDates(allApplicationRows),
-    [allApplicationRows]
-  )
-
-  const preferredScheduleIdByIso = useMemo(() => {
+  const calendar = useRegisteredUjatScheduleAssignDates({
+    enabled: remoteEnabled,
+    typedDetail: typedDetailQuery.data,
+    schedules: schedulesQuery.data,
+  })
+  const assignDates = calendar.dates
+  const calendarLoading = typedDetailQuery.isLoading || schedulesQuery.isLoading || calendar.loading
+  const calendarError = typedDetailQuery.error ?? schedulesQuery.error ?? calendar.error
+  const scheduleIdByIsoDate = useMemo(() => {
     const ids: Record<string, number> = {}
+    const ambiguous = new Set<string>()
     for (const row of allApplicationRows) {
-      Object.assign(ids, row.preferredScheduleIdByIso)
+      for (const [iso, id] of Object.entries(row.preferredScheduleIdByIso)) {
+        if (ids[iso] != null && ids[iso] !== id) ambiguous.add(iso)
+        ids[iso] = id
+      }
     }
-    return ids
-  }, [allApplicationRows])
-
-  const scheduleIdByIsoDate = useMemo(
-    () =>
-      buildScheduleIdByIsoDateMap(
-        schedulesQuery.data ?? [],
-        preferredIsoDates,
-        preferredScheduleIdByIso
-      ),
-    [preferredIsoDates, preferredScheduleIdByIso, schedulesQuery.data]
-  )
+    for (const iso of ambiguous) delete ids[iso]
+    const map = buildUjatScheduleAssignScheduleIdMap(schedulesQuery.data ?? [], ids)
+    for (const iso of ambiguous) map.delete(iso)
+    return map
+  }, [allApplicationRows, schedulesQuery.data])
 
   const applicationRows = useMemo(() => {
     void version
@@ -158,20 +163,20 @@ export function useUjatInstitutionScheduleAssign(
 
   useEffect(() => {
     if (!remoteEnabled || !programId) return
-    if (schedulesQuery.isLoading || remoteQuery.isLoading || isFetchingNextPage) return
+    if (calendarLoading || calendarError || remoteQuery.isLoading || remoteQuery.error || isFetchingNextPage) return
     if (hasNextPage) return
     const appIds = allApplicationRows
       .filter(row => row.regionKey === regionKey)
       .map(row => row.id)
       .join(',')
-    const hydrateKey = `${programId}:${regionKey}:${appIds}:${preferredIsoDates.join(',')}`
+    const hydrateKey = JSON.stringify([programId, regionKey, appIds, assignDates.map(date => date.isoDate), [...scheduleIdByIsoDate]])
     if (hydratedKeyRef.current === hydrateKey) return
     let cancelled = false
 
     void (async () => {
       setHydrating(true)
       try {
-        let draft = getUjatScheduleAssignDraftRegionState(regionKey)
+        let draft = getUjatScheduleAssignDraftRegionState(regionKey, scopeProgramId)
         const assignmentList = await fetchUjatOrganizationScheduleAssignments(String(programId), {
           educationRegionCode,
         })
@@ -181,6 +186,7 @@ export function useUjatInstitutionScheduleAssign(
         const organizationNames: Record<string, string> = {}
         const byApp = new Map<string, typeof slots>()
         const remoteSlotsByApp = new Map<string, typeof slots>()
+        const failedDetailReads = new Set<string>()
         for (const slot of slots) {
           const appId = slot.organizationApplicationId
           if (appId == null) continue
@@ -233,7 +239,8 @@ export function useUjatInstitutionScheduleAssign(
               scheduleIdByIsoDate,
             })
           } catch {
-            // 미배정 가능
+            // GET 실패를 미배정으로 단정하면 전체 교체 PUT에서 기존 슬롯이 사라질 수 있다.
+            failedDetailReads.add(appId)
           }
         }
 
@@ -247,21 +254,16 @@ export function useUjatInstitutionScheduleAssign(
         }
 
         if (!cancelled) {
+          setHydrationError(null)
           const signatures = new Map<string, string>()
+          const projections = new Map<string, string>()
+          const unresolved = new Set(failedDetailReads)
           const institutionIds = new Set<string>([
             ...byApp.keys(),
             ...regionAppIds,
           ])
           for (const institutionId of institutionIds) {
             const remoteSlots = remoteSlotsByApp.get(institutionId) ?? []
-            if (remoteSlots.length > 0) {
-              // 서버 응답 studentCount(hydrate 포함) 서명
-              signatures.set(
-                institutionId,
-                serializeRemoteTemporaryScheduleSlots(remoteSlots)
-              )
-              continue
-            }
             const body = buildTemporaryScheduleSaveRequest({
               regionKey,
               regionState: draft,
@@ -269,16 +271,28 @@ export function useUjatInstitutionScheduleAssign(
               scheduleIdByIsoDate,
               studentCountByClass: studentCountByClassRef.current,
             })
-            signatures.set(
-              institutionId,
-              body ? serializeTemporaryScheduleSlots(body.slots) : ''
-            )
+            const projected = body ? serializeTemporaryScheduleSlots(body.slots) : ''
+            projections.set(institutionId, projected)
+            if (remoteSlots.length > 0) {
+              const serverSignature = serializeRemoteTemporaryScheduleSlots(remoteSlots)
+              signatures.set(institutionId, serverSignature)
+              // 화면에서 온전히 복원할 수 없는 기존 슬롯은 수정하지 않는다.
+              if (serverSignature !== projected || body?.slots.length !== remoteSlots.length) {
+                unresolved.add(institutionId)
+              }
+            } else {
+              signatures.set(institutionId, projected)
+            }
           }
           hydratedSignatureByInstitutionRef.current = signatures
-          replaceUjatScheduleAssignRegionState(regionKey, draft)
+          hydratedProjectionByInstitutionRef.current = projections
+          unresolvedInstitutionIdsRef.current = unresolved
+          replaceUjatScheduleAssignRegionState(regionKey, draft, scopeProgramId)
           hydratedKeyRef.current = hydrateKey
           setVersion(v => v + 1)
         }
+      } catch (error) {
+        if (!cancelled) setHydrationError(error)
       } finally {
         if (!cancelled) setHydrating(false)
       }
@@ -290,21 +304,24 @@ export function useUjatInstitutionScheduleAssign(
   }, [
     allApplicationRows,
     educationRegionCode,
-    preferredIsoDates,
+    assignDates,
+    calendarLoading,
+    calendarError,
+    scopeProgramId,
     programId,
     regionKey,
     remoteEnabled,
     hasNextPage,
     isFetchingNextPage,
     remoteQuery.isLoading,
+    remoteQuery.error,
     scheduleIdByIsoDate,
-    schedulesQuery.isLoading,
   ])
 
   const regionState = useMemo(() => {
     void version
-    return getUjatScheduleAssignDraftRegionState(regionKey)
-  }, [regionKey, version])
+    return getUjatScheduleAssignDraftRegionState(regionKey, scopeProgramId)
+  }, [regionKey, scopeProgramId, version])
 
   /**
    * 화면용 기관명 — 이미 배정 일정이 있는 기관(서버 일정 응답)만 있으면 새로 배정하는 기관은
@@ -324,25 +341,16 @@ export function useUjatInstitutionScheduleAssign(
 
   const bump = useCallback(() => setVersion(v => v + 1), [])
 
-  const assignDates = useMemo(
-    () =>
-      buildUjatScheduleAssignDates({
-        preferredIsoDates,
-        schedules: schedulesQuery.data ?? [],
-        typedDetail: typedDetailQuery.data,
-      }),
-    [preferredIsoDates, schedulesQuery.data, typedDetailQuery.data]
-  )
-
   useEffect(() => {
-    if (hydrating) return
+    if (hydrating || calendarLoading || calendarError || hydrationError) return
     if (assignDates.length === 0) return
     ensureUjatScheduleAssignDays(
       regionKey,
-      assignDates.map(entry => entry.isoDate)
+      assignDates.map(entry => entry.isoDate),
+      scopeProgramId
     )
     setVersion(v => v + 1)
-  }, [assignDates, hydrating, regionKey])
+  }, [assignDates, hydrating, calendarLoading, calendarError, hydrationError, regionKey, scopeProgramId])
 
   const schoolsByDate = useMemo(() => {
     const map: Record<string, ReturnType<typeof listAssignableSchoolsForDate>> = {}
@@ -370,10 +378,10 @@ export function useUjatInstitutionScheduleAssign(
       patchUjatScheduleAssignDay(regionKey, isoDate, day => ({
         ...day,
         rows: [...day.rows, createEmptyRow()],
-      }))
+      }), scopeProgramId)
       bump()
     },
-    [regionKey, bump]
+    [regionKey, scopeProgramId, bump]
   )
 
   const updateAssignmentRow = useCallback(
@@ -381,10 +389,10 @@ export function useUjatInstitutionScheduleAssign(
       patchUjatScheduleAssignDay(regionKey, isoDate, day => ({
         ...day,
         rows: day.rows.map(row => (row.id === rowId ? { ...row, ...patch } : row)),
-      }))
+      }), scopeProgramId)
       bump()
     },
-    [regionKey, bump]
+    [regionKey, scopeProgramId, bump]
   )
 
   const removeAssignmentRow = useCallback(
@@ -395,28 +403,28 @@ export function useUjatInstitutionScheduleAssign(
           ...day,
           rows: day.rows.filter(row => row.id !== rowId),
         }
-      })
+      }, scopeProgramId)
       bump()
     },
-    [regionKey, bump]
+    [regionKey, scopeProgramId, bump]
   )
 
   const setMaxClassesPerDay = useCallback(
     (semester: UjatInstitutionEducationSemesterKey, value: string) => {
-      patchUjatScheduleAssignMaxClassesPerDay(regionKey, semester, value.replace(/\D/g, ''))
+      patchUjatScheduleAssignMaxClassesPerDay(regionKey, semester, value.replace(/\D/g, ''), scopeProgramId)
       bump()
     },
-    [regionKey, bump]
+    [regionKey, scopeProgramId, bump]
   )
 
   const setExpectedVolunteerCount = useCallback(
     (semester: UjatInstitutionEducationSemesterKey, value: string) => {
       patchUjatScheduleAssignEstimation(regionKey, semester, {
         expectedVolunteerCount: value.replace(/\D/g, ''),
-      })
+      }, scopeProgramId)
       bump()
     },
-    [regionKey, bump]
+    [regionKey, scopeProgramId, bump]
   )
 
   const semesterClassTotals = useMemo(() => {
@@ -455,9 +463,18 @@ export function useUjatInstitutionScheduleAssign(
     if (!remoteEnabled || !programId) {
       return { ok: false as const, message: '원격 API가 비활성 상태입니다.' }
     }
+    if (calendarLoading || calendarError || hydrationError || remoteQuery.error || hydrating || hasNextPage || isFetchingNextPage) {
+      return { ok: false as const, message: '교육 일정 또는 기관 신청 데이터를 확인한 뒤 다시 저장해 주세요.' }
+    }
     setSaving(true)
     try {
-      const draft = getUjatScheduleAssignDraftRegionState(regionKey)
+      const draft = getUjatScheduleAssignDraftRegionState(regionKey, scopeProgramId)
+      const unmapped = Object.values(draft.days).filter(day =>
+        !scheduleIdByIsoDate.has(day.isoDate) && day.rows.some(row => row.institutionRowId && row.gradeValues.length > 0)
+      ).map(day => day.isoDate)
+      if (unmapped.length > 0) {
+        return { ok: false as const, message: `저장 가능한 하루 일정이 없는 배정이 있습니다: ${unmapped.join(', ')}. 일정을 확인해 주세요.` }
+      }
       const institutionIds = new Set<string>(hydratedSignatureByInstitutionRef.current.keys())
       for (const day of Object.values(draft.days)) {
         for (const row of day.rows) {
@@ -476,6 +493,36 @@ export function useUjatInstitutionScheduleAssign(
         applicationRows.map(row => [row.id, row.institutionName?.trim() || ''])
       )
 
+      // scheduleId 없는 날짜를 빼고 보내지 않는다 — PUT 없이 성공 처리되거나 기존 슬롯이 지워질 수 있다.
+      const unmappedInstitutionIds = collectUnmappedScheduleAssignInstitutionIds(draft, scheduleIdByIsoDate)
+      if (unmappedInstitutionIds.length > 0) {
+        const lines = unmappedInstitutionIds.map(institutionId => {
+          const name =
+            organizationNamesByApplicationId[institutionId]?.trim() ||
+            nameById.get(institutionId) ||
+            institutionId
+          return `${name}: 해당 희망일의 하루 일정(scheduleId)을 찾지 못했습니다. 연간 기간 일정으로는 저장할 수 없습니다.`
+        })
+        return { ok: false as const, message: `학급 배정 실패:\n${lines.join('\n')}` }
+      }
+
+      // 한 기관의 기존 슬롯이 모두 복원되지 않았으면 변경된 해당 기관의 전체 교체를 금지한다.
+      // 다른 기관을 먼저 저장한 뒤 오류를 발견하지 않도록 모든 기관을 선검증한다.
+      for (const institutionId of institutionIds) {
+        if (!unresolvedInstitutionIdsRef.current.has(institutionId)) continue
+        const body = buildTemporaryScheduleSaveRequest({
+          regionKey,
+          regionState: draft,
+          institutionRowId: institutionId,
+          scheduleIdByIsoDate,
+          studentCountByClass: studentCountByClassRef.current,
+        })
+        const next = body ? serializeTemporaryScheduleSlots(body.slots) : ''
+        if (next !== hydratedProjectionByInstitutionRef.current.get(institutionId)) {
+          return { ok: false as const, message: '기존 배정 일정을 조회하지 못했거나 복원되지 않은 슬롯이 있습니다. 해당 기관 일정을 다시 확인해 주세요.' }
+        }
+      }
+
       for (const institutionId of institutionIds) {
         const name =
           organizationNamesByApplicationId[institutionId]?.trim() ||
@@ -491,7 +538,7 @@ export function useUjatInstitutionScheduleAssign(
         const nextSignature = body ? serializeTemporaryScheduleSlots(body.slots) : ''
         const previousSignature =
           hydratedSignatureByInstitutionRef.current.get(institutionId) ?? ''
-        if (nextSignature === previousSignature) continue
+        if (nextSignature === previousSignature || nextSignature === hydratedProjectionByInstitutionRef.current.get(institutionId)) continue
         if (!body) {
           results.push({
             institutionId,
@@ -509,6 +556,7 @@ export function useUjatInstitutionScheduleAssign(
           for (const [key, value] of savedCounts) {
             studentCountByClassRef.current.set(key, value)
           }
+          hydratedProjectionByInstitutionRef.current.set(institutionId, nextSignature)
           hydratedSignatureByInstitutionRef.current.set(
             institutionId,
             savedSlots.length > 0
@@ -612,18 +660,27 @@ export function useUjatInstitutionScheduleAssign(
     programId,
     queryClient,
     regionKey,
+    scopeProgramId,
     remoteEnabled,
     scheduleIdByIsoDate,
+    calendarLoading,
+    calendarError,
+    hydrationError,
+    remoteQuery.error,
+    hydrating,
+    hasNextPage,
+    isFetchingNextPage,
   ])
 
   const daysPending =
     assignDates.length > 0 &&
     assignDates.some(({ isoDate }) => regionState.days[isoDate] == null)
 
+  const contentError = calendarError ?? remoteQuery.error ?? hydrationError
   const contentLoading =
-    remoteEnabled &&
+    remoteEnabled && !contentError &&
     (remoteQuery.isLoading ||
-      schedulesQuery.isLoading ||
+      calendarLoading ||
       Boolean(hasNextPage) ||
       isFetchingNextPage ||
       hydrating ||
@@ -631,6 +688,8 @@ export function useUjatInstitutionScheduleAssign(
 
   return {
     assignDates,
+    scheduleIdByIsoDate,
+    contentError,
     regionState,
     schoolsByDate,
     organizationNamesByApplicationId: organizationNamesByApplicationIdForView,

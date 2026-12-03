@@ -345,6 +345,47 @@ export function resolveUjatRecruitCanonicalDisplayProgram(
   })
 }
 
+/**
+ * 활동 기수 칸 초기값.
+ * - 행에 `activityTerm`이 있으면 그 값.
+ * - 서버에 저장된 행(id 있음)인데 필드가 없으면 빈 값 — `rounds` 원래 값은 교육 일정명이다.
+ * - 등록 위저드 시드 행(id 없음)은 템플릿이 얹은 회차 값을 유지한다.
+ */
+function ujatVolunteerActivityTermSeed(
+  row: ProgramRecruitmentWindow,
+  roundCurriculum: string | undefined
+): string {
+  if (hasOwnField(row, 'activityTerm')) return row.activityTerm?.trim() ?? ''
+  if (row.id != null) return ''
+  return roundCurriculum ?? ''
+}
+
+/**
+ * 활동 기수 입력칸은 `rounds.{0|1}.curriculum`(등록 위저드·템플릿과 같은 이름)을 쓴다.
+ * 정본은 모집 행 `activityTerm`이라 교육 일정명(rounds 원래 값)을 지우고 행 값으로 채운다.
+ * 회차가 모자라면 빈 회차를 채운다 — 모집 탭 저장은 `rounds`를 보내지 않는다.
+ */
+function withUjatVolunteerActivityTermRound(
+  rounds: ProgramDetailEditFormValues['rounds'],
+  roundIndex: number,
+  programId: string,
+  activityTerm: string
+): ProgramDetailEditFormValues['rounds'] {
+  const next = [...rounds]
+  for (let index = next.length; index <= roundIndex; index += 1) {
+    next.push({
+      id: `${programId}-activity-term-${index + 1}`,
+      programId,
+      roundNumber: index + 1,
+      startDate: '',
+      endDate: '',
+      status: 'pending',
+    })
+  }
+  next[roundIndex] = { ...next[roundIndex], curriculum: activityTerm }
+  return next
+}
+
 /** 활성 모집 탭의 RHF 초기값. Overlay store/프로그램 overlay를 읽지 않는다. */
 export function programToUjatRecruitCanonicalFormValues(
   program: Program,
@@ -374,15 +415,22 @@ export function programToUjatRecruitCanonicalFormValues(
 
   const volunteerRoundIndex = kind === 'volunteer_h1' ? 0 : kind === 'volunteer_h2' ? 1 : null
   const rounds =
-    volunteerRoundIndex != null && (hasOwnField(row, 'startAt') || hasOwnField(row, 'endAt'))
-      ? values.rounds.map((round, index) =>
-          index === volunteerRoundIndex
-            ? {
-                ...round,
-                ...(hasOwnField(row, 'startAt') ? { startDate: row.startAt ?? '' } : {}),
-                ...(hasOwnField(row, 'endAt') ? { endDate: row.endAt ?? '' } : {}),
-              }
-            : round
+    volunteerRoundIndex != null
+      ? withUjatVolunteerActivityTermRound(
+          hasOwnField(row, 'startAt') || hasOwnField(row, 'endAt')
+            ? values.rounds.map((round, index) =>
+                index === volunteerRoundIndex
+                  ? {
+                      ...round,
+                      ...(hasOwnField(row, 'startAt') ? { startDate: row.startAt ?? '' } : {}),
+                      ...(hasOwnField(row, 'endAt') ? { endDate: row.endAt ?? '' } : {}),
+                    }
+                  : round
+              )
+            : values.rounds,
+          volunteerRoundIndex,
+          canonical.id,
+          ujatVolunteerActivityTermSeed(row, values.rounds[volunteerRoundIndex]?.curriculum)
         )
       : values.rounds
 
@@ -491,6 +539,17 @@ export function programToUjatRecruitCanonicalFormValues(
   }
 }
 
+/** 활동 기수 칸 값 → 행 `activityTerm`. 빈 값은 `""`(그 행만 비움), 칸이 없으면 기존 값 유지. */
+function ujatVolunteerActivityTermFromFormValues(
+  values: ProgramDetailEditFormValues,
+  half: UjatVolunteerRecruitHalf | null
+): Pick<ProgramRecruitmentWindow, 'activityTerm'> {
+  if (!half) return {}
+  const round = values.rounds?.[half === 'h1' ? 0 : 1]
+  if (round == null || round.curriculum == null) return {}
+  return { activityTerm: round.curriculum.trim() }
+}
+
 /**
  * 모집 RHF 값을 해당 recruitment row에만 반영한다.
  * 프로그램 Overlay나 다른 반기 row는 변경하지 않는다.
@@ -573,6 +632,7 @@ export function applyUjatRecruitFormValuesToProgram(
           interviewStartAt: values.interviewStartDate?.trim() || null,
           interviewEndAt: values.interviewEndDate?.trim() || null,
           ...typedFieldsFromRecruitmentFormValues(values, 'volunteer'),
+          ...ujatVolunteerActivityTermFromFormValues(values, half),
         }),
     // Registration uses typed RHF as the source of truth, even after explicit removal.
     // Existing-program edits still preserve the row when the media field is untouched.

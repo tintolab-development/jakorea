@@ -3975,9 +3975,7 @@
           },
           "details": {
             "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            },
+            "additionalProperties": {},
             "description": "전이 충돌 등 부가 컨텍스트. 없으면 null입니다.",
             "nullable": true
           },
@@ -17129,10 +17127,10 @@
             "maxItems": 5000,
             "minItems": 0
           },
-          "dateRangeValid": {
+          "rawPrivacyApprovalValid": {
             "type": "boolean"
           },
-          "rawPrivacyApprovalValid": {
+          "dateRangeValid": {
             "type": "boolean"
           }
         },
@@ -17863,7 +17861,7 @@
           },
           "otherMatters": {
             "type": "string",
-            "description": "강사·봉사자 기타사항. null 유지, \"\" 비움. 참여자 행에는 저장해도 포털 참여자 상세에는 내려가지 않는다.",
+            "description": "강사·봉사자 및 UJAT 모집 행 기타사항. null 유지, \"\" 비움. 일반 참여자 행에는 저장하지 않는다.",
             "nullable": true
           },
           "interviewEnabled": {
@@ -22944,33 +22942,35 @@
           },
           "textbookName": {
             "type": "string",
-            "nullable": true,
-            "description": "그 학년의 교재명(교재는 교육 학년에 맞춰 정하며, 학년이 여러 개면 학년별로 따로 정합니다). UJAT 계열 결정 순서: 학년 블록·신청서에 저장된 교재명 → 신청 교재(textbookId)가 이 학년에 저장된 교재 → 신청 교재가 사업 분야+이 학년 매칭에 포함되면 그 교재 → 사업 분야+이 학년으로 매칭되는 교재가 하나뿐이면 그 교재(여럿이면 프로그램 교육 대상으로 좁혀 하나일 때만). 매칭이 없거나 하나로 정해지지 않으면 null. 프로그램 공통 교재명을 모든 학년에 복사하지 않습니다."
+            "description": "그 학년의 교재명(교재는 교육 학년에 맞춰 정하며, 학년이 여러 개면 학년별로 따로 정합니다). UJAT 계열 결정 순서: 학년 블록·신청서에 저장된 교재명 → 신청 교재(textbookId)가 이 학년에 저장된 교재 → 신청 교재가 사업 분야+이 학년 매칭에 포함되면 그 교재 → 사업 분야+이 학년으로 매칭되는 교재가 하나뿐이면 그 교재(여럿이면 프로그램 교육 대상으로 좁혀 하나일 때만). 매칭이 없거나 하나로 정해지지 않으면 null. 프로그램 공통 교재명을 모든 학년에 복사하지 않습니다.",
+            "nullable": true
           },
           "textbookNameEn": {
             "type": "string",
-            "nullable": true,
-            "description": "textbookName과 같은 교재의 영문명. 없으면 null."
+            "description": "textbookName과 같은 교재의 영문명. 없으면 null.",
+            "nullable": true
           },
           "kitCount": {
             "type": "integer",
             "format": "int32",
+            "description": "학년 블록에 저장된 키트 수. 없으면 null.",
             "nullable": true
           },
           "bookCount": {
             "type": "integer",
             "format": "int32",
+            "description": "학년 블록에 저장된 권수. 없으면 null.",
             "nullable": true
           },
           "textbookDeliveryStatus": {
             "type": "string",
-            "nullable": true,
             "enum": [
               "PREPARING",
               "SHIPPING",
               "DELIVERED",
               "NOT_APPLICABLE"
-            ]
+            ],
+            "nullable": true
           }
         }
       },
@@ -27086,7 +27086,7 @@
           },
           "otherMatters": {
             "type": "string",
-            "description": "강사·봉사자 행 기타사항. 참여자·기관 행과 빈 값은 null. 프로그램 공통 기타사항으로 채우지 않는다.",
+            "description": "강사·봉사자 및 UJAT 모집 행 기타사항. 일반 참여자·기관 행과 빈 값은 null. 프로그램 공통 기타사항으로 채우지 않는다.",
             "nullable": true
           },
           "applicationType": {
@@ -27253,6 +27253,17 @@
             "format": "int64",
             "description": "행 내용 수정 revision. PATCH expectedRevision 과 비교한다.",
             "nullable": true
+          },
+          "ujatRecruitmentInfoWindow": {
+            "description": "UJAT recruitment information edit window (advisory; write policy is authoritative). Other types omit it.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/UjatRecruitmentInfoWindow"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -27727,6 +27738,15 @@
             "description": "해당 일정에 연결된 program_curriculum_session 건수(커리큘럼 차시). 없으면 null. sessionNo(회차)를 넣지 않음. 사전교육은 null. 정산 인정 차시와 별개.",
             "nullable": true
           },
+          "semesterType": {
+            "type": "string",
+            "description": "UJAT 일정 상·하반기. 기관 신청 목록 recruitHalf 필터와 같은 판정: program_schedule.term → halfPlans MAIN_EDUCATION 반기 기간 → schedule 이름 → Asia/Seoul 달력월. UJAT가 아닌 프로그램은 null.",
+            "enum": [
+              "FIRST_HALF",
+              "SECOND_HALF"
+            ],
+            "nullable": true
+          },
           "startDate": {
             "type": "string"
           },
@@ -27814,6 +27834,29 @@
           },
           "maxAmount": {
             "type": "number"
+          }
+        }
+      },
+      "UjatRecruitmentInfoWindow": {
+        "type": "object",
+        "properties": {
+          "firstEducationDate": {
+            "type": "string",
+            "format": "date",
+            "description": "First main education day in Asia/Seoul, null when none is registered or the calendar is invalid.",
+            "nullable": true
+          },
+          "editable": {
+            "type": "boolean",
+            "description": "Read-time information edit permission by calendar and recruitment status, excluding account permissions."
+          },
+          "mediaPreconditionsSupported": {
+            "type": "boolean",
+            "description": "Server supports guarded UJAT row media writes using If-Match."
+          },
+          "inlineImageBindingSupported": {
+            "type": "boolean",
+            "description": "Server atomically binds UJAT recruitment row inline images during PATCH, without replacing other row links."
           }
         }
       },
@@ -36227,8 +36270,16 @@
           },
           "schedules": {
             "type": "array",
+            "description": "UJAT typed halfPlans 존재 시 CMS 반기·단계·행 공개 요약. 모집 반기 필터 적용. 명시적 빈 계획은 []; 미등록 레거시 및 일반 프로그램은 기존 일정.",
             "items": {
               "$ref": "#/components/schemas/ScheduleResponse"
+            }
+          },
+          "scheduleOptionLookup": {
+            "type": "array",
+            "description": "UJAT CMS 요약과 분리한 신청 일정 ID 조회 전용 실제 공개 일정. 같은 모집 반기 범위, 기존 실제 날짜와 회차 유지. 빈 배열도 유효하며 레거시·비UJAT는 생략.",
+            "items": {
+              "$ref": "#/components/schemas/ScheduleOptionLookupResponse"
             }
           },
           "curricula": {
@@ -36617,6 +36668,33 @@
             "type": "string",
             "description": "GENERAL_INDIVIDUAL 교육 진행 장소. 일정 별 상이일 때 이 일정 주소. 사전교육 행은 생략.",
             "nullable": true
+          }
+        }
+      },
+      "ScheduleOptionLookupResponse": {
+        "type": "object",
+        "properties": {
+          "scheduleId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sessionNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "scheduleName": {
+            "type": "string"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scheduleKind": {
+            "type": "string"
           }
         }
       },
@@ -47406,6 +47484,66 @@
           }
         }
       },
+      "ApiResponseListUjatInterviewSelectedSlotResponse": {
+        "type": "object",
+        "description": "공통 API 응답 래퍼. 오류 응답에서는 success=false, data=null, message에는 사용자 표시용 한국어 문구를 담고, error에는 프론트 분기용 구조화 오류 정보를 담습니다.",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "요청 처리 성공 여부",
+            "example": false
+          },
+          "data": {
+            "type": "array",
+            "description": "성공 응답 데이터. 오류 응답에서는 null입니다.",
+            "items": {
+              "$ref": "#/components/schemas/UjatInterviewSelectedSlotResponse"
+            },
+            "nullable": true
+          },
+          "message": {
+            "type": "string",
+            "description": "오류 또는 안내 메시지. 화면에 바로 표시할 수 있는 사용자용 한국어 문구입니다.",
+            "example": "현재 상태에서는 요청을 처리할 수 없습니다.",
+            "nullable": true
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorDetail",
+            "description": "구조화된 오류 정보. 성공 응답에서는 null입니다.",
+            "nullable": true
+          },
+          "detail": {
+            "type": "string",
+            "description": "RFC7807 detail과 같은 사용자 표시 문구. 오류에서만 채우며 message와 동일합니다.",
+            "example": "면접이 아직 종료되지 않았습니다.",
+            "nullable": true
+          }
+        }
+      },
+      "UjatInterviewSelectedSlotResponse": {
+        "type": "object",
+        "description": "UJAT 면접 선택 슬롯별 신청자 집계 (Asia/Seoul)",
+        "properties": {
+          "date": {
+            "type": "string",
+            "example": "2027-03-05"
+          },
+          "startTime": {
+            "type": "string",
+            "example": "09:00"
+          },
+          "endTime": {
+            "type": "string",
+            "example": "09:30"
+          },
+          "applicantCount": {
+            "type": "integer",
+            "format": "int32",
+            "example": 2,
+            "minimum": 1
+          }
+        }
+      },
       "ProgramPostListItemResponse": {
         "type": "object",
         "properties": {
@@ -48443,7 +48581,7 @@
           },
           "recruitHalf": {
             "type": "string",
-            "description": "응답 필드. 학교 연 1회 신청은 null. 명시적 volunteer recruit_term이 있을 때만 FIRST_HALF|SECOND_HALF. 목록 쿼리 recruitHalf는 이 값 등호가 아니라 확정 session 교육일 학기 필터.",
+            "description": "응답 필드. 학교 연 1회 신청은 null. 명시적 volunteer recruit_term이 있을 때만 FIRST_HALF|SECOND_HALF. 목록 쿼리 recruitHalf는 이 값 등호가 아니라 확정 session 교육일 학기 필터(판정 순서: program_schedule.term → halfPlans MAIN_EDUCATION 반기 기간 → schedule 이름 → Asia/Seoul 달력월).",
             "enum": [
               "FIRST_HALF",
               "SECOND_HALF"
@@ -48544,6 +48682,7 @@
           },
           "sessions": {
             "type": "array",
+            "description": "임시 배정 또는 승인 후 확정 진행일. recruitHalf를 지정한 목록 조회는 해당 교육 반기의 일정만 반환하며, 미지정 시 전체 일정. scheduleDate는 기관 포함 조건이며 해당 반기 일정 전체를 유지합니다.",
             "items": {
               "$ref": "#/components/schemas/Session"
             }

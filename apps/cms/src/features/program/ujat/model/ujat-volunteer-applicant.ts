@@ -93,6 +93,11 @@ export interface UjatVolunteerApplicantRow {
   /** 목록 DTO `interviewAssignmentId`. 평가 POST에 사용 */
   interviewAssignmentId?: number
   secondInterviewScreeningStatus?: UjatSecondInterviewScreeningStatus
+  /**
+   * 목록 DTO `availableActions` — 2차 면접 상세 헤더 분기(`CANCEL_FINAL_PASS`·`CANCEL_FINAL_FAIL`).
+   * 서버가 주지 않으면 undefined(합격·불합격 취소 버튼 미노출).
+   */
+  availableActions?: string[]
   totalScore?: number | null
   managerAScore?: number | null
   managerBScore?: number | null

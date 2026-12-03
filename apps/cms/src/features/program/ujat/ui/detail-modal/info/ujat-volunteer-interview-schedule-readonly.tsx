@@ -5,7 +5,6 @@ import type {
   UjatVolunteerInterviewScheduleException,
 } from '@/features/program/ujat/model/ujat-volunteer-interview-schedule'
 import { DetailInfoForm } from '@/shared/components/detail-info-form'
-import '@/features/program/shared/ui/program-detail/project-info/project-info-form-shared.css'
 import './ujat-volunteer-interview-schedule-readonly.css'
 function displayDatePart(value: string): string {
   const trimmed = value.trim()
@@ -31,23 +30,21 @@ function UnavailableDatesCell({
     </span>
   )
 }
+/** 위 「상세 정보」 표와 같은 공용 DetailInfoForm(항목명·값 14px, 항목명 칸 200px)으로 그린다. */
 function ScheduleTable({
+  label,
   rows }: {
+  label: string
   rows: ReadonlyArray<{ label: string; value: ReactNode }>
 }) {
   return (
-    <div className="program-detail-info-tab__table-wrapper">
-      <table className="program-detail-info-tab__table program-detail-info-tab__table--basic ujat-volunteer-interview-schedule-readonly__table">
-        <tbody>
-          {rows.map(row => (
-            <tr key={row.label}>
-              <th scope="row">{row.label}</th>
-              <td>{row.value}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DetailInfoForm title={label} hideHeader mode="view">
+      {rows.map(row => (
+        <DetailInfoForm.Row key={row.label} type="single">
+          <DetailInfoForm.Field label={row.label} labelWidth={200} fullRow view={row.value} />
+        </DetailInfoForm.Row>
+      ))}
+    </DetailInfoForm>
   )
 }
 function CommonScheduleBlock({ common }: { common: UjatVolunteerInterviewScheduleCommon }) {
@@ -55,6 +52,7 @@ function CommonScheduleBlock({ common }: { common: UjatVolunteerInterviewSchedul
     <section className="ujat-volunteer-interview-schedule-readonly__block">
       <h3 className="ujat-volunteer-interview-schedule-readonly__block-title">■ 공통 진행 일정</h3>
       <ScheduleTable
+        label="공통 진행 일정"
         rows={[
           {
             label: '면접 진행 불가일',
@@ -82,6 +80,7 @@ function ExceptionScheduleBlock({
     <section className="ujat-volunteer-interview-schedule-readonly__block">
       <h3 className="ujat-volunteer-interview-schedule-readonly__block-title">{title}</h3>
       <ScheduleTable
+        label={title}
         rows={[
           { label: '예외 진행 일정', value: exception.exceptionDate || '-' },
           {

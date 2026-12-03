@@ -11,7 +11,6 @@ import type {
 } from '../list/regions'
 import type { UjatInstitutionApplicationRow } from '../list/types'
 import {
-  collectPreferredEducationIsoDates,
   formatScheduleColumnTitle,
 } from '../education-schedule'
 import { formatAssignedGradeClassesDisplay } from './format-assigned-grade-classes'
@@ -115,28 +114,18 @@ function resolveSlotRegionKey(
 
 /**
  * remote `organization-schedule-assignments` → 지역별 CrossTable 열.
- * 희망일(O)이 있으면 배정 없는 날짜도 `-` 열로 유지. 슬롯의 organizationName을 canonical로 쓴다.
+ * 등록된 교육일은 배정이 없어도 `-` 열로 유지. 슬롯의 organizationName을 canonical로 쓴다.
  * hydrate와 동일하게 `scheduleStartAt`이 없으면 `scheduleId`로 날짜를 복원한다.
  */
 export function buildScheduleSheetPreviewFromAssignments(input: {
   slots: readonly UjatOrganizationScheduleSlotResponse[]
   applicationRows: readonly UjatInstitutionApplicationRow[]
-  /** iso ← scheduleId (프로그램 하루 일정). scheduleStartAt 누락 슬롯 복원용 */
-  scheduleIdByIsoDate?: ReadonlyMap<string, number>
+  registeredIsoDates: readonly string[]
+  /** 모든 유효한 하루 일정 ID → 서울 날짜. scheduleStartAt 누락 슬롯 복원용 */
+  isoDateByScheduleId?: ReadonlyMap<number, string>
 }): ScheduleSheetPreviewRegion[] {
   const rowById = new Map(input.applicationRows.map(row => [row.id, row]))
-  const isoByScheduleId = new Map<number, string>()
-  if (input.scheduleIdByIsoDate) {
-    for (const [iso, scheduleId] of input.scheduleIdByIsoDate) {
-      isoByScheduleId.set(scheduleId, iso)
-    }
-  }
-  const preferredByRegion = new Map<string, string[]>()
-  for (const region of listUjatEducationRegionsActive()) {
-    const regionRows = input.applicationRows.filter(row => row.regionKey === region.key)
-    preferredByRegion.set(region.key, collectPreferredEducationIsoDates(regionRows))
-  }
-
+  const isoByScheduleId = input.isoDateByScheduleId ?? new Map<number, string>()
   const slotsByRegionIsoApp = new Map<
     string,
     Map<string, Map<string, UjatOrganizationScheduleSlotResponse[]>>
@@ -168,8 +157,7 @@ export function buildScheduleSheetPreviewFromAssignments(input: {
     .map(region => {
       const regionKey = region.key as UjatInstitutionApplicationRegionKey
       const byIso = slotsByRegionIsoApp.get(regionKey) ?? new Map()
-      const preferred = preferredByRegion.get(regionKey) ?? []
-      const isoDates = [...new Set([...preferred, ...byIso.keys()])].sort()
+      const isoDates = [...new Set([...input.registeredIsoDates, ...byIso.keys()])].sort()
       const columns: ScheduleSheetPreviewColumn[] = []
 
       for (const isoDate of isoDates) {
@@ -248,10 +236,10 @@ export function mergeScheduleSheetPreviewRegions(
 }
 
 /** 편집 중(draft)에 학급 배정이 있는지 — 미저장 empty 안내 구분용 */
-export function hasDraftScheduleSheetAssignments(): boolean {
+export function hasDraftScheduleSheetAssignments(programId?: string | null): boolean {
   for (const region of listUjatEducationRegionsActive()) {
     const draft = getUjatScheduleAssignDraftRegionState(
-      region.key as UjatInstitutionApplicationRegionKey
+      region.key as UjatInstitutionApplicationRegionKey, programId
     )
     for (const day of Object.values(draft.days)) {
       if (day.rows.some(row => row.institutionRowId && row.gradeValues.length > 0)) {

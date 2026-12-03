@@ -19,13 +19,23 @@ import { ItemDeleteButton } from '@/features/template/ui/shared/item-delete-butt
 import {
   listVolunteerInterviewExceptionBlockIds,
   persistMissingVolunteerInterviewOverlayDefaults,
-  reconcileVolunteerInterviewExceptionBlockKeys,
+  nextVolunteerInterviewExceptionBlockKeys,
   removeVolunteerInterviewExceptionBlock,
   updateVolunteerInterviewOverlayKey,
   readVolunteerInterviewLiveRecord,
   useVolunteerInterviewOverlayKv,
   type VolunteerInterviewOverlayStore,
 } from '@/features/template/ui/form-set/application-form/volunteer/lib/interview-schedule-overlay-sync'
+import { buildVolunteerInterviewOverlayKey } from '@/features/template/ui/form-set/application-form/volunteer/lib/interview-schedule-overlay-keys'
+import {
+  buildInterviewProtectedTimeAllow,
+  interviewDateKey,
+  interviewProtectedSlotLabel,
+  interviewRecurringExclusionLocks,
+  splitInterviewProtectedSlotsByBlock,
+  type InterviewProtectedSlot,
+} from '@/features/template/ui/form-set/application-form/volunteer/lib/interview-protected-slots'
+import { getPublicHolidayDateKeysForSchedule } from '@/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/schedule-utils'
 import { useGeneralRecruitOverlayKv } from '@/features/template/ui/form-set/recruit-form/shared/general-recruit-overlay-sync'
 import { useCmsAlert } from '@/shared/ui'
 import { useIsGeneralRegistrationWizard } from '@/features/template/context/general-registration-wizard-context'
@@ -155,6 +165,8 @@ function VolunteerInterviewScheduleBlock({
   typedTemplateAuthoring = false,
   interviewPeriodRange: interviewPeriodFromParent,
   formInterviewPeriod,
+  protectedSlots,
+  blockedDates,
 }: {
   /** 예외 일정이 있을 때만 공통 블록에 전달 */
   title?: string
@@ -169,6 +181,13 @@ function VolunteerInterviewScheduleBlock({
   typedTemplateAuthoring?: boolean
   interviewPeriodRange?: [Dayjs, Dayjs] | null
   formInterviewPeriod?: [Dayjs, Dayjs] | null
+  /**
+   * opt-in: 이 블록에서 신청자가 이미 고른 칸. 있으면 그 칸이 사라지는 조작을 처음부터 막는다
+   * (칩·시간 단위 잠금, 시간 범위 제한, 날짜 선택 차단). 없으면 기존 동작.
+   */
+  protectedSlots?: readonly InterviewProtectedSlot[]
+  /** opt-in: 예외 일정 날짜로 고를 수 없는 `YYYY-MM-DD`(신청된 날짜) */
+  blockedDates?: ReadonlySet<string>
 }) {
   const { showAlert } = useCmsAlert()
   const participantRecruitInterview =
@@ -203,6 +222,35 @@ function VolunteerInterviewScheduleBlock({
       return isOutsideInclusiveLocalDayRange(date, interviewPeriodRange)
     },
     [applyInterviewPeriodConstraint, interviewPeriodRange]
+  )
+  const hasProtectedSlots = (protectedSlots?.length ?? 0) > 0
+  /** 공통 블록 진행 불가일 달력 — 이 블록의 신청된 날짜는 고를 수 없다 */
+  const protectedOwnDates = useMemo(
+    () => new Set((protectedSlots ?? []).map(slot => slot.date)),
+    [protectedSlots]
+  )
+  const withBlockedDates = useCallback(
+    (blocked: ReadonlySet<string> | undefined) => {
+      const outside = applyInterviewPeriodConstraint ? disableOutsideInterviewPeriod : undefined
+      if (blocked == null || blocked.size === 0) return outside
+      return (date: Dayjs) => blocked.has(date.format('YYYY-MM-DD')) || (outside?.(date) ?? false)
+    },
+    [applyInterviewPeriodConstraint, disableOutsideInterviewPeriod]
+  )
+  const unavailableDisabledDate = useMemo(
+    () => withBlockedDates(protectedOwnDates),
+    [protectedOwnDates, withBlockedDates]
+  )
+  const exceptionDisabledDate = useMemo(
+    () => withBlockedDates(blockedDates),
+    [blockedDates, withBlockedDates]
+  )
+  const recurringExclusionLocks = hasProtectedSlots
+    ? interviewRecurringExclusionLocks(protectedOwnDates, getPublicHolidayDateKeysForSchedule())
+    : undefined
+  const protectedSlotLabels = useMemo(
+    () => new Set((protectedSlots ?? []).map(interviewProtectedSlotLabel)),
+    [protectedSlots]
   )
   const handleDirectUnavailableModalBlocked = useCallback(() => {
     showAlert({
@@ -327,6 +375,14 @@ function VolunteerInterviewScheduleBlock({
     () => buildInterviewTimeSlots(normalizedInterviewTimeRange, timeUnit),
     [normalizedInterviewTimeRange, timeUnit]
   )
+  /** 신청된 시간대 칩이 남는 범위만 고를 수 있다(시간 단위는 아래에서 통째로 잠근다) */
+  const protectedTimeAllow = useMemo(
+    () =>
+      protectedSlots && protectedSlots.length > 0
+        ? buildInterviewProtectedTimeAllow(protectedSlots, Number(timeUnit))
+        : undefined,
+    [protectedSlots, timeUnit]
+  )
 
   useEffect(() => {
     updateVolunteerInterviewOverlayKey<string[]>(
@@ -440,9 +496,8 @@ function VolunteerInterviewScheduleBlock({
                   defaultExcludeHoliday={seed?.excludeHoliday}
                   defaultExcludeNone={seed?.excludeNone}
                   freezeCalendarInteraction={freezeUnavailableCalendar}
-                  disabledDate={
-                    applyInterviewPeriodConstraint ? disableOutsideInterviewPeriod : undefined
-                  }
+                  disabledDate={unavailableDisabledDate}
+                  lockedRecurringExclusions={recurringExclusionLocks}
                   initialCalendarDate={
                     applyInterviewPeriodConstraint ? (interviewPeriodRange?.[0] ?? null) : undefined
                   }
@@ -473,9 +528,8 @@ function VolunteerInterviewScheduleBlock({
                   width={240}
                   placeholder="날짜를 선택해 주세요"
                   suppressAutoTodayWhenEmpty
-                  disabledDate={
-                    applyInterviewPeriodConstraint ? disableOutsideInterviewPeriod : undefined
-                  }
+                  disabled={hasProtectedSlots}
+                  disabledDate={exceptionDisabledDate}
                 />
               }
               view="-"
@@ -510,10 +564,12 @@ function VolunteerInterviewScheduleBlock({
                   defaultStartTime={INTERVIEW_TIME_DEFAULT_START}
                   minuteStep={interviewTimeMinuteStep(timeUnit)}
                   emphasizeActiveMinute
+                  isTimeAllowed={protectedTimeAllow}
                 />
                 <DetailInfoForm.InputsSeparator />
                 <CmsRadioGroup
                   size="medium"
+                  disabled={hasProtectedSlots}
                   value={timeUnit}
                   onChange={event => setTimeUnit(String(event.target.value) as InterviewTimeUnit)}
                 >
@@ -551,6 +607,7 @@ function VolunteerInterviewScheduleBlock({
                   key={slot.key}
                   className="volunteer-interview-available-schedule__time-slot"
                   selected={selectedSlotKeys.includes(slot.key)}
+                  disabled={protectedSlotLabels.has(slot.label)}
                   onClick={() => toggleTimeSlot(slot.key)}
                 >
                   {slot.label}
@@ -572,6 +629,7 @@ function VolunteerInterviewScheduleTemplateUi({
   exceptionScheduleCount = 0,
   exceptionBlockKeys,
   onRemoveExceptionBlock,
+  onExceptionScheduleCountChange,
   commonScheduleSeed,
   onCommonExclusionChange,
   overlayStore = 'application',
@@ -581,10 +639,13 @@ function VolunteerInterviewScheduleTemplateUi({
   typedTemplateAuthoring = false,
   interviewPeriodRange,
   formInterviewPeriod,
+  protectedInterviewSlots,
 }: {
   exceptionScheduleCount?: number
   exceptionBlockKeys?: number[]
   onRemoveExceptionBlock?: (key: number) => void
+  /** 「예외 일정 추가」 개수를 화면 블록 수에 맞춘다(삭제·반기 전환 반영). 제어 모드에서는 쓰지 않는다. */
+  onExceptionScheduleCountChange?: (count: number) => void
   commonScheduleSeed?: VolunteerInterviewScheduleEditSeed
   onCommonExclusionChange?: (state: UnavailableDatesExclusionState) => void
   overlayStore?: VolunteerInterviewOverlayStore
@@ -594,30 +655,90 @@ function VolunteerInterviewScheduleTemplateUi({
   typedTemplateAuthoring?: boolean
   interviewPeriodRange?: [Dayjs, Dayjs] | null
   formInterviewPeriod?: [Dayjs, Dayjs] | null
+  protectedInterviewSlots?: readonly InterviewProtectedSlot[]
 }) {
-  const [internalBlockKeys, setInternalBlockKeys] = useState<number[]>(() => {
-    if (exceptionBlockKeys != null) return []
-    const record = readVolunteerInterviewLiveRecord(overlayStore)
-    return listVolunteerInterviewExceptionBlockIds(record, overlayStore, overlayNamespace)
-  })
-
-  useEffect(() => {
-    if (exceptionBlockKeys != null) return
-    const record = readVolunteerInterviewLiveRecord(overlayStore)
-    const saved = listVolunteerInterviewExceptionBlockIds(record, overlayStore, overlayNamespace)
-    setInternalBlockKeys(prev => {
-      const next = reconcileVolunteerInterviewExceptionBlockKeys({
-        previous: prev,
-        saved,
+  const blockScope = `${overlayStore}|${overlayNamespace ?? ''}`
+  const readSavedBlockKeys = () =>
+    listVolunteerInterviewExceptionBlockIds(
+      readVolunteerInterviewLiveRecord(overlayStore),
+      overlayStore,
+      overlayNamespace
+    )
+  /** keys: 화면 블록 · count: 마지막으로 반영한「예외 일정 추가」개수(부모 값) */
+  const [internalBlockState, setInternalBlockState] = useState<{
+    scope: string
+    keys: number[]
+    count: number
+  }>(() => ({
+    scope: blockScope,
+    keys: exceptionBlockKeys != null ? [] : readSavedBlockKeys(),
+    count: exceptionScheduleCount,
+  }))
+  // 블록 계산은 렌더 중 한 곳에서만 한다. 효과(effect) 두 개가 개수를 주고받으면
+  // 화면 블록 수 알림이 되돌아온 값을 「추가」로 다시 세어 한 번에 2개씩 생기고, 삭제가 되살아난다.
+  if (exceptionBlockKeys == null) {
+    if (internalBlockState.scope !== blockScope) {
+      // 반기(네임스페이스)가 바뀐 첫 렌더에서 바로 맞춘다. 앞 반기 블록 id로 한 번이라도 그리면
+      // 각 블록이 새 반기에 기본값을 써 넣어 빈 예외 일정이 저장 블록으로 남는다.
+      setInternalBlockState({
+        scope: blockScope,
+        keys: readSavedBlockKeys(),
         count: exceptionScheduleCount,
       })
-      if (next.length === prev.length && next.every((id, index) => id === prev[index])) return prev
-      return next
-    })
-  }, [exceptionScheduleCount, exceptionBlockKeys, overlayNamespace, overlayStore])
+    } else if (internalBlockState.count !== exceptionScheduleCount) {
+      const previous = internalBlockState.keys
+      // 화면 블록 수를 알린 값이 그대로 돌아온 것이면 추가가 아니다(삭제 반영 포함)
+      const keys =
+        exceptionScheduleCount === previous.length
+          ? previous
+          : nextVolunteerInterviewExceptionBlockKeys({
+              previous,
+              saved: readSavedBlockKeys(),
+              count: exceptionScheduleCount,
+              scope: blockScope,
+              last: { scope: blockScope, count: internalBlockState.count },
+            })
+      setInternalBlockState({ scope: blockScope, keys, count: exceptionScheduleCount })
+    }
+  }
+  const internalBlockKeys = internalBlockState.scope === blockScope ? internalBlockState.keys : []
+
+  useEffect(() => {
+    if (exceptionBlockKeys != null || !onExceptionScheduleCountChange) return
+    if (internalBlockKeys.length !== exceptionScheduleCount) {
+      onExceptionScheduleCountChange(internalBlockKeys.length)
+    }
+  }, [exceptionBlockKeys, exceptionScheduleCount, internalBlockKeys.length, onExceptionScheduleCountChange])
 
   const blockKeys = exceptionBlockKeys ?? internalBlockKeys
   const hasExceptionSchedules = blockKeys.length > 0
+
+  /**
+   * 신청 칸을 블록별로 나눈다. 신청된 날짜를 가진 예외 블록은 날짜·삭제가 잠기고,
+   * 다른 블록은 신청된 날짜를 고를 수 없어 소유 관계가 편집 중에 바뀌지 않는다.
+   */
+  const protectedByBlock = useMemo(() => {
+    if (protectedInterviewSlots == null) return null
+    const record = readVolunteerInterviewLiveRecord(overlayStore)
+    const exceptionDateByBlock = new Map(
+      blockKeys.map(key => [
+        key,
+        interviewDateKey(
+          record[
+            buildVolunteerInterviewOverlayKey(
+              overlayStore,
+              'exceptionDate',
+              exceptionInterviewOverlayNamespace(overlayStore, overlayNamespace, key)
+            )
+          ]
+        ),
+      ])
+    )
+    return {
+      ...splitInterviewProtectedSlotsByBlock(protectedInterviewSlots, exceptionDateByBlock),
+      appliedDates: new Set(protectedInterviewSlots.map(slot => slot.date)),
+    }
+  }, [blockKeys, overlayNamespace, overlayStore, protectedInterviewSlots])
 
   const handleRemoveException = (key: number) => {
     removeVolunteerInterviewExceptionBlock({
@@ -629,7 +750,7 @@ function VolunteerInterviewScheduleTemplateUi({
       onRemoveExceptionBlock(key)
       return
     }
-    setInternalBlockKeys(prev => prev.filter(blockKey => blockKey !== key))
+    setInternalBlockState(prev => ({ ...prev, keys: prev.keys.filter(blockKey => blockKey !== key) }))
   }
 
   return (
@@ -646,8 +767,11 @@ function VolunteerInterviewScheduleTemplateUi({
         typedTemplateAuthoring={typedTemplateAuthoring}
         interviewPeriodRange={interviewPeriodRange}
         formInterviewPeriod={formInterviewPeriod}
+        protectedSlots={protectedByBlock?.common}
       />
-      {blockKeys.map((key, index) => (
+      {blockKeys.map((key, index) => {
+        const exceptionProtectedSlots = protectedByBlock?.byException.get(key)
+        return (
         <div key={key} className="volunteer-interview-available-schedule__exception-row">
           <VolunteerInterviewScheduleBlock
             title={`■ 예외 일정 ${String(index + 1).padStart(2, '0')}`}
@@ -662,11 +786,14 @@ function VolunteerInterviewScheduleTemplateUi({
             typedTemplateAuthoring={typedTemplateAuthoring}
             interviewPeriodRange={interviewPeriodRange}
             formInterviewPeriod={formInterviewPeriod}
+            protectedSlots={exceptionProtectedSlots}
+            blockedDates={protectedByBlock?.appliedDates}
           />
           <div className="volunteer-interview-available-schedule__exception-delete-cell">
             <ItemDeleteButton
               className="item-delete-button"
               aria-label={`예외 일정 ${String(index + 1).padStart(2, '0')} 삭제`}
+              disabled={(exceptionProtectedSlots?.length ?? 0) > 0}
               onClick={event => {
                 event.stopPropagation()
                 handleRemoveException(key)
@@ -674,7 +801,8 @@ function VolunteerInterviewScheduleTemplateUi({
             />
           </div>
         </div>
-      ))}
+        )
+      })}
     </div>
   )
 }
@@ -686,6 +814,7 @@ export function VolunteerInterviewAvailableScheduleParagraph({
   exceptionScheduleCount = 0,
   exceptionBlockKeys,
   onRemoveExceptionBlock,
+  onExceptionScheduleCountChange,
   commonScheduleSeed,
   onCommonExclusionChange,
   overlayStore = 'application',
@@ -695,12 +824,14 @@ export function VolunteerInterviewAvailableScheduleParagraph({
   typedTemplateAuthoring = false,
   interviewPeriodRange,
   formInterviewPeriod,
+  protectedInterviewSlots,
 }: {
   isTemplateAuthoringMode?: boolean
   readOnlyPreview?: boolean
   exceptionScheduleCount?: number
   exceptionBlockKeys?: number[]
   onRemoveExceptionBlock?: (key: number) => void
+  onExceptionScheduleCountChange?: (count: number) => void
   commonScheduleSeed?: VolunteerInterviewScheduleEditSeed
   onCommonExclusionChange?: (state: UnavailableDatesExclusionState) => void
   overlayStore?: VolunteerInterviewOverlayStore
@@ -711,6 +842,8 @@ export function VolunteerInterviewAvailableScheduleParagraph({
   typedTemplateAuthoring?: boolean
   interviewPeriodRange?: [Dayjs, Dayjs] | null
   formInterviewPeriod?: [Dayjs, Dayjs] | null
+  /** opt-in: 신청자가 이미 고른 면접 칸 — 편집기에서 처음부터 잠근다(UJAT 모집 시작 후 수정) */
+  protectedInterviewSlots?: readonly InterviewProtectedSlot[]
 }) {
   if (isTemplateAuthoringMode && !readOnlyPreview) {
     return (
@@ -718,6 +851,7 @@ export function VolunteerInterviewAvailableScheduleParagraph({
         exceptionScheduleCount={exceptionScheduleCount}
         exceptionBlockKeys={exceptionBlockKeys}
         onRemoveExceptionBlock={onRemoveExceptionBlock}
+        onExceptionScheduleCountChange={onExceptionScheduleCountChange}
         commonScheduleSeed={commonScheduleSeed}
         onCommonExclusionChange={onCommonExclusionChange}
         overlayStore={overlayStore}
@@ -727,6 +861,7 @@ export function VolunteerInterviewAvailableScheduleParagraph({
         typedTemplateAuthoring={typedTemplateAuthoring}
         interviewPeriodRange={interviewPeriodRange}
         formInterviewPeriod={formInterviewPeriod}
+        protectedInterviewSlots={protectedInterviewSlots}
       />
     )
   }

@@ -3,13 +3,13 @@ import isSameOrBefore from 'dayjs/plugin/isSameOrBefore'
 import { formatDateDotWithWeekday } from '@/shared/utils/date'
 import {
   isoDateFromScheduleInstant,
-  isExactDayProgramSchedule,
-  resolveScheduleIdForIsoDate,
+  buildUjatScheduleAssignScheduleIdMap,
   type ProgramScheduleListItem,
 } from '@/features/program/ujat/api/temporary-schedule-api'
 import {
   resolveUjatEducationScheduleSettingsSemesterDisplayFromTypedDetail,
 } from '@/features/program/ujat/lib/ujat-education-schedule-settings-display'
+import { ujatTypedDate, holidayExcludedFromTyped } from '@/features/program/ujat/lib/ujat-typed-detail'
 import type { UjatHalfEventRangeSeal } from '@/features/program/ujat/lib/ujat-half-education-schedule-types'
 import type {
   UjatTypedDetail,
@@ -242,41 +242,63 @@ export function buildUjatProgramScheduleDates(
   return entries.sort((a, b) => a.isoDate.localeCompare(b.isoDate))
 }
 
-/**
- * 임시 배정 날짜 열은 preferredEducationSchedules 달력일만.
- * GET /schedules의 연간 PROGRAM_DEFINED 창·다른 하루 행을 열로 추가하지 않는다.
- */
+/** 등록된 MAIN_EDUCATION만 날짜 열의 원천이다. 신청/승인/배정 행은 날짜를 생성하지 않는다. */
+function registeredFridayGroups(typedDetail?: UjatTypedDetail) {
+  const groups: Array<{
+    semester: UjatInstitutionEducationSemesterKey
+    isoDates: string[]
+    excludeHoliday: boolean
+  }> = []
+  for (const half of typedDetail?.halfPlans ?? []) {
+    if (half.semesterType !== 'FIRST_HALF' && half.semesterType !== 'SECOND_HALF') continue
+    const semester = half.semesterType === 'FIRST_HALF' ? 'h1' : 'h2'
+    for (const stage of half.stages ?? []) {
+      if (stage.stage !== 'MAIN_EDUCATION') continue
+      for (const row of stage.rows ?? []) {
+        const start = ujatTypedDate(row.startDate)
+        const end = ujatTypedDate(row.endDate)
+        if (!start || !end || start > end) continue
+        const blocked = (row.excludedDates ?? [])
+          .map(ujatTypedDate)
+          .filter((date): date is string => date != null)
+        groups.push({
+          semester,
+          isoDates: listAssignableFridayIsoDatesInPeriod(start, end, blocked),
+          excludeHoliday: holidayExcludedFromTyped(row.exclusion),
+        })
+      }
+    }
+  }
+  return groups
+}
+
+export function getUjatScheduleAssignHolidayYears(typedDetail?: UjatTypedDetail): number[] {
+  return [...new Set(registeredFridayGroups(typedDetail)
+    .filter(group => group.excludeHoliday)
+    .flatMap(group => group.isoDates.map(iso => Number(iso.slice(0, 4)))))].sort((a, b) => a - b)
+}
+
+/** 화면 날짜는 등록 계획의 금요일/불가일 기준. 실제 하루 ID가 없어도 날짜는 노출한다. */
 export function buildUjatScheduleAssignDates(input: {
-  preferredIsoDates: readonly string[]
   schedules: readonly ProgramScheduleListItem[]
   typedDetail?: UjatTypedDetail
+  holidayIsoDates: ReadonlySet<string>
 }): UjatInstitutionScheduleAssignDateEntry[] {
-  const seen = new Set<string>()
-  const entries: UjatInstitutionScheduleAssignDateEntry[] = []
-
-  for (const iso of input.preferredIsoDates) {
-    if (!ISO_DATE.test(iso) || seen.has(iso)) continue
-    seen.add(iso)
-    const matched = input.schedules.find(item => {
-      if (!isExactDayProgramSchedule(item)) return false
-      const start =
-        isoDateFromScheduleInstant(item.startDate) ??
-        isoDateFromScheduleInstant(item.startAt) ??
-        isoDateFromScheduleInstant(item.scheduleStartAt)
-      return start === iso
-    })
-    entries.push({
-      isoDate: iso,
-      title: formatScheduleColumnTitle(iso),
-      semester:
-        (matched ? readScheduleSemester(matched) : null) ??
-        (matched ? scheduleSemesterFromTypedDetail(matched, input.typedDetail) : null) ??
-        resolveEducationSemesterForIsoDate(iso, input.typedDetail),
-      scheduleId: resolveScheduleIdForIsoDate(input.schedules, iso) ?? undefined,
-    })
+  const entries = new Map<string, UjatInstitutionScheduleAssignDateEntry>()
+  const scheduleIds = buildUjatScheduleAssignScheduleIdMap(input.schedules)
+  for (const group of registeredFridayGroups(input.typedDetail)) {
+    for (const isoDate of group.isoDates) {
+      if (group.excludeHoliday && input.holidayIsoDates.has(isoDate)) continue
+      if (entries.has(isoDate)) continue
+      entries.set(isoDate, {
+        isoDate,
+        title: formatScheduleColumnTitle(isoDate),
+        semester: group.semester,
+        scheduleId: scheduleIds.get(isoDate),
+      })
+    }
   }
-
-  return entries.sort((a, b) => a.isoDate.localeCompare(b.isoDate))
+  return [...entries.values()].sort((a, b) => a.isoDate.localeCompare(b.isoDate))
 }
 
 export function filterScheduleDatesByHalf(

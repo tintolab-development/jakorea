@@ -1,4 +1,4 @@
-/** UJAT 공통 정보 — 지역 별 교육 진행 가능 학급 및 봉사단 수 조회 (시안 4082:89939, 한 줄 4지역 · 라벨|값 8열) */
+/** UJAT 공통 정보 — 지역 별 교육 진행 가능 학급 및 봉사단 수 조회 (시안 4082:90257, 한 줄 4지역 · 라벨|값 8열) */
 
 import type {
   UjatRegionCapacityRegionValues,
@@ -9,23 +9,25 @@ import {
   formatUjatRegionCapacityClassView,
   formatUjatRegionCapacityVolunteerView,
 } from '@/features/program/ujat/lib/ujat-region-capacity-display'
+import {
+  ProgramDetailTdSegmentWrap,
+  withProgramDetailTdDivider,
+} from '@/features/program/shared/ui/program-detail-td-divider'
 import '@/shared/components/detail-info-form/detail-info-form.css'
 import './ujat-program-detail-common-info-view.css'
 
 const REGIONS_PER_ROW = 4
 
-/** 값 칸이 좁아 한 줄로 두면 단위 중간에서 줄이 바뀌므로 학급 수와 봉사자 수를 두 줄로 고정한다. */
+/** 시안 4082:90257 — 「N개 학급 | N명」 한 줄, 사이는 값 셀 디바이더 */
 function RegionCapacityValue({ value }: { value: UjatRegionCapacityRegionValues | undefined }) {
   if (!value?.classCount?.trim() && !value?.volunteerCount?.trim()) return <>-</>
   return (
-    <>
-      <span className="ujat-region-capacity-readonly__value-line">
-        {formatUjatRegionCapacityClassView(value?.classCount)}
-      </span>
-      <span className="ujat-region-capacity-readonly__value-line">
-        {formatUjatRegionCapacityVolunteerView(value?.volunteerCount)}
-      </span>
-    </>
+    <ProgramDetailTdSegmentWrap className="ujat-region-capacity-readonly__value">
+      {withProgramDetailTdDivider([
+        formatUjatRegionCapacityClassView(value?.classCount),
+        formatUjatRegionCapacityVolunteerView(value?.volunteerCount),
+      ])}
+    </ProgramDetailTdSegmentWrap>
   )
 }
 
@@ -65,8 +67,8 @@ function RegionCapacityGrid({
 }
 
 /**
- * 봉사자 수는 배정 상한(409 UJAT_REGION_VOLUNTEER_CAPACITY_EXCEEDED)을 확인할 수 있는 유일한 화면이라
- * 기획에서 숨김을 확정하기 전까지 학급 수와 함께 표시한다.
+ * 지역별 교육 진행 가능 학급·봉사단 수 설정값 표시. 배정 상한이 아니라 기관·봉사자 배정을 막지 않는다.
+ * 봉사단 수는 기획에서 숨김을 확정하기 전까지 학급 수와 함께 표시한다.
  */
 export function UjatRegionCapacityReadonly({
   regionLabels,

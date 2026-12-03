@@ -340,7 +340,7 @@ export function UjatBasicInfoRHFParagraph({
                 inputSize="small"
                 value={String(formValues.title ?? '')}
                 onChange={event => setField(infoForm, 'title', event.target.value)}
-                placeholder="대표 프로그램명을 입력해 주세요"
+                placeholder="프로그램 관리명을 입력해 주세요"
                 width="100%"
               />
             }
@@ -354,7 +354,7 @@ export function UjatBasicInfoRHFParagraph({
                 <CmsSelect
                   withAllOption={false}
                   inputSize="small"
-                  placeholder="선택해 주세요"
+                  placeholder="세부 프로그램명을 선택해 주세요"
                   width="100%"
                   options={detailedProgramOptions}
                   value={detailedProgramSelectValue}
@@ -433,7 +433,7 @@ export function UjatBasicInfoRHFParagraph({
                 <CmsSelect
                   withAllOption={false}
                   inputSize="small"
-                  placeholder="선택해 주세요"
+                  placeholder="사업 분야를 선택해 주세요"
                   width={UJAT_BASIC_INFO_COMPACT_SELECT_WIDTH}
                   options={[...TEMPLATE_FORM_BUSINESS_AREA_OPTIONS]}
                   value={String(formValues.businessArea ?? '')}
@@ -661,7 +661,7 @@ export function UjatBasicInfoRHFParagraph({
               <CmsSelect
                 withAllOption={false}
                 inputSize="small"
-                placeholder="선택해 주세요"
+                placeholder="IPS 유형을 선택해 주세요"
                 width={UJAT_BASIC_INFO_COMPACT_SELECT_WIDTH}
                 options={[...PROGRAM_REGISTRATION_IPS_CATEGORY_OPTIONS]}
                 value={String(formValues.ipsCategory ?? '')}

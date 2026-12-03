@@ -22,6 +22,8 @@ import { UjatVolunteerInterview2BulkPassModal } from './bulk-pass-modal'
 import { isUjatVolunteerInterview2SelectableForResult } from './display'
 import { GeneralVolunteerInterview2FailModal } from '@/features/program/general/ui/detail-modal/applications/volunteer-screening/general-volunteer-interview2-fail-modal'
 import { GeneralVolunteerInterview2BulkFailModal } from '@/features/program/general/ui/detail-modal/applications/volunteer-screening/general-volunteer-interview2-bulk-fail-modal'
+import { GeneralVolunteerInterview2CancelPassModal } from '@/features/program/general/ui/detail-modal/applications/volunteer-screening/general-volunteer-interview2-cancel-pass-modal'
+import { GeneralVolunteerInterview2CancelFailModal } from '@/features/program/general/ui/detail-modal/applications/volunteer-screening/general-volunteer-interview2-cancel-fail-modal'
 import { UjatInterview2ResultCompleteModal } from './result-complete-modal'
 import { UjatVolunteerInterview2CalendarView } from './calendar-view'
 import { CMS_DATA_TABLE_ROW_DISABLED_CLASS } from '@/shared/constants/table'
@@ -81,6 +83,14 @@ export function Interview2Section({
     withdrawTarget,
     requestInterview2Pass,
     requestInterview2Fail,
+    cancelPassTarget,
+    requestCancelInterview2Pass,
+    closeCancelPassModal,
+    confirmCancelInterview2Pass,
+    cancelFailTarget,
+    requestCancelInterview2Fail,
+    closeCancelFailModal,
+    confirmCancelInterview2Fail,
     saveInterviewEvaluation,
     fetchNextPage,
     hasNextPage,
@@ -158,6 +168,16 @@ export function Interview2Section({
     requestInterview2Pass(selectedApplicant)
   }, [requestInterview2Pass, selectedApplicant])
 
+  const handleDetailCancelInterviewPass = useCallback(() => {
+    if (!selectedApplicant) return
+    requestCancelInterview2Pass(selectedApplicant)
+  }, [requestCancelInterview2Pass, selectedApplicant])
+
+  const handleDetailCancelInterviewFail = useCallback(() => {
+    if (!selectedApplicant) return
+    requestCancelInterview2Fail(selectedApplicant)
+  }, [requestCancelInterview2Fail, selectedApplicant])
+
   const handleDetailSaveInterviewEvaluation = useCallback(
     async (payload: UjatVolunteerInterviewEvaluationPayload) => {
       if (!selectedApplicant) return false
@@ -225,6 +245,27 @@ export function Interview2Section({
       />
     ) : null
 
+  const cancelResultModals = (
+    <>
+      <GeneralVolunteerInterview2CancelPassModal
+        open={cancelPassTarget != null}
+        volunteer={cancelPassTarget}
+        onCancel={closeCancelPassModal}
+        onConfirm={payload => {
+          void confirmCancelInterview2Pass(payload)
+        }}
+      />
+      <GeneralVolunteerInterview2CancelFailModal
+        open={cancelFailTarget != null}
+        volunteer={cancelFailTarget}
+        onCancel={closeCancelFailModal}
+        onConfirm={payload => {
+          void confirmCancelInterview2Fail(payload)
+        }}
+      />
+    </>
+  )
+
   const resultCompleteModal = (
     <UjatInterview2ResultCompleteModal
       open={resultCompleteKind != null}
@@ -242,9 +283,12 @@ export function Interview2Section({
           onWithdrawActivity={handleDetailWithdrawActivity}
           onInterviewFail={handleDetailInterviewFail}
           onInterviewPass={handleDetailInterviewPass}
+          onCancelInterviewPass={handleDetailCancelInterviewPass}
+          onCancelInterviewFail={handleDetailCancelInterviewFail}
           onSaveInterviewEvaluation={handleDetailSaveInterviewEvaluation}
         />
         {interview2ConfirmModal}
+        {cancelResultModals}
         {interview2FailModal}
         {withdrawConfirmModal}
         {bulkPassModal}

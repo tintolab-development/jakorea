@@ -1,3 +1,4 @@
+import { useUjatEducationRegionNameResolver } from '@/features/program/api/ujat-education-regions'
 import {
   PFFormField,
   PFFormFieldRow,
@@ -97,6 +98,10 @@ function ClassTimeJoinedValues({ block }: { block: EducationUjatClassTimeBlock }
 }
 
 export function UjatApplicationContent({ content }: UjatApplicationContentProps) {
+  // 신청 답변은 교육 지역 code(CMS 추가 지역 `CUSTOM_…` 포함)라 공개 교육 지역 목록으로 이름을 찾는다.
+  const resolveRegionName = useUjatEducationRegionNameResolver(
+    Boolean(content?.institution.applicationRegion.trim()),
+  )
   if (!hasUjatApplicationContent(content)) {
     return (
       <PFText as="p" typo="bd-md-rg" color="neutral-cool-600" className={styles.empty}>
@@ -147,7 +152,9 @@ export function UjatApplicationContent({ content }: UjatApplicationContentProps)
             {institution.applicationRegion.trim() ? (
               <PFFormFieldRow>
                 <PFFormField label="신청 지역" labelWidth="wider" fullWidth>
-                  <p className={styles.fieldValue}>{institution.applicationRegion}</p>
+                  <p className={styles.fieldValue}>
+                    {resolveRegionName(institution.applicationRegion)}
+                  </p>
                 </PFFormField>
               </PFFormFieldRow>
             ) : null}

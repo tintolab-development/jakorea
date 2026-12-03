@@ -105,7 +105,8 @@
 
 .paragraph-date-picker__trigger-text.paragraph-date-picker__trigger-text--placeholder {
   color: var(--gray-85969-d, #85969d);
-  font-weight: 400;
+  /* 입력·선택·공용 날짜 칸 안내 문구와 같은 굵기 */
+  font-weight: 500;
 }
 
 /* 비활성 캘린더 인풋 텍스트 — 시안 스펙 */

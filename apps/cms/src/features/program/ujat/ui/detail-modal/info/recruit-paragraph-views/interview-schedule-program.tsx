@@ -31,6 +31,7 @@ import {
   resolveUjatRecruitmentEditInterviewSeed,
 } from '@/features/program/ujat/lib/recruitment-typed-contract'
 import { RecruitFormVolunteerInterviewScheduleParagraph } from '@/features/template/ui/form-set/recruit-form/volunteer/paragraphs/recruit-form-volunteer-interview-schedule-paragraph'
+import type { InterviewProtectedSlot } from '@/features/template/ui/form-set/application-form/volunteer/lib/interview-protected-slots'
 import { normalizeFormInterviewPeriod } from '@/features/template/ui/form-set/shared/unavailable-dates-calendar-range'
 import { FormParagraphSectionHeader } from '@/features/template/ui/shared/form-paragraph-section-header'
 import { CmsButton } from '@/shared/ui'
@@ -71,7 +72,9 @@ export function UjatRecruitInterviewScheduleProgramView({
   highlightParagraphId,
   hideSectionHeader = false,
   exceptionScheduleCount = 0,
+  onExceptionScheduleCountChange,
   isTemplateAuthoring = false,
+  protectedInterviewSlots,
 }: {
   program: Program
   volunteerHalf?: UjatVolunteerRecruitHalf
@@ -80,10 +83,14 @@ export function UjatRecruitInterviewScheduleProgramView({
   hideSectionHeader?: boolean
   /** 등록 위저드 단락 헤더「예외 일정 추가」와 연동 */
   exceptionScheduleCount?: number
+  /** 단락 헤더 개수를 반기별 실제 예외 일정 블록 수에 맞춘다(삭제·반기 전환 반영) */
+  onExceptionScheduleCountChange?: (count: number) => void
   form?: UseFormReturn<ProgramDetailEditFormValues>
   isEdit: boolean
   /** 양식 작성 화면 — mock·미리보기 선택값을 넣지 않음 */
   isTemplateAuthoring?: boolean
+  /** 모집 시작 후 수정 — 신청자가 고른 면접 칸(조회 성공 시만). 편집기에서 처음부터 잠근다 */
+  protectedInterviewSlots?: readonly InterviewProtectedSlot[]
 }) {
   const display = resolveUjatVolunteerInterviewScheduleDisplay(program, volunteerHalf, {
     allowOverlayFallback: isTemplateAuthoring,
@@ -221,6 +228,9 @@ export function UjatRecruitInterviewScheduleProgramView({
           exceptionBlockKeys={
             useParagraphHeadingExceptionControl ? undefined : exceptionBlockKeys
           }
+          onExceptionScheduleCountChange={
+            useParagraphHeadingExceptionControl ? onExceptionScheduleCountChange : undefined
+          }
           onRemoveExceptionBlock={
             useParagraphHeadingExceptionControl
               ? undefined
@@ -235,6 +245,7 @@ export function UjatRecruitInterviewScheduleProgramView({
             volunteerHalf ? ujatVolunteerRecruitInterviewNamespace(volunteerHalf) : undefined
           }
           interviewRangeSealKey={interviewRangeSealKey}
+          protectedInterviewSlots={protectedInterviewSlots}
         />
       ) : (
         <UjatVolunteerInterviewScheduleReadonly data={display} />

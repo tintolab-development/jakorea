@@ -17,6 +17,7 @@ function UjatRecruitVolunteerTypedInterviewSchedule({
   templateCode,
   half,
   exceptionScheduleCount,
+  onExceptionScheduleCountChange,
   commonScheduleSeed,
   onCommonExclusionChange,
   freezeUnavailableCalendar,
@@ -24,6 +25,7 @@ function UjatRecruitVolunteerTypedInterviewSchedule({
   templateCode: string
   half: 'h1' | 'h2'
   exceptionScheduleCount: number
+  onExceptionScheduleCountChange?: (count: number) => void
   commonScheduleSeed?: VolunteerInterviewScheduleEditSeed
   onCommonExclusionChange?: (state: UnavailableDatesExclusionState) => void
   freezeUnavailableCalendar: boolean
@@ -32,6 +34,7 @@ function UjatRecruitVolunteerTypedInterviewSchedule({
   return (
     <RecruitFormVolunteerInterviewScheduleParagraph
       exceptionScheduleCount={exceptionScheduleCount}
+      onExceptionScheduleCountChange={onExceptionScheduleCountChange}
       commonScheduleSeed={commonScheduleSeed}
       onCommonExclusionChange={onCommonExclusionChange}
       freezeUnavailableCalendar={freezeUnavailableCalendar}
@@ -45,12 +48,15 @@ function UjatRecruitVolunteerTypedInterviewSchedule({
 /** UJAT 프로그램 봉사자 모집 폼 — 면접 진행 가능 일정 */
 export function UjatRecruitVolunteerInterviewScheduleParagraph({
   exceptionScheduleCount = 0,
+  onExceptionScheduleCountChange,
   commonScheduleSeed,
   onCommonExclusionChange,
   freezeUnavailableCalendar = false,
   ...props
 }: UjatRecruitParagraphProps & {
   exceptionScheduleCount?: number
+  /** 단락 제목「예외 일정 추가」개수를 반기별 실제 블록 수에 맞춘다 */
+  onExceptionScheduleCountChange?: (count: number) => void
   commonScheduleSeed?: VolunteerInterviewScheduleEditSeed
   onCommonExclusionChange?: (state: UnavailableDatesExclusionState) => void
   freezeUnavailableCalendar?: boolean
@@ -67,6 +73,8 @@ export function UjatRecruitVolunteerInterviewScheduleParagraph({
         highlightParagraphId={props.highlightParagraphId}
         hideSectionHeader={props.hideSectionHeader}
         exceptionScheduleCount={exceptionScheduleCount}
+        onExceptionScheduleCountChange={onExceptionScheduleCountChange}
+        protectedInterviewSlots={props.protectedInterviewSlots}
       />
     )
   }
@@ -78,6 +86,7 @@ export function UjatRecruitVolunteerInterviewScheduleParagraph({
         templateCode={props.templateCode}
         half={half}
         exceptionScheduleCount={exceptionScheduleCount}
+        onExceptionScheduleCountChange={onExceptionScheduleCountChange}
         commonScheduleSeed={commonScheduleSeed}
         onCommonExclusionChange={onCommonExclusionChange}
         freezeUnavailableCalendar={freezeUnavailableCalendar}
@@ -87,6 +96,7 @@ export function UjatRecruitVolunteerInterviewScheduleParagraph({
   return (
     <RecruitFormVolunteerInterviewScheduleParagraph
       exceptionScheduleCount={exceptionScheduleCount}
+      onExceptionScheduleCountChange={onExceptionScheduleCountChange}
       commonScheduleSeed={commonScheduleSeed}
       onCommonExclusionChange={onCommonExclusionChange}
       freezeUnavailableCalendar={freezeUnavailableCalendar}

@@ -44,7 +44,7 @@ scheduleDate?: string;
  */
 temporaryAssignmentStatus?: string;
 /**
- * 교육 진행 상·하반기 필터. FIRST_HALF|SECOND_HALF. 학교 연 1회 신청은 응답 recruitHalf=null. 쿼리는 확정 session 교육일(schedule 이름 또는 Asia/Seoul 달력월 1–6/7–12)이 해당 학기에 속하면 포함. sessions가 비어 있는 행은 누락 방지로 양 half에 포함. 양 half에 걸친 sessions는 요청 half마다 포함(OR). program_recruitment.recruit_term 컬럼 등호는 쓰지 않는다.
+ * 교육 진행 상·하반기 필터. FIRST_HALF|SECOND_HALF. 학교 연 1회 신청은 응답 recruitHalf=null. 쿼리는 확정 session 교육일(유효한 program_schedule.term 우선, 없거나 알 수 없는 값이면 프로그램 「교육 진행 일정 설정」 halfPlans MAIN_EDUCATION 반기 기간(Asia/Seoul 날짜가 든 반기, 두 반기 기간에 모두 들면 다음 단계), 그다음 schedule 이름, 그마저 없으면 Asia/Seoul 달력월 1–6/7–12)이 해당 학기에 속하면 포함. sessions가 비어 있는 행은 누락 방지로 양 half에 포함. 양 half에 걸친 기관은 요청 half마다 포함(OR)되며, 응답 sessions는 요청 반기 일정만 반환한다. scheduleDate를 함께 보내면 동일 활성 배정 일정이 반기와 서울 날짜를 모두 만족해야 한다(빈 일정 기관 제외). recruitHalf 미지정 시 기존 전체 sessions를 유지한다. program_recruitment.recruit_term 컬럼 등호는 쓰지 않는다.
  */
 recruitHalf?: string;
 /**

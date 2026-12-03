@@ -113,6 +113,13 @@ export type ProgramEventSchedule = {
   educationPlaceLabel?: string
 }
 
+/** UJAT 공개 세부내용의 반기·교육 단계별 표시 전용 카드. */
+export type ProgramUjatScheduleCard = {
+  key: string
+  label: string
+  lines: string[]
+}
+
 export type ProgramScheduleOptionLookupRow = {
   scheduleId: number
   startAt?: string
@@ -270,6 +277,8 @@ export type ProgramDetail = ProgramListItem & {
   sessions: ProgramSession[]
   /** 일정형 세부·행사 일정 (커리큘럼형이면 빈 배열) */
   eventSchedules: ProgramEventSchedule[]
+  /** 공개 카드 전용. 일정 식별·신청 선택지는 기존 schedules 계약을 사용한다. */
+  ujatScheduleCards?: ProgramUjatScheduleCard[]
   /**
    * UJAT 학교 경제교육 반기 구간. form-bindings 희망일 배열이 비었을 때 금요일 칩 투영용.
    * PRE_EDUCATION·CLOSING·term 없는 EDUCATION은 넣지 않는다.

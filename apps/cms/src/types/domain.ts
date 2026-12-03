@@ -529,6 +529,16 @@ export type RecruitmentInterviewConfig = {
   exceptions?: RecruitmentInterviewException[]
 }
 
+/** Read-only UJAT row edit window from JABACK; never serialize into a mutation. */
+export type UjatRecruitmentInfoWindow = Readonly<{
+  firstEducationDate: string | null
+  editable: boolean
+  /** Optional on old servers; only true enables guarded media editing. */
+  mediaPreconditionsSupported?: boolean
+  /** Optional on older servers; only true guarantees atomic row inline image binding. */
+  inlineImageBindingSupported?: boolean
+}>
+
 export interface ProgramRecruitmentWindow {
   /** 모집 행 id. 저장 시 기존 행은 이 id로 고친다. */
   id?: number
@@ -570,9 +580,13 @@ export interface ProgramRecruitmentWindow {
   noticeExposureTiming?: RecruitmentNoticeExposureTiming | null
   volunteerTargets?: string[] | null
   volunteerTargetDetail?: string | null
+  /** UJAT 봉사자 모집 행 활동 기수(숫자 문자열, 예: "36"). 화면 표시는 「36기」. 다른 행은 null. */
+  activityTerm?: string | null
   remarksNotApplicable?: boolean | null
   interviewConfig?: RecruitmentInterviewConfig | null
   contentRevision?: number
+  /** Absent on older servers; null means the received contract was invalid. */
+  ujatRecruitmentInfoWindow?: UjatRecruitmentInfoWindow | null
   /** 이 모집 대표 이미지. 프로그램 대표 이미지로 대체하지 않는다. */
   thumbnailFileObjectId?: number | null
   attachments?: ProgramRecruitmentAttachment[]

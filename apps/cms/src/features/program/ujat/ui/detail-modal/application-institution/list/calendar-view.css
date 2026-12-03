@@ -58,3 +58,22 @@
   opacity: 0.6;
 }
 
+
+/*
+ * 월 이동 시 헤더 고정 — `YYYY. MM` 글자 폭(Outfit 비고정폭 숫자)이 달마다 달라
+ * 「오늘」·이동 버튼이 밀리지 않도록 제목 칸 폭을 가장 넓은 달 기준으로 고정한다.
+ */
+.ujat-institution-application-list .calendar-header-title,
+.ujat-schedule-confirm-list .calendar-header-title {
+  min-width: 100px;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * 4·5·6주 달마다 캘린더 높이가 달라 메인 스크롤바가 생겼다 사라지면 화면 너비가 흔들린다.
+ * 캘린더 뷰일 때만 스크롤바 자리를 늘 확보한다.
+ */
+.detail-fullpage-modal__main:has(.ujat-institution-application-list .calendar-set),
+.detail-fullpage-modal__main:has(.ujat-schedule-confirm-list .calendar-set) {
+  scrollbar-gutter: stable;
+}

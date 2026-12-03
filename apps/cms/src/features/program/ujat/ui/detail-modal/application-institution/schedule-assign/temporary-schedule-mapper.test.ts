@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  applyTemporaryScheduleSlotsToDraft,
   buildTemporaryScheduleSaveRequest,
   collectStudentCountByClass,
+  collectUnmappedScheduleAssignInstitutionIds,
   normalizeClassNameForSlot,
   serializeRemoteTemporaryScheduleSlots,
   serializeTemporaryScheduleSlots,
@@ -70,6 +72,15 @@ describe('buildTemporaryScheduleSaveRequest', () => {
       scheduleIdByIsoDate: new Map(),
     })
     expect(body).toBeNull()
+  })
+
+  it('한 날짜만 ID가 없어도 나머지 날짜로 부분 교체하지 않는다', () => {
+    expect(buildTemporaryScheduleSaveRequest({
+      regionKey: 'gyeonggi_south',
+      regionState: draft,
+      institutionRowId: '1691444',
+      scheduleIdByIsoDate: new Map([['2027-04-30', 111]]),
+    })).toBeNull()
   })
 
   it('슬롯 서명이 같으면 변경이 없다', () => {
@@ -211,5 +222,88 @@ describe('serializeRemoteTemporaryScheduleSlots', () => {
     ])
     expect(remote).toContain('|21')
     expect(remote).toContain('|20')
+  })
+})
+
+describe('collectUnmappedScheduleAssignInstitutionIds', () => {
+  it('학급을 고른 날짜의 scheduleId가 없으면 그 기관을 돌려준다 (빈 요청으로 저장 생략 방지)', () => {
+    expect(
+      collectUnmappedScheduleAssignInstitutionIds(draft, new Map([['2027-04-30', 501]]))
+    ).toEqual(['1691444'])
+    expect(collectUnmappedScheduleAssignInstitutionIds(draft, new Map())).toEqual(['1691444'])
+  })
+
+  it('모든 선택 날짜에 scheduleId가 있으면 막지 않는다', () => {
+    expect(
+      collectUnmappedScheduleAssignInstitutionIds(
+        draft,
+        new Map([
+          ['2027-04-30', 501],
+          ['2027-06-04', 502],
+        ])
+      )
+    ).toEqual([])
+  })
+
+  it('학급을 고르지 않은 빈 행은 scheduleId가 없어도 막지 않는다', () => {
+    const emptyRows = {
+      ...draft,
+      days: {
+        '2027-07-02': {
+          isoDate: '2027-07-02',
+          rows: [
+            { id: 'e1', institutionRowId: null, gradeValues: [] },
+            { id: 'e2', institutionRowId: '1691444', gradeValues: [] },
+          ],
+        },
+      },
+    }
+    expect(collectUnmappedScheduleAssignInstitutionIds(emptyRows, new Map())).toEqual([])
+  })
+})
+
+describe('applyTemporaryScheduleSlotsToDraft — 빈 배정 항목', () => {
+  const iso = '2026-12-04'
+  const scheduleIdByIsoDate = new Map([[iso, 111]])
+  const slot = { scheduleId: 111, grade: '3', className: '1반' }
+  const regionWith = (rows: UjatScheduleAssignRegionState['days'][string]['rows']) => ({
+    ...draft,
+    days: { [iso]: { isoDate: iso, rows } },
+  })
+  const apply = (regionState: UjatScheduleAssignRegionState, institutionRowId: string) =>
+    applyTemporaryScheduleSlotsToDraft({
+      regionState,
+      institutionRowId,
+      slots: [slot],
+      scheduleIdByIsoDate,
+    }).days[iso]!.rows
+
+  it('기본 빈 항목 자리에 배정을 채우고 빈 항목을 새로 붙이지 않는다', () => {
+    const rows = apply(regionWith([{ id: 'empty', institutionRowId: null, gradeValues: [] }]), 'A')
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ institutionRowId: 'A', gradeValues: ['3학년:1'] })
+  })
+
+  it('다시 불러와도(탭 이동) 빈 항목이 되살아나지 않는다', () => {
+    const once = apply(regionWith([{ id: 'empty', institutionRowId: null, gradeValues: [] }]), 'A')
+    const twice = apply(regionWith(once), 'A')
+    expect(twice).toHaveLength(1)
+    expect(twice[0]?.institutionRowId).toBe('A')
+  })
+
+  it('[추가 배정]으로 만든 빈 항목은 그대로 둔다', () => {
+    const rows = apply(
+      regionWith([
+        { id: 'a', institutionRowId: 'A', gradeValues: ['3학년:1'] },
+        { id: 'added', institutionRowId: null, gradeValues: [] },
+      ]),
+      'A'
+    )
+    expect(rows.map(row => row.institutionRowId)).toEqual(['A', null])
+  })
+
+  it('빈 항목이 없으면 다른 기관 배정은 뒤에 붙인다', () => {
+    const rows = apply(regionWith([{ id: 'a', institutionRowId: 'A', gradeValues: ['3학년:1'] }]), 'B')
+    expect(rows.map(row => row.institutionRowId)).toEqual(['A', 'B'])
   })
 })

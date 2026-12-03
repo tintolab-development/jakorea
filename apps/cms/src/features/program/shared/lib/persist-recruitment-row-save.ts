@@ -578,6 +578,10 @@ export function buildProgramRecruitmentRowSaveRequest(args: {
     } else if (row.volunteerTargetDetail !== undefined) {
       typedBody.volunteerTargetDetail = row.volunteerTargetDetail
     }
+    // UJAT 반기 행 활동 기수 — 빈 문자열은 그 행만 비운다. 일반 봉사 행에는 보내지 않는다.
+    if (!isGeneralVolunteerRow && row.activityTerm !== undefined) {
+      typedBody.activityTerm = row.activityTerm
+    }
     // 일반 봉사 행 interviewConfig 는 overlay+저장 typed 합본만 보낸다(객체 단위 교체).
     // UJAT·반기는 행 값을 유지한다.
     if (row.interviewConfig !== undefined && !isGeneralVolunteerRow) {
@@ -702,6 +706,7 @@ const AUDIENCE_ROW_KEYS = [
   'noticeExposureTiming',
   'volunteerTargets',
   'volunteerTargetDetail',
+  'activityTerm',
   'remarksNotApplicable',
   'interviewConfig',
   'contentRevision',

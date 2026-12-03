@@ -17,7 +17,7 @@ import {
 import { giveUpUjatVolunteerApplicationRemote } from '@/features/program/ujat/api/volunteer-mutations'
 import { assignGeneralVolunteerInterview } from '@/features/program/general/api/admin-applications-service'
 import { toInterviewAssignNotifyFields } from '@/features/program/general/lib/application-decision-notify-timing'
-import { buildInterviewSlotTimesFromAssignPayload } from '@/features/program/general/lib/interview-slot-from-assign-payload'
+import { buildUjatInterviewSlotTimesFromAssignPayload } from '../interview-assign/schedule-utils'
 import type {
   UjatManagerEvaluation,
   UjatVolunteerRecruitHalf,
@@ -228,7 +228,7 @@ export function useUjatVolunteerDocPassed({
       const { target } = flow
       const wasAssigned = target.interviewAssignmentStatus === 'assigned'
 
-      const slotTimes = buildInterviewSlotTimesFromAssignPayload(payload)
+      const slotTimes = buildUjatInterviewSlotTimesFromAssignPayload(payload)
       if (!slotTimes) {
         assignInFlightRef.current = false
         showAlert({
@@ -254,6 +254,8 @@ export function useUjatVolunteerDocPassed({
           interviewAssignmentApiStatus: 'ASSIGNED',
           assignedInterviewDateLabel: payload.dateLabel,
           assignedInterviewTime: payload.timeRange,
+          assignedInterviewStartAt: slotTimes.startAt,
+          assignedInterviewEndAt: slotTimes.endAt,
           ...(assignment.interviewAssignmentId != null
             ? { interviewAssignmentId: assignment.interviewAssignmentId }
             : {}),

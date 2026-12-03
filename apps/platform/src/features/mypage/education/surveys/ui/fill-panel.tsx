@@ -34,6 +34,7 @@ import {
   useAvailableProgramFormsQuery,
   useApplicationFormsQuery,
   useApplicationSurveyFormQuery,
+  useEducationSurveyResponseAnswersQuery,
   useSubmitEducationSurveyMutation,
 } from '../../applications/api/activity-hooks'
 import {
@@ -230,6 +231,29 @@ export function EducationSurveyFillPanel({
   )
   const submitMutation = useSubmitEducationSurveyMutation(programId, applicationType, applicationId)
 
+  /**
+   * 이미 제출한 응답을 고쳐 내는 경우 — 신규 제출 API가 아니라 revision API로 보낸다.
+   * forms 목록에는 답변이 없으므로 다시 작성할 때 제출 답변을 따로 불러와 채운다.
+   */
+  const reviseFormResponseId =
+    selectedEntry?.canSubmit !== true &&
+    selectedEntry?.canResubmit === true &&
+    selectedEntry.formResponseId != null &&
+    selectedEntry.formResponseId > 0
+      ? selectedEntry.formResponseId
+      : null
+  const listHasAnswers = Boolean(
+    selectedEntry?.answers && Object.keys(selectedEntry.answers).length > 0,
+  )
+  const needsSubmittedAnswers =
+    reviseFormResponseId != null &&
+    !listHasAnswers &&
+    (rewriteRequested || selectedEntry?.status !== 'submitted')
+  const submittedAnswersQuery = useEducationSurveyResponseAnswersQuery(
+    needsSubmittedAnswers ? reviseFormResponseId : null,
+  )
+  const submittedAnswers = submittedAnswersQuery.answers
+
   const remoteFormDocument = listHasForm
     ? {
         form: selectedEntry?.form,
@@ -265,6 +289,7 @@ export function EducationSurveyFillPanel({
         selectedEntry,
         remoteForm: remoteFormDocument?.form ?? selectedEntry.form ?? remoteFormDocument,
         remoteAnswers:
+          submittedAnswers ??
           remoteFormDocument?.answers ??
           remoteFormDocument?.draftAnswers ??
           selectedEntry.answers ??
@@ -279,6 +304,7 @@ export function EducationSurveyFillPanel({
     remoteFormDocument?.form,
     remoteFormDocument?.answers,
     remoteFormDocument?.draftAnswers,
+    submittedAnswers,
   ])
 
   const member = useMypageMember()
@@ -409,6 +435,8 @@ export function EducationSurveyFillPanel({
 
   const showSubmitSuccessAlert = () => {
     setConfirmOpen(false)
+    // 다시 작성 후 제출이 끝나면 제출 완료 화면으로 돌아간다.
+    setRewriteEntryId(null)
     setDeferSubmittedView(true)
     setAlertTitle('안내')
     setAlertDescription(
@@ -462,6 +490,7 @@ export function EducationSurveyFillPanel({
           bindingId,
           answers,
           templateVersionId,
+          reviseFormResponseId,
           ...(typeof participantId === 'number' && participantId > 0
             ? { contextType: 'PARTICIPANT', contextId: participantId }
             : {}),
@@ -496,7 +525,9 @@ export function EducationSurveyFillPanel({
 
   if (
     !holdFillSurface &&
-    (remoteForms.isLoading || (remoteFormQuery.enabled && remoteFormQuery.isLoading))
+    (remoteForms.isLoading ||
+      (remoteFormQuery.enabled && remoteFormQuery.isLoading) ||
+      submittedAnswersQuery.isLoading)
   ) {
     return (
       <EducationSurveyPanelSkeleton
@@ -599,6 +630,15 @@ export function EducationSurveyFillPanel({
 
   if (!holdFillSurface && fillNotice.type === 'period') {
     return renderPeriodNotice(fillNotice.reason)
+  }
+
+  // 제출 답변을 못 불러온 채 빈 양식을 다시 내면 기존 답변을 지우게 된다.
+  if (!holdFillSurface && fillNotice.type === 'none' && submittedAnswersQuery.isError) {
+    return (
+      <PFText as="p" typo="bd-md-rg" color="neutral-cool-600">
+        {surveyRenderLoadFallback(kind)}
+      </PFText>
+    )
   }
 
   // 실패 시 seed 양식이 대신 보이면 CMS 양식과 다른 설문을 제출하게 된다.

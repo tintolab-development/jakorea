@@ -7,6 +7,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Program } from '@/types/domain'
+import { resolveGuardedUjatMediaTarget } from '@/features/program/ujat/api/guarded-recruitment-media'
+import { GuardedUjatAttachmentField, GuardedUjatThumbnailField } from '@/features/program/ujat/ui/detail-modal/info/ujat-guarded-recruitment-media-fields'
 import { Controller } from 'react-hook-form'
 import type { ControllerRenderProps, FieldPath, UseFormReturn } from 'react-hook-form'
 import type { ProgramDetailEditFormValues } from '@/features/program/shared/model/program-detail-edit-schema'
@@ -197,8 +199,9 @@ function resolveTextReadContent(
   return trimmed || mockDefault
 }
 
-function isAdditionalContentEmpty(program: Program): boolean {
-  const html = program.additionalContentHtml?.trim()
+/** 태그·공백만 남은 에디터 값(`<p></p>` 등)은 내용 없음으로 본다 */
+function isRichTextValueEmpty(raw: string | undefined): boolean {
+  const html = raw?.trim()
   if (!html) return true
   const text = html
     .replace(/<[^>]*>/g, ' ')
@@ -206,6 +209,19 @@ function isAdditionalContentEmpty(program: Program): boolean {
     .replace(/\s+/g, ' ')
     .trim()
   return !text
+}
+
+function isAdditionalContentEmpty(program: Program): boolean {
+  return isRichTextValueEmpty(program.additionalContentHtml)
+}
+
+/** 지원 방법(applicationMethod) 조회 — dash 모드는 빈 문자열·빈 에디터 값도 '-' (다른 항목과 통일) */
+function resolveApplicationMethodReadContent(
+  raw: string | undefined,
+  emptyReadDisplay: DetailInfoEmptyReadDisplay
+): ReactNode {
+  if (emptyReadDisplay === 'dash') return isRichTextValueEmpty(raw) ? '-' : raw
+  return raw ?? '-'
 }
 
 function isHtmlContent(value: string): boolean {
@@ -487,7 +503,8 @@ function useDetailInfoEditorBlock(
   program: Program,
   isEditMode: boolean,
   form: UseFormReturn<ProgramDetailEditFormValues> | undefined,
-  onRegisterGetAdditionalContentHtml?: (getter: () => string) => void
+  onRegisterGetAdditionalContentHtml?: (getter: () => string) => void,
+  guardedUjatMedia = false
 ) {
   const [uploadingThumbnail, setUploadingThumbnail] = useState(false)
   const [thumbnailPreviewBlobUrl, setThumbnailPreviewBlobUrl] = useState<string | null>(null)
@@ -533,7 +550,7 @@ function useDetailInfoEditorBlock(
     typedDraftMedia && isFormEdit ? form!.watch('recruitmentThumbnailFileName') : undefined
 
   useEffect(() => {
-    if (!hasProgramMediaTarget(program)) {
+    if (guardedUjatMedia || !hasProgramMediaTarget(program)) {
       return
     }
     let cancelled = false
@@ -562,13 +579,14 @@ function useDetailInfoEditorBlock(
     }
     // form identity는 렌더마다 바뀔 수 있어 program.id·모집 행 기준으로만 동기화
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sync from attachments API SSOT
-  }, [program.id, program.activeRecruitmentId])
+  }, [program.id, program.activeRecruitmentId, guardedUjatMedia])
 
   const activeRowThumbnailId = program.programRecruitments?.find(
     row => row.id != null && row.id === program.activeRecruitmentId
   )?.thumbnailFileObjectId
 
   useEffect(() => {
+    if (guardedUjatMedia) return
     let cancelled = false
     let createdUrl: string | null = null
     void (async () => {
@@ -626,6 +644,7 @@ function useDetailInfoEditorBlock(
     program.id,
     program.activeRecruitmentId,
     activeRowThumbnailId,
+    guardedUjatMedia,
     typedDraftMedia,
     draftThumbId,
     draftThumbName,
@@ -1083,6 +1102,11 @@ export interface DetailInfoSectionProps {
   placeholderOverrides?: DetailInfoPlaceholderOverrides
   /** 썸네일 버튼 문구 덮어쓰기(템플릿 관리 UJAT 시안 「파일 선택」). 생략 시 「파일 추가」 */
   thumbnailButtonLabel?: string
+  /**
+   * 스크롤되는 전체 화면 양식(등록 위저드 등)에서 에디터 높이 조절을 모달 높이로 묶지 않는다.
+   * 생략 시 `variant === 'general'`일 때만 켠다(기존 동작).
+   */
+  resizeInScrollableContainer?: boolean
 }
 
 export function DetailInfoSection({
@@ -1104,8 +1128,11 @@ export function DetailInfoSection({
   variant = 'default',
   placeholderOverrides,
   thumbnailButtonLabel,
+  resizeInScrollableContainer,
 }: DetailInfoSectionProps) {
+  const guardedMedia = resolveGuardedUjatMediaTarget(program)
   const variantCopy = resolveDetailInfoVariantCopy(variant)
+  const resizeEditorsInScrollableContainer = resizeInScrollableContainer ?? variant === 'general'
   const {
     uploadingThumbnail,
     setUploadingThumbnail,
@@ -1123,7 +1150,8 @@ export function DetailInfoSection({
     program,
     isEditMode,
     form,
-    onRegisterGetAdditionalContentHtml
+    onRegisterGetAdditionalContentHtml,
+    guardedMedia !== null
   )
 
   const headerDescription = !isFormEdit
@@ -1145,7 +1173,15 @@ export function DetailInfoSection({
         className="project-info-detail-info-section__frame"
       >
         {showThumbnail ? (
-          <ThumbnailImageField
+          guardedMedia ? (
+            <GuardedUjatThumbnailField
+              key={`${guardedMedia.programId}:${guardedMedia.recruitmentId}:thumbnail:${isFormEdit}`}
+              target={guardedMedia} editable={isFormEdit && !legacyInfoOnly} title={program.title}
+              labelWidth={DETAIL_INFO_FIELD_LABEL_WIDTH} guideLines={variantCopy.thumbnailGuideLines}
+              buttonLabel={thumbnailButtonLabel}
+            />
+          ) : (
+            <ThumbnailImageField
             program={program}
             isEditMode={isEditMode && !mediaReadOnly && !legacyInfoOnly}
             isFormEdit={isFormEdit && !mediaReadOnly && !legacyInfoOnly}
@@ -1160,6 +1196,7 @@ export function DetailInfoSection({
             showRequiredStar={false}
             buttonLabel={thumbnailButtonLabel}
           />
+          )
         ) : null}
         <ProgramDetailTextAreaField
           label="프로그램 설명"
@@ -1176,7 +1213,7 @@ export function DetailInfoSection({
           )}
         />
         <RichTextDetailField
-          resizeInScrollableContainer={variant === 'general'}
+          resizeInScrollableContainer={resizeEditorsInScrollableContainer}
           label="모집 안내"
           showRequiredStar={false}
           isFormEdit={isFormEdit && !legacyInfoOnly}
@@ -1192,7 +1229,7 @@ export function DetailInfoSection({
         />
         {showRecruitmentMethod ? (
           <RichTextDetailField
-            resizeInScrollableContainer={variant === 'general'}
+            resizeInScrollableContainer={resizeEditorsInScrollableContainer}
             label={recruitmentMethodLabel}
             showRequiredStar={false}
             isFormEdit={isFormEdit && !legacyInfoOnly}
@@ -1204,11 +1241,11 @@ export function DetailInfoSection({
               variantCopy.applicationMethodPlaceholder ??
               recruitmentMethodLabel
             }
-            readContent={program.applicationMethod ?? '-'}
+            readContent={resolveApplicationMethodReadContent(program.applicationMethod, emptyReadDisplay)}
           />
         ) : null}
         <RichTextDetailField
-          resizeInScrollableContainer={variant === 'general'}
+          resizeInScrollableContainer={resizeEditorsInScrollableContainer}
           label="학습 지원 내용"
           showRequiredStar={false}
           isFormEdit={isFormEdit && !legacyInfoOnly}
@@ -1227,7 +1264,7 @@ export function DetailInfoSection({
           )}
         />
         <RichTextDetailField
-          resizeInScrollableContainer={variant === 'general'}
+          resizeInScrollableContainer={resizeEditorsInScrollableContainer}
           label="추가 내용"
           showRequiredStar={false}
           isFormEdit={isFormEdit && !legacyInfoOnly}
@@ -1237,7 +1274,16 @@ export function DetailInfoSection({
           placeholder={placeholderOverrides?.additionalContent ?? '내용을 작성하세요'}
           readContent={additionalContentReadContent(program, emptyReadDisplay)}
         />
-        <AttachmentDetailField
+        {guardedMedia ? (
+          <GuardedUjatAttachmentField
+            key={`${guardedMedia.programId}:${guardedMedia.recruitmentId}:attachments:${isFormEdit}`}
+            target={guardedMedia} editable={isFormEdit && !legacyInfoOnly}
+            labelWidth={DETAIL_INFO_FIELD_LABEL_WIDTH} guideLines={variantCopy.attachmentGuideLines}
+            accept={variantCopy.attachmentAccept} maxFileCount={variantCopy.attachmentMaxCount}
+            maxTotalBytes={variantCopy.attachmentMaxTotalBytes}
+          />
+        ) : (
+          <AttachmentDetailField
           program={program}
           isEditMode={isEditMode && !mediaReadOnly && !legacyInfoOnly}
           isFormEdit={isFormEdit && !mediaReadOnly && !legacyInfoOnly}
@@ -1252,6 +1298,7 @@ export function DetailInfoSection({
           maxFileCount={variantCopy.attachmentMaxCount}
           maxTotalBytes={variantCopy.attachmentMaxTotalBytes}
         />
+        )}
       </DetailInfoForm>
     </>
   )
@@ -1299,11 +1346,10 @@ export function InstructorDetailInfoSection({
     onRegisterGetAdditionalContentHtml
   )
 
-  const applicationMethod = resolveTextReadContent(
-    program.applicationMethod,
-    emptyReadDisplay,
-    '-'
-  )
+  const applicationMethod =
+    emptyReadDisplay === 'dash'
+      ? resolveApplicationMethodReadContent(program.applicationMethod, emptyReadDisplay)
+      : resolveTextReadContent(program.applicationMethod, emptyReadDisplay, '-')
   const otherNotes = resolveTextReadContent(program.otherNotes, emptyReadDisplay, '-')
   const headerDescription = isFormEdit
     ? (variantCopy.sectionDescription ?? '공란인 경우, 상세 페이지에서 항목 미노출 됩니다.')
@@ -1431,6 +1477,11 @@ export interface VolunteerDetailInfoSectionProps {
   placeholderOverrides?: DetailInfoPlaceholderOverrides
   /** 썸네일 버튼 문구 덮어쓰기(템플릿 관리 UJAT 시안 「파일 선택」). 생략 시 「파일 추가」 */
   thumbnailButtonLabel?: string
+  /**
+   * 스크롤되는 전체 화면 양식(등록 위저드 등)에서 에디터 높이 조절을 모달 높이로 묶지 않는다.
+   * 생략 시 `variant === 'general'`일 때만 켠다(기존 동작).
+   */
+  resizeInScrollableContainer?: boolean
 }
 
 export function VolunteerDetailInfoSection({
@@ -1447,8 +1498,11 @@ export function VolunteerDetailInfoSection({
   variant = 'default',
   placeholderOverrides,
   thumbnailButtonLabel,
+  resizeInScrollableContainer,
 }: VolunteerDetailInfoSectionProps) {
+  const guardedMedia = resolveGuardedUjatMediaTarget(program)
   const variantCopy = resolveDetailInfoVariantCopy(variant)
+  const resizeEditorsInScrollableContainer = resizeInScrollableContainer ?? variant === 'general'
   const {
     uploadingThumbnail,
     setUploadingThumbnail,
@@ -1466,14 +1520,14 @@ export function VolunteerDetailInfoSection({
     program,
     isEditMode,
     form,
-    onRegisterGetAdditionalContentHtml
+    onRegisterGetAdditionalContentHtml,
+    guardedMedia !== null
   )
 
-  const applicationMethod = resolveTextReadContent(
-    program.applicationMethod,
-    emptyReadDisplay,
-    '-'
-  )
+  const applicationMethod =
+    emptyReadDisplay === 'dash'
+      ? resolveApplicationMethodReadContent(program.applicationMethod, emptyReadDisplay)
+      : resolveTextReadContent(program.applicationMethod, emptyReadDisplay, '-')
   const otherNotes = resolveTextReadContent(program.otherNotes, emptyReadDisplay, '-')
   const headerDescription = !isFormEdit
     ? undefined
@@ -1493,7 +1547,15 @@ export function VolunteerDetailInfoSection({
         mode={isFormEdit ? 'edit' : 'view'}
         className="project-info-detail-info-section__frame"
       >
-        <ThumbnailImageField
+        {guardedMedia ? (
+            <GuardedUjatThumbnailField
+              key={`${guardedMedia.programId}:${guardedMedia.recruitmentId}:thumbnail:${isFormEdit}`}
+              target={guardedMedia} editable={isFormEdit} title={program.title}
+              labelWidth={DETAIL_INFO_FIELD_LABEL_WIDTH} guideLines={variantCopy.thumbnailGuideLines}
+              buttonLabel={thumbnailButtonLabel}
+            />
+          ) : (
+            <ThumbnailImageField
           program={program}
           isEditMode={isEditMode && !mediaReadOnly}
           isFormEdit={isFormEdit && !mediaReadOnly}
@@ -1508,6 +1570,7 @@ export function VolunteerDetailInfoSection({
           showRequiredStar={false}
           buttonLabel={thumbnailButtonLabel}
         />
+          )}
         <ProgramDetailTextAreaField
           label="프로그램 설명"
           showRequiredStar={false}
@@ -1522,7 +1585,7 @@ export function VolunteerDetailInfoSection({
           )}
         />
         <RichTextDetailField
-          resizeInScrollableContainer={variant === 'general'}
+          resizeInScrollableContainer={resizeEditorsInScrollableContainer}
           label="모집 안내"
           showRequiredStar={false}
           isFormEdit={isFormEdit}
@@ -1537,7 +1600,7 @@ export function VolunteerDetailInfoSection({
           )}
         />
         <RichTextDetailField
-          resizeInScrollableContainer={variant === 'general'}
+          resizeInScrollableContainer={resizeEditorsInScrollableContainer}
           label="지원 방법"
           showRequiredStar={false}
           isFormEdit={isFormEdit}
@@ -1552,7 +1615,7 @@ export function VolunteerDetailInfoSection({
           readContent={applicationMethod}
         />
         <RichTextDetailField
-          resizeInScrollableContainer={variant === 'general'}
+          resizeInScrollableContainer={resizeEditorsInScrollableContainer}
           label="추가 내용"
           showRequiredStar={false}
           isFormEdit={isFormEdit}
@@ -1563,7 +1626,7 @@ export function VolunteerDetailInfoSection({
           readContent={additionalContentReadContent(program, emptyReadDisplay)}
         />
         <RichTextDetailField
-          resizeInScrollableContainer={variant === 'general'}
+          resizeInScrollableContainer={resizeEditorsInScrollableContainer}
           label="기타사항"
           showRequiredStar={false}
           isFormEdit={isFormEdit}
@@ -1573,7 +1636,16 @@ export function VolunteerDetailInfoSection({
           placeholder={placeholderOverrides?.otherNotes ?? '기타사항'}
           readContent={otherNotes}
         />
-        <AttachmentDetailField
+        {guardedMedia ? (
+          <GuardedUjatAttachmentField
+            key={`${guardedMedia.programId}:${guardedMedia.recruitmentId}:attachments:${isFormEdit}`}
+            target={guardedMedia} editable={isFormEdit}
+            labelWidth={DETAIL_INFO_FIELD_LABEL_WIDTH} guideLines={variantCopy.attachmentGuideLines}
+            accept={variantCopy.attachmentAccept} maxFileCount={variantCopy.attachmentMaxCount}
+            maxTotalBytes={variantCopy.attachmentMaxTotalBytes}
+          />
+        ) : (
+          <AttachmentDetailField
           program={program}
           isEditMode={isEditMode && !mediaReadOnly}
           isFormEdit={isFormEdit && !mediaReadOnly}
@@ -1588,6 +1660,7 @@ export function VolunteerDetailInfoSection({
           maxFileCount={variantCopy.attachmentMaxCount}
           maxTotalBytes={variantCopy.attachmentMaxTotalBytes}
         />
+        )}
       </DetailInfoForm>
     </>
   )

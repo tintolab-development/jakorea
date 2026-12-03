@@ -5,6 +5,7 @@
  * Filtered for CMS data management Orval codegen.
  * OpenAPI spec version: v9
  */
+import type { ProgramScheduleResponseSemesterType } from './programScheduleResponseSemesterType';
 
 export interface ProgramScheduleResponse {
   id?: number;
@@ -30,6 +31,8 @@ export interface ProgramScheduleResponse {
   ujatPlanRowId?: string;
   /** 해당 일정에 연결된 program_curriculum_session 건수(커리큘럼 차시). 없으면 null. sessionNo(회차)를 넣지 않음. 사전교육은 null. 정산 인정 차시와 별개. */
   curriculumSessionCount?: number | null;
+  /** UJAT 일정 상·하반기. 기관 신청 목록 recruitHalf 필터와 같은 판정: program_schedule.term → halfPlans MAIN_EDUCATION 반기 기간 → schedule 이름 → Asia/Seoul 달력월. UJAT가 아닌 프로그램은 null. */
+  semesterType?: ProgramScheduleResponseSemesterType;
   startDate?: string;
   endDate?: string;
 }
