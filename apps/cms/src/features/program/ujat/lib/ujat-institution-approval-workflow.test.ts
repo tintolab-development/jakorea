@@ -3,6 +3,9 @@ import {
   readUjatInstitutionWorkflowInput,
   resolveUjatInstitutionWorkflow,
   UJAT_REVISION_REQUEST_PENDING_REASON,
+  UJAT_REVISION_REQUEST_CHECKING_BLOCKED_REASON,
+  UJAT_REVISION_REQUEST_STATUS_UNAVAILABLE_REASON,
+  resolveUjatScheduleConfirmRevisionRequestGate,
 } from './ujat-institution-approval-workflow'
 
 describe('resolveUjatInstitutionWorkflow', () => {
@@ -275,5 +278,89 @@ describe('readUjatInstitutionWorkflowInput', () => {
     )
 
     expect(input.institutionConfirmationStatus).toBe('CONFIRMED')
+  })
+})
+
+describe('수정 요청: 확인 완료만 허용', () => {
+  const confirmed = {
+    applicationStatus: 'SUBMITTED',
+    temporaryAssignmentStatus: 'TEMP_ASSIGNED',
+    institutionConfirmationStatus: 'CONFIRMED',
+    temporaryScheduleAssigned: true,
+  }
+  it.each([undefined, null, '', 'UNKNOWN', 'CHECKING', 'INSTITUTION_CHECKING',
+    'INSTITUTION_CONFIRMING', 'REVISION_REQUESTED', 'CHANGE_REQUESTED', 'FINAL_APPROVED'])(
+    '확인 미완료 또는 미상 상태(%s)를 차단한다', institutionConfirmationStatus => {
+      expect(resolveUjatInstitutionWorkflow({
+        ...confirmed, institutionConfirmationStatus,
+      }).revisionRequestDisabled).toBe(true)
+    }
+  )
+  it.each(['APPROVED', 'APPROVAL_COMPLETED', 'FINAL_APPROVED', 'FINAL_SELECTED',
+    'REJECTED', 'APPLICATION_REJECTED', 'AUTO_REJECTED', 'CANCELLED', 'INTERVIEW_FAILED'])(
+    '종결된 신청(%s)은 확인 상태가 남아 있어도 차단한다', applicationStatus => {
+      expect(resolveUjatInstitutionWorkflow({
+        ...confirmed, applicationStatus,
+      }).revisionRequestDisabled).toBe(true)
+    }
+  )
+  it('임시 배정 취소·반려·미배정·신청 상태 누락에서는 차단한다', () => {
+    for (const patch of [
+      { temporaryAssignmentStatus: null },
+      { temporaryAssignmentStatus: 'TEMP_REJECTED' },
+      { temporaryScheduleAssigned: false },
+      { applicationStatus: null },
+    ]) {
+      expect(resolveUjatInstitutionWorkflow({ ...confirmed, ...patch }).revisionRequestDisabled)
+        .toBe(true)
+    }
+  })
+  it('기존 CONFIRMED 별칭과 임시 배정 별칭을 유지한다', () => {
+    expect(resolveUjatInstitutionWorkflow({
+      ...confirmed,
+      temporaryAssignmentStatus: 'TEMPORARY_ASSIGNED',
+      institutionConfirmationStatus: 'INSTITUTION_CONFIRMED',
+    }).revisionRequestDisabled).toBe(false)
+  })
+  const gate = {
+    ready: true,
+    remoteEnabled: true,
+    displayStatus: 'institution_confirmed',
+    workflow: resolveUjatInstitutionWorkflow(confirmed),
+    schedule: confirmed,
+  }
+  it('표시 및 양쪽 조회가 확인 완료로 일치하면 허용한다', () => {
+    expect(resolveUjatScheduleConfirmRevisionRequestGate(gate).disabled).toBe(false)
+  })
+  it.each(['institution_checking', 'revision_requested', 'approval_completed',
+    'application_rejected', null, undefined])('표시 상태(%s)가 확인 완료가 아니면 차단한다', displayStatus => {
+      expect(resolveUjatScheduleConfirmRevisionRequestGate({ ...gate, displayStatus }).disabled)
+        .toBe(true)
+    })
+  it('재조회 중·조회 실패·임시 일정 응답 누락은 차단한다', () => {
+    for (const patch of [{ ready: false }, { schedule: null }]) {
+      expect(resolveUjatScheduleConfirmRevisionRequestGate({ ...gate, ...patch }))
+        .toEqual({ disabled: true, reason: UJAT_REVISION_REQUEST_STATUS_UNAVAILABLE_REASON })
+    }
+  })
+  it('상세 상태가 확인 완료라도 임시 일정의 상태가 확인 중이면 차단한다', () => {
+    expect(resolveUjatScheduleConfirmRevisionRequestGate({
+      ...gate, schedule: { ...confirmed, institutionConfirmationStatus: 'CHECKING' },
+    })).toEqual({ disabled: true, reason: UJAT_REVISION_REQUEST_CHECKING_BLOCKED_REASON })
+  })
+  it('상세 응답에서 수정 요청 상태가 확인되면 차단한다', () => {
+    expect(resolveUjatScheduleConfirmRevisionRequestGate({
+      ...gate,
+      workflow: resolveUjatInstitutionWorkflow({
+        ...confirmed, institutionConfirmationStatus: 'REVISION_REQUESTED',
+      }),
+    })).toEqual({ disabled: true, reason: UJAT_REVISION_REQUEST_PENDING_REASON })
+  })
+  it('로컬 미리보기는 표시 상태가 확인 완료일 때만 작성한다', () => {
+    expect(resolveUjatScheduleConfirmRevisionRequestGate({ ...gate, remoteEnabled: false }).disabled)
+      .toBe(false)
+    expect(resolveUjatScheduleConfirmRevisionRequestGate({
+      ...gate, remoteEnabled: false, displayStatus: 'institution_checking',
+    }).disabled).toBe(true)
   })
 })

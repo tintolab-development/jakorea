@@ -16,6 +16,9 @@ export const UJAT_REVISION_REQUEST_PENDING_REASON =
 export const UJAT_REVISION_REQUEST_CHECKING_BLOCKED_REASON =
   '기관 확인이 완료되기 전에는 수정 요청을 보낼 수 없습니다.'
 
+export const UJAT_REVISION_REQUEST_STATUS_UNAVAILABLE_REASON =
+  '기관 일정 확인 상태를 다시 조회한 후 시도해 주세요.'
+
 export const UJAT_APPROVE_INSTITUTION_CHECKING_REASON =
   '기관 확인이 완료된 후 신청 승인할 수 있습니다.'
 
@@ -83,21 +86,36 @@ function isRevisionRequested(status: string): boolean {
   return status === 'REVISION_REQUESTED'
 }
 
-function isInstitutionChecking(status: string): boolean {
-  return status === 'CHECKING'
-}
+type RevisionRequestGate = { disabled: boolean; reason?: string }
 
 function resolveRevisionRequestGate(
   applicationStatus: string,
-  institutionConfirmationStatus: string
-): { disabled: boolean; reason?: string } {
-  if (applicationStatus === 'APPROVED' || isTerminalReject(applicationStatus)) {
+  temporaryAssignmentStatus: string,
+  institutionConfirmationStatus: string,
+  temporaryScheduleAssigned?: boolean | null
+): RevisionRequestGate {
+  if (
+    ['APPROVED', 'APPROVAL_COMPLETED', 'FINAL_APPROVED', 'FINAL_SELECTED',
+      'APPLICATION_REJECTED', 'INTERVIEW_FAILED'].includes(applicationStatus) ||
+    isTerminalReject(applicationStatus) ||
+    isTempRejected(applicationStatus) ||
+    isTempRejected(temporaryAssignmentStatus)
+  ) {
     return { disabled: true }
   }
-  if (isRevisionRequested(institutionConfirmationStatus)) {
+  if (
+    isRevisionRequested(institutionConfirmationStatus) ||
+    institutionConfirmationStatus === 'CHANGE_REQUESTED'
+  ) {
     return { disabled: true, reason: UJAT_REVISION_REQUEST_PENDING_REASON }
   }
-  if (isInstitutionChecking(institutionConfirmationStatus)) {
+  // 서버 정책처럼 명시적으로 확인 완료된 일정만 허용한다. 미상/누락 상태는 열지 않는다.
+  if (
+    !applicationStatus ||
+    !isTempAssigned(temporaryAssignmentStatus) ||
+    temporaryScheduleAssigned === false ||
+    !isConfirmed(institutionConfirmationStatus)
+  ) {
     return { disabled: true, reason: UJAT_REVISION_REQUEST_CHECKING_BLOCKED_REASON }
   }
   return { disabled: false }
@@ -125,7 +143,9 @@ export function resolveUjatInstitutionWorkflow(
     Boolean(input.assignmentLockedAt?.trim()) || applicationStatus === 'APPROVED'
   const revisionRequestGate = resolveRevisionRequestGate(
     applicationStatus,
-    institutionConfirmationStatus
+    temporaryAssignmentStatus,
+    institutionConfirmationStatus,
+    input.temporaryScheduleAssigned
   )
 
   if (applicationStatus === 'APPROVED') {
@@ -247,6 +267,45 @@ export function resolveUjatInstitutionWorkflow(
     },
     revisionRequestGate
   )
+}
+
+/**
+ * 임시 배정 기관 확인 화면 전용 수정 요청 게이트.
+ * 표시 상태와 서버 임시 일정의 상태가 확인 완료로 일치해야 한다.
+ * 목록 캐시나 누락/실패한 조회만으로는 요청 모달을 열지 않는다.
+ */
+export function resolveUjatScheduleConfirmRevisionRequestGate(input: {
+  ready: boolean
+  remoteEnabled: boolean
+  displayStatus?: string | null
+  workflow: UjatInstitutionWorkflowView
+  schedule?: object | null
+}): RevisionRequestGate {
+  if (!input.ready) {
+    return { disabled: true, reason: UJAT_REVISION_REQUEST_STATUS_UNAVAILABLE_REASON }
+  }
+  const displayStatus = wire(input.displayStatus)
+  if (displayStatus === 'REVISION_REQUESTED') {
+    return { disabled: true, reason: UJAT_REVISION_REQUEST_PENDING_REASON }
+  }
+  if (displayStatus !== 'INSTITUTION_CONFIRMED') {
+    return { disabled: true, reason: UJAT_REVISION_REQUEST_CHECKING_BLOCKED_REASON }
+  }
+  // 로컬 미리보기에서는 기존 화면 상태를 사용하되, 원격 환경에서는 두 응답을 검증한다.
+  if (!input.remoteEnabled) return { disabled: false }
+  if (input.workflow.revisionRequestDisabled) {
+    return { disabled: true, reason: input.workflow.revisionRequestDisabledReason }
+  }
+  if (!input.schedule) {
+    return { disabled: true, reason: UJAT_REVISION_REQUEST_STATUS_UNAVAILABLE_REASON }
+  }
+  const scheduleWorkflow = resolveUjatInstitutionWorkflow(
+    readUjatInstitutionWorkflowInput(null, input.schedule)
+  )
+  return {
+    disabled: scheduleWorkflow.revisionRequestDisabled,
+    reason: scheduleWorkflow.revisionRequestDisabledReason,
+  }
 }
 
 export function readUjatInstitutionWorkflowInput(

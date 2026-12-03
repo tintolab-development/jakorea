@@ -88,6 +88,13 @@ category: process
 - **`institution_checking` · `revision_requested` · `application_rejected`에서는 안내 사항 블록을 렌더하지 않는다** (`shouldShowScheduleConfirmGuidanceNotes` → `types.ts`).
 - mock 안내 문구: `confirmedDetailExtras.guidanceNotes` (`seoul-5` 등).
 
+### 수정 요청
+
+- 일정 확인 현황이 `institution_confirmed`이고 상세·임시 일정 조회의 기관 확인 상태가 확인 완료로 일치할 때만 작성 모달을 연다.
+- 확인 중, 상태 미상/누락, 수정 요청 중, 임시 배정 취소/반려, 최종 승인/반려, 조회 실패/재조회 중에는 수정 요청을 허용하지 않는다.
+- 순서상 차단된 경우 작성 모달 대신 이유 안내를 보여 준다. 제출 시에도 상태를 재검증하고 중복 제출을 차단한다.
+- 서버의 일반 상태 충돌(409)은 중복 요청으로 단정하지 않고 상태 재조회 안내 후 모달을 닫는다.
+
 ### 상단 액션 (확인 완료 상세)
 
 - 신청 반려 · 신청 승인 (140px) · 개인정보 상세보기

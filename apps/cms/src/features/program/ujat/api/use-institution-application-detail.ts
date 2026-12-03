@@ -107,6 +107,15 @@ export function useUjatInstitutionApplicationDetail(input: {
 
   const workflowReady = !remoteEnabled || temporaryScheduleQuery.isFetched || temporaryScheduleQuery.isError
 
+  // 수정 요청만 더 엄격하게 검증한다. 승인/재배정의 기존 workflowReady 정책은 유지한다.
+  const revisionRequestReady =
+    !remoteEnabled ||
+    (detailQuery.isSuccess &&
+      temporaryScheduleQuery.isSuccess &&
+      Boolean(detailQuery.data && temporaryScheduleQuery.data) &&
+      !detailQuery.isFetching &&
+      !temporaryScheduleQuery.isFetching)
+
   const invalidate = async () => {
     if (!programId) return
     await Promise.all([
@@ -157,6 +166,7 @@ export function useUjatInstitutionApplicationDetail(input: {
     loading: remoteEnabled && (detailQuery.isLoading || temporaryScheduleQuery.isLoading),
     workflow,
     workflowReady,
+    revisionRequestReady,
     remoteEnabled,
     remoteDetail: detailQuery.data ?? null,
     temporarySchedule: temporaryScheduleQuery.data ?? null,

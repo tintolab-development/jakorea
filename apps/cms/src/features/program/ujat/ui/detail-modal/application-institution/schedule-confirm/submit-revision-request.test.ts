@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from 'vitest'
-import { UJAT_REVISION_REQUEST_DUPLICATE_MESSAGE } from '@/features/program/ujat/lib/ujat-institution-approval-workflow'
 import {
   UJAT_REVISION_REQUEST_COMPLETE_ALERT_CONTENT,
   UJAT_REVISION_REQUEST_COMPLETE_ALERT_TITLE,
@@ -7,6 +6,7 @@ import {
 import {
   submitUjatScheduleConfirmRevisionRequest,
   UJAT_REVISION_REQUEST_FAIL_ALERT_TITLE,
+  UJAT_REVISION_REQUEST_STATE_CHANGED_MESSAGE,
 } from './submit-revision-request'
 
 function conflict409() {
@@ -22,7 +22,7 @@ function conflict409() {
 }
 
 describe('submitUjatScheduleConfirmRevisionRequest', () => {
-  it('409 field=status면 모달을 닫고 invalidate 1회, 안내 문구를 유지한다', async () => {
+  it('409 상태 충돌이면 모달을 닫고 invalidate 1회, 중복을 단정하지 않는다', async () => {
     const invalidate = vi.fn().mockResolvedValue(undefined)
     const closeModal = vi.fn()
     const onStatusUpdated = vi.fn()
@@ -42,7 +42,7 @@ describe('submitUjatScheduleConfirmRevisionRequest', () => {
     expect(onStatusUpdated).not.toHaveBeenCalled()
     expect(showAlert).toHaveBeenCalledWith({
       title: UJAT_REVISION_REQUEST_FAIL_ALERT_TITLE,
-      content: UJAT_REVISION_REQUEST_DUPLICATE_MESSAGE,
+      content: UJAT_REVISION_REQUEST_STATE_CHANGED_MESSAGE,
     })
   })
 

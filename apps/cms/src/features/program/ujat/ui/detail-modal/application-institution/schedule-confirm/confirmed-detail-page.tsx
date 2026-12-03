@@ -1,8 +1,9 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { Space, Spin } from 'antd'
 import {
   UJAT_INSTITUTION_APPROVAL_BLOCKED_MESSAGE,
   UJAT_REVISION_REQUEST_CHECKING_BLOCKED_REASON,
+  resolveUjatScheduleConfirmRevisionRequestGate,
 } from '@/features/program/ujat/lib/ujat-institution-approval-workflow'
 import { CmsButton, useCmsAlert } from '@/shared/ui'
 import { useUjatInstitutionApplicationDetail } from '@/features/program/ujat/api/use-institution-application-detail'
@@ -60,8 +61,9 @@ export function UjatInstitutionScheduleConfirmConfirmedDetailPage({
   const { showAlert } = useCmsAlert()
   const [pendingReject, setPendingReject] = useState(false)
   const [pendingApprove, setPendingApprove] = useState(false)
-  const [pendingRevisionRequest, setPendingRevisionRequest] = useState(false)
+  const [pendingRevisionRequest, setPendingRevisionRequest] = useState<string | null>(null)
   const [revisionRequestLoading, setRevisionRequestLoading] = useState(false)
+  const revisionRequestInFlight = useRef(false)
   const [actionLoading, setActionLoading] = useState(false)
   const {
     row,
@@ -72,6 +74,8 @@ export function UjatInstitutionScheduleConfirmConfirmedDetailPage({
     rejectRemote,
     workflow,
     workflowReady,
+    revisionRequestReady,
+    remoteEnabled,
     remoteDetail,
     temporarySchedule,
   } = useUjatInstitutionApplicationDetail({
@@ -107,6 +111,17 @@ export function UjatInstitutionScheduleConfirmConfirmedDetailPage({
   const isTerminal =
     detail?.scheduleConfirmStatus === 'approval_completed' ||
     detail?.scheduleConfirmStatus === 'application_rejected'
+
+  const revisionRequestGate = resolveUjatScheduleConfirmRevisionRequestGate({
+    ready: revisionRequestReady,
+    remoteEnabled,
+    displayStatus: detail?.scheduleConfirmStatus ?? row?.scheduleConfirmStatus,
+    workflow,
+    schedule: temporarySchedule,
+  })
+  const revisionRequestBlocked = isTerminal || revisionRequestGate.disabled
+  const revisionRequestBlockedReason =
+    revisionRequestGate.reason ?? UJAT_REVISION_REQUEST_CHECKING_BLOCKED_REASON
 
   const handleRejectConfirm = useCallback(
     (payload: PermissionModalPayload) => {
@@ -183,7 +198,13 @@ export function UjatInstitutionScheduleConfirmConfirmedDetailPage({
 
   const handleRevisionRequestConfirm = useCallback(
     async (payload: UjatScheduleConfirmRevisionRequestModalPayload) => {
-      if (!row || revisionRequestLoading) return
+      if (!row || pendingRevisionRequest !== row.id || revisionRequestInFlight.current) return
+      // 모달을 연 뒤 재조회/상태 변경이 발생한 경우에도 POST 전에 차단한다.
+      if (revisionRequestBlocked) {
+        setPendingRevisionRequest(null)
+        showAlert({ title: '안내', content: revisionRequestBlockedReason })
+        return
+      }
       const reason = payload.message.trim()
       if (!reason) {
         showAlert({
@@ -192,6 +213,7 @@ export function UjatInstitutionScheduleConfirmConfirmedDetailPage({
         })
         return
       }
+      revisionRequestInFlight.current = true
       setRevisionRequestLoading(true)
       try {
         if (shouldUseUjatApplicationsRemoteApi() && programId) {
@@ -202,23 +224,33 @@ export function UjatInstitutionScheduleConfirmConfirmedDetailPage({
               }),
             invalidate,
             onStatusUpdated,
-            closeModal: () => setPendingRevisionRequest(false),
+            closeModal: () => setPendingRevisionRequest(null),
             showAlert,
           })
           return
         }
         void invalidate()
         onStatusUpdated()
-        setPendingRevisionRequest(false)
+        setPendingRevisionRequest(null)
         showAlert({
           title: UJAT_REVISION_REQUEST_COMPLETE_ALERT_TITLE,
           content: UJAT_REVISION_REQUEST_COMPLETE_ALERT_CONTENT,
         })
       } finally {
+        revisionRequestInFlight.current = false
         setRevisionRequestLoading(false)
       }
     },
-    [programId, revisionRequestLoading, row, invalidate, onStatusUpdated, showAlert]
+    [
+      programId,
+      pendingRevisionRequest,
+      revisionRequestBlocked,
+      revisionRequestBlockedReason,
+      row,
+      invalidate,
+      onStatusUpdated,
+      showAlert,
+    ]
   )
 
   if (loading) {
@@ -283,31 +315,21 @@ export function UjatInstitutionScheduleConfirmConfirmedDetailPage({
             }} >
             {approveOrReassignLabel}
           </CmsButton>
-          {(() => {
-            // 종결 상태만 비활성. 순서상 아직 안 되는 경우(기관 확인 중·이미 수정 요청됨)는 누르면 이유를 안내한다
-            return (
-              <CmsButton
-                type="button"
-                variant="primary"
-                size="large"
-                disabled={isTerminal}
-                onClick={() => {
-                  if (isTerminal) return
-                  if (workflow.revisionRequestDisabled) {
-                    showAlert({
-                      title: '안내',
-                      content:
-                        workflow.revisionRequestDisabledReason ??
-                        UJAT_REVISION_REQUEST_CHECKING_BLOCKED_REASON,
-                    })
-                    return
-                  }
-                  setPendingRevisionRequest(true)
-                }} >
-                수정 요청
-              </CmsButton>
-            )
-          })()}
+          <CmsButton
+            type="button"
+            variant="primary"
+            size="large"
+            disabled={isTerminal || revisionRequestLoading}
+            onClick={() => {
+              if (isTerminal || revisionRequestInFlight.current) return
+              if (revisionRequestBlocked) {
+                showAlert({ title: '안내', content: revisionRequestBlockedReason })
+                return
+              }
+              setPendingRevisionRequest(row.id)
+            }} >
+            수정 요청
+          </CmsButton>
           </>
           <PersonalInfoRevealButton disabled={programPrivacyPending}
             labelMode="stickyReveal"
@@ -350,14 +372,14 @@ export function UjatInstitutionScheduleConfirmConfirmedDetailPage({
           onConfirm={handleApproveConfirm}
         />
       ) : null}
-      {pendingRevisionRequest ? (
+      {pendingRevisionRequest === row.id ? (
         <UjatScheduleConfirmRevisionRequestModal
           open
           institutionName={row.institutionName}
           confirmLoading={revisionRequestLoading}
           onCancel={() => {
             if (revisionRequestLoading) return
-            setPendingRevisionRequest(false)
+            setPendingRevisionRequest(null)
           }}
           onConfirm={payload => {
             void handleRevisionRequestConfirm(payload)
