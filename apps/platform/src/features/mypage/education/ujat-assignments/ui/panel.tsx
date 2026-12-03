@@ -1,12 +1,13 @@
 import { VolunteerAssignmentPanelSkeleton } from '@/features/mypage/shared/ui'
 import { DEFAULT_PROGRAM_APPLICATION_REQUEST_ERROR_MESSAGE } from '@/features/program/lib/application-api-error'
+import { useState } from 'react'
+import { isAxiosError } from 'axios'
 import { PFAlertModal, PFButton, PFText } from '@/shared/ui'
+import type { PlatformAlertCopy } from '@/shared/lib/platform-alert-copy'
 import { resolveEducationErrorAlert } from '../../shared/lib/education-error-alert'
 import type { ProgramApplicationType } from '../../applications/api/types'
-import {
-  useDownloadUjatClassAssignmentConsentDocuments,
-  useUjatClassAssignmentsQuery,
-} from '../api/use-class-assignments-query'
+import { useUjatClassAssignmentsQuery } from '../api/use-class-assignments-query'
+import { ConsentDownloadPasswordModal } from './consent-download-password-modal'
 import type { UjatClassAssignmentScheduleSection } from '../model/types'
 import infoCircleUrl from '../assets/icon/info-circle.svg'
 import styles from './panel.module.css'
@@ -171,10 +172,9 @@ export function UjatVolunteerAssignmentPanel({
   applicationId,
 }: UjatVolunteerAssignmentPanelProps) {
   const query = useUjatClassAssignmentsQuery(applicationType, applicationId)
-  const downloadMutation = useDownloadUjatClassAssignmentConsentDocuments()
-  const downloadAlert = downloadMutation.isError
-    ? resolveEducationErrorAlert(downloadMutation.error)
-    : null
+  /** 암호 팝업을 연 일정의 다운로드 경로 — 팝업이 닫히면 null */
+  const [consentDownloadPath, setConsentDownloadPath] = useState<string | null>(null)
+  const [downloadAlert, setDownloadAlert] = useState<PlatformAlertCopy | null>(null)
 
   if (query.isLoading) {
     return <VolunteerAssignmentPanelSkeleton statusMessage="봉사자 배정 현황을 불러오는 중입니다." />
@@ -203,22 +203,40 @@ export function UjatVolunteerAssignmentPanel({
             <AssignmentScheduleSection
               key={section.id}
               section={section}
-              downloading={downloadMutation.isPending}
+              downloading={consentDownloadPath != null}
               onDownload={path => {
-                downloadMutation.reset()
-                downloadMutation.mutate(path)
+                setDownloadAlert(null)
+                setConsentDownloadPath(path)
               }}
             />
           ))}
         </div>
       )}
 
+      {/* 다운로드마다 파일 암호를 받는다. 팝업이 닫히면 입력한 암호도 함께 사라진다 */}
+      {consentDownloadPath ? (
+        <ConsentDownloadPasswordModal
+          key={consentDownloadPath}
+          downloadPath={consentDownloadPath}
+          onClose={() => setConsentDownloadPath(null)}
+          onError={error => {
+            setConsentDownloadPath(null)
+            setDownloadAlert(resolveEducationErrorAlert(error))
+            // 권한·배정·동의서 상태가 바뀐 실패 — 다운로드 버튼 노출을 다시 맞춘다
+            const status = isAxiosError(error) ? error.response?.status : undefined
+            if (status === 403 || status === 404 || status === 409) {
+              void query.refetch()
+            }
+          }}
+        />
+      ) : null}
+
       {/* 동의서 다운로드 실패 — 시안 오류 팝업(네트워크·처리 제한·처리 실패) */}
       <PFAlertModal
-        open={downloadMutation.isError}
+        open={downloadAlert != null}
         title={downloadAlert?.title ?? ''}
         description={downloadAlert?.description}
-        onConfirm={() => downloadMutation.reset()}
+        onConfirm={() => setDownloadAlert(null)}
       />
     </div>
   )

@@ -1,6 +1,7 @@
 import { axiosClient } from '@/shared/api/axios-instance'
 import type { ProgramApplicationType } from '../../applications/api/types'
 import { toRuleDownloadFileName } from '@/shared/lib/download-file-name'
+import { isUjatClassAssignmentConsentDownloadPath } from './consent-download-path'
 
 const APPLICATIONS_PATH = '/api/portal/me/program-applications'
 
@@ -84,27 +85,43 @@ function isBlob(value: unknown): value is Blob {
   return typeof Blob !== 'undefined' && value instanceof Blob
 }
 
+export type UjatClassAssignmentConsentDownloadInput = {
+  downloadPath: string
+  /** 파일 암호 — 요청 본문에만 싣고 저장·기록하지 않는다 */
+  password: string
+}
+
 /**
  * 성범죄경력 조회 동의서 일괄 다운로드 (행정정보 공동이용 동의서 포함).
  * `consentDocumentsDownloadPath` 가 있을 때만 호출한다.
+ * 서버가 파일 암호로 PDF를 암호화한 ZIP을 준다 (POST JSON `{ password }`, GET은 405).
  */
 export async function downloadUjatClassAssignmentConsentDocuments(
-  downloadPath: string,
+  { downloadPath, password }: UjatClassAssignmentConsentDownloadInput,
   // 저장 이름: [JA Korea] 성범죄경력 조회 동의서_YYMMDD.zip (학생 초상권 동의서 ZIP과 같은 형식)
   fallbackFileName = '성범죄경력 조회 동의서.zip',
 ): Promise<void> {
   const path = downloadPath.trim()
-  if (!path) throw new Error('다운로드 경로가 없습니다.')
+  if (!isUjatClassAssignmentConsentDownloadPath(path)) {
+    throw new Error('다운로드 경로가 올바르지 않습니다.')
+  }
 
-  const { data } = await axiosClient.get<unknown>(path, {
-    responseType: 'blob',
-    // 실패(409 등)는 JSON으로 온다. zip만 받으면 서버가 오류 본문을 쓰지 못해 500이 된다.
-    headers: { Accept: 'application/zip, application/json' },
-  })
+  const response = await axiosClient.post<unknown>(
+    path,
+    { password },
+    {
+      responseType: 'blob',
+      // 실패(400·409 등)는 JSON으로 온다. zip만 받으면 서버가 오류 본문을 쓰지 못해 500이 된다.
+      headers: { 'Content-Type': 'application/json', Accept: 'application/zip, application/json' },
+    },
+  )
+  const { data } = response
   if (!isBlob(data)) {
     throw new Error('동의서 파일을 받지 못했습니다.')
   }
-  if (/\bjson\b/i.test(data.type) || data.size === 0) {
+  const contentType = String(response.headers?.['content-type'] ?? data.type ?? '')
+  // 200이어도 ZIP이 아니거나 비어 있으면 저장하지 않는다.
+  if (!/\bzip\b/i.test(contentType) || data.size === 0) {
     throw new Error('동의서 다운로드에 실패했습니다.')
   }
   saveBlob(fallbackFileName, data)
