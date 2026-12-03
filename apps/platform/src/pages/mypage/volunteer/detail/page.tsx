@@ -486,10 +486,10 @@ export function MypageVolunteerDetailPage() {
           selfIntroMotivation={application.selfIntroMotivation}
           preferredEducationScheduleLines={preferredEducationScheduleLines}
           alwaysShowPreferredSchedule
-          lastParticipatedSession={lastParticipatedSession}
           applicationType={routeApplicationType}
           applicationId={application.id}
           applicationInfoBody={isUjatVolunteer ? volunteerApplicationBody : undefined}
+          isUjatVolunteer={isUjatVolunteer}
         />
       )
     }

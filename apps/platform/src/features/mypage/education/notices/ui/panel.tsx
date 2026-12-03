@@ -57,6 +57,8 @@ type EducationInProgressNoticePanelProps = {
   /** 안내사항 게시글 작성 — `canWriteEducationNotice` (사전 안내와 별개) */
   noticeWriteEnabled?: boolean
   noticeWriteAuthorDisplayName?: string
+  /** 안내사항·첨부를 빈 화면으로 둔다 — UJAT 봉사자에게 배정된 기관이 없을 때 (Figma 14791:50195) */
+  noticesHidden?: boolean
 }
 
 export function EducationInProgressNoticePanel({
@@ -75,6 +77,7 @@ export function EducationInProgressNoticePanel({
   applicationId,
   noticeWriteEnabled = false,
   noticeWriteAuthorDisplayName = '담당교사님',
+  noticesHidden = false,
 }: EducationInProgressNoticePanelProps) {
   const [isNoticeWriteOpen, setIsNoticeWriteOpen] = useState(false)
   const [editingNotice, setEditingNotice] = useState<EducationInProgressNotice | null>(null)
@@ -92,13 +95,15 @@ export function EducationInProgressNoticePanel({
   const deleteNoticeMutation = useDeleteApplicationNoticeMutation(applicationType, applicationId)
   /** 이 패널이 push 한 history 엔트리 위에 있으면 닫을 때 back 으로 되돌린다. */
   const pushedNoticeEntryRef = useRef(false)
+  const showRemoteNotices = remoteNotices.enabled && !noticesHidden
   const remoteDetail = useApplicationNoticeDetailQuery(
     applicationType,
     applicationId,
-    remoteNotices.enabled ? selectedNoticeId : null,
+    showRemoteNotices ? selectedNoticeId : null,
   )
 
-  const notices = remoteNotices.enabled ? remoteNotices.items : []
+  // 숨김이면 목록이 비어 URL의 noticeId도 아래 shouldDropSelectedNotice로 지워진다.
+  const notices = showRemoteNotices ? remoteNotices.items : []
   /** 상세 본문은 팝업에만 합친다 — 목록 카드에 넣으면 열린 카드만 높이가 바뀌어 순서가 바뀐 듯 보인다 */
   const modalNotices = useMemo(() => {
     const detailNotice = remoteDetail.detail?.notice
@@ -117,16 +122,16 @@ export function EducationInProgressNoticePanel({
     debouncedFileQuery,
   )
   const files = useMemo(() => {
-    if (remoteNotices.enabled) return remoteFiles.files
+    if (showRemoteNotices) return remoteFiles.files
     return []
-  }, [remoteFiles.files, remoteNotices.enabled])
+  }, [remoteFiles.files, showRemoteNotices])
 
   const filteredFiles = useMemo(() => {
-    if (remoteNotices.enabled && remoteFiles.isFullList) return files
+    if (showRemoteNotices && remoteFiles.isFullList) return files
     const query = debouncedFileQuery.trim().toLowerCase()
     if (!query) return files
     return files.filter(file => file.fileName.toLowerCase().includes(query))
-  }, [debouncedFileQuery, files, remoteFiles.isFullList, remoteNotices.enabled])
+  }, [debouncedFileQuery, files, remoteFiles.isFullList, showRemoteNotices])
 
   useEffect(() => {
     const handlePopState = () => {
@@ -149,7 +154,8 @@ export function EducationInProgressNoticePanel({
     writeNoticeIdToLocation(null, 'replace')
   }
 
-  const isNoticeListReady = !remoteNotices.isLoading && !remoteNotices.isError
+  const isNoticeListReady =
+    noticesHidden || (!remoteNotices.isLoading && !remoteNotices.isError)
   const isSelectedNoticeMissing =
     selectedNoticeId !== null && !notices.some(notice => notice.id === selectedNoticeId)
   const shouldDropSelectedNotice =
@@ -211,10 +217,10 @@ export function EducationInProgressNoticePanel({
     })
   }
 
-  if (remoteNotices.isLoading) {
+  if (!noticesHidden && remoteNotices.isLoading) {
     return <EducationNoticePanelSkeleton />
   }
-  if (remoteNotices.isError) {
+  if (!noticesHidden && remoteNotices.isError) {
     return (
       <PFText as="p" typo="bd-md-rg" color="neutral-cool-600">
         안내사항을 불러오지 못했습니다.
@@ -329,7 +335,7 @@ export function EducationInProgressNoticePanel({
       </div>
 
       <EducationInProgressNoticeDetailModal
-        open={selectedNoticeId !== null}
+        open={!noticesHidden && selectedNoticeId !== null}
         notices={modalNotices}
         files={files}
         noticeId={selectedNoticeId}

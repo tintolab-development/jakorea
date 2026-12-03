@@ -1,17 +1,16 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import chevronDownUrl from '@/shared/assets/icons/chevron-down-black.svg'
+import chevronDownGrayUrl from '@/shared/assets/icons/r-chevron-down-gray-22.svg'
 import { PFFormField, PFFormFieldRow, PFFormFieldTable, PFOptionList, PFText } from '@/shared/ui'
 import { VOLUNTEER_INSTITUTION_GUIDE_FIELDS } from '../lib/guide-fields'
 import styles from './institution-guide.module.css'
 
 type VolunteerInstitutionGuideProps = {
-  lastParticipatedSession?: number
+  /** 배정된 기관명 — `…/ujat/institution-guides` items 순서 그대로 */
+  schoolNames: readonly string[]
 }
 
-export function VolunteerInstitutionGuide({
-  lastParticipatedSession,
-}: VolunteerInstitutionGuideProps) {
-  const schoolNames = useMemo(() => [] as string[], [lastParticipatedSession])
+export function VolunteerInstitutionGuide({ schoolNames }: VolunteerInstitutionGuideProps) {
   const [selectedSchool, setSelectedSchool] = useState(schoolNames[0] ?? '')
   const [isOpen, setIsOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -47,7 +46,24 @@ export function VolunteerInstitutionGuide({
   }, [isOpen])
 
   if (schoolNames.length === 0) {
-    return null
+    // Figma 14791:50226 — 배정된 기관이 없는 경우: 비활성 필드
+    return (
+      <section className={styles.root} aria-label="기관 안내사항">
+        <button
+          type="button"
+          className={styles.trigger}
+          aria-label="배정된 기관 선택"
+          disabled
+        >
+          <span className={styles.triggerCopy}>
+            <PFText as="span" typo="bd-md-rg" color="neutral-warm-500" className={styles.emptyText}>
+              배정된 기관이 없습니다.
+            </PFText>
+          </span>
+          <img className={styles.chevron} src={chevronDownGrayUrl} alt="" aria-hidden="true" />
+        </button>
+      </section>
+    )
   }
 
   const options = schoolNames.map(name => ({ value: name, label: name }))
