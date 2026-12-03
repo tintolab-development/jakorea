@@ -64,8 +64,10 @@ import {
   fetchIndividualSettlementDetail,
   fetchIndividualSettlementSchedules,
   fetchVolunteerSettlementSchedules,
+  fetchPortalFormResponseAnswers,
   fetchPortalSurveyFormBinding,
   fetchSettlementApplications,
+  revisePortalFormResponse,
   resubmitIndividualSettlement,
   submitIndividualSettlement,
   submitVolunteerSettlement,
@@ -1360,6 +1362,38 @@ export function useApplicationSurveyFormQuery(
   }
 }
 
+/**
+ * 설문·만족도 [다시 작성하기] — 제출한 답변 원본.
+ * forms 목록에는 answers가 없어 다른 화면을 다녀오면 빈 양식이 되던 문제를 막는다.
+ */
+export function useEducationSurveyResponseAnswersQuery(formResponseId: number | null | undefined) {
+  const enabled =
+    isRemoteApiConfigured() &&
+    Boolean(getAccessToken()) &&
+    formResponseId != null &&
+    formResponseId > 0
+  const query = useQuery({
+    queryKey: [
+      ...platformQueryKeys.mypage.formResponseDetail(formResponseId ?? 0),
+      'answers',
+    ] as const,
+    queryFn: ({ signal }) => fetchPortalFormResponseAnswers(formResponseId!, signal),
+    enabled,
+    staleTime: 60_000,
+    gcTime: GC_MS,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: true,
+    retry: shouldRetryQuery,
+    retryDelay: queryRetryDelay,
+  })
+  return {
+    enabled,
+    isLoading: enabled && query.isPending,
+    isError: enabled && query.isError,
+    answers: query.data ?? null,
+  }
+}
+
 export function useSubmitEducationSurveyMutation(
   programId: string | null | undefined,
   applicationType: ProgramApplicationType | null | undefined,
@@ -1368,7 +1402,21 @@ export function useSubmitEducationSurveyMutation(
   const queryClient = useQueryClient()
   const numericProgramId = parsePortalProgramId(programId)
   return useMutation({
-    mutationFn: (input: { bindingId: number } & PortalSurveySubmitBody) => {
+    mutationFn: (
+      input: {
+        bindingId: number
+        /** 이미 제출한 응답을 고쳐 내면 revision API로 보낸다(BE `canResubmit`). */
+        reviseFormResponseId?: number | null
+      } & PortalSurveySubmitBody
+    ) => {
+      if (input.reviseFormResponseId != null && input.reviseFormResponseId > 0) {
+        return revisePortalFormResponse(input.reviseFormResponseId, {
+          answers: input.answers,
+          ...(input.fileObjectIdsByQuestion == null
+            ? {}
+            : { fileObjectIdsByQuestion: input.fileObjectIdsByQuestion }),
+        })
+      }
       if (numericProgramId == null) {
         throw new Error('programId is required')
       }
@@ -1379,7 +1427,12 @@ export function useSubmitEducationSurveyMutation(
         ...(input.contextId != null ? { contextId: input.contextId } : {}),
       })
     },
-    onSuccess: () => {
+    onSuccess: (_data, input) => {
+      if (input.reviseFormResponseId != null && input.reviseFormResponseId > 0) {
+        void queryClient.invalidateQueries({
+          queryKey: platformQueryKeys.mypage.formResponseDetail(input.reviseFormResponseId),
+        })
+      }
       if (!applicationType || !applicationId) return
       void queryClient.invalidateQueries({
         queryKey: platformQueryKeys.mypage.programApplications.forms(
