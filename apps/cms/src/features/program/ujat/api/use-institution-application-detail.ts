@@ -131,7 +131,12 @@ export function useUjatInstitutionApplicationDetail(input: {
       ])
       const detail = freshDetail.data
       const schedule = freshSchedule.data
-      if (!freshDetail.isSuccess || !freshSchedule.isSuccess || !detail || !schedule) {
+      if (
+        !freshDetail.isSuccess || !freshSchedule.isSuccess || !detail || !schedule ||
+        String(detail.id) !== institutionId ||
+        String(schedule.organizationApplicationId) !== institutionId ||
+        String(schedule.programId) !== programId
+      ) {
         return { disabled: true, reason: UJAT_REVISION_REQUEST_STATUS_UNAVAILABLE_REASON }
       }
       return resolveUjatScheduleConfirmRevisionRequestGate({

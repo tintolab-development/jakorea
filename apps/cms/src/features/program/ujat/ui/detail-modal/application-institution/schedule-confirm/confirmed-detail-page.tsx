@@ -270,9 +270,15 @@ export function UjatInstitutionScheduleConfirmConfirmedDetailPage({
                 reason,
               }),
             invalidate,
-            onStatusUpdated,
-            closeModal: () => setPendingRevisionRequest(null),
-            showAlert,
+            onStatusUpdated: () => {
+              if (generation === revisionScopeGeneration.current) onStatusUpdated()
+            },
+            closeModal: () => {
+              if (generation === revisionScopeGeneration.current) setPendingRevisionRequest(null)
+            },
+            showAlert: alert => {
+              if (generation === revisionScopeGeneration.current) showAlert(alert)
+            },
           })
           return
         }

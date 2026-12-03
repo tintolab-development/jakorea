@@ -85,3 +85,47 @@ describe('UJAT 모집행별 공개 교육 일정', () => {
     expect(result.ujatScheduleCards).toBeUndefined()
   })
 })
+
+describe('UJAT CMS 일정 요약과 실제 신청 일정 ID 분리', () => {
+  it('요약 카드와 실제 일정 식별자·회차·시간을 독립적으로 유지', () => {
+    const actual = [
+      { scheduleId: 501, sessionNo: 7, scheduleName: '실제 교육 A', scheduleKind: 'EDUCATION', startAt: '2026-04-03T00:00:00Z', endAt: '2026-04-03T02:00:00Z' },
+      { scheduleId: 502, sessionNo: 8, scheduleName: '실제 교육 B', scheduleKind: 'EDUCATION', startAt: '2026-04-10T00:00:00Z', endAt: '2026-04-10T02:00:00Z' },
+    ]
+    const summary = [
+      { term: 'FIRST_HALF', scheduleKind: 'EDUCATION', allDay: true, startAt: '2026-04-02T15:00:00Z', endAt: '2026-06-19T14:59:59.999Z' },
+    ]
+    const result = mapPortalProgramDetail({ ...remote, schedules: summary, scheduleOptionLookup: actual }, focus(101))!
+    expect(result.ujatScheduleCards).toHaveLength(1)
+    expect(result.ujatScheduleCards?.[0]?.lines).toEqual(['2026년 4월 3일(금) ~ 2026년 6월 19일(금)'])
+    expect(result.eventSchedules.map(row => row.scheduleId)).toEqual([undefined])
+    expect(result.scheduleOptionLookup).toEqual(actual)
+    expect(result.ujatEducationHalfRanges?.map(row => row.half)).toEqual(['h1'])
+  })
+  it('연간 기관의 명시적 빈 CMS 요약을 공통정보나 실제 조회 일정으로 되살리지 않음', () => {
+    const result = mapPortalProgramDetail({
+      ...remote, schedules: [], scheduleOptionLookup: [{ scheduleId: 501, scheduleKind: 'EDUCATION' }],
+      educationStructure: 'schedule', scheduleDetails: [{ scheduleLabel: '레거시', name: '폴백 금지' }],
+    }, focus(103))!
+    expect(result.ujatScheduleCards).toEqual([])
+    expect(result.eventSchedules).toEqual([])
+    expect(result.ujatEducationHalfRanges).toEqual([])
+    expect(result.scheduleOptionLookup?.map(row => row.scheduleId)).toEqual([501])
+  })
+  it('신 API의 빈 조회 배열을 요약 ID로 대체하지 않음', () => {
+    const result = mapPortalProgramDetail({ ...remote, scheduleOptionLookup: [] }, focus(101))!
+    expect(result.ujatScheduleCards).toHaveLength(3)
+    expect(result.scheduleOptionLookup).toEqual([])
+  })
+  it('구 API에서는 원래 schedules로 신청 일정 조회를 유지', () => {
+    const result = mapPortalProgramDetail(remote, focus(101))!
+    expect(result.scheduleOptionLookup?.map(row => row.scheduleId)).toEqual(schedules.map(row => row.scheduleId))
+  })
+  it('일반 프로그램은 추가 UJAT 조회 필드에 영향받지 않음', () => {
+    const result = mapPortalProgramDetail({
+      programId: 1, title: '일반', programType: 'GENERAL', schedules, scheduleOptionLookup: [],
+    })!
+    expect(result.ujatScheduleCards).toBeUndefined()
+    expect(result.scheduleOptionLookup?.map(row => row.scheduleId)).toEqual(schedules.map(row => row.scheduleId))
+  })
+})

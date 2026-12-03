@@ -33,7 +33,8 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          git diff --check 66f339529854f91a5fbf4f5520b4f263adb0cabc HEAD
+          git diff --check 9c5a174982fdf579bf501aedbd3c0ad8a1010794 HEAD
+          git merge-base --is-ancestor 9c5a174982fdf579bf501aedbd3c0ad8a1010794 HEAD
           for key in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE AWS_WEB_IDENTITY_TOKEN_FILE; do
             if [[ -n "${!key:-}" ]]; then echo "Unsafe environment: $key"; exit 1; fi
           done
@@ -50,11 +51,11 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm --filter cms build:workspace-deps
       - name: UJAT 화면 및 상태 정책 회귀 테스트
-        run: pnpm --filter cms exec vitest run src/features/program/ujat/lib/ujat-institution-approval-workflow.test.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/confirmed-detail-page.revision-gate.test.tsx src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/submit-revision-request.test.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/build-confirmed-detail.test.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/columns.test.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/types.test.ts src/features/program/ujat/api/applications-adapters.test.ts src/shared/lib/extract-api-error-message.test.ts --reporter=default --reporter=json --outputFile=ujat-institution-revision-results.json
+        run: pnpm --filter cms exec vitest run src/features/program/ujat/api/use-institution-application-detail.revision-gate.test.tsx src/features/program/ujat/lib/ujat-institution-approval-workflow.test.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/confirmed-detail-page.revision-gate.test.tsx src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/submit-revision-request.test.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/build-confirmed-detail.test.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/columns.test.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/types.test.ts src/features/program/ujat/api/applications-adapters.test.ts src/shared/lib/extract-api-error-message.test.ts --reporter=default --reporter=json --outputFile=ujat-institution-revision-results.json
       - name: CMS 타입 및 변경 파일 검사
         run: |
           pnpm --filter cms typecheck
-          pnpm --filter cms exec eslint src/features/program/ujat/lib/ujat-institution-approval-workflow.ts src/features/program/ujat/api/use-institution-application-detail.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/confirmed-detail-page.tsx src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/submit-revision-request.ts src/features/program/ujat/lib/ujat-institution-approval-workflow.test.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/confirmed-detail-page.revision-gate.test.tsx src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/submit-revision-request.test.ts
+          pnpm --filter cms exec eslint src/features/program/ujat/api/use-institution-application-detail.revision-gate.test.tsx src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/detail-page.tsx src/features/program/ujat/lib/ujat-institution-approval-workflow.ts src/features/program/ujat/api/use-institution-application-detail.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/confirmed-detail-page.tsx src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/submit-revision-request.ts src/features/program/ujat/lib/ujat-institution-approval-workflow.test.ts src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/confirmed-detail-page.revision-gate.test.tsx src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/submit-revision-request.test.ts
       - name: 누락 및 건너뛴 테스트가 없는지 검증
         shell: bash
         run: |
@@ -62,11 +63,11 @@ jobs:
           const fs = require('node:fs');
           const assert = require('node:assert/strict');
           const result = JSON.parse(fs.readFileSync('apps/cms/ujat-institution-revision-results.json', 'utf8'));
-          const expected = ["src/features/program/ujat/lib/ujat-institution-approval-workflow.test.ts","src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/confirmed-detail-page.revision-gate.test.tsx","src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/submit-revision-request.test.ts","src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/build-confirmed-detail.test.ts","src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/columns.test.ts","src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/types.test.ts","src/features/program/ujat/api/applications-adapters.test.ts","src/shared/lib/extract-api-error-message.test.ts"];
+          const expected = ["src/features/program/ujat/api/use-institution-application-detail.revision-gate.test.tsx","src/features/program/ujat/lib/ujat-institution-approval-workflow.test.ts","src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/confirmed-detail-page.revision-gate.test.tsx","src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/submit-revision-request.test.ts","src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/build-confirmed-detail.test.ts","src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/columns.test.ts","src/features/program/ujat/ui/detail-modal/application-institution/schedule-confirm/types.test.ts","src/features/program/ujat/api/applications-adapters.test.ts","src/shared/lib/extract-api-error-message.test.ts"];
           assert.equal(result.success, true);
           for (const key of ['numFailedTests', 'numPendingTests', 'numTodoTests', 'numFailedTestSuites', 'numPendingTestSuites']) assert.equal(result[key], 0, key);
           assert.equal(result.numPassedTests, result.numTotalTests);
-          assert.ok(result.numTotalTests >= 65, 'Insufficient test execution');
+          assert.ok(result.numTotalTests >= 69, 'Insufficient test execution');
           assert.equal(result.testResults.length, expected.length);
           let count = 0;
           for (const file of expected) {

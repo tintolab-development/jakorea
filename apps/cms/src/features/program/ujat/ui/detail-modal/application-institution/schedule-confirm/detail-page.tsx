@@ -15,6 +15,7 @@ export function UjatInstitutionScheduleConfirmDetailPage({
 }) {
   return (
     <UjatInstitutionScheduleConfirmConfirmedDetailPage
+      key={JSON.stringify([programId ?? null, institutionId])}
       institutionId={institutionId}
       programId={programId}
       onBack={onBack}
