@@ -48,11 +48,11 @@ jobs:
       - name: 잠금 의존성 설치 및 워크스페이스 빌드
         run: |
           pnpm install --frozen-lockfile
-          pnpm --filter platform build:workspace-deps
+          pnpm --filter cms build:workspace-deps
       - name: 사용자 일정 회귀 및 CMS 저장 계약 검증
         run: |
           pnpm --filter cms exec vitest run --environment node --root ../platform tests/ujat-public-schedule-cards.test.ts tests/program-detail-gemini.test.ts tests/program-list-query.test.ts tests/education-schedule-contract.test.ts --reporter=default --reporter=json --outputFile=ujat-portal-schedule-results.json
-          pnpm --filter cms exec vitest run src/features/program/ujat/lib/recruitment-typed-contract.test.ts
+          pnpm --filter cms exec vitest run src/features/program/ujat/lib/recruitment-typed-contract.test.ts --reporter=default --reporter=json --outputFile=ujat-cms-recruitment-results.json
           cd apps/platform
           node --experimental-strip-types --experimental-transform-types --import ./scripts/register-selfcheck-alias.mjs src/features/program/api/mappers.selfcheck.ts
           node --experimental-strip-types --experimental-transform-types --import ./scripts/register-selfcheck-alias.mjs src/features/program/lib/ujat-preferred-education-schedule-options.selfcheck.ts
@@ -62,3 +62,13 @@ jobs:
           pnpm --filter platform exec eslint src/features/program/api/mappers.ts src/features/program/model/types.ts src/features/program/lib/ujat-public-schedule-cards.ts src/features/program/ui/program-info-body/program-info-detail.tsx tests/ujat-public-schedule-cards.test.ts
       - name: 사용자 플랫폼 빌드
         run: pnpm --filter platform build
+      - name: 회귀 검증 결과 증빙
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ujat-portal-schedule-fe-${{ github.sha }}
+          path: |
+            apps/platform/ujat-portal-schedule-results.json
+            apps/cms/ujat-cms-recruitment-results.json
+          if-no-files-found: warn
+          retention-days: 7
