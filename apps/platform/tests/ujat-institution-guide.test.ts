@@ -73,4 +73,25 @@ describe('UJAT 기관 안내 표', () => {
     ])
     expect(mapPortalUjatInstitutionGuides(undefined)).toEqual([])
   })
+
+  it('서버 순서를 그대로 쓰고 줄바꿈 값을 보존한다', () => {
+    const guides = mapPortalUjatInstitutionGuides({
+      items: [
+        { organizationApplicationId: 1188, organizationName: '계남초등학교' },
+        {
+          organizationApplicationId: 1203,
+          organizationName: '강서초등학교',
+          waitingRoomLocation: '후관 2층\n강사대기실',
+          snackAvailability: 'possible',
+        },
+      ],
+    })
+    expect(guides.map(guide => guide.key)).toEqual(['1188', '1203'])
+    const rows = buildUjatInstitutionGuideRows(guides[1]!.values)
+    expect(rows[1]!.value).toBe('후관 2층\n강사대기실')
+    expect(rows[4]!.value).toBe('가능')
+    expect(buildUjatInstitutionGuideRows(guides[0]!.values).every(row => row.value === '-')).toBe(
+      true,
+    )
+  })
 })

@@ -7,14 +7,15 @@ import type { ProgramApplicationType } from '@/features/mypage/education/applica
 import type { UjatInstitutionGuideValues } from '@/features/mypage/education/applications/lib/ujat-institution-guide'
 
 const APPLICATIONS_PATH = '/api/portal/me/program-applications'
-const STALE_MS = 30_000
 const GC_MS = 10 * 60_000
 
 /**
- * GET …/program-applications/{type}/{id}/ujat/institution-guides — BE 추가 요청 중(OpenAPI 미반영).
- * 봉사자가 배정된 기관별로, 기관이 일정 확인 때 작성한 안내사항을 준다.
+ * GET …/program-applications/VOLUNTEER/{id}/ujat/institution-guides
+ * (operationId `ujatVolunteerInstitutionGuides`, OpenAPI `UjatInstitutionGuideItem`).
+ * 봉사자 본인이 현재 ASSIGNED로 배정된 기관마다 1행. 정렬은 서버(가장 이른 배정 교육일 → 기관명 → id).
+ * 응답은 envelope 없이 DTO 그대로다(…/schedules와 같은 방식).
  */
-export type PortalUjatInstitutionGuideItem = {
+export type UjatInstitutionGuideItem = {
   organizationApplicationId?: number | null
   organizationName?: string | null
   /** 검색 기기 사용 가능 여부 (6학년) — guidance `computer-in-room`. 관리자 기관 상세와 같은 프로젝션 */
@@ -29,8 +30,9 @@ export type PortalUjatInstitutionGuideItem = {
   snackAvailability?: string | null
 }
 
-export type PortalUjatInstitutionGuidesResponse = {
-  items?: PortalUjatInstitutionGuideItem[]
+/** OpenAPI `UjatInstitutionGuideListResponse` — items는 항상 배열 */
+export type UjatInstitutionGuideListResponse = {
+  items?: UjatInstitutionGuideItem[]
 }
 
 export type UjatVolunteerInstitutionGuide = {
@@ -50,7 +52,7 @@ function unwrapEnvelope<T>(payload: unknown): T {
 }
 
 export function mapPortalUjatInstitutionGuides(
-  response: PortalUjatInstitutionGuidesResponse | null | undefined,
+  response: UjatInstitutionGuideListResponse | null | undefined,
 ): UjatVolunteerInstitutionGuide[] {
   return (response?.items ?? []).flatMap((item, index) => {
     const institutionName = item.organizationName?.trim() ?? ''
@@ -75,15 +77,16 @@ async function fetchUjatInstitutionGuides(
   applicationType: ProgramApplicationType,
   applicationId: string,
   signal?: AbortSignal,
-): Promise<PortalUjatInstitutionGuidesResponse> {
+): Promise<UjatInstitutionGuideListResponse> {
   try {
     const { data } = await axiosClient.get<unknown>(
       `${APPLICATIONS_PATH}/${applicationType}/${encodeURIComponent(applicationId)}/ujat/institution-guides`,
       { signal },
     )
-    return unwrapEnvelope<PortalUjatInstitutionGuidesResponse>(data) ?? {}
+    // envelope가 없으면 그대로 둔다 — 응답은 `{ items }` DTO
+    return unwrapEnvelope<UjatInstitutionGuideListResponse>(data) ?? {}
   } catch (error) {
-    // BE 배포 전(404)에는 안내 표를 숨긴다 — 다른 오류는 그대로 올린다
+    // 라우트 미배포(404)·APPLICATION_NOT_FOUND는 표를 숨긴다. 그 외 오류도 화면에서는 표만 숨긴다
     if (getQueryRetryHttpStatus(error) === 404) return {}
     throw error
   }
@@ -107,7 +110,9 @@ export function useUjatVolunteerInstitutionGuidesQuery(input: {
     queryFn: ({ signal }) => fetchUjatInstitutionGuides(applicationType!, applicationId!, signal),
     select: mapPortalUjatInstitutionGuides,
     enabled,
-    staleTime: STALE_MS,
+    // 값을 바꾸는 쪽이 다른 회원(기관 PATCH …/application-answers)이라 무효화할 수 없다.
+    // 서버도 Cache-Control: no-store라 탭에 들어올 때마다 새로 조회한다(마운트 시 refetch)
+    staleTime: 0,
     gcTime: GC_MS,
     refetchOnWindowFocus: false,
     retry: false,
