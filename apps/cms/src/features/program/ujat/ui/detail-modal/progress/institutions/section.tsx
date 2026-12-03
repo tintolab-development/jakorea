@@ -4,7 +4,6 @@ import { FilterTableLayout } from '@/shared/components/filter-table-layout'
 import { FilterTableToolbarButton } from '@/shared/ui'
 import { useContainerFitTableScrollX } from '@/shared/lib/resolve-table-min-scroll-x'
 import type { EducationProgressHalfKey } from '../tabs'
-import { useUjatProgramScheduleDates } from '@/features/program/ujat/ui/detail-modal/application-institution/use-program-schedule-dates'
 import { buildUjatEducationProgressInstitutionFilterFields } from './filter-fields'
 import { UjatEducationProgressInstitutionsCalendarView } from './calendar-view'
 import { useUjatEducationProgressInstitutions } from './use-list'
@@ -27,10 +26,14 @@ export function UjatEducationProgressInstitutionsSection({
     handleFilterChange,
     handleSearch,
     tableData,
+    calendarRows,
+    listStatus,
+    isRefreshing,
     columns,
     viewMode,
     setViewMode,
     resetHalfState,
+    scheduleDates,
   } = useUjatEducationProgressInstitutions(programId, half)
 
   const { tableWrapRef, tableScrollX } = useContainerFitTableScrollX(
@@ -41,7 +44,6 @@ export function UjatEducationProgressInstitutionsSection({
     }
   )
 
-  const { dates: scheduleDates } = useUjatProgramScheduleDates(programId)
   const filterFields = useMemo(
     () => buildUjatEducationProgressInstitutionFilterFields(half, scheduleDates),
     [half, scheduleDates]
@@ -65,7 +67,7 @@ export function UjatEducationProgressInstitutionsSection({
         onFilterChange={handleFilterChange}
         onSearch={handleSearch}
         title="기관 신청 목록"
-        description={`${tableData.length}건`}
+        description={listStatus === 'complete' ? `${tableData.length}건` : undefined}
         actions={
           <div className="ujat-education-progress-institutions__actions program-application-list-toolbar">
             {viewMode === 'table' ? (
@@ -94,6 +96,8 @@ export function UjatEducationProgressInstitutionsSection({
                 data: tableData,
               }
         }
+        excelDownloadDisabled={listStatus !== 'complete' || isRefreshing}
+        contentLoading={viewMode === 'calendar' && calendarRows == null}
       >
         {viewMode === 'table' ? (
           <div ref={tableWrapRef} className="ujat-education-progress-institutions__table-wrap">
@@ -103,6 +107,7 @@ export function UjatEducationProgressInstitutionsSection({
               columns={columns}
               dataSource={tableData}
               pagination={false}
+              loading={listStatus === 'loading'}
               tableLayout="fixed"
               scroll={tableScrollX != null ? { x: tableScrollX } : undefined}
               onRow={record => ({
@@ -111,7 +116,7 @@ export function UjatEducationProgressInstitutionsSection({
             />
           </div>
         ) : (
-          <UjatEducationProgressInstitutionsCalendarView rows={tableData} half={half} />
+          <UjatEducationProgressInstitutionsCalendarView rows={calendarRows ?? tableData} half={half} />
         )}
       </FilterTableLayout>
       {viewMode === 'calendar' ? (
