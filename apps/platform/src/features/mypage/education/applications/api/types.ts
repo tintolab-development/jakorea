@@ -58,6 +58,11 @@ export type PortalProgramApplicationListItem = {
    * `elementary` | `middle` | `high` | `university` | `adult`
    */
   educationTargets?: string[] | null
+  /**
+   * 모집 대상 코드 배열. INSTRUCTOR·VOLUNTEER는 신청 모집 행 기준(공개 상세 `recruitmentTargets`와 같은 규칙),
+   * INDIVIDUAL·ORGANIZATION은 `educationTargets`와 같은 값. 없으면 `[]`. BE 배포 전 응답에는 필드가 없다.
+   */
+  recruitmentTargets?: string[] | null
   /** 교육형태 코드. 프로그램 상세 `educationForm`과 같은 값. `online` | `offline` | `hybrid` | `participant_selection` */
   educationForm?: string | null
   /** 교육형태 한글 라벨. 프로그램 상세와 같은 값. `perSchedule`이면 `null`. */

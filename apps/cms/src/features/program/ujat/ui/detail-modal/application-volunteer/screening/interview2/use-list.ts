@@ -607,7 +607,7 @@ export function useUjatVolunteerInterview2({
         await submitUjatVolunteerInterviewEvaluationRemote(row.interviewAssignmentId, {
           ...(payload.managerAScore != null ? { managerAScore: payload.managerAScore } : {}),
           ...(payload.managerBScore != null ? { managerBScore: payload.managerBScore } : {}),
-          comment: payload.interviewEvaluationRemark?.trim() || undefined,
+          comment: payload.interviewEvaluationRemark?.trim() || null,
         })
         setList(prev => patchUjatVolunteerInterviewEvaluation(prev, row.id, payload))
         await invalidateVolunteerLists()

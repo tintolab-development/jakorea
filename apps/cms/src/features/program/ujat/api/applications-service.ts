@@ -14,7 +14,6 @@ import type { UjatVolunteerRecruitHalf } from '@/features/program/ujat/model/uja
 import { sortUjatVolunteerApplicants } from '@/features/program/ujat/model/ujat-volunteer-applicant'
 import { GENERAL_PROGRAM_LIST_PAGE_SIZE } from '@/features/program/general/api/general-program-list-filter-params'
 import { toUjatRecruitHalfApi } from '@/features/program/ujat/api/ujat-recruit-half'
-import { isUjatProgressAddedVolunteerApplication } from '@/features/program/ujat/api/progress-added-volunteer'
 
 const PAGE_SIZE = GENERAL_PROGRAM_LIST_PAGE_SIZE
 
@@ -109,11 +108,7 @@ export async function listUjatVolunteerApplicationsPage(
   programId: string,
   half: UjatVolunteerRecruitHalf,
   pageParam = 0,
-  query: ApplicationsListQuery = {},
-  options?: {
-    /** 1차 서류 심사 대상자 목록 — 교육 진행에서 추가 등록한 봉사자는 심사 대상이 아니다 */
-    excludeProgressAddedVolunteers?: boolean
-  }
+  query: ApplicationsListQuery = {}
 ): Promise<UjatVolunteerApplicationsPage> {
   assertApplicationsRemoteReady()
   const response = await fetchVolunteerApplicationsRemote(programId, {
@@ -130,10 +125,8 @@ export async function listUjatVolunteerApplicationsPage(
     totalElements: response.totalElements,
     totalPages: response.totalPages,
   })
-  const rows = (response.items ?? []).flatMap((dto, index) =>
-    options?.excludeProgressAddedVolunteers && isUjatProgressAddedVolunteerApplication(dto)
-      ? []
-      : [mapVolunteerApplicationToUjatApplicantRow(dto, meta.page * meta.size + index, programId, half)]
+  const rows = (response.items ?? []).map((dto, index) =>
+    mapVolunteerApplicationToUjatApplicantRow(dto, meta.page * meta.size + index, programId, half)
   )
   return {
     ...meta,

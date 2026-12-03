@@ -1,13 +1,10 @@
 import { useMemo } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import type { ProgramApplicationType } from '../../applications/api/types'
 import { getAccessToken, isRemoteApiConfigured } from '@/shared/lib'
 import { queryRetryDelay, shouldRetryQuery } from '@/shared/lib/query-retry'
 import { platformQueryKeys } from '@/shared/api/query-keys'
-import {
-  downloadUjatClassAssignmentConsentDocuments,
-  fetchUjatClassAssignments,
-} from './client'
+import { fetchUjatClassAssignments } from './client'
 import { mapPortalUjatClassAssignments } from './mappers'
 
 const STALE_MS = 30_000
@@ -48,12 +45,4 @@ export function useUjatClassAssignmentsQuery(
     sections,
     refetch: query.refetch,
   }
-}
-
-export function useDownloadUjatClassAssignmentConsentDocuments() {
-  return useMutation({
-    mutationFn: (downloadPath: string) =>
-      downloadUjatClassAssignmentConsentDocuments(downloadPath),
-    retry: false,
-  })
 }

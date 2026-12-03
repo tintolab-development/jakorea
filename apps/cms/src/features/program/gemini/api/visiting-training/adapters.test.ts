@@ -52,6 +52,23 @@ describe('gemini visiting-training adapters', () => {
     expect(row.organizationApplicationCount).toBe(0)
   })
 
+  it('목록 deletable을 행에 옮기고, 없으면 null', () => {
+    const base = { programId: 13, programType: 'GEMINI_TRAINING', nameKo: '연수' }
+    expect(
+      mapGeminiRecruitmentItemToRow(
+        { ...asOpenApiFixture<GeminiRecruitmentItem>(base), deletable: false, deleteBlockers: ['VALID_APPLICATION_EXISTS'] },
+        0
+      ).deletable
+    ).toBe(false)
+    expect(
+      mapGeminiRecruitmentItemToRow(
+        { ...asOpenApiFixture<GeminiRecruitmentItem>(base), deletable: true, deleteBlockers: [] },
+        0
+      ).deletable
+    ).toBe(true)
+    expect(mapGeminiRecruitmentItemToRow(asOpenApiFixture<GeminiRecruitmentItem>(base), 0).deletable).toBeNull()
+  })
+
   it('목록 GET은 모집기간을 business 기간으로 채우지 않는다', () => {
     const row = mapGeminiRecruitmentItemToRow(
       asOpenApiFixture<GeminiRecruitmentItem>({

@@ -31,6 +31,12 @@ export type InstitutionCancelRejectModalProps = {
   zIndex?: number
   /** 기본 `default`(1사1교 등 기존). `general-organization`: 일반(기관형) 시안 제목·본문·필드 순서 */
   copyVariant?: InstitutionCancelRejectionCopyVariant
+  /** 목록 행(ApplicantSchoolRow)이 없는 화면(UJAT 등) — 기관명 */
+  subjectName?: string
+  /** 목록 행이 없는 화면 — 반려 알림 발송 여부로 고른 팝업 분기 */
+  notifyVariant?: InstitutionCancelRejectionNotifyVariant
+  /** 알림 발송 후 팝업의 알림 시점 옵션. 생략 시 copyVariant 기준(일반 기관형 three, 그 외 two) */
+  notifyTimingOptions?: 'two' | 'three'
 }
 
 export function resolveInstitutionCancelRejectionNotifyVariantFromRow(
@@ -99,6 +105,7 @@ function InstitutionCancelRejectAlreadySentModal({
   onConfirm,
   zIndex = MODAL_Z_INDEX,
   copyVariant,
+  notifyTimingOptions,
 }: {
   open: boolean
   schoolName: string
@@ -106,6 +113,7 @@ function InstitutionCancelRejectAlreadySentModal({
   onConfirm: (payload: PermissionModalPayload) => void
   zIndex?: number
   copyVariant: InstitutionCancelRejectionCopyVariant
+  notifyTimingOptions?: 'two' | 'three'
 }) {
   /** 일반(기관형) 시안 04-2: 취소 사유 → 알림 발송 순서, placeholder 마침표 없음 */
   const isGeneralOrganization = copyVariant === 'general-organization'
@@ -127,7 +135,9 @@ function InstitutionCancelRejectAlreadySentModal({
       // 일반(기관형) 시안 04-2: 즉시 / 발표일에 맞춰서 / 직접 설정.
       // cancel-rejection은 BE가 ON_ANNOUNCEMENT를 지원한다(발표일 예약). OpenAPI enum 정정 요청 중.
       // 1사1교 등 기본(default)은 기존 2옵션 유지.
-      notifyTimingOptions={resolveInstitutionCancelRejectionNotifyTimingOptions(copyVariant)}
+      notifyTimingOptions={
+        notifyTimingOptions ?? resolveInstitutionCancelRejectionNotifyTimingOptions(copyVariant)
+      }
       notifyTimingCapability={NOTIFY_TIMING_CAPABILITY.full}
       notifyBeforeReason={!isGeneralOrganization}
       onCancel={onCancel}
@@ -144,9 +154,12 @@ export function InstitutionCancelRejectModal({
   onConfirm,
   zIndex = MODAL_Z_INDEX,
   copyVariant = 'default',
+  subjectName,
+  notifyVariant,
+  notifyTimingOptions,
 }: InstitutionCancelRejectModalProps) {
-  const variant = resolveInstitutionCancelRejectionNotifyVariantFromRow(institution)
-  const schoolName = institution?.schoolName ?? ''
+  const variant = notifyVariant ?? resolveInstitutionCancelRejectionNotifyVariantFromRow(institution)
+  const schoolName = subjectName ?? institution?.schoolName ?? ''
 
   if (variant === 'pendingNotification') {
     return (
@@ -176,6 +189,7 @@ export function InstitutionCancelRejectModal({
       }}
       zIndex={zIndex}
       copyVariant={copyVariant}
+      notifyTimingOptions={notifyTimingOptions}
     />
   )
 }

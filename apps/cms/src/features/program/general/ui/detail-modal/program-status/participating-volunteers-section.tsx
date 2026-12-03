@@ -851,6 +851,11 @@ export function ParticipatingVolunteersSection({
         programId={program?.id}
         hideBasicInfoSection={pendingVolunteerHasId1365}
         preset={isInstitutionSurface ? 'generalInstitution' : 'default'}
+        volunteerRecruitment={
+          program?.programRecruitments?.find(
+            row => (row.recruitmentType ?? '').toUpperCase() === 'VOLUNTEER'
+          ) ?? null
+        }
         onClose={handleVolunteerConsentClose}
         onConfirm={handleVolunteerRegisterSubmit}
       />

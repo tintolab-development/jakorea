@@ -26,8 +26,6 @@ import {
 import {
   ApplyInstitutionSexOffenseInquiry,
   ApplyInstitutionSexOffenseSubmission,
-  ApplyInstitutionSexOffenseUjatWrite,
-  normalizeUjatSexOffenseWriteValues,
   shouldShowSexOffenseInquiry,
   type ApplyInstitutionSexOffenseValues,
 } from '@/features/program/ui/apply-institution-sex-offense/apply-institution-sex-offense'
@@ -146,11 +144,9 @@ export function EducationInstitutionGuidanceWriteForm({
     ) {
       return
     }
-    const nextSexOffense = isUjat
-      ? normalizeUjatSexOffenseWriteValues({
-          ...sexOffense,
-          submissionRequest: sexOffense.submissionRequest || 'request',
-        })
+    // UJAT는 제출 요청 단락이 없어 항상 요청으로 보고 조회 방식만 받는다
+    const nextSexOffense: ApplyInstitutionSexOffenseValues = isUjat
+      ? { ...sexOffense, submissionRequest: 'request' }
       : sexOffense
     const state: TeacherInstitutionGuidanceFormState = {
       guidance,
@@ -345,10 +341,10 @@ export function EducationInstitutionGuidanceWriteForm({
                 }
                 editableHeading={institutionGuidanceParagraphHeading(
                   INSTITUTION_SEX_OFFENSE_CONSENT_INQUIRY_SECTION.title,
-                  '성범죄 경력 조회 동의서 제출 방식을 선택해 주세요. 온라인 제출 선택 시 기관 ID와 검증번호를 함께 전달해 주세요.',
+                  INSTITUTION_SEX_OFFENSE_CONSENT_INQUIRY_SECTION.description,
                 )}
               >
-                <ApplyInstitutionSexOffenseUjatWrite value={sexOffense} onChange={setSexOffense} />
+                <ApplyInstitutionSexOffenseInquiry value={sexOffense} onChange={setSexOffense} />
               </ParagraphCard>
 
               <ParagraphCard

@@ -110,6 +110,13 @@ export interface AdminProgramListItemDto {
   ujatSecondHalfVolunteerSelectedCount?: number | null
   /** UJAT 목록 — 최종 파견 학교 수(승인 + 기관 확정, organization_id 중복 제거) */
   ujatConfirmedSchoolCount?: number | null
+  /**
+   * BE 삭제 가드(`ProgramBusinessActivityGuard`) 판정 — 지금 삭제 API를 부르면 통과하는지.
+   * 권한·진행 단계는 판정에 넣지 않는다. 판정 실패면 null, 구버전 BE는 필드 없음.
+   */
+  deletable?: boolean | null
+  /** 삭제 불가 사유 코드(VALID_APPLICATION_EXISTS 등). 삭제 가능이면 [], 판정 실패면 null */
+  deleteBlockers?: string[] | null
   createdAt?: string
   updatedAt?: string
   createdByName?: string | null
