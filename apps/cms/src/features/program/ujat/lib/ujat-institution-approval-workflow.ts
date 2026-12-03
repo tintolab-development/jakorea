@@ -13,8 +13,9 @@ export const UJAT_INSTITUTION_APPROVAL_BLOCKED_MESSAGE =
 export const UJAT_REVISION_REQUEST_PENDING_REASON =
   '이미 수정 요청됨. 교사 재제출 대기 중입니다.'
 
+/** 기관 일정 확인 완료 전 [수정 요청] — 모달을 열지 않고 이 안내만 띄운다(서버 409도 같은 안내) */
 export const UJAT_REVISION_REQUEST_CHECKING_BLOCKED_REASON =
-  '기관 확인이 완료되기 전에는 수정 요청을 보낼 수 없습니다.'
+  '기관 일정 확인 완료 전인 경우, 수정 요청 불가합니다.'
 
 export const UJAT_APPROVE_INSTITUTION_CHECKING_REASON =
   '기관 확인이 완료된 후 신청 승인할 수 있습니다.'
@@ -80,24 +81,32 @@ function isConfirmed(status: string): boolean {
 }
 
 function isRevisionRequested(status: string): boolean {
-  return status === 'REVISION_REQUESTED'
+  return status === 'REVISION_REQUESTED' || status === 'CHANGE_REQUESTED'
 }
 
-function isInstitutionChecking(status: string): boolean {
-  return status === 'CHECKING'
-}
-
-function resolveRevisionRequestGate(
-  applicationStatus: string,
+/**
+ * [수정 요청]은 기관 일정 확인이 끝난 경우에만 허용한다.
+ * 임시 배정(TEMP_ASSIGNED) + 일정 배정됨 + 기관 확인 완료(CONFIRMED)가 아니면
+ * 상태 값이 비었거나 다른 이름이어도 막는다(서버 수정 요청 검증과 같은 방향).
+ */
+function resolveRevisionRequestGate(input: {
+  applicationStatus: string
+  temporaryAssignmentStatus: string
   institutionConfirmationStatus: string
-): { disabled: boolean; reason?: string } {
+  temporaryScheduleAssigned?: boolean | null
+}): { disabled: boolean; reason?: string } {
+  const { applicationStatus, temporaryAssignmentStatus, institutionConfirmationStatus } = input
   if (applicationStatus === 'APPROVED' || isTerminalReject(applicationStatus)) {
     return { disabled: true }
   }
   if (isRevisionRequested(institutionConfirmationStatus)) {
     return { disabled: true, reason: UJAT_REVISION_REQUEST_PENDING_REASON }
   }
-  if (isInstitutionChecking(institutionConfirmationStatus)) {
+  const institutionConfirmed =
+    isTempAssigned(temporaryAssignmentStatus) &&
+    input.temporaryScheduleAssigned !== false &&
+    isConfirmed(institutionConfirmationStatus)
+  if (!institutionConfirmed) {
     return { disabled: true, reason: UJAT_REVISION_REQUEST_CHECKING_BLOCKED_REASON }
   }
   return { disabled: false }
@@ -123,10 +132,12 @@ export function resolveUjatInstitutionWorkflow(
   const institutionConfirmationStatus = wire(input.institutionConfirmationStatus)
   const scheduleEditDisabled =
     Boolean(input.assignmentLockedAt?.trim()) || applicationStatus === 'APPROVED'
-  const revisionRequestGate = resolveRevisionRequestGate(
+  const revisionRequestGate = resolveRevisionRequestGate({
     applicationStatus,
-    institutionConfirmationStatus
-  )
+    temporaryAssignmentStatus,
+    institutionConfirmationStatus,
+    temporaryScheduleAssigned: input.temporaryScheduleAssigned,
+  })
 
   if (applicationStatus === 'APPROVED') {
     return withRevisionRequestGate(

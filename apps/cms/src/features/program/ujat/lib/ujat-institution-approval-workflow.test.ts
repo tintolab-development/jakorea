@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   readUjatInstitutionWorkflowInput,
   resolveUjatInstitutionWorkflow,
+  UJAT_REVISION_REQUEST_CHECKING_BLOCKED_REASON,
   UJAT_REVISION_REQUEST_PENDING_REASON,
 } from './ujat-institution-approval-workflow'
 
@@ -97,7 +98,40 @@ describe('resolveUjatInstitutionWorkflow', () => {
         institutionConfirmationStatus: 'CHECKING',
       })
       expect(view.revisionRequestDisabled).toBe(true)
-      expect(view.revisionRequestDisabledReason).toBeDefined()
+      expect(view.revisionRequestDisabledReason).toBe(UJAT_REVISION_REQUEST_CHECKING_BLOCKED_REASON)
+    })
+
+    it.each([
+      ['확인 상태 없음', { institutionConfirmationStatus: null }],
+      ['다른 이름의 확인 중', { institutionConfirmationStatus: 'INSTITUTION_CHECKING' }],
+      ['기관 확인 중(별칭)', { institutionConfirmationStatus: 'INSTITUTION_CONFIRMING' }],
+      ['일정 미배정', { institutionConfirmationStatus: 'CONFIRMED', temporaryScheduleAssigned: false }],
+      ['임시 배정 전', { temporaryAssignmentStatus: null, institutionConfirmationStatus: 'CONFIRMED' }],
+    ])('기관 일정 확인 완료 전(%s)이면 수정 요청을 막고 안내한다', (_label, overrides) => {
+      const view = resolveUjatInstitutionWorkflow({
+        applicationStatus: 'SUBMITTED',
+        temporaryAssignmentStatus: 'TEMP_ASSIGNED',
+        ...overrides,
+      })
+      expect(view.revisionRequestDisabled).toBe(true)
+      expect(view.revisionRequestDisabledReason).toBe(UJAT_REVISION_REQUEST_CHECKING_BLOCKED_REASON)
+    })
+
+    it('INSTITUTION_CONFIRMED도 확인 완료로 보고 수정 요청을 허용한다', () => {
+      const view = resolveUjatInstitutionWorkflow({
+        ...tempAssignedBase,
+        institutionConfirmationStatus: 'INSTITUTION_CONFIRMED',
+      })
+      expect(view.revisionRequestDisabled).toBe(false)
+    })
+
+    it('CHANGE_REQUESTED는 이미 수정 요청됨으로 안내한다', () => {
+      const view = resolveUjatInstitutionWorkflow({
+        ...tempAssignedBase,
+        institutionConfirmationStatus: 'CHANGE_REQUESTED',
+      })
+      expect(view.revisionRequestDisabled).toBe(true)
+      expect(view.revisionRequestDisabledReason).toBe(UJAT_REVISION_REQUEST_PENDING_REASON)
     })
 
     it('APPROVED·REJECTED에서는 수정 요청을 막는다', () => {
