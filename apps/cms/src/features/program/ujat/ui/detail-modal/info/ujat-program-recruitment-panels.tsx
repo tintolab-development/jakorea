@@ -161,7 +161,9 @@ export function UjatProgramRecruitmentPanels({
           volunteerParagraphRenderOptions(
             protectedInterview && selectedInterviewSlots === null
               ? { ...baseOptions, mode: 'view', form: undefined }
-              : baseOptions,
+              : protectedInterview
+                ? { ...baseOptions, protectedInterviewSlots: selectedInterviewSlots ?? undefined }
+                : baseOptions,
             p,
             activeRecruitTab
           )

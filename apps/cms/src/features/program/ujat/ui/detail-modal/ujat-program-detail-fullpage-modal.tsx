@@ -204,7 +204,6 @@ import { UJAT_NOTICE_EXPOSURE_TIMING_INVALID_CODE } from '@/features/template/li
 import { resolveUjatRecruitmentEditInterviewConfig } from '@/features/program/ujat/lib/recruitment-typed-contract'
 import {
   fetchUjatInterviewSelectedSlots,
-  getUjatInterviewSelectedSlotConflict,
   type UjatInterviewSelectedSlot,
 } from '@/features/program/ujat/api/interview-selected-slots'
 import { isGuardedUjatMediaBusy } from '@/features/program/ujat/api/guarded-recruitment-media'
@@ -1740,16 +1739,7 @@ function UjatProgramDetailFullPageModalContent({
         showUpdateCompletedAlert()
       } catch (error) {
         handleError(error, { context: 'ujatProgramDetailFullpageModal.saveEdit' })
-        const slotConflict = getUjatInterviewSelectedSlotConflict(error)
-        if (slotConflict) {
-          const removed = slotConflict.removedSlots?.map(slot =>
-            `${slot.date} ${slot.startTime}~${slot.endTime} (${slot.applicantCount}명)`).join('\n')
-          void showAlert({
-            title: '변경할 수 없는 일정입니다.',
-            content: '이미 신청자가 선택한 면접 일정은 수정하거나 삭제할 수 없습니다.' +
-              (removed ? '\n' + removed : ''),
-          })
-        } else if (getApiErrorCode(error) === 'RECRUITMENT_REVISION_CONFLICT') {
+        if (getApiErrorCode(error) === 'RECRUITMENT_REVISION_CONFLICT') {
           void showAlert({
             title: '모집 정보가 변경되었습니다.',
             content: '다른 관리자가 모집 정보를 먼저 저장했습니다. 입력값은 유지됩니다. 최신 모집 행을 확인한 뒤 다시 저장해 주세요.',

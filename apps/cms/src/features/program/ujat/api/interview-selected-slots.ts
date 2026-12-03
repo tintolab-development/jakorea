@@ -8,7 +8,6 @@ export type UjatInterviewSelectedSlot = Readonly<{
   applicantCount: number
 }>
 
-const REMOVED_SLOT_CODE = 'UJAT_INTERVIEW_SELECTED_SLOT_REMOVED'
 const CLOCK = /^(?:[01]\d|2[0-3]):[0-5]\d$/
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -66,24 +65,4 @@ export async function fetchUjatInterviewSelectedSlots(
   const slots = response?.success === true ? parseSlots(response.data) : null
   if (slots === null) throw new Error('선택된 면접 일정을 확인할 수 없습니다. 다시 조회해 주세요.')
   return slots
-}
-
-export type UjatInterviewSelectedSlotConflict = Readonly<{
-  code: typeof REMOVED_SLOT_CODE
-  /** null means the conflict is genuine but its display details are unavailable. */
-  removedSlots: UjatInterviewSelectedSlot[] | null
-}>
-
-/** Recognize only the semantic HTTP 409; keep other errors on their original path. */
-export function getUjatInterviewSelectedSlotConflict(error: unknown): UjatInterviewSelectedSlotConflict | null {
-  const response = record(record(error)?.response)
-  if (response?.status !== 409) return null
-  const body = record(response.data)
-  const detail = record(body?.error)
-  if (body?.success !== false || detail?.code !== REMOVED_SLOT_CODE) return null
-  const slots = parseSlots(record(detail.details)?.removedSlots)
-  return {
-    code: REMOVED_SLOT_CODE,
-    removedSlots: slots && slots.length > 0 ? slots : null,
-  }
 }
