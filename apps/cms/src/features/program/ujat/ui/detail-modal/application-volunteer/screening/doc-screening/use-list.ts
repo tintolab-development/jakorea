@@ -158,7 +158,9 @@ export function useUjatVolunteerDocScreening({
   const applicationsQuery = useInfiniteQuery({
     queryKey: ujatQueryKeys.volunteerApplications(programId, half, 'doc1', listQuery),
     queryFn: ({ pageParam }) =>
-      listUjatVolunteerApplicationsPage(programId, half, pageParam, listQuery),
+      listUjatVolunteerApplicationsPage(programId, half, pageParam, listQuery, {
+        excludeProgressAddedVolunteers: true,
+      }),
     initialPageParam: 0,
     getNextPageParam: lastPage => (lastPage.hasMore ? lastPage.page + 1 : undefined),
     enabled: remoteEnabled,
@@ -196,8 +198,12 @@ export function useUjatVolunteerDocScreening({
     setAppliedFilters({ ...pendingFilters })
   }, [pendingFilters])
 
+  // 추가 등록 봉사자를 빼면 서버 순번이 건너뛰므로 화면 순서로 No.를 다시 매긴다.
   const filteredSorted = useMemo(
-    () => sortUjatVolunteerApplicants(list),
+    () =>
+      sortUjatVolunteerApplicants(list).map((row, index) =>
+        row.no === index + 1 ? row : { ...row, no: index + 1 }
+      ),
     [list]
   )
   const infiniteScrollResetKey = useMemo(
