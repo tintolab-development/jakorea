@@ -79,6 +79,16 @@
   padding: 0;
 }
 
+/*
+ * 섹션 제목 필수 `*` — 공용 `.detail-info-form__field-required`는 라벨용 absolute(left:100%)라
+ * 제목(h2)에 기준 요소가 없으면 모달 밖으로 밀려 보이지 않는다. 제목 바로 뒤 인라인으로 둔다.
+ */
+.participating-volunteer-add-registration-modal__section
+  > .form-paragraph-section-header.detail-info-form__header
+  .form-paragraph-section-header__required {
+  position: static;
+}
+
 .participating-volunteer-add-registration-modal__section
   > .form-paragraph-section-header--description-inline
   .form-paragraph-section-header__lead {
