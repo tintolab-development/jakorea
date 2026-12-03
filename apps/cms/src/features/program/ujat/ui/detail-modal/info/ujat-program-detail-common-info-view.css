@@ -82,7 +82,7 @@
   white-space: pre-line;
 }
 
-/* 지역 별 교육 진행 가능 학급 및 봉사단 수 — 시안 4082:89939: 한 줄 4지역, 라벨 180 | 값 (DetailInfoForm 셀과 동일 규격) */
+/* 지역 별 교육 진행 가능 학급 및 봉사단 수 — 시안 4082:90257: 한 줄 4지역, 라벨 180 | 값 (DetailInfoForm 셀과 동일 규격) */
 .ujat-region-capacity-readonly {
   display: flex;
   flex-direction: column;
@@ -163,11 +163,15 @@
   padding: 12px 16px;
   font-weight: 500;
   background: #fff;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
+  overflow: hidden;
 }
 
-.ujat-region-capacity-readonly__value-line {
+/* 시안: 학급 수 | 봉사자 수 한 줄, 구분선 양옆 16px */
+.ujat-region-capacity-readonly__value {
+  flex-wrap: nowrap;
   white-space: nowrap;
+}
+
+.ujat-region-capacity-readonly__value .program-detail-td-divider {
+  margin: 0 16px;
 }
