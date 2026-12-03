@@ -91,3 +91,47 @@ jobs:
           path: apps/cms/ujat-institution-revision-results.json
           if-no-files-found: warn
           retention-days: 7
+  production-build:
+    if: github.repository == 'tintolab-development/jakorea' && github.ref == 'refs/heads/fix/ujat-institution-revision-gate-20261203' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [cms, admin, platform]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: 정확한 소스 및 배포 환경 격리
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          for key in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE AWS_WEB_IDENTITY_TOKEN_FILE VERCEL_TOKEN; do
+            if [[ -n "${!key:-}" ]]; then echo "Unsafe environment: $key"; exit 1; fi
+          done
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.3
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20.20.2'
+          cache: pnpm
+      - name: 잠금 의존성 설치
+        run: pnpm install --frozen-lockfile
+      - name: 프로덕션 빌드 (배포 없음)
+        env:
+          APP: ${{ matrix.app }}
+          VITE_CMS_ORIGIN: https://cms.example.invalid
+          VITE_ADMIN_AUTH_API_PREFIX: /api/admin/auth
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm --filter "$APP" build
+          test -s "apps/$APP/dist/index.html"
+          test -d "apps/$APP/dist/assets"
+          test -n "$(find "apps/$APP/dist/assets" -type f -name '*.js' -print -quit)"
+          echo "PRODUCTION_BUILD=$APP:PASS|DEPLOYMENT=NONE"
