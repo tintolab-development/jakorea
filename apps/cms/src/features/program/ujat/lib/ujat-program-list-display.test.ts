@@ -21,28 +21,33 @@ function baseProgram(overrides: Partial<Program> = {}): Program {
 }
 
 describe('resolveUjatProgramDisplayTitle', () => {
-  it('목록·모달 타이틀은 대표 프로그램명(mainTitle)을 쓴다', () => {
+  it('목록·모달 타이틀은 대표 프로그램명(국문)이 아니라 프로그램 관리명(title)을 쓴다', () => {
     expect(
       resolveUjatProgramDisplayTitle(
         baseProgram({
-          title: '프로그램 관리명',
+          title: '2026 UJAT 운영',
           mainTitle: '우리 동네 소비와 저축',
+          ujatRegistrationOverlay: { 'ujat.basicInfo.repKo': '우리 동네 소비와 저축' },
         })
       )
-    ).toBe('우리 동네 소비와 저축')
+    ).toBe('2026 UJAT 운영')
   })
 
-  it('mainTitle이 없으면 overlay 대표 국문을 쓴다', () => {
+  it('title이 비면 overlay 프로그램 관리명을 쓰고, 대표 국문으로 채우지 않는다', () => {
     expect(
       resolveUjatProgramDisplayTitle(
         baseProgram({
-          title: '프로그램 관리명',
+          title: '',
+          mainTitle: '우리 동네 소비와 저축',
           ujatRegistrationOverlay: {
-            'ujat.basicInfo.repKo': '기업가정신 스타트업 체험',
+            'ujat.basicInfo.programManagementName': '2026 UJAT 운영',
           },
         })
       )
-    ).toBe('기업가정신 스타트업 체험')
+    ).toBe('2026 UJAT 운영')
+    expect(
+      resolveUjatProgramDisplayTitle(baseProgram({ title: ' ', mainTitle: '우리 동네 소비와 저축' }))
+    ).toBe('프로그램 상세')
   })
 })
 
