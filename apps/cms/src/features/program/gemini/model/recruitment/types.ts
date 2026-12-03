@@ -24,6 +24,8 @@ export type GeminiRecruitmentRow = {
   organizationApplicationCount?: number
   /** 승인된 기관 수. 교육 진행으로 이어진 이력으로 본다 */
   approvedOrganizationApplicationCount?: number
+  /** BE 삭제 가드 판정. boolean이면 위 신청 수보다 우선한다. null·없음이면 신청 수로 판단 */
+  deletable?: boolean | null
 }
 
 export type GeminiVisitingTrainingTabKey = 'recruitment' | 'approved'

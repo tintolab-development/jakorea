@@ -339,6 +339,8 @@ export function MypageLectureDetailPage() {
           applicationType: application.applicationType,
           applicationId: application.id,
           programId: application.programId,
+          recruitmentId: application.recruitmentId,
+          formBindingId: application.formBindingId,
         },
         {
           onSuccess: () => {

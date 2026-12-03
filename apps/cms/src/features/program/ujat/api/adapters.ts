@@ -867,8 +867,7 @@ export function fromListItem(dto: AdminProgramListItemDto): Program {
     ...resolveBusinessPeriodDates(dto),
     lifecycleStatus,
     listDeleteBlocked: resolveProgramListDeleteBlocked({
-      lifecycleStatus,
-      ujatProgressStatus: ujatProgressStatus ?? undefined,
+      deletable: dto.deletable,
       participantApprovedCount: dto.participantApprovedCount,
       approvedOrganizationApplicationCount: dto.approvedOrganizationApplicationCount,
       participatingSchoolCount: dto.participatingSchoolCount ?? dto.participatingOrganizationCount,

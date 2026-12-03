@@ -306,21 +306,30 @@ export async function updateGeminiRecruitmentInfoRemote(
   )
 }
 
+/** 실패 안내(409 삭제 불가 포함)는 호출 화면이 띄운다 — 전역 알림과 겹치지 않게 끈다. */
 export async function deleteGeminiRecruitmentRemote(programId: string): Promise<void> {
-  await customInstance({
-    url: `${BASE}/recruitments/${encodeURIComponent(programId)}`,
-    method: 'DELETE',
-  })
+  await customInstance(
+    {
+      url: `${BASE}/recruitments/${encodeURIComponent(programId)}`,
+      method: 'DELETE',
+    },
+    { skipGlobalErrorAlert: true }
+  )
 }
 
-export async function bulkDeleteGeminiRecruitmentsRemote(ids: number[]): Promise<void> {
+/** 부분 성공 가능 — 막힌 공고는 200 응답의 `failures[]`로 온다. */
+export async function bulkDeleteGeminiRecruitmentsRemote(
+  ids: number[]
+): Promise<BulkActionResponse> {
   const body: BulkIdsRequest = { ids }
-  await customInstance({
-    url: `${BASE}/recruitments/bulk-delete`,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    data: body,
-  })
+  return unwrapApiBody<BulkActionResponse>(
+    await customInstance({
+      url: `${BASE}/recruitments/bulk-delete`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: body,
+    })
+  )
 }
 
 export async function deleteGeminiApprovedTrainingRemote(

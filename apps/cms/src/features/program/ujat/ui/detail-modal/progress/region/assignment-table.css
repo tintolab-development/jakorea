@@ -1,3 +1,35 @@
+.ujat-region-assignment-table__frame {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+}
+
+/*
+ * 봉사자 0명 — Figma 17468:382416처럼 '-' 자리표시 행 격자로 본문 높이를 채운다.
+ * 화면보다 많은 행은 잘라(overflow-y hidden) 세로 스크롤이 생기지 않게 하고, 가로 스크롤은 유지한다.
+ * 잘린 표의 아래 보더·radius는 스크롤 영역이 대신 그린다. 최소 높이 = 헤더 104 + 행 3줄 + 보더.
+ */
+.ujat-region-assignment-table__frame--empty {
+  position: relative;
+  flex: 1 0 auto;
+  min-height: calc(104px + 52px * 3 + 2px);
+}
+
+.ujat-region-assignment-table__frame--empty .ujat-region-assignment-table__scroll {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  overflow-y: hidden;
+  border: 1px solid var(--table-line, #e0e0e0);
+  border-radius: 8px;
+}
+
+.ujat-region-assignment-table__frame--empty .ujat-region-assignment-table {
+  border: none;
+  border-radius: 0;
+}
+
 .ujat-region-assignment-table__scroll {
   width: 100%;
   min-width: 0;
@@ -73,8 +105,9 @@
   text-overflow: ellipsis;
 }
 
+/* Figma 17468:382416 — 헤더 2줄 각 52(합 104) */
 .ujat-region-assignment-table thead .cross-table__cell:not(.ujat-region-assignment-table__corner-days) {
-  height: 54px;
+  height: 52px;
 }
 
 /* Figma table / h54 — 본문 행 52 */
@@ -91,7 +124,7 @@
 }
 
 .ujat-region-assignment-table__corner-days {
-  height: 108px;
+  height: 104px;
   white-space: nowrap;
   border-right: var(--ujat-region-assignment-corner-divider) !important;
 }
