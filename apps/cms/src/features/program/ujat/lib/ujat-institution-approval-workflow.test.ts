@@ -315,6 +315,13 @@ describe('수정 요청: 확인 완료만 허용', () => {
         .toBe(true)
     }
   })
+  it.each(['UNKNOWN', 'DRAFT', 'COMPLETED', 'GIVE_UP', 'IN_PROGRESS', 'ACCEPTED'])(
+    '확정/미상 신청 상태(%s)에서도 수정 요청을 차단한다', applicationStatus => {
+      expect(resolveUjatInstitutionWorkflow({
+        ...confirmed, applicationStatus,
+      }).revisionRequestDisabled).toBe(true)
+    }
+  )
   it('기존 CONFIRMED 별칭과 임시 배정 별칭을 유지한다', () => {
     expect(resolveUjatInstitutionWorkflow({
       ...confirmed,

@@ -31,6 +31,8 @@ import {
   UJAT_INSTITUTION_APPROVAL_BLOCKED_MESSAGE,
   readUjatInstitutionWorkflowInput,
   resolveUjatInstitutionWorkflow,
+  resolveUjatScheduleConfirmRevisionRequestGate,
+  UJAT_REVISION_REQUEST_STATUS_UNAVAILABLE_REASON,
   type UjatInstitutionWorkflowView,
 } from '@/features/program/ujat/lib/ujat-institution-approval-workflow'
 import { getUjatInstitutionApplicationDetail } from '@/features/program/ujat/model/ujat-institution-application'
@@ -116,6 +118,34 @@ export function useUjatInstitutionApplicationDetail(input: {
       !detailQuery.isFetching &&
       !temporaryScheduleQuery.isFetching)
 
+  // 캐시가 양쪽 모두 확인 완료여도 다른 관리자/교사가 상태를 바꿨을 수 있다.
+  // 작성 진입 및 제출 직전에는 실제 GET 결과로 판단하며, 실패 시 이전 데이터를 쓰지 않는다.
+  const verifyRevisionRequest = async () => {
+    if (!remoteEnabled || !programId || !institutionId) {
+      return { disabled: true, reason: UJAT_REVISION_REQUEST_STATUS_UNAVAILABLE_REASON }
+    }
+    try {
+      const [freshDetail, freshSchedule] = await Promise.all([
+        detailQuery.refetch({ cancelRefetch: false }),
+        temporaryScheduleQuery.refetch({ cancelRefetch: false }),
+      ])
+      const detail = freshDetail.data
+      const schedule = freshSchedule.data
+      if (!freshDetail.isSuccess || !freshSchedule.isSuccess || !detail || !schedule) {
+        return { disabled: true, reason: UJAT_REVISION_REQUEST_STATUS_UNAVAILABLE_REASON }
+      }
+      return resolveUjatScheduleConfirmRevisionRequestGate({
+        ready: true,
+        remoteEnabled: true,
+        displayStatus: detail.scheduleConfirmStatus,
+        workflow: resolveUjatInstitutionWorkflow(readUjatInstitutionWorkflowInput(detail, schedule)),
+        schedule,
+      })
+    } catch {
+      return { disabled: true, reason: UJAT_REVISION_REQUEST_STATUS_UNAVAILABLE_REASON }
+    }
+  }
+
   const invalidate = async () => {
     if (!programId) return
     await Promise.all([
@@ -167,6 +197,7 @@ export function useUjatInstitutionApplicationDetail(input: {
     workflow,
     workflowReady,
     revisionRequestReady,
+    verifyRevisionRequest,
     remoteEnabled,
     remoteDetail: detailQuery.data ?? null,
     temporarySchedule: temporaryScheduleQuery.data ?? null,

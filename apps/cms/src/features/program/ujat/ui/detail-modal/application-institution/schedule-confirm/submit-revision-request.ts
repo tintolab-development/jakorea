@@ -27,11 +27,12 @@ export async function submitUjatScheduleConfirmRevisionRequest(input: {
   try {
     await input.request()
   } catch (error) {
-    await input.invalidate()
     const conflict = isApiWorkflowConflictError(error)
     if (conflict) {
       input.closeModal()
     }
+    // 재조회 실패가 원래 요청의 결과/안내를 덮지 않게 한다.
+    await Promise.resolve().then(input.invalidate).catch(() => undefined)
     input.showAlert({
       title: UJAT_REVISION_REQUEST_FAIL_ALERT_TITLE,
       // 일반 상태 충돌은 중복 요청임을 보장하지 않는다. 이 화면에서만 중립 안내로 처리한다.
@@ -43,7 +44,7 @@ export async function submitUjatScheduleConfirmRevisionRequest(input: {
     return conflict ? 'conflict' : 'retryable'
   }
 
-  void input.invalidate()
+  await Promise.resolve().then(input.invalidate).catch(() => undefined)
   input.onStatusUpdated()
   input.closeModal()
   input.showAlert({

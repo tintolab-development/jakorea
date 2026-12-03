@@ -111,7 +111,8 @@ function resolveRevisionRequestGate(
   }
   // 서버 정책처럼 명시적으로 확인 완료된 일정만 허용한다. 미상/누락 상태는 열지 않는다.
   if (
-    !applicationStatus ||
+    !['SUBMITTED', 'WAITING', 'WAITING_REVIEW', 'PENDING',
+      'APPROVAL_CANCELLED', 'REJECTION_CANCELLED', 'APPLIED', 'REVIEWING'].includes(applicationStatus) ||
     !isTempAssigned(temporaryAssignmentStatus) ||
     temporaryScheduleAssigned === false ||
     !isConfirmed(institutionConfirmationStatus)

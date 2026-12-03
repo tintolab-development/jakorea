@@ -1,8 +1,9 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Space, Spin } from 'antd'
 import {
   UJAT_INSTITUTION_APPROVAL_BLOCKED_MESSAGE,
   UJAT_REVISION_REQUEST_CHECKING_BLOCKED_REASON,
+  UJAT_REVISION_REQUEST_STATUS_UNAVAILABLE_REASON,
   resolveUjatScheduleConfirmRevisionRequestGate,
 } from '@/features/program/ujat/lib/ujat-institution-approval-workflow'
 import { CmsButton, useCmsAlert } from '@/shared/ui'
@@ -64,6 +65,12 @@ export function UjatInstitutionScheduleConfirmConfirmedDetailPage({
   const [pendingRevisionRequest, setPendingRevisionRequest] = useState<string | null>(null)
   const [revisionRequestLoading, setRevisionRequestLoading] = useState(false)
   const revisionRequestInFlight = useRef(false)
+  // 상세 전환/언마운트 중 완료된 이전 GET으로 다른 기관에 요청하지 않는다.
+  const revisionScope = JSON.stringify([programId ?? null, institutionId])
+  const revisionScopeGeneration = useRef(0)
+  useEffect(() => {
+    return () => { revisionScopeGeneration.current += 1 }
+  }, [revisionScope])
   const [actionLoading, setActionLoading] = useState(false)
   const {
     row,
@@ -75,6 +82,7 @@ export function UjatInstitutionScheduleConfirmConfirmedDetailPage({
     workflow,
     workflowReady,
     revisionRequestReady,
+    verifyRevisionRequest,
     remoteEnabled,
     remoteDetail,
     temporarySchedule,
@@ -196,9 +204,37 @@ export function UjatInstitutionScheduleConfirmConfirmedDetailPage({
     })()
   }, [approveRemote, onStatusUpdated, row, showAlert, workflow.canFinalApprove])
 
+  const handleRevisionRequestOpen = async () => {
+    if (!row || isTerminal || revisionRequestInFlight.current) return
+    if (revisionRequestBlocked) {
+      showAlert({ title: '안내', content: revisionRequestBlockedReason })
+      return
+    }
+    revisionRequestInFlight.current = true
+    const generation = revisionScopeGeneration.current
+    setRevisionRequestLoading(true)
+    try {
+      if (remoteEnabled) {
+        const gate = await verifyRevisionRequest()
+        if (generation !== revisionScopeGeneration.current) return
+        if (gate.disabled) {
+          showAlert({
+            title: '안내',
+            content: gate.reason ?? UJAT_REVISION_REQUEST_CHECKING_BLOCKED_REASON,
+          })
+          return
+        }
+      }
+      setPendingRevisionRequest(revisionScope)
+    } finally {
+      revisionRequestInFlight.current = false
+      setRevisionRequestLoading(false)
+    }
+  }
+
   const handleRevisionRequestConfirm = useCallback(
     async (payload: UjatScheduleConfirmRevisionRequestModalPayload) => {
-      if (!row || pendingRevisionRequest !== row.id || revisionRequestInFlight.current) return
+      if (!row || pendingRevisionRequest !== revisionScope || revisionRequestInFlight.current) return
       // 모달을 연 뒤 재조회/상태 변경이 발생한 경우에도 POST 전에 차단한다.
       if (revisionRequestBlocked) {
         setPendingRevisionRequest(null)
@@ -214,9 +250,20 @@ export function UjatInstitutionScheduleConfirmConfirmedDetailPage({
         return
       }
       revisionRequestInFlight.current = true
+      const generation = revisionScopeGeneration.current
       setRevisionRequestLoading(true)
       try {
-        if (shouldUseUjatApplicationsRemoteApi() && programId) {
+        if (remoteEnabled) {
+          const gate = await verifyRevisionRequest()
+          if (generation !== revisionScopeGeneration.current) return
+          if (gate.disabled || !programId || !shouldUseUjatApplicationsRemoteApi()) {
+            setPendingRevisionRequest(null)
+            showAlert({
+              title: '안내',
+              content: gate.reason ?? UJAT_REVISION_REQUEST_STATUS_UNAVAILABLE_REASON,
+            })
+            return
+          }
           await submitUjatScheduleConfirmRevisionRequest({
             request: () =>
               postUjatScheduleChangeRequest(String(programId), row.id, {
@@ -244,6 +291,9 @@ export function UjatInstitutionScheduleConfirmConfirmedDetailPage({
     [
       programId,
       pendingRevisionRequest,
+      revisionScope,
+      remoteEnabled,
+      verifyRevisionRequest,
       revisionRequestBlocked,
       revisionRequestBlockedReason,
       row,
@@ -320,14 +370,7 @@ export function UjatInstitutionScheduleConfirmConfirmedDetailPage({
             variant="primary"
             size="large"
             disabled={isTerminal || revisionRequestLoading}
-            onClick={() => {
-              if (isTerminal || revisionRequestInFlight.current) return
-              if (revisionRequestBlocked) {
-                showAlert({ title: '안내', content: revisionRequestBlockedReason })
-                return
-              }
-              setPendingRevisionRequest(row.id)
-            }} >
+            onClick={() => { void handleRevisionRequestOpen() }} >
             수정 요청
           </CmsButton>
           </>
@@ -372,8 +415,9 @@ export function UjatInstitutionScheduleConfirmConfirmedDetailPage({
           onConfirm={handleApproveConfirm}
         />
       ) : null}
-      {pendingRevisionRequest === row.id ? (
+      {pendingRevisionRequest === revisionScope ? (
         <UjatScheduleConfirmRevisionRequestModal
+          key={revisionScope}
           open
           institutionName={row.institutionName}
           confirmLoading={revisionRequestLoading}
