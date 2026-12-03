@@ -75,6 +75,25 @@ describe('DetailInfoSection 지원 방법', () => {
     expect(screen.getByText('홈페이지에서 신청')).toBeTruthy()
   })
 
+  it.each([
+    ['빈 문자열', ''],
+    ['빈 에디터 값', '<p></p>'],
+    ['공백만', '<p>&nbsp; </p>'],
+  ])('dash 모드에서 지원 방법이 %s이면 -로 보인다', (_label, applicationMethod) => {
+    render(
+      <DetailInfoSection
+        program={{ ...program, applicationMethod } as Program}
+        showRecruitmentMethod
+        recruitmentMethodLabel="지원 방법"
+        emptyReadDisplay="dash"
+      />
+    )
+    let node: HTMLElement | null = screen.getByText('지원 방법')
+    while (node && node.textContent === '지원 방법') node = node.parentElement
+    expect(node?.textContent).toBe('지원 방법-')
+    expect(screen.queryByText('홈페이지에서 신청')).toBeNull()
+  })
+
   it('기본값이면 지원 방법 필드가 없다', () => {
     render(<DetailInfoSection program={program} emptyReadDisplay="dash" />)
     expect(screen.queryByText('지원 방법')).toBeNull()
