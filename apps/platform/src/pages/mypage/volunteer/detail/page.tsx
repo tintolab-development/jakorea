@@ -437,11 +437,13 @@ export function MypageVolunteerDetailPage() {
   }
 
   const showBanner = shouldShowDocumentPassBanner(application)
-  const showCancelCta = shouldShowEducationApplicationCancelCta(
-    application.displayStatus,
-    application.cancellable,
-  )
+  // UJAT 서류 합격 뒤에는 프로그램 정보 탭에서도 신청 취소를 노출하지 않는다.
+  const showCancelCta =
+    !(isUjatVolunteer && application.displayStatus === 'document_passed') &&
+    shouldShowEducationApplicationCancelCta(application.displayStatus, application.cancellable)
   const appliedSection = isAppliedSection(section) ? section : 'program'
+  // UJAT 서류 합격 배너는 탭과 상관없이 노출한다. 그 외는 신청 내용 탭에서만.
+  const showDocumentPassBanner = showBanner && (isUjatVolunteer || appliedSection === 'application')
   const activitySection = isActivitySection(section)
     ? section
     : isWithdrawnDuring
@@ -486,6 +488,7 @@ export function MypageVolunteerDetailPage() {
           selfIntroMotivation={application.selfIntroMotivation}
           preferredEducationScheduleLines={preferredEducationScheduleLines}
           alwaysShowPreferredSchedule
+          lastParticipatedSession={lastParticipatedSession}
           applicationType={routeApplicationType}
           applicationId={application.id}
           applicationInfoBody={isUjatVolunteer ? volunteerApplicationBody : undefined}
@@ -591,7 +594,7 @@ export function MypageVolunteerDetailPage() {
         participationRoleLabel="봉사자"
       />
 
-      {showBanner && appliedSection === 'application' ? (
+      {showDocumentPassBanner ? (
         <DocumentPassBanner interviewAtLabel={application.interviewAtLabel} />
       ) : null}
 

@@ -1777,6 +1777,7 @@ export * from './volunteerActivityRegionUpdateRequest';
 export * from './volunteerActivityRegionUpdateResponse';
 export * from './volunteerApplicationDetailResponse';
 export * from './volunteerApplicationListItemResponse';
+export * from './volunteerApplicationListItemResponseApplicationSource';
 export * from './volunteerApplicationListItemResponseFinalResultStatus';
 export * from './volunteerApplicationListItemResponseRecruitHalf';
 export * from './volunteerApplicationsFinalResultStatus';

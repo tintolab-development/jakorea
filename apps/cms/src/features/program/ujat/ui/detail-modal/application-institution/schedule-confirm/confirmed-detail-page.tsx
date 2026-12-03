@@ -16,9 +16,15 @@ import { useUjatInstitutionTeacherPrivacyReveal } from '../shared/use-institutio
 import { UjatInstitutionApplicationActionModal } from '../list/action-modal'
 import type { PermissionModalPayload } from '@/shared/components/permission-modal'
 import {
+  toNestedDecisionNotification,
   toOrganizationApproveNotifyTiming,
   toTimedBulkNotifyTiming,
 } from '@/features/program/general/lib/application-decision-notify-timing'
+import type { InstitutionCancelRejectionConfirmPayload } from '@/features/program/general/lib/institution-cancel-rejection'
+import { InstitutionCancelApprovalModal } from '@/features/program/shared/ui/detail-modal/components/institution-cancel-approval-modal'
+import { InstitutionCancelRejectModal } from '@/features/program/shared/ui/detail-modal/components/institution-cancel-reject-modal'
+import { MESSAGES } from '@/shared/constants/messages'
+import { resolveUjatDecisionCancelNotifyVariant } from './decision-cancel-notify-variant'
 import { buildUjatScheduleConfirmConfirmedDetail } from './build-confirmed-detail'
 import { UjatScheduleConfirmConfirmedDetailView } from './confirmed-detail-view'
 import {
@@ -61,6 +67,8 @@ export function UjatInstitutionScheduleConfirmConfirmedDetailPage({
   const [pendingReject, setPendingReject] = useState(false)
   const [pendingApprove, setPendingApprove] = useState(false)
   const [pendingRevisionRequest, setPendingRevisionRequest] = useState(false)
+  const [pendingCancelApproval, setPendingCancelApproval] = useState(false)
+  const [pendingCancelRejection, setPendingCancelRejection] = useState(false)
   const [revisionRequestLoading, setRevisionRequestLoading] = useState(false)
   const [actionLoading, setActionLoading] = useState(false)
   const {
@@ -70,6 +78,8 @@ export function UjatInstitutionScheduleConfirmConfirmedDetailPage({
     invalidate,
     approveRemote,
     rejectRemote,
+    cancelApprovalRemote,
+    cancelRejectionRemote,
     workflow,
     workflowReady,
     remoteDetail,
@@ -104,9 +114,12 @@ export function UjatInstitutionScheduleConfirmConfirmedDetailPage({
   const showGuidanceNotes = shouldShowScheduleConfirmGuidanceNotes(
     detail?.scheduleConfirmStatus ?? row?.scheduleConfirmStatus ?? null
   )
-  const isTerminal =
-    detail?.scheduleConfirmStatus === 'approval_completed' ||
-    detail?.scheduleConfirmStatus === 'application_rejected'
+  /** 승인·반려 처리 뒤에는 처리값에 맞는 취소 버튼과 개인정보 상세보기만 노출한다 */
+  const isApproved = detail?.scheduleConfirmStatus === 'approval_completed'
+  const isRejected = detail?.scheduleConfirmStatus === 'application_rejected'
+  const decisionCancelNotifyVariant = resolveUjatDecisionCancelNotifyVariant(
+    remoteDetail?.resultNotificationSentAt
+  )
 
   const handleRejectConfirm = useCallback(
     (payload: PermissionModalPayload) => {
@@ -181,6 +194,71 @@ export function UjatInstitutionScheduleConfirmConfirmedDetailPage({
     })()
   }, [approveRemote, onStatusUpdated, row, showAlert, workflow.canFinalApprove])
 
+  const handleCancelApprovalConfirm = useCallback(
+    (payload: PermissionModalPayload) => {
+      if (!row) return
+      const reason = payload.reason.trim()
+      if (!reason) {
+        showAlert({
+          title: '필수 항목 미입력 안내',
+          content: '취소 사유를 입력해 주세요.',
+        })
+        return
+      }
+      const notification = toNestedDecisionNotification(
+        payload.notifyTiming,
+        payload.manualNotifyAt
+      )?.notification
+      void (async () => {
+        setActionLoading(true)
+        try {
+          await cancelApprovalRemote({ reason, ...(notification ? { notification } : {}) })
+          setPendingCancelApproval(false)
+          onStatusUpdated()
+          showAlert({ title: '취소 완료', content: MESSAGES.success.cancelled })
+        } catch (error) {
+          showAlert({
+            title: '안내',
+            content: readApiErrorAlertMessage(error, '승인 취소에 실패했습니다.'),
+          })
+        } finally {
+          setActionLoading(false)
+        }
+      })()
+    },
+    [cancelApprovalRemote, onStatusUpdated, row, showAlert]
+  )
+
+  const handleCancelRejectionConfirm = useCallback(
+    (payload: InstitutionCancelRejectionConfirmPayload) => {
+      if (!row) return
+      // 반려 알림 발송 전 팝업은 사유 입력이 없다 — 서버 필수값(2자 이상)은 기본 문구로 채운다
+      const reason =
+        payload.variant === 'alreadySent' ? payload.reason.trim() || '반려 취소' : '반려 취소'
+      const notification =
+        payload.variant === 'alreadySent'
+          ? toNestedDecisionNotification(payload.notifyTiming, payload.manualNotifyAt)?.notification
+          : undefined
+      void (async () => {
+        setActionLoading(true)
+        try {
+          await cancelRejectionRemote({ reason, ...(notification ? { notification } : {}) })
+          setPendingCancelRejection(false)
+          onStatusUpdated()
+          showAlert({ title: '취소 완료', content: MESSAGES.success.cancelled })
+        } catch (error) {
+          showAlert({
+            title: '안내',
+            content: readApiErrorAlertMessage(error, '반려 취소에 실패했습니다.'),
+          })
+        } finally {
+          setActionLoading(false)
+        }
+      })()
+    },
+    [cancelRejectionRemote, onStatusUpdated, row, showAlert]
+  )
+
   const handleRevisionRequestConfirm = useCallback(
     async (payload: UjatScheduleConfirmRevisionRequestModalPayload) => {
       if (!row || revisionRequestLoading) return
@@ -242,20 +320,38 @@ export function UjatInstitutionScheduleConfirmConfirmedDetailPage({
 
   const approveOrReassignLabel =
     workflow.primaryAction === 'open_schedule_assign' ? '일정 재배정' : '신청 승인'
-  /** 로딩·종결(승인/반려) 상태만 비활성. 순서상 아직 안 되는 경우는 누르면 이유를 안내한다(서버도 같은 규칙으로 막음) */
-  const approveOrReassignDisabled = !workflowReady || isTerminal
+  /** 로딩 중만 비활성. 순서상 아직 안 되는 경우는 누르면 이유를 안내한다(서버도 같은 규칙으로 막음) */
+  const approveOrReassignDisabled = !workflowReady
 
   return (
     <div className="ujat-institution-application-detail-page">
       <div className="ujat-institution-application-detail-page__actions">
         <Space size={8} wrap>
+          {isApproved ? (
+            <CmsButton
+              type="button"
+              variant="delete"
+              size="large"
+              loading={actionLoading}
+              onClick={() => setPendingCancelApproval(true)} >
+              승인 취소
+            </CmsButton>
+          ) : isRejected ? (
+            <CmsButton
+              type="button"
+              variant="delete"
+              size="large"
+              loading={actionLoading}
+              onClick={() => setPendingCancelRejection(true)} >
+              반려 취소
+            </CmsButton>
+          ) : (
           <>
           <CmsButton
             type="button"
             variant="delete"
             size="large"
             loading={actionLoading}
-            disabled={isTerminal}
             onClick={() => setPendingReject(true)} >
             신청 반려
           </CmsButton>
@@ -283,32 +379,27 @@ export function UjatInstitutionScheduleConfirmConfirmedDetailPage({
             }} >
             {approveOrReassignLabel}
           </CmsButton>
-          {(() => {
-            // 종결 상태만 비활성. 순서상 아직 안 되는 경우(기관 확인 중·이미 수정 요청됨)는 누르면 이유를 안내한다
-            return (
-              <CmsButton
-                type="button"
-                variant="primary"
-                size="large"
-                disabled={isTerminal}
-                onClick={() => {
-                  if (isTerminal) return
-                  if (workflow.revisionRequestDisabled) {
-                    showAlert({
-                      title: '안내',
-                      content:
-                        workflow.revisionRequestDisabledReason ??
-                        UJAT_REVISION_REQUEST_CHECKING_BLOCKED_REASON,
-                    })
-                    return
-                  }
-                  setPendingRevisionRequest(true)
-                }} >
-                수정 요청
-              </CmsButton>
-            )
-          })()}
+          <CmsButton
+            type="button"
+            variant="primary"
+            size="large"
+            onClick={() => {
+              // 순서상 아직 안 되는 경우(기관 확인 중·이미 수정 요청됨)는 누르면 이유를 안내한다
+              if (workflow.revisionRequestDisabled) {
+                showAlert({
+                  title: '안내',
+                  content:
+                    workflow.revisionRequestDisabledReason ??
+                    UJAT_REVISION_REQUEST_CHECKING_BLOCKED_REASON,
+                })
+                return
+              }
+              setPendingRevisionRequest(true)
+            }} >
+            수정 요청
+          </CmsButton>
           </>
+          )}
           <PersonalInfoRevealButton disabled={programPrivacyPending}
             labelMode="stickyReveal"
             revealed={personalInfoRevealed}
@@ -348,6 +439,35 @@ export function UjatInstitutionScheduleConfirmConfirmedDetailPage({
             setPendingApprove(false)
           }}
           onConfirm={handleApproveConfirm}
+        />
+      ) : null}
+      {pendingCancelApproval ? (
+        <InstitutionCancelApprovalModal
+          open
+          institution={null}
+          subjectName={row.institutionName}
+          notifyVariant={decisionCancelNotifyVariant}
+          notifyTimingOptions="two"
+          onCancel={() => {
+            if (actionLoading) return
+            setPendingCancelApproval(false)
+          }}
+          onConfirm={handleCancelApprovalConfirm}
+        />
+      ) : null}
+      {pendingCancelRejection ? (
+        <InstitutionCancelRejectModal
+          open
+          institution={null}
+          subjectName={row.institutionName}
+          notifyVariant={decisionCancelNotifyVariant}
+          copyVariant="general-organization"
+          notifyTimingOptions="two"
+          onCancel={() => {
+            if (actionLoading) return
+            setPendingCancelRejection(false)
+          }}
+          onConfirm={handleCancelRejectionConfirm}
         />
       ) : null}
       {pendingRevisionRequest ? (

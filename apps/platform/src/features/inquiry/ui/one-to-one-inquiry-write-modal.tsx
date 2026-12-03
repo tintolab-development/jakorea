@@ -104,9 +104,7 @@ export function OneToOneInquiryWriteModal({
     ? '문의 카테고리를 불러오는 중입니다.'
     : categoryOptionsStatus === 'error'
       ? '문의 카테고리를 불러오지 못했습니다. 다시 조회해 주세요.'
-      : categoryOptionsStatus === 'empty'
-        ? '사용 가능한 문의 카테고리가 없습니다. 다시 조회해 주세요.'
-        : undefined
+      : undefined
 
   const handleSubmit = async () => {
     if (isSubmitting || categoryOptionsStatus !== 'ready') return
@@ -215,7 +213,7 @@ export function OneToOneInquiryWriteModal({
             required
             error={Boolean(errors.category)}
             message={categoryOptionsMessage ?? errors.category}
-            messageStatus={errors.category || categoryOptionsStatus === 'error' || categoryOptionsStatus === 'empty' ? 'error' : 'neutral'}
+            messageStatus={errors.category || categoryOptionsStatus === 'error' ? 'error' : 'neutral'}
             disabled={isSubmitting || categoryOptionsStatus !== 'ready'}
             onValueChange={value => {
               setCategory(value)
@@ -223,7 +221,7 @@ export function OneToOneInquiryWriteModal({
               setErrors(previous => ({ ...previous, category: undefined }))
             }}
           />
-          {onRefreshCategories && (categoryOptionsStatus === 'error' || categoryOptionsStatus === 'empty') ? (
+          {onRefreshCategories && categoryOptionsStatus === 'error' ? (
             <PFButton type="button" variant="secondary" onClick={onRefreshCategories} disabled={isSubmitting}>
               카테고리 다시 조회
             </PFButton>

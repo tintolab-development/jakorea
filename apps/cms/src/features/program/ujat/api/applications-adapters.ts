@@ -546,6 +546,36 @@ function mapInterviewAvailability(
   return Array.from(grouped, ([dateLabel, daySlots]) => ({ dateLabel, slots: daySlots }))
 }
 
+type InterviewEvaluationRemarkSource = {
+  evaluatorOrder?: number | null
+  remark?: string | null
+  submittedAt?: string | null
+}
+
+/**
+ * 면접 평가 비고. 저장 요청의 `comment`는 그 요청으로 쓴 평가 행(담당자 A·B)의 `remark`로 내려온다.
+ * 화면 비고는 하나이므로 가장 최근에 저장된 행의 값을 쓰고, 저장 시각이 없으면 A → B 순으로 비어 있지 않은 값을 쓴다.
+ */
+export function pickUjatInterviewEvaluationRemark(
+  evaluations: readonly InterviewEvaluationRemarkSource[] | null | undefined
+): string | undefined {
+  const slots = (evaluations ?? []).filter(
+    item => item.evaluatorOrder === 1 || item.evaluatorOrder === 2
+  )
+  const timeOf = (item: InterviewEvaluationRemarkSource): number => {
+    const time = item.submittedAt ? Date.parse(item.submittedAt) : Number.NaN
+    return Number.isNaN(time) ? Number.NEGATIVE_INFINITY : time
+  }
+  const latest = slots
+    .filter(item => timeOf(item) !== Number.NEGATIVE_INFINITY)
+    .sort((left, right) => timeOf(right) - timeOf(left))[0]
+  if (latest) return latest.remark?.trim() || undefined
+  const ordered = [...slots].sort(
+    (left, right) => (left.evaluatorOrder ?? 0) - (right.evaluatorOrder ?? 0)
+  )
+  return ordered.map(item => item.remark?.trim()).find(Boolean) || undefined
+}
+
 export function mapVolunteerApplicationToUjatApplicantRow(
   dto: VolunteerApplicationListItemResponse,
   index: number,
@@ -647,6 +677,7 @@ export function mapVolunteerApplicationToUjatApplicantRow(
     managerBScore: scoreB,
     totalScore:
       scoreA != null && scoreB != null ? scoreA + scoreB : scoreA != null ? scoreA : scoreB,
+    interviewEvaluationRemark: pickUjatInterviewEvaluationRemark(interviewEvals),
     assignedInterviewStartAt: dto.assignedInterviewStartAt?.trim() || undefined,
     assignedInterviewEndAt: dto.assignedInterviewEndAt?.trim() || undefined,
     ...assigned,

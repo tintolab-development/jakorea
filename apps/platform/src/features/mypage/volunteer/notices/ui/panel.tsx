@@ -1,12 +1,13 @@
-import { useEffect, useMemo, type ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { ProgramDetail } from '@/features/program'
 import { platformQueryKeys } from '@/shared/api/query-keys'
 import { EducationInProgressNoticePanel } from '@/features/mypage/education/notices'
 import { EducationNoticePanelSkeleton } from '@/features/mypage/shared/ui'
 import type { ProgramApplicationType } from '@/features/mypage/education/applications/api/types'
-import { useUjatInstitutionGuidesQuery } from '../api/institution-guides'
+import { useUjatVolunteerInstitutionGuidesQuery } from '../api/ujat-institution-guides'
 import { VolunteerInstitutionGuide } from './institution-guide'
+import { UjatVolunteerInstitutionGuide } from './ujat-institution-guide'
 
 type VolunteerNoticePanelProps = {
   program: ProgramDetail
@@ -14,10 +15,11 @@ type VolunteerNoticePanelProps = {
   preferredEducationScheduleLabel?: string
   preferredEducationScheduleLines?: readonly string[]
   alwaysShowPreferredSchedule?: boolean
+  lastParticipatedSession?: number
   applicationType?: ProgramApplicationType | null
   applicationId?: string | null
   applicationInfoBody?: ReactNode
-  /** UJAT 봉사자 신청 — 배정 기관 선택 필드(`…/ujat/institution-guides`)를 보여 준다 */
+  /** UJAT 봉사자 신청(`detailCase === 'ujat-volunteer'`) — 배정 기관 안내 표 */
   isUjatVolunteer?: boolean
 }
 
@@ -27,11 +29,16 @@ export function VolunteerNoticePanel({
   preferredEducationScheduleLabel,
   preferredEducationScheduleLines,
   alwaysShowPreferredSchedule,
+  lastParticipatedSession,
   applicationType,
   applicationId,
   applicationInfoBody,
-  isUjatVolunteer = false,
+  isUjatVolunteer: isUjatVolunteerProp,
 }: VolunteerNoticePanelProps) {
+  // UJAT 봉사자는 배정 기관별 안내 표(기관이 일정 확인 때 작성)를 쓴다. 그 외 프로그램은 기존 틀 유지
+  const isUjatVolunteer = isUjatVolunteerProp ?? program.detailCase === 'ujat-volunteer'
+  const showInstitutionGuide = program.programAudience === 'organization'
+
   const queryClient = useQueryClient()
   // CMS에서 배정을 바꾸면 보이는 글이 달라진다 — 탭에 들어올 때 목록·첨부를 다시 받는다.
   // (상세 키는 목록 키를 접두로 가지므로 목록은 exact로만 무효화한다.)
@@ -47,24 +54,26 @@ export function VolunteerNoticePanel({
     })
   }, [applicationId, applicationType, isUjatVolunteer, queryClient])
 
-  const institutionGuides = useUjatInstitutionGuidesQuery({
+  const guidesQuery = useUjatVolunteerInstitutionGuidesQuery({
     applicationType,
     applicationId,
     enabled: isUjatVolunteer,
   })
-  const schoolNames = useMemo(
-    () => (institutionGuides.items ?? []).map(item => item.organizationName),
-    [institutionGuides.items],
-  )
 
-  if (institutionGuides.isLoading) {
+  if (isUjatVolunteer && guidesQuery.isLoading) {
     return <EducationNoticePanelSkeleton />
   }
 
-  // 조회에 실패하면 기관 필드를 그리지 않고 안내사항은 기존대로 보여 준다.
-  const showInstitutionGuide = institutionGuides.enabled && institutionGuides.items !== null
   // Figma 14791:50195 — 배정된 기관이 없으면 안내사항·첨부를 빈 화면으로 둔다.
-  const hasNoAssignedInstitution = showInstitutionGuide && schoolNames.length === 0
+  // 조회에 실패하면 안내사항은 기존대로 보여 준다.
+  const hasNoAssignedInstitution =
+    isUjatVolunteer && guidesQuery.isSuccess && guidesQuery.data.length === 0
+
+  const leading = isUjatVolunteer ? (
+    <UjatVolunteerInstitutionGuide guides={guidesQuery.isSuccess ? guidesQuery.data : null} />
+  ) : showInstitutionGuide ? (
+    <VolunteerInstitutionGuide lastParticipatedSession={lastParticipatedSession} />
+  ) : null
 
   return (
     <EducationInProgressNoticePanel
@@ -77,7 +86,7 @@ export function VolunteerNoticePanel({
       applicationId={applicationId}
       applicationInfoBody={applicationInfoBody}
       noticesHidden={hasNoAssignedInstitution}
-      leading={showInstitutionGuide ? <VolunteerInstitutionGuide schoolNames={schoolNames} /> : null}
+      leading={leading}
     />
   )
 }

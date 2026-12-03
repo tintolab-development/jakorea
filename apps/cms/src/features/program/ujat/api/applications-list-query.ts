@@ -130,6 +130,8 @@ export function buildUjatVolunteerDoc1ListQuery(
 
   return withRecruitHalf(
     {
+      // 교육 진행에서 추가 등록한 봉사자는 서류 심사 대상이 아니다 — 서버가 목록·건수에서 뺀다
+      excludeAdminRegistered: true,
       ...(keyword ? { keyword } : {}),
       ...(documentStatus ? { documentStatus } : {}),
       ...(managerAEvaluation ? { managerAEvaluation } : {}),

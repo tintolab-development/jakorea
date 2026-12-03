@@ -68,7 +68,8 @@ export type PortalInquiryProgramOption = {
 }
 
 export type PortalInquiryCreateBody = {
-  category: string
+  /** 생략 = [해당 없음] (CMS에 사용 중인 카테고리가 없을 때만) */
+  category?: string
   programId?: number
   title: string
   content: string
