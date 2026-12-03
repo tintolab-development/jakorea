@@ -12,7 +12,9 @@ import {
   buildGradeOptionsForInstitution,
   formatScheduleAssignSchoolLabel,
   isScheduleAssignBlockedInstitution,
+  isScheduleAssignGradeTakenByOtherRow,
   sumSelectedGradeClassCount,
+  type ScheduleAssignGradeOwnerIndex,
 } from './utils'
 
 const TOTAL_PLACEHOLDER = '학교 및 배정 학급을 선택해 주세요'
@@ -23,6 +25,7 @@ export function UjatInstitutionScheduleAssignDateBlock({
   assignmentDisabled = false,
   schoolOptions,
   organizationNamesByApplicationId,
+  gradeOwnerIndex,
   onAddRow,
   onUpdateRow,
   onRemoveRow,
@@ -32,6 +35,8 @@ export function UjatInstitutionScheduleAssignDateBlock({
   assignmentDisabled?: boolean
   schoolOptions: UjatInstitutionApplicationRow[]
   organizationNamesByApplicationId: Record<string, string>
+  /** 지역 화면 전체 배정 행 기준 — 다른 배정 항목이 고른 학급은 비활성 */
+  gradeOwnerIndex: ScheduleAssignGradeOwnerIndex
   onAddRow: () => void
   onUpdateRow: (rowId: string, patch: Partial<UjatScheduleAssignDayState['rows'][number]>) => void
   onRemoveRow: (rowId: string) => void
@@ -88,7 +93,21 @@ export function UjatInstitutionScheduleAssignDateBlock({
               row.institutionRowId != null
                 ? schoolOptions.find(s => s.id === row.institutionRowId)
                 : undefined
-            const gradeOptions = institution ? buildGradeOptionsForInstitution(institution) : []
+            const institutionRowId = row.institutionRowId
+            const gradeOptions =
+              institution && institutionRowId
+                ? buildGradeOptionsForInstitution(institution).map(option =>
+                    isScheduleAssignGradeTakenByOtherRow(gradeOwnerIndex, {
+                      isoDate: day.isoDate,
+                      rowId: row.id,
+                      institutionRowId,
+                      gradeValue: option.value,
+                      ownGradeValues: row.gradeValues,
+                    })
+                      ? { ...option, disabled: true }
+                      : option
+                  )
+                : []
             const institutionBlocked = institution
               ? isScheduleAssignBlockedInstitution(institution)
               : false

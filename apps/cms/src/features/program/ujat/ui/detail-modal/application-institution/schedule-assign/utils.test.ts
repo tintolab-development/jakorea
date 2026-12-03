@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildGradeOptionsForInstitution,
+  buildScheduleAssignGradeOwnerIndex,
   collectScheduleAssignPendingInstitutionNames,
   computeVolunteerEducationDays,
   formatVolunteerEducationDays,
   isScheduleAssignBlockedInstitution,
   isScheduleAssignEstimationInputsEntered,
+  isScheduleAssignGradeTakenByOtherRow,
   listAssignableSchoolsForDate,
 } from './utils'
 import type { UjatInstitutionApplicationRow } from '../list/types'
@@ -139,5 +141,70 @@ describe('isScheduleAssignEstimationInputsEntered', () => {
     expect(isScheduleAssignEstimationInputsEntered('', '3')).toBe(false)
     expect(isScheduleAssignEstimationInputsEntered('2', '')).toBe(false)
     expect(isScheduleAssignEstimationInputsEntered('2', '0')).toBe(true)
+  })
+})
+
+describe('isScheduleAssignGradeTakenByOtherRow', () => {
+  const days = {
+    '2026-12-04': {
+      isoDate: '2026-12-04',
+      rows: [
+        { id: 'r1', institutionRowId: 'school-a', gradeValues: ['3-1'] },
+        { id: 'r2', institutionRowId: 'school-b', gradeValues: ['6-1'] },
+      ],
+    },
+    '2026-12-11': {
+      isoDate: '2026-12-11',
+      rows: [{ id: 'r1', institutionRowId: 'school-a', gradeValues: ['6-1'] }],
+    },
+  }
+  const index = buildScheduleAssignGradeOwnerIndex(days)
+
+  it('다른 날짜에서 같은 학교가 고른 학급은 막는다', () => {
+    expect(
+      isScheduleAssignGradeTakenByOtherRow(index, {
+        isoDate: '2026-12-18',
+        rowId: 'r1',
+        institutionRowId: 'school-a',
+        gradeValue: '3-1',
+        ownGradeValues: [],
+      })
+    ).toBe(true)
+  })
+
+  it('같은 날짜의 다른 행이 고른 학급도 막는다(행 id가 같아도 날짜가 다르면 다른 행)', () => {
+    expect(
+      isScheduleAssignGradeTakenByOtherRow(index, {
+        isoDate: '2026-12-04',
+        rowId: 'r3',
+        institutionRowId: 'school-a',
+        gradeValue: '6-1',
+        ownGradeValues: [],
+      })
+    ).toBe(true)
+  })
+
+  it('다른 학교의 같은 학년·반은 막지 않는다', () => {
+    expect(
+      isScheduleAssignGradeTakenByOtherRow(index, {
+        isoDate: '2026-12-18',
+        rowId: 'r1',
+        institutionRowId: 'school-b',
+        gradeValue: '3-1',
+        ownGradeValues: [],
+      })
+    ).toBe(false)
+  })
+
+  it('이 행이 이미 고른 학급은 해제할 수 있게 막지 않는다', () => {
+    expect(
+      isScheduleAssignGradeTakenByOtherRow(index, {
+        isoDate: '2026-12-04',
+        rowId: 'r1',
+        institutionRowId: 'school-a',
+        gradeValue: '3-1',
+        ownGradeValues: ['3-1'],
+      })
+    ).toBe(false)
   })
 })
