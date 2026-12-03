@@ -65,8 +65,8 @@ function RegionCapacityGrid({
 }
 
 /**
- * 봉사자 수는 배정 상한(409 UJAT_REGION_VOLUNTEER_CAPACITY_EXCEEDED)을 확인할 수 있는 유일한 화면이라
- * 기획에서 숨김을 확정하기 전까지 학급 수와 함께 표시한다.
+ * 지역별 교육 진행 가능 학급·봉사단 수 설정값 표시. 배정 상한이 아니라 기관·봉사자 배정을 막지 않는다.
+ * 봉사단 수는 기획에서 숨김을 확정하기 전까지 학급 수와 함께 표시한다.
  */
 export function UjatRegionCapacityReadonly({
   regionLabels,
