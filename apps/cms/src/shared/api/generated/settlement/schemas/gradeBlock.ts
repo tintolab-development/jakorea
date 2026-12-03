@@ -19,7 +19,9 @@ export interface GradeBlock {
   textbookName?: string | null;
   /** textbookName과 같은 교재의 영문명. 없으면 null. */
   textbookNameEn?: string | null;
+  /** 학년 블록에 저장된 키트 수. 없으면 null. */
   kitCount?: number | null;
+  /** 학년 블록에 저장된 권수. 없으면 null. */
   bookCount?: number | null;
   textbookDeliveryStatus?: GradeBlockTextbookDeliveryStatus;
 }

@@ -10,6 +10,7 @@ import type { ProgramRecruitmentResponseApplicationType } from './programRecruit
 import type { ProgramRecruitmentResponseNoticeExposureTiming } from './programRecruitmentResponseNoticeExposureTiming';
 import type { ProgramRecruitmentResponseRecruitTerm } from './programRecruitmentResponseRecruitTerm';
 import type { RecruitmentInterviewConfig } from './recruitmentInterviewConfig';
+import type { UjatRecruitmentInfoWindow } from './ujatRecruitmentInfoWindow';
 
 /**
  * 프로그램 모집 행 응답. 모집 행마다 공고 문구·담당자·대표 이미지·첨부·신청 양식을 따로 가진다.
@@ -38,7 +39,7 @@ export interface ProgramRecruitmentResponse {
   additionalContentHtml?: string | null;
   /** 이 모집 행의 비고. 비어 있으면 null. */
   remarks?: string | null;
-  /** 강사·봉사자 행 기타사항. 참여자·기관 행과 빈 값은 null. 프로그램 공통 기타사항으로 채우지 않는다. */
+  /** 강사·봉사자 및 UJAT 모집 행 기타사항. 일반 참여자·기관 행과 빈 값은 null. 프로그램 공통 기타사항으로 채우지 않는다. */
   otherMatters?: string | null;
   /** 이 모집 행의 신청 유형 */
   applicationType?: ProgramRecruitmentResponseApplicationType;
@@ -96,4 +97,6 @@ export interface ProgramRecruitmentResponse {
   activityTerm?: string | null;
   /** 행 내용 수정 revision. PATCH expectedRevision 과 비교한다. */
   contentRevision?: number | null;
+  /** UJAT recruitment information edit window (advisory; write policy is authoritative). Other types omit it. */
+  ujatRecruitmentInfoWindow?: UjatRecruitmentInfoWindow | null;
 }

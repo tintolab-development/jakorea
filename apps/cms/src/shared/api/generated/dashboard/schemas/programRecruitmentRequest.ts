@@ -63,7 +63,7 @@ export interface ProgramRecruitmentRequest {
   contactPhone?: string | null;
   /** 담당자 이메일. null 유지, "" 비움 */
   contactEmail?: string | null;
-  /** 강사·봉사자 기타사항. null 유지, "" 비움. 참여자 행에는 저장해도 포털 참여자 상세에는 내려가지 않는다. */
+  /** 강사·봉사자 및 UJAT 모집 행 기타사항. null 유지, "" 비움. 일반 참여자 행에는 저장하지 않는다. */
   otherMatters?: string | null;
   /** 면접 여부. null 이면 기존 값 유지. false 여도 발표·면접 시각은 지우지 않는다. */
   interviewEnabled?: boolean | null;

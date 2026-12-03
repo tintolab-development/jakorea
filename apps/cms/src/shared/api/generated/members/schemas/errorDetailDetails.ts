@@ -9,4 +9,4 @@
 /**
  * 전이 충돌 등 부가 컨텍스트. 없으면 null입니다.
  */
-export type ErrorDetailDetails = {[key: string]: string} | null;
+export type ErrorDetailDetails = {[key: string]: unknown} | null;
