@@ -15859,10 +15859,10 @@
             "maxItems": 5000,
             "minItems": 0
           },
-          "dateRangeValid": {
+          "rawPrivacyApprovalValid": {
             "type": "boolean"
           },
-          "rawPrivacyApprovalValid": {
+          "dateRangeValid": {
             "type": "boolean"
           }
         },
@@ -26470,6 +26470,15 @@
             "description": "해당 일정에 연결된 program_curriculum_session 건수(커리큘럼 차시). 없으면 null. sessionNo(회차)를 넣지 않음. 사전교육은 null. 정산 인정 차시와 별개.",
             "nullable": true
           },
+          "semesterType": {
+            "type": "string",
+            "description": "UJAT 일정 상·하반기. 기관 신청 목록 recruitHalf 필터와 같은 판정: program_schedule.term → halfPlans MAIN_EDUCATION 반기 기간 → schedule 이름 → Asia/Seoul 달력월. UJAT가 아닌 프로그램은 null.",
+            "enum": [
+              "FIRST_HALF",
+              "SECOND_HALF"
+            ],
+            "nullable": true
+          },
           "startDate": {
             "type": "string"
           },
@@ -34993,8 +35002,16 @@
           },
           "schedules": {
             "type": "array",
+            "description": "UJAT typed halfPlans 존재 시 CMS 반기·단계·행 공개 요약. 모집 반기 필터 적용. 명시적 빈 계획은 []; 미등록 레거시 및 일반 프로그램은 기존 일정.",
             "items": {
               "$ref": "#/components/schemas/ScheduleResponse"
+            }
+          },
+          "scheduleOptionLookup": {
+            "type": "array",
+            "description": "UJAT CMS 요약과 분리한 신청 일정 ID 조회 전용 실제 공개 일정. 같은 모집 반기 범위, 기존 실제 날짜와 회차 유지. 빈 배열도 유효하며 레거시·비UJAT는 생략.",
+            "items": {
+              "$ref": "#/components/schemas/ScheduleOptionLookupResponse"
             }
           },
           "curricula": {
@@ -35383,6 +35400,33 @@
             "type": "string",
             "description": "GENERAL_INDIVIDUAL 교육 진행 장소. 일정 별 상이일 때 이 일정 주소. 사전교육 행은 생략.",
             "nullable": true
+          }
+        }
+      },
+      "ScheduleOptionLookupResponse": {
+        "type": "object",
+        "properties": {
+          "scheduleId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sessionNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "scheduleName": {
+            "type": "string"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scheduleKind": {
+            "type": "string"
           }
         }
       },
@@ -36593,7 +36637,7 @@
           },
           "instructorFeeCalculationUnit": {
             "type": "string",
-            "description": "강사비 책정 단위. 제출 시점 lectureFeePreview.instructorFeeCalculationUnit과 동일 코드. 구 스냅샷에 없으면 null",
+            "description": "강사비 책정 단위. 제출 전 lectureFeePreview.instructorFeeCalculationUnit과 동일.",
             "enum": [
               "PER_HOUR",
               "PER_CLASS",
@@ -36620,20 +36664,20 @@
           "recognizedSessionCount": {
             "type": "integer",
             "format": "int32",
-            "description": "강사비 산정에 적용된 인정 차시. 지급조서 '교육 진행 차시' 표시 기준. 구 스냅샷에 없으면 null이며 educationSessionCount로 대체하지 않는다.",
+            "description": "강사비 산정에 적용된 인정 차시. 지급조서 '교육 진행 차시' 표시 기준. 제출 스냅샷 recognizedSessionCount. 구 스냅샷에 없으면 null이며 educationSessionCount로 대체하지 않는다.",
             "example": 1,
             "nullable": true
           },
           "educationStartAt": {
             "type": "string",
             "format": "date-time",
-            "description": "제출 시점 program_schedule.start_at (ISO-8601 instant). 구 스냅샷에 없으면 null",
+            "description": "제출 시점 배정 교육 일정 시작 instant. 현재 일정으로 대체하지 않으며, 스냅샷이 없으면 null.",
             "nullable": true
           },
           "educationEndAt": {
             "type": "string",
             "format": "date-time",
-            "description": "제출 시점 program_schedule.end_at (ISO-8601 instant). 구 스냅샷에 없으면 null",
+            "description": "제출 시점 배정 교육 일정 종료 instant. 현재 일정으로 대체하지 않으며, 스냅샷이 없으면 null.",
             "nullable": true
           },
           "actualTrainingMinutes": {
@@ -36723,13 +36767,15 @@
             "description": "공제 행은 음수"
           },
           "calculationDetail": {
-            "allOf": [
+            "description": "CMS 산정 기준 상세 근거. 정산 상세 items[].calculationDetail과 같은 스키마. 이 revision에 저장된 제출 스냅샷 값만 담고 현재 정책으로 다시 계산하지 않는다. 원천징수=settlement_application_calculation_detail, 식사비·활동비·숙박비=제출 금액(같은 유형 영수증이 1건일 때만 연결), 교통비=calcInfo 거리 스냅샷. 근거를 만들 수 없는 행(강사비 등)은 null.",
+            "oneOf": [
               {
                 "$ref": "#/components/schemas/SettlementFrontendCalculationDetailResponse"
+              },
+              {
+                "type": "null"
               }
-            ],
-            "nullable": true,
-            "description": "CMS 산정 기준 상세 근거. 정산 상세 items[].calculationDetail과 같은 스키마. 이 revision 제출 스냅샷 값만 담고 다시 계산하지 않는다. 근거를 만들 수 없는 행은 null."
+            ]
           }
         }
       },
@@ -47269,7 +47315,7 @@
           },
           "recruitHalf": {
             "type": "string",
-            "description": "응답 필드. 학교 연 1회 신청은 null. 명시적 volunteer recruit_term이 있을 때만 FIRST_HALF|SECOND_HALF. 목록 쿼리 recruitHalf는 이 값 등호가 아니라 확정 session 교육일 학기 필터.",
+            "description": "응답 필드. 학교 연 1회 신청은 null. 명시적 volunteer recruit_term이 있을 때만 FIRST_HALF|SECOND_HALF. 목록 쿼리 recruitHalf는 이 값 등호가 아니라 확정 session 교육일 학기 필터(판정 순서: program_schedule.term → halfPlans MAIN_EDUCATION 반기 기간 → schedule 이름 → Asia/Seoul 달력월).",
             "enum": [
               "FIRST_HALF",
               "SECOND_HALF"
@@ -47370,6 +47416,7 @@
           },
           "sessions": {
             "type": "array",
+            "description": "임시 배정 또는 승인 후 확정 진행일. recruitHalf를 지정한 목록 조회는 해당 교육 반기의 일정만 반환하며, 미지정 시 전체 일정. scheduleDate는 기관 포함 조건이며 해당 반기 일정 전체를 유지합니다.",
             "items": {
               "$ref": "#/components/schemas/Session"
             }
@@ -56599,81 +56646,6 @@
           }
         }
       },
-      "InstructorApplicationApprovalCancellationRequest": {
-        "type": "object",
-        "description": "강사 신청 승인 취소 요청. 승인 취소 1건 = JA 감점 1건. 연쇄 배정 취소는 별도 집계하지 않는다.",
-        "properties": {
-          "reason": {
-            "type": "string",
-            "maxLength": 500,
-            "minLength": 0,
-            "example": "강사 개인 사정"
-          },
-          "notification": {
-            "$ref": "#/components/schemas/Notification"
-          },
-          "faultParty": {
-            "type": "string",
-            "nullable": true,
-            "description": "취소 귀책. USER=강사 사유(JA 감점 대상), ADMIN=운영 사유(감점 없음). 생략/null이면 서버가 ADMIN 처리.",
-            "enum": [
-              "USER",
-              "ADMIN"
-            ]
-          }
-        }
-      },
-      "EncryptedPaymentStatementDownloadRequest": {
-        "type": "object",
-        "required": [
-          "password"
-        ],
-        "properties": {
-          "password": {
-            "type": "string",
-            "writeOnly": true,
-            "minLength": 8,
-            "description": "파일 암호. 8자 이상, 영문+숫자+특수문자, 공백 불가. 쿼리/로그/분석에 넣지 않는다."
-          }
-        }
-      },
-      "IndividualSettlementBulkApprovalTarget": {
-        "type": "object",
-        "required": [
-          "settlementApplicationId",
-          "expectedRevisionNo"
-        ],
-        "description": "영수증 정산 신청 일괄 승인 대상. expectedRevisionNo는 단건 승인과 같은 낙관적 잠금 값(지급조서 확인 라인의 revisionNo).",
-        "properties": {
-          "settlementApplicationId": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 1,
-            "description": "영수증 정산 신청 ID. 지급조서 확인 라인의 individualSettlementApplicationId"
-          },
-          "expectedRevisionNo": {
-            "type": "integer",
-            "format": "int32",
-            "minimum": 1,
-            "description": "확인할 최신 revision 번호"
-          }
-        }
-      },
-      "InstructorSettlementBulkConfirmTarget": {
-        "type": "object",
-        "required": [
-          "settlementApplicationId"
-        ],
-        "description": "확정 전 강사 정산 신청서 일괄 확인 대상. 재제출은 새 신청서 ID를 만들므로 별도 revision 값은 받지 않는다.",
-        "properties": {
-          "settlementApplicationId": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 1,
-            "description": "강사 정산 신청서 ID. 지급조서 확인 라인(rowType=SETTLEMENT_APPLICATION)의 settlementApplicationId"
-          }
-        }
-      },
       "OrganizationApplicationSession": {
         "type": "object",
         "description": "확정된 기관 교육 일정. GENERAL_ORGANIZATION 응답에서는 grade/className/classLabel을 반환하지 않으며, UJAT 등 기존 유형은 해당 정책에 따라 사용할 수 있습니다.",
@@ -57678,6 +57650,81 @@
             "nullable": true,
             "example": "2026-11-20",
             "description": "승인(확인) 시 필수. 계좌 지급 예정일, KST 기준 오늘 또는 이후. 강사 지급조서 확인과 같은 규칙이며 누락 시 400 SCHEDULED_PAYMENT_DATE_REQUIRED, 오늘 이전이면 400 SCHEDULED_PAYMENT_DATE_MUST_BE_TODAY_OR_LATER. 승인하면 이 날짜로 계좌 지급 건(sourceType=INDIVIDUAL_SETTLEMENT, WAITING_PAYMENT)이 만들어진다. 반려에는 쓰지 않는다."
+          }
+        }
+      },
+      "InstructorApplicationApprovalCancellationRequest": {
+        "type": "object",
+        "description": "강사 신청 승인 취소 요청. 승인 취소 1건 = JA 감점 1건. 연쇄 배정 취소는 별도 집계하지 않는다.",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0,
+            "example": "강사 개인 사정"
+          },
+          "notification": {
+            "$ref": "#/components/schemas/Notification"
+          },
+          "faultParty": {
+            "type": "string",
+            "nullable": true,
+            "description": "취소 귀책. USER=강사 사유(JA 감점 대상), ADMIN=운영 사유(감점 없음). 생략/null이면 서버가 ADMIN 처리.",
+            "enum": [
+              "USER",
+              "ADMIN"
+            ]
+          }
+        }
+      },
+      "EncryptedPaymentStatementDownloadRequest": {
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "properties": {
+          "password": {
+            "type": "string",
+            "writeOnly": true,
+            "minLength": 8,
+            "description": "파일 암호. 8자 이상, 영문+숫자+특수문자, 공백 불가. 쿼리/로그/분석에 넣지 않는다."
+          }
+        }
+      },
+      "IndividualSettlementBulkApprovalTarget": {
+        "type": "object",
+        "required": [
+          "settlementApplicationId",
+          "expectedRevisionNo"
+        ],
+        "description": "영수증 정산 신청 일괄 승인 대상. expectedRevisionNo는 단건 승인과 같은 낙관적 잠금 값(지급조서 확인 라인의 revisionNo).",
+        "properties": {
+          "settlementApplicationId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "영수증 정산 신청 ID. 지급조서 확인 라인의 individualSettlementApplicationId"
+          },
+          "expectedRevisionNo": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "description": "확인할 최신 revision 번호"
+          }
+        }
+      },
+      "InstructorSettlementBulkConfirmTarget": {
+        "type": "object",
+        "required": [
+          "settlementApplicationId"
+        ],
+        "description": "확정 전 강사 정산 신청서 일괄 확인 대상. 재제출은 새 신청서 ID를 만들므로 별도 revision 값은 받지 않는다.",
+        "properties": {
+          "settlementApplicationId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "강사 정산 신청서 ID. 지급조서 확인 라인(rowType=SETTLEMENT_APPLICATION)의 settlementApplicationId"
           }
         }
       }

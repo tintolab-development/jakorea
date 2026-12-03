@@ -539,6 +539,23 @@ describe('UJAT 봉사자 목록 adapter', () => {
     expect(row.totalAssignedDays).toBeNull()
   })
 
+  it('2차 면접 결과 취소 분기용 availableActions를 그대로 옮기고, 없으면 비워 둔다', () => {
+    const passed = mapVolunteerApplicationToUjatApplicantRow(
+      { id: 23, memberName: '합격자', availableActions: ['CANCEL_FINAL_PASS'] },
+      0,
+      '186290',
+      'h1'
+    )
+    expect(passed.availableActions).toEqual(['CANCEL_FINAL_PASS'])
+    const legacy = mapVolunteerApplicationToUjatApplicantRow(
+      { id: 24, memberName: '이전응답' },
+      0,
+      '186290',
+      'h1'
+    )
+    expect(legacy.availableActions).toBeUndefined()
+  })
+
   const mapStatus = (
     status: Partial<Parameters<typeof mapVolunteerApplicationToUjatApplicantRow>[0]>
   ) =>

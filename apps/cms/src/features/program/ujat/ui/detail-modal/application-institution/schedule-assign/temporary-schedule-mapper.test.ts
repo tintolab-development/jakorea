@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  applyTemporaryScheduleSlotsToDraft,
   buildTemporaryScheduleSaveRequest,
   collectStudentCountByClass,
   collectUnmappedScheduleAssignInstitutionIds,
@@ -258,5 +259,51 @@ describe('collectUnmappedScheduleAssignInstitutionIds', () => {
       },
     }
     expect(collectUnmappedScheduleAssignInstitutionIds(emptyRows, new Map())).toEqual([])
+  })
+})
+
+describe('applyTemporaryScheduleSlotsToDraft — 빈 배정 항목', () => {
+  const iso = '2026-12-04'
+  const scheduleIdByIsoDate = new Map([[iso, 111]])
+  const slot = { scheduleId: 111, grade: '3', className: '1반' }
+  const regionWith = (rows: UjatScheduleAssignRegionState['days'][string]['rows']) => ({
+    ...draft,
+    days: { [iso]: { isoDate: iso, rows } },
+  })
+  const apply = (regionState: UjatScheduleAssignRegionState, institutionRowId: string) =>
+    applyTemporaryScheduleSlotsToDraft({
+      regionState,
+      institutionRowId,
+      slots: [slot],
+      scheduleIdByIsoDate,
+    }).days[iso]!.rows
+
+  it('기본 빈 항목 자리에 배정을 채우고 빈 항목을 새로 붙이지 않는다', () => {
+    const rows = apply(regionWith([{ id: 'empty', institutionRowId: null, gradeValues: [] }]), 'A')
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ institutionRowId: 'A', gradeValues: ['3학년:1'] })
+  })
+
+  it('다시 불러와도(탭 이동) 빈 항목이 되살아나지 않는다', () => {
+    const once = apply(regionWith([{ id: 'empty', institutionRowId: null, gradeValues: [] }]), 'A')
+    const twice = apply(regionWith(once), 'A')
+    expect(twice).toHaveLength(1)
+    expect(twice[0]?.institutionRowId).toBe('A')
+  })
+
+  it('[추가 배정]으로 만든 빈 항목은 그대로 둔다', () => {
+    const rows = apply(
+      regionWith([
+        { id: 'a', institutionRowId: 'A', gradeValues: ['3학년:1'] },
+        { id: 'added', institutionRowId: null, gradeValues: [] },
+      ]),
+      'A'
+    )
+    expect(rows.map(row => row.institutionRowId)).toEqual(['A', null])
+  })
+
+  it('빈 항목이 없으면 다른 기관 배정은 뒤에 붙인다', () => {
+    const rows = apply(regionWith([{ id: 'a', institutionRowId: 'A', gradeValues: ['3학년:1'] }]), 'B')
+    expect(rows.map(row => row.institutionRowId)).toEqual(['A', 'B'])
   })
 })

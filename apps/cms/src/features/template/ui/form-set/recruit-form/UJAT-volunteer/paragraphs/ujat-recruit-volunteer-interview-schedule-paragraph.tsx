@@ -74,6 +74,7 @@ export function UjatRecruitVolunteerInterviewScheduleParagraph({
         hideSectionHeader={props.hideSectionHeader}
         exceptionScheduleCount={exceptionScheduleCount}
         onExceptionScheduleCountChange={onExceptionScheduleCountChange}
+        protectedInterviewSlots={props.protectedInterviewSlots}
       />
     )
   }

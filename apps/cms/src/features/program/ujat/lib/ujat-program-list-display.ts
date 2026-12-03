@@ -29,12 +29,14 @@ function overlayText(program: Program, key: string): string | undefined {
   return typeof value === 'string' ? value.trim() || undefined : undefined
 }
 
-/** 목록·상세 모달 타이틀 — 대표 프로그램명 (국문) */
+/**
+ * 목록 항목명·상세 모달 타이틀 — 기본 정보의 프로그램 관리명.
+ * 대표 프로그램명(국문)은 사용자 홈페이지 공개용이라 CMS 제목으로 쓰지 않는다.
+ */
 export function resolveUjatProgramDisplayTitle(program: Program): string {
   return (
-    program.mainTitle?.trim() ||
-    overlayText(program, 'ujat.basicInfo.repKo') ||
     program.title?.trim() ||
+    overlayText(program, 'ujat.basicInfo.programManagementName') ||
     '프로그램 상세'
   )
 }

@@ -4,7 +4,10 @@ import { UjatInstitutionScheduleAssignDateBlock } from './date-block'
 import { UjatInstitutionScheduleAssignEstimationTable } from './estimation-table'
 import { UjatInstitutionScheduleAssignSectionSkeleton } from './section-skeleton'
 import { useUjatInstitutionScheduleAssign } from './use-schedule-assign'
-import { collectScheduleAssignPendingInstitutionNames } from './utils'
+import {
+  buildScheduleAssignGradeOwnerIndex,
+  collectScheduleAssignPendingInstitutionNames,
+} from './utils'
 
 export type UjatScheduleAssignRemoteSave = () => Promise<
   | { ok: true; message?: string }
@@ -59,6 +62,11 @@ export function UjatInstitutionScheduleAssignSection({
     [organizationNamesByApplicationId, regionState.days]
   )
 
+  const gradeOwnerIndex = useMemo(
+    () => buildScheduleAssignGradeOwnerIndex(regionState.days),
+    [regionState.days]
+  )
+
   useEffect(() => {
     onBindRemoteSave?.(saveTemporarySchedules, {
       saving,
@@ -106,6 +114,7 @@ export function UjatInstitutionScheduleAssignSection({
               assignmentDisabled={!scheduleIdByIsoDate.has(isoDate)}
               schoolOptions={schoolsByDate[isoDate] ?? []}
               organizationNamesByApplicationId={organizationNamesByApplicationId}
+              gradeOwnerIndex={gradeOwnerIndex}
               onAddRow={() => addAssignmentRow(isoDate)}
               onUpdateRow={(rowId, patch) => updateAssignmentRow(isoDate, rowId, patch)}
               onRemoveRow={rowId => removeAssignmentRow(isoDate, rowId)}

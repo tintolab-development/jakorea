@@ -24,7 +24,7 @@ export function isGeneralVolunteerInterview2ResultFailed(
 }
 
 export function resolveVolunteerInterview2CancelFailNotifyVariant(
-  row: GeneralVolunteerApplicantRow
+  row: Pick<GeneralVolunteerApplicantRow, 'finalResultNotifyTiming'>
 ): VolunteerInterview2CancelFailNotifyVariant {
   if (row.finalResultNotifyTiming === 'immediate') {
     return 'alreadySent'

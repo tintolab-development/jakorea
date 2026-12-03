@@ -1,3 +1,4 @@
+import { UJAT_REVISION_REQUEST_CHECKING_BLOCKED_REASON } from '@/features/program/ujat/lib/ujat-institution-approval-workflow'
 import {
   isApiWorkflowConflictError,
   readApiErrorAlertMessage,
@@ -28,9 +29,12 @@ export async function submitUjatScheduleConfirmRevisionRequest(input: {
     if (conflict) {
       input.closeModal()
     }
+    // 서버 상태 충돌(409)은 기관 일정 확인 완료 전으로 안내한다. 이미 수정 요청됨은 버튼 단계에서 막는다.
     input.showAlert({
       title: UJAT_REVISION_REQUEST_FAIL_ALERT_TITLE,
-      content: readApiErrorAlertMessage(error, UJAT_REVISION_REQUEST_FAIL_ALERT_FALLBACK),
+      content: conflict
+        ? UJAT_REVISION_REQUEST_CHECKING_BLOCKED_REASON
+        : readApiErrorAlertMessage(error, UJAT_REVISION_REQUEST_FAIL_ALERT_FALLBACK),
     })
     return conflict ? 'conflict' : 'retryable'
   }

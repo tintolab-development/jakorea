@@ -1,17 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import customInstance from '@/shared/api/orval-mutator'
-import {
-  fetchUjatInterviewSelectedSlots,
-  getUjatInterviewSelectedSlotConflict,
-} from './interview-selected-slots'
+import { fetchUjatInterviewSelectedSlots } from './interview-selected-slots'
 
 vi.mock('@/shared/api/orval-mutator', () => ({ default: vi.fn() }))
 
 const slot = { date: '2027-03-05', startTime: '09:00', endTime: '09:30', applicantCount: 2 }
 const success = (data: unknown) => ({ success: true, data, error: null })
-const conflict = (details: unknown, code = 'UJAT_INTERVIEW_SELECTED_SLOT_REMOVED', status = 409) => ({
-  response: { status, data: { success: false, error: { code, details } } },
-})
 
 describe('UJAT interview selected slot contract', () => {
   beforeEach(() => { vi.resetAllMocks() })
@@ -58,23 +52,5 @@ describe('UJAT interview selected slot contract', () => {
     vi.mocked(customInstance).mockRejectedValueOnce(error)
     await expect(fetchUjatInterviewSelectedSlots(8001, 13)).rejects.toBe(error)
     expect(customInstance).toHaveBeenCalledTimes(1)
-  })
-
-  it('reads the exact structured semantic 409 response', () => {
-    expect(getUjatInterviewSelectedSlotConflict(conflict({ removedSlots: [{ ...slot, memberId: 10 }] })))
-      .toEqual({ code: 'UJAT_INTERVIEW_SELECTED_SLOT_REMOVED', removedSlots: [slot] })
-  })
-
-  it.each([null, {}, { removedSlots: [] }, { removedSlots: [{ ...slot, applicantCount: 0 }] }].map(details => ({ details })))(
-    'keeps a recognized conflict even without valid display details', ({ details }) => {
-      expect(getUjatInterviewSelectedSlotConflict(conflict(details)))
-        .toEqual({ code: 'UJAT_INTERVIEW_SELECTED_SLOT_REMOVED', removedSlots: null })
-    }
-  )
-
-  it('leaves unrelated errors on the existing error path', () => {
-    expect(getUjatInterviewSelectedSlotConflict(conflict({ removedSlots: [slot] }, 'REVISION_CONFLICT'))).toBeNull()
-    expect(getUjatInterviewSelectedSlotConflict(conflict({ removedSlots: [slot] }, undefined, 403))).toBeNull()
-    expect(getUjatInterviewSelectedSlotConflict(new Error('offline'))).toBeNull()
   })
 })

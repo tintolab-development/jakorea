@@ -1,6 +1,7 @@
 import type { UseFormReturn } from 'react-hook-form'
 import type { Program } from '@/types/domain'
 import type { ProgramDetailEditFormValues } from '@/features/program/shared/model/program-detail-edit-schema'
+import type { InterviewProtectedSlot } from '@/features/template/ui/form-set/application-form/volunteer/lib/interview-protected-slots'
 
 export type UjatRecruitParagraphMode = 'edit' | 'view'
 
@@ -13,6 +14,8 @@ export type UjatRecruitParagraphProps = {
   form?: UseFormReturn<ProgramDetailEditFormValues>
   /** 기존 모집행 일반정보 편집: 보호 설정과 별도 미디어 저장은 조회 모드 유지. */
   startedInfoOnly?: boolean
+  /** 모집 시작 후 면접 일정 수정 — 신청자가 고른 칸. 해당 칩·날짜·시간 단위를 처음부터 잠근다 */
+  protectedInterviewSlots?: readonly InterviewProtectedSlot[]
   volunteerHalf?: UjatVolunteerRecruitHalf
   onRegisterGetAdditionalContentHtml?: (getter: () => string) => void
   /** 면접 일정 — 단락 헤더「예외 일정 추가」와 연동 */

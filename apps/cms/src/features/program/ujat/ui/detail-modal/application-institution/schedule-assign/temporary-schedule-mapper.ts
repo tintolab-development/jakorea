@@ -254,9 +254,6 @@ export function applyTemporaryScheduleSlotsToDraft(input: {
   for (const [isoDate, gradeValues] of gradeValuesByIso) {
     const day = next.days[isoDate]
     if (!day) continue
-    const withoutInstitution = day.rows.filter(
-      row => row.institutionRowId !== input.institutionRowId
-    )
     const assignRow: UjatScheduleAssignRow = {
       id: `remote-${input.institutionRowId}-${isoDate}`,
       institutionRowId: input.institutionRowId,
@@ -264,9 +261,38 @@ export function applyTemporaryScheduleSlotsToDraft(input: {
     }
     next.days[isoDate] = {
       ...day,
-      rows: [...withoutInstitution.filter(r => r.institutionRowId != null || r.gradeValues.length > 0), assignRow, createEmptyRow()],
+      rows: placeRemoteAssignRow(day.rows, assignRow),
     }
   }
 
   return next
+}
+
+function isEmptyScheduleAssignRow(row: UjatScheduleAssignRow): boolean {
+  return row.institutionRowId == null && row.gradeValues.length === 0
+}
+
+/**
+ * 서버 배정 행을 날짜의 행 목록에 넣는다. 빈 항목은 [추가 배정]으로만 생기므로 여기서 새로 붙이지 않는다.
+ * 같은 기관 행 자리(없으면 첫 빈 항목 자리)를 대신하고, 나머지 행(사용자가 추가·삭제한 결과)은 그대로 둔다.
+ */
+function placeRemoteAssignRow(
+  rows: readonly UjatScheduleAssignRow[],
+  assignRow: UjatScheduleAssignRow
+): UjatScheduleAssignRow[] {
+  const institutionRowId = assignRow.institutionRowId
+  let slotIndex = rows.findIndex(row => row.institutionRowId === institutionRowId)
+  if (slotIndex < 0) slotIndex = rows.findIndex(isEmptyScheduleAssignRow)
+
+  const placed: UjatScheduleAssignRow[] = []
+  rows.forEach((row, index) => {
+    if (index === slotIndex) {
+      placed.push(assignRow)
+      return
+    }
+    if (row.institutionRowId === institutionRowId) return
+    placed.push(row)
+  })
+  if (slotIndex < 0) placed.push(assignRow)
+  return placed
 }

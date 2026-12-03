@@ -199,8 +199,9 @@ function resolveTextReadContent(
   return trimmed || mockDefault
 }
 
-function isAdditionalContentEmpty(program: Program): boolean {
-  const html = program.additionalContentHtml?.trim()
+/** 태그·공백만 남은 에디터 값(`<p></p>` 등)은 내용 없음으로 본다 */
+function isRichTextValueEmpty(raw: string | undefined): boolean {
+  const html = raw?.trim()
   if (!html) return true
   const text = html
     .replace(/<[^>]*>/g, ' ')
@@ -208,6 +209,19 @@ function isAdditionalContentEmpty(program: Program): boolean {
     .replace(/\s+/g, ' ')
     .trim()
   return !text
+}
+
+function isAdditionalContentEmpty(program: Program): boolean {
+  return isRichTextValueEmpty(program.additionalContentHtml)
+}
+
+/** 지원 방법(applicationMethod) 조회 — dash 모드는 빈 문자열·빈 에디터 값도 '-' (다른 항목과 통일) */
+function resolveApplicationMethodReadContent(
+  raw: string | undefined,
+  emptyReadDisplay: DetailInfoEmptyReadDisplay
+): ReactNode {
+  if (emptyReadDisplay === 'dash') return isRichTextValueEmpty(raw) ? '-' : raw
+  return raw ?? '-'
 }
 
 function isHtmlContent(value: string): boolean {
@@ -1227,7 +1241,7 @@ export function DetailInfoSection({
               variantCopy.applicationMethodPlaceholder ??
               recruitmentMethodLabel
             }
-            readContent={program.applicationMethod ?? '-'}
+            readContent={resolveApplicationMethodReadContent(program.applicationMethod, emptyReadDisplay)}
           />
         ) : null}
         <RichTextDetailField
@@ -1332,11 +1346,10 @@ export function InstructorDetailInfoSection({
     onRegisterGetAdditionalContentHtml
   )
 
-  const applicationMethod = resolveTextReadContent(
-    program.applicationMethod,
-    emptyReadDisplay,
-    '-'
-  )
+  const applicationMethod =
+    emptyReadDisplay === 'dash'
+      ? resolveApplicationMethodReadContent(program.applicationMethod, emptyReadDisplay)
+      : resolveTextReadContent(program.applicationMethod, emptyReadDisplay, '-')
   const otherNotes = resolveTextReadContent(program.otherNotes, emptyReadDisplay, '-')
   const headerDescription = isFormEdit
     ? (variantCopy.sectionDescription ?? '공란인 경우, 상세 페이지에서 항목 미노출 됩니다.')
@@ -1511,11 +1524,10 @@ export function VolunteerDetailInfoSection({
     guardedMedia !== null
   )
 
-  const applicationMethod = resolveTextReadContent(
-    program.applicationMethod,
-    emptyReadDisplay,
-    '-'
-  )
+  const applicationMethod =
+    emptyReadDisplay === 'dash'
+      ? resolveApplicationMethodReadContent(program.applicationMethod, emptyReadDisplay)
+      : resolveTextReadContent(program.applicationMethod, emptyReadDisplay, '-')
   const otherNotes = resolveTextReadContent(program.otherNotes, emptyReadDisplay, '-')
   const headerDescription = !isFormEdit
     ? undefined

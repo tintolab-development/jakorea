@@ -13,7 +13,9 @@ import {
   updateGeneralVolunteerDocumentEvaluation,
   mapSecondInterviewStatusToFinalResultPayload,
   giveUpGeneralVolunteerApplication,
+  cancelGeneralVolunteerApplicationRejection,
 } from '@/features/program/general/api/admin-applications-service'
+import type { InstructorApplicationNotificationRequest } from '@/features/program/general/api/applications-api-client'
 import {
   patchVolunteerApplicationActivityRegionRemote,
   type InterviewAssignmentEvaluationPayload,
@@ -107,4 +109,17 @@ export async function submitUjatVolunteerInterviewEvaluationRemote(
 ): Promise<void> {
   assertUjatVolunteerMutationsRemoteReady()
   await submitGeneralInterviewAssignmentEvaluation(assignmentId, payload)
+}
+
+/**
+ * 2차 면접 불합격 취소 → 심사 대기. 일반 프로그램과 같은 `cancel-rejection` 계약
+ * (최종 FAIL만 되돌리고 서류 합격은 유지).
+ */
+export async function cancelUjatVolunteerFinalFailRemote(
+  applicationId: string,
+  reason: string,
+  notification?: InstructorApplicationNotificationRequest
+): Promise<void> {
+  assertUjatVolunteerMutationsRemoteReady()
+  await cancelGeneralVolunteerApplicationRejection(applicationId, reason, notification)
 }

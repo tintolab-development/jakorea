@@ -1,4 +1,10 @@
 import type { GeneralVolunteerApplicantRow } from '@/features/program/general/model/volunteer-applicant'
+
+/** 팝업에 필요한 봉사자 값 — 이름·결과 알림 시점. UJAT 2차 면접도 같은 팝업을 쓴다 */
+export type VolunteerInterview2CancelFailSubject = Pick<
+  GeneralVolunteerApplicantRow,
+  'name' | 'finalResultNotifyTiming'
+>
 import {
   buildVolunteerInterview2CancelFailMessage,
   resolveVolunteerInterview2CancelFailNotifyVariant,
@@ -18,14 +24,14 @@ export type { VolunteerInterview2CancelFailConfirmPayload }
 
 export type GeneralVolunteerInterview2CancelFailModalProps = {
   open: boolean
-  volunteer: GeneralVolunteerApplicantRow | null
+  volunteer: VolunteerInterview2CancelFailSubject | null
   onCancel: () => void
   onConfirm: (payload: VolunteerInterview2CancelFailConfirmPayload) => void
   zIndex?: number
 }
 
 export function resolveVolunteerInterview2CancelFailNotifyVariantFromRow(
-  volunteer: GeneralVolunteerApplicantRow | null
+  volunteer: VolunteerInterview2CancelFailSubject | null
 ): VolunteerInterview2CancelFailNotifyVariant {
   if (!volunteer) return 'pendingNotification'
   return resolveVolunteerInterview2CancelFailNotifyVariant(volunteer)

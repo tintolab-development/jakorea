@@ -149,6 +149,10 @@ export function ProgramInfoDetail({
   const basicInfoFields = resolveBasicInfoFields(program)
   const showUjatTermSchedulesInDetail =
     program.detailCase === 'ujat-participant' || program.detailCase === 'ujat-volunteer'
+  const ujatScheduleCards = showUjatTermSchedulesInDetail ? program.ujatScheduleCards : undefined
+  const hasUjatSchedules = ujatScheduleCards != null
+    ? ujatScheduleCards.length > 0
+    : program.eventSchedules.length > 0
   const hasCurriculumBlock =
     program.sessions.length > 0 ||
     (!showUjatTermSchedulesInDetail && program.eventSchedules.length > 0)
@@ -160,7 +164,7 @@ export function ProgramInfoDetail({
     program.extraSections.length > 0 ||
     Boolean(program.contactValue.trim()) ||
     Boolean(applicationMethodValue) ||
-    (showUjatTermSchedulesInDetail && program.eventSchedules.length > 0)
+    (showUjatTermSchedulesInDetail && hasUjatSchedules)
 
   const contactParts = isParticipate ? splitContactParts(program.contactValue) : []
 
@@ -274,7 +278,28 @@ export function ProgramInfoDetail({
             ) : null}
 
             {showUjatTermSchedulesInDetail ? (
-              <EventScheduleList events={program.eventSchedules} />
+              ujatScheduleCards != null ? (
+                ujatScheduleCards.length > 0 ? (
+                  <div className={styles.schedules} aria-label="교육 일정">
+                    {ujatScheduleCards.map(card => (
+                      <div key={card.key} className={styles.scheduleCard}>
+                        <PFText as="span" typo="bd-md-sb" color="black" className={styles.fieldValue}>
+                          {card.label}
+                        </PFText>
+                        <div className={styles.ujatScheduleLines}>
+                          {card.lines.map(line => (
+                            <PFText key={line} as="span" typo="bd-md-rg" color="black" className={styles.fieldValue}>
+                              {line}
+                            </PFText>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : null
+              ) : (
+                <EventScheduleList events={program.eventSchedules} />
+              )
             ) : null}
 
             {program.educationSchedules.length > 0 ? (

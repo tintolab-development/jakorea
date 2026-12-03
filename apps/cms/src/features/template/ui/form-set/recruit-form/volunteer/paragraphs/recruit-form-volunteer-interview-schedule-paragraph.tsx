@@ -14,6 +14,7 @@ import type { VolunteerInterviewScheduleEditSeed } from '@/features/program/shar
 import type { UnavailableDatesExclusionState } from '@/features/template/ui/form-set/shared/unavailable-dates-exclusion'
 import { useGeneralRecruitOverlayKv } from '@/features/template/ui/form-set/recruit-form/shared/general-recruit-overlay-sync'
 import { normalizeRangeSealToLocalDayBounds } from '@/features/template/ui/form-set/shared/unavailable-dates-calendar-range'
+import type { InterviewProtectedSlot } from '@/features/template/ui/form-set/application-form/volunteer/lib/interview-protected-slots'
 
 /**
  * 봉사자 모집 폼 — 면접 진행 가능 일정(신청 폼 템플릿 UI 재사용).
@@ -33,6 +34,7 @@ export function RecruitFormVolunteerInterviewScheduleParagraph({
   interviewRangeSealKey,
   interviewPeriodRange: interviewPeriodRangeProp,
   formInterviewPeriod,
+  protectedInterviewSlots,
 }: {
   exceptionScheduleCount?: number
   exceptionBlockKeys?: number[]
@@ -49,6 +51,8 @@ export function RecruitFormVolunteerInterviewScheduleParagraph({
   interviewPeriodRange?: [Dayjs, Dayjs] | null
   /** 현재 모집 RHF의 기간. 명시적 null이면 legacy seal로 대체하지 않는다. */
   formInterviewPeriod?: [Dayjs, Dayjs] | null
+  /** opt-in: 신청자가 이미 고른 면접 칸 — 편집기에서 처음부터 잠근다 */
+  protectedInterviewSlots?: readonly InterviewProtectedSlot[]
 }) {
   const [interviewRangeSeal] = useGeneralRecruitOverlayKv<{ start: string; end: string } | null>(
     interviewRangeSealKey ?? 'recruit.volunteer.interviewRangeSeal',
@@ -79,6 +83,7 @@ export function RecruitFormVolunteerInterviewScheduleParagraph({
       typedTemplateAuthoring={typedTemplateAuthoring}
       interviewPeriodRange={interviewPeriodRange}
       formInterviewPeriod={formInterviewPeriod}
+      protectedInterviewSlots={protectedInterviewSlots}
     />
   )
 }
