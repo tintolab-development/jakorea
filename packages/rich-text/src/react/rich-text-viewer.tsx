@@ -19,7 +19,8 @@ export function RichTextViewer({
   const content = markdown ?? contentProp ?? ''
 
   const extensions = useMemo(
-    () => createRichTextExtensions({ openLinksOnClick: true, extraExtensions }),
+    // 읽기 전용 — 클릭(선택 트랜잭션)만으로 끝에 빈 단락이 붙어 높이가 바뀌지 않게 trailingNode를 끈다
+    () => createRichTextExtensions({ openLinksOnClick: true, trailingNode: false, extraExtensions }),
     [extraExtensions]
   )
 

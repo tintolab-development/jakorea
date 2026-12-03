@@ -39,6 +39,7 @@ export function createRichTextExtensions(
   const {
     placeholder,
     openLinksOnClick = false,
+    trailingNode = true,
     preset = 'full',
     extraExtensions,
     getResolveImageSrc,
@@ -55,6 +56,7 @@ export function createRichTextExtensions(
       dropcursor: false,
       link: false,
       underline: false,
+      ...(trailingNode ? {} : { trailingNode: false as const }),
       ...(off('horizontalRule') ? { horizontalRule: false as const } : {}),
     }),
     Dropcursor.configure({
