@@ -630,6 +630,7 @@ export function mapVolunteerApplicationToUjatApplicantRow(
     ...(dto.interviewAssignmentId != null
       ? { interviewAssignmentId: dto.interviewAssignmentId }
       : {}),
+    ...(dto.availableActions != null ? { availableActions: dto.availableActions } : {}),
     englishName: '',
     ...(dto.memberId != null ? { memberId: String(dto.memberId) } : {}),
     id1365: dto.id1365?.trim() || '',
