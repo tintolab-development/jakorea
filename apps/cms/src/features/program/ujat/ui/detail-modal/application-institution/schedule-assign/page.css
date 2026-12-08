@@ -146,33 +146,6 @@
   line-height: 150%;
 }
 
-.ujat-schedule-assign-estimation__computed {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  height: 36px;
-  min-height: 36px;
-  padding: 8px 14px;
-  box-sizing: border-box;
-  border: 1px solid var(--disabled-default-stroke, rgba(61, 61, 61, 0.1));
-  border-radius: 6px;
-  background: var(
-    --disabled-default-bg,
-    linear-gradient(0deg, rgba(61, 61, 61, 0.16) 0%, rgba(61, 61, 61, 0.16) 100%),
-    #fff
-  );
-  color: var(--disabled-txt, rgba(61, 61, 61, 0.5));
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 140%;
-  text-align: left;
-}
-
-.ujat-schedule-assign-estimation__computed--filled {
-  color: var(--main-BK, #3d3d3d);
-  font-weight: 600;
-}
-
 .ujat-schedule-assign-estimation .cross-table {
   --cross-table-label-w: 180px;
 }
