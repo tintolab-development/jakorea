@@ -86,7 +86,7 @@ type CalendarMainSharedProps = {
   onTodayClick?: () => void
   tooltipOverlayClassName?: string
   hideHeader?: boolean
-  /** true면 헤더 우측 월간/주간 토글을 숨김(월간만 쓰는 화면용) */
+  /** true면 헤더 우측 월간/주간 토글을 숨김(월간만 쓰는 화면용 — 고정 「월간」 칩도 두지 않음) */
   hideModeToggle?: boolean
 }
 
@@ -218,13 +218,7 @@ function CalendarHeader({
           />
         </div>
       </div>
-      {hideModeToggle && mode === 'month' ? (
-        <div className="calendar-header-right">
-          <div className="calendar-month-only-badge" aria-current="true">
-            <span className="calendar-month-only-badge__inner">월간</span>
-          </div>
-        </div>
-      ) : !hideModeToggle ? (
+      {!hideModeToggle ? (
         <div className="calendar-header-right">
           <SegmentedTab
             size="medium"
