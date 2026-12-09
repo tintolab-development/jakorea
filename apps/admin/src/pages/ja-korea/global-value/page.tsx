@@ -17,7 +17,6 @@ import { GLOBAL_VALUE_SIX_ITEMS_SERVER_READY } from '@/features/global-value/api
 import {
   buildChangedGlobalValueTextPatches,
   createGlobalValueEditSession,
-  detectEditSessionVersionConflict,
   type GlobalValueEditSession,
 } from '@/features/global-value/api/global-value-edit-session'
 import {
@@ -27,6 +26,12 @@ import {
 import { GLOBAL_VALUE_PREVIEW_ROWS } from '@/features/global-value/api/preview-rows'
 import { globalValueQueryKeys } from '@/features/global-value/api/query-keys'
 import { GLOBAL_VALUES_CHANGED_EVENT } from '@/features/global-value/api/store'
+import {
+  buildGlobalValueVersionDriftFingerprint,
+  hasGlobalValueEditVersionDrift,
+  shouldNotifyGlobalValueVersionDrift,
+  syncEditSessionVersionsFromRows,
+} from '@/features/global-value/lib/global-value-edit-conflict-flow'
 import {
   GlobalValueDragHandle,
   GlobalValuesSortableTable,
@@ -57,6 +62,12 @@ function buildDraftTexts(rows: GlobalValue[]): DraftTexts {
  */
 const IS_PREVIEW = !GLOBAL_VALUE_SIX_ITEMS_SERVER_READY
 
+const VERSION_DRIFT_ALERT = {
+  title: '수정 내용 확인 필요',
+  content:
+    '서버 목록이 변경되었습니다. 입력 내용은 유지됩니다. 최신 목록을 확인한 뒤, 다시 저장을 눌러 저장을 시도하거나 취소로 입력을 종료해 주세요.',
+} as const
+
 export function GlobalValuePage() {
   const { showAlert } = useCmsAlert()
   const listQuery = useGlobalValuesList(!IS_PREVIEW)
@@ -77,22 +88,33 @@ export function GlobalValuePage() {
   const [isEditing, setIsEditing] = useState(false)
   const [draftTexts, setDraftTexts] = useState<DraftTexts>({})
   const [editSession, setEditSession] = useState<GlobalValueEditSession | null>(null)
+  const saveReconfirmArmedRef = useRef(false)
+  const notifiedDriftFingerprintRef = useRef<string | null>(null)
+  const exitingAfterSuccessfulSaveRef = useRef(false)
 
   useInvalidateOnWindowEvent(GLOBAL_VALUES_CHANGED_EVENT, globalValueQueryKeys.lists())
 
+  const notifyVersionDriftOnce = useCallback(
+    (driftFingerprint: string) => {
+      if (!shouldNotifyGlobalValueVersionDrift(notifiedDriftFingerprintRef.current, driftFingerprint)) {
+        return
+      }
+      notifiedDriftFingerprintRef.current = driftFingerprint
+      showAlert(VERSION_DRIFT_ALERT)
+    },
+    [showAlert],
+  )
+
   useEffect(() => {
     if (!isEditing || !editSession || IS_PREVIEW || saveMutation.isPending) return
-    if (!detectEditSessionVersionConflict(editSession, rows)) return
-    showAlert({
-      title: '수정 내용 확인 필요',
-      content:
-        '다른 관리자가 목록을 변경했습니다. 최신 목록을 불러온 뒤 다시 수정해 주세요.',
-    })
-    setEditSession(null)
-    setDraftTexts({})
-    setIsEditing(false)
-    void listQuery.refetch()
-  }, [editSession, isEditing, listQuery, rows, saveMutation.isPending, showAlert])
+    if (exitingAfterSuccessfulSaveRef.current) return
+    if (!hasGlobalValueEditVersionDrift(editSession, rows)) {
+      notifiedDriftFingerprintRef.current = null
+      saveReconfirmArmedRef.current = false
+      return
+    }
+    notifyVersionDriftOnce(buildGlobalValueVersionDriftFingerprint(rows))
+  }, [editSession, isEditing, notifyVersionDriftOnce, rows, saveMutation.isPending])
 
   const handleRowsReorder = useCallback(
     (reorderedRows: GlobalValue[]) => {
@@ -158,10 +180,14 @@ export function GlobalValuePage() {
     setDraftTexts({})
     setEditSession(null)
     setIsEditing(false)
+    saveReconfirmArmedRef.current = false
+    notifiedDriftFingerprintRef.current = null
+    exitingAfterSuccessfulSaveRef.current = false
   }, [])
 
   const handleDraftChange = useCallback(
     (id: string, field: 'mainText' | 'subText', value: string) => {
+      if (saveMutation.isPending) return
       setDraftTexts(prev => ({
         ...prev,
         [id]: {
@@ -170,7 +196,7 @@ export function GlobalValuePage() {
         },
       }))
     },
-    []
+    [saveMutation.isPending]
   )
 
   const handleSave = useCallback(async () => {
@@ -183,14 +209,18 @@ export function GlobalValuePage() {
       void listQuery.refetch()
       return
     }
-    if (detectEditSessionVersionConflict(editSession, rows)) {
-      showAlert({
-        title: '저장 불가',
-        content:
-          '다른 관리자가 목록을 변경했습니다. 최신 목록을 확인한 뒤 다시 수정해 주세요.',
-      })
-      void listQuery.refetch()
-      return
+    let sessionForSave = editSession
+    if (hasGlobalValueEditVersionDrift(editSession, rows)) {
+      if (!saveReconfirmArmedRef.current) {
+        notifyVersionDriftOnce(buildGlobalValueVersionDriftFingerprint(rows))
+        saveReconfirmArmedRef.current = true
+        void listQuery.refetch()
+        return
+      }
+      sessionForSave = syncEditSessionVersionsFromRows(editSession, rows)
+      setEditSession(sessionForSave)
+      saveReconfirmArmedRef.current = false
+      notifiedDriftFingerprintRef.current = null
     }
     const hasBlank = rows.some(row => {
       const draft = draftTexts[row.id]
@@ -200,7 +230,7 @@ export function GlobalValuePage() {
       showAlert(REQUIRED_FIELDS_INCOMPLETE_ALERT)
       return
     }
-    const patches = buildChangedGlobalValueTextPatches(editSession, draftTexts)
+    const patches = buildChangedGlobalValueTextPatches(sessionForSave, draftTexts)
     if (patches.length === 0) {
       setDraftTexts({})
       setEditSession(null)
@@ -209,10 +239,13 @@ export function GlobalValuePage() {
     }
     mutationLockRef.current = true
     try {
-      await saveMutation.mutateAsync({ session: editSession, draftTexts })
+      exitingAfterSuccessfulSaveRef.current = true
+      await saveMutation.mutateAsync({ session: sessionForSave, draftTexts })
       setDraftTexts({})
       setEditSession(null)
       setIsEditing(false)
+      saveReconfirmArmedRef.current = false
+      notifiedDriftFingerprintRef.current = null
       showSaveCompletedAlert()
     } catch (error) {
       const isConflict =
@@ -231,14 +264,18 @@ export function GlobalValuePage() {
             : 'JA Global Value 저장에 실패했습니다. 변경 내용을 확인한 뒤 다시 시도해 주세요.',
       })
       if (isConflict) {
+        const driftFingerprint = buildGlobalValueVersionDriftFingerprint(rows)
+        notifyVersionDriftOnce(driftFingerprint)
+        saveReconfirmArmedRef.current = true
         void listQuery.refetch()
       } else if (!isAmbiguousOutcome) {
         void listQuery.refetch()
       }
     } finally {
       mutationLockRef.current = false
+      exitingAfterSuccessfulSaveRef.current = false
     }
-  }, [draftTexts, editSession, isMutating, listQuery, rows, saveMutation, showAlert])
+  }, [draftTexts, editSession, isMutating, listQuery, notifyVersionDriftOnce, rows, saveMutation, showAlert])
 
   const columns = useMemo<ColumnsType<GlobalValue>>(
     () => [
@@ -297,6 +334,7 @@ export function GlobalValuePage() {
                 layout="fixed"
                 // 줄바꿈만큼 늘어남(hug, 상한 없음) — 같은 행 다른 칸은 표 공통 fill로 높이 맞춤
                 autoSize={{ minRows: 1 }}
+                disabled={saveMutation.isPending}
                 value={value}
                 onChange={e => handleDraftChange(record.id, 'mainText', e.target.value)}
                 placeholder="메인 텍스트를 입력해 주세요"
@@ -324,6 +362,7 @@ export function GlobalValuePage() {
                 layout="fixed"
                 // 줄바꿈만큼 늘어남(hug, 상한 없음) — 같은 행 다른 칸은 표 공통 fill로 높이 맞춤
                 autoSize={{ minRows: 1 }}
+                disabled={saveMutation.isPending}
                 value={value}
                 onChange={e => handleDraftChange(record.id, 'subText', e.target.value)}
                 placeholder="서브 텍스트를 입력해 주세요"
@@ -339,7 +378,7 @@ export function GlobalValuePage() {
         },
       },
     ],
-    [draftTexts, handleDraftChange, handleToggleActive, isEditing, isMutating]
+    [draftTexts, handleDraftChange, handleToggleActive, isEditing, isMutating, saveMutation.isPending]
   )
 
   if (!IS_PREVIEW && listQuery.isError) {
