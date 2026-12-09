@@ -3,7 +3,7 @@ import type { Editor } from '@tiptap/react'
 import { useEditorState } from '@tiptap/react'
 import { useCallback, useMemo, useRef, type ChangeEvent } from 'react'
 import {
-  insertEmoji,
+  insertEmojiCatalogItem,
   insertHorizontalRule,
   insertImageFromFile,
   insertImageFromUrl,
@@ -450,7 +450,7 @@ export function PfRichTextToolbar({
         panel={
           <PfEmojiPickerGrid
             disabled={disabled}
-            onPick={name => run(ed => insertEmoji(ed, name))}
+            onPick={item => run(ed => insertEmojiCatalogItem(ed, item))}
           />
         }
       />

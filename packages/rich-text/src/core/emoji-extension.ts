@@ -1,5 +1,4 @@
 import Emoji, { emojis, type EmojiItem } from '@tiptap/extension-emoji'
-import { EMOJI_QUICK_PICK_NAMES } from './toolbar-constants'
 
 export { emojis, type EmojiItem }
 
@@ -24,25 +23,4 @@ export const RichTextEmoji = Emoji.configure({
 
 export function findEmojiByName(name: string): EmojiItem | undefined {
   return emojis.find(emoji => emoji.name === name)
-}
-
-export function filterEmojis(query: string, limit = 48): EmojiItem[] {
-  const normalized = query.trim().toLowerCase()
-  if (!normalized) {
-    return emojis.slice(0, limit)
-  }
-  return emojis
-    .filter(emoji => {
-      if (emoji.name.includes(normalized)) return true
-      if (emoji.shortcodes?.some(code => code.includes(normalized))) return true
-      if (emoji.tags?.some(tag => tag.includes(normalized))) return true
-      return false
-    })
-    .slice(0, limit)
-}
-
-export function getEmojiQuickPickItems(): EmojiItem[] {
-  return EMOJI_QUICK_PICK_NAMES.map(name => findEmojiByName(name)).filter(
-    (item): item is EmojiItem => item != null
-  )
 }

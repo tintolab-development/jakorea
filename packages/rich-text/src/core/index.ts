@@ -59,6 +59,7 @@ export {
 } from './content'
 export {
   insertEmoji,
+  insertEmojiCatalogItem,
   insertHorizontalRule,
   insertImageFromFile,
   insertImageFromUrl,
@@ -102,14 +103,26 @@ export type {
   RichTextTableToolbarItem,
 } from './table-actions'
 export {
-  emojis,
-  filterEmojis,
-  findEmojiByName,
-  getEmojiQuickPickItems,
-  type EmojiItem,
-} from './emoji-extension'
+  EMOJI_PICKER_CATEGORIES,
+  EMOJI_PICKER_RECENT_ICON,
+  EMOJI_PICKER_RECENT_LABEL,
+  EMOJI_PICKER_RECENT_LIMIT,
+  buildEmojiCatalog,
+  findEmojiCatalogItem,
+  loadEmojiCatalog,
+  normalizeEmojiSearchText,
+  peekEmojiCatalog,
+  readRecentEmojis,
+  rememberRecentEmoji,
+  searchEmojiCatalog,
+  type EmojiCatalog,
+  type EmojiCatalogItem,
+  type EmojiCatalogSection,
+  type EmojiPickerCategory,
+  type EmojiPickerCategoryKey,
+} from './emoji-catalog'
+export { emojis, findEmojiByName, type EmojiItem } from './emoji-extension'
 export {
-  EMOJI_QUICK_PICK_NAMES,
   LINE_HEIGHT_OPTIONS,
   LIST_OPTIONS,
   type LineHeightValue,

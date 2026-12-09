@@ -1,6 +1,12 @@
 export { RichTextEditor } from './rich-text-editor'
 export { RichTextViewer } from './rich-text-viewer'
 export { useRichTextEditor } from './use-rich-text-editor'
+export { EMOJI_PICKER_COPY, useEmojiPicker } from './use-emoji-picker'
+export type {
+  EmojiPickerSectionKey,
+  EmojiPickerSectionView,
+  EmojiPickerStatus,
+} from './use-emoji-picker'
 export {
   FONT_FAMILY_OPTIONS,
   FONT_SIZE_OPTIONS,
