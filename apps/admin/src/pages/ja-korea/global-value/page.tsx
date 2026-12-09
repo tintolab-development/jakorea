@@ -2,7 +2,8 @@
  * JA Global Value 관리
  */
 
-import { useCallback, useMemo, useState } from 'react'
+import axios from 'axios'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Switch } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import type { GlobalValue } from '@/entities/global-value/model/types'
@@ -13,6 +14,12 @@ import {
   useSetGlobalValueActive,
 } from '@/features/global-value/api/hooks'
 import { GLOBAL_VALUE_SIX_ITEMS_SERVER_READY } from '@/features/global-value/api/capabilities'
+import {
+  buildChangedGlobalValueTextPatches,
+  createGlobalValueEditSession,
+  detectEditSessionVersionConflict,
+  type GlobalValueEditSession,
+} from '@/features/global-value/api/global-value-edit-session'
 import { GLOBAL_VALUE_PREVIEW_ROWS } from '@/features/global-value/api/preview-rows'
 import { globalValueQueryKeys } from '@/features/global-value/api/query-keys'
 import { GLOBAL_VALUES_CHANGED_EVENT } from '@/features/global-value/api/store'
@@ -21,6 +28,7 @@ import {
   GlobalValuesSortableTable,
 } from '@/features/global-value/ui/sortable-table'
 import { ValueIcon } from '@/features/global-value/ui/value-icon'
+import { isOptimisticLockConflictError } from '@/shared/lib/api-error-message'
 import { useInvalidateOnWindowEvent } from '@/shared/lib/use-invalidate-on-window-event'
 import { CmsButton, CmsTextArea, REQUIRED_FIELDS_INCOMPLETE_ALERT, showSaveCompletedAlert, useCmsAlert } from '@/shared/ui'
 import {
@@ -53,6 +61,7 @@ export function GlobalValuePage() {
   const saveMutation = useSaveGlobalValues()
   const isMutating =
     reorderMutation.isPending || setActiveMutation.isPending || saveMutation.isPending
+  const mutationLockRef = useRef(false)
   const [previewRows, setPreviewRows] = useState<GlobalValue[]>(() => [
     ...GLOBAL_VALUE_PREVIEW_ROWS,
   ])
@@ -63,52 +72,81 @@ export function GlobalValuePage() {
   )
   const [isEditing, setIsEditing] = useState(false)
   const [draftTexts, setDraftTexts] = useState<DraftTexts>({})
+  const [editSession, setEditSession] = useState<GlobalValueEditSession | null>(null)
 
   useInvalidateOnWindowEvent(GLOBAL_VALUES_CHANGED_EVENT, globalValueQueryKeys.lists())
 
+  useEffect(() => {
+    if (!isEditing || !editSession || IS_PREVIEW) return
+    if (!detectEditSessionVersionConflict(editSession, rows)) return
+    showAlert({
+      title: '수정 내용 확인 필요',
+      content:
+        '다른 관리자가 목록을 변경했습니다. 최신 목록을 불러온 뒤 다시 수정해 주세요.',
+    })
+    setEditSession(null)
+    setDraftTexts({})
+    setIsEditing(false)
+    void listQuery.refetch()
+  }, [editSession, isEditing, listQuery, rows, showAlert])
+
   const handleRowsReorder = useCallback(
     (reorderedRows: GlobalValue[]) => {
-      if (isMutating) return
+      if (isMutating || isEditing || mutationLockRef.current) return
       if (IS_PREVIEW) {
         setPreviewRows(reorderedRows.map((row, index) => ({ ...row, sortOrder: index + 1 })))
         return
       }
-      void reorderMutation.mutateAsync(reorderedRows.map(row => row.id)).catch(() => {
-        showAlert({
-          title: '순서 변경 실패',
-          content: 'JA Global Value 순서 저장에 실패했습니다. 목록을 다시 불러옵니다.',
+      mutationLockRef.current = true
+      void reorderMutation
+        .mutateAsync(reorderedRows.map(row => row.id))
+        .catch(() => {
+          showAlert({
+            title: '순서 변경 실패',
+            content: 'JA Global Value 순서 저장에 실패했습니다. 목록을 다시 불러옵니다.',
+          })
+          void listQuery.refetch()
         })
-        void listQuery.refetch()
-      })
+        .finally(() => {
+          mutationLockRef.current = false
+        })
     },
-    [isMutating, listQuery, reorderMutation, showAlert]
+    [isEditing, isMutating, listQuery, reorderMutation, showAlert]
   )
 
   const handleToggleActive = useCallback(
     (id: string, isActive: boolean) => {
-      if (isMutating) return
+      if (isMutating || isEditing || mutationLockRef.current) return
       if (IS_PREVIEW) {
         setPreviewRows(prev => prev.map(row => (row.id === id ? { ...row, isActive } : row)))
         return
       }
-      void setActiveMutation.mutateAsync({ id, isActive }).catch(() => {
-        showAlert({
-          title: '사용 여부 변경 실패',
-          content: '사용 여부 변경에 실패했습니다. 다시 시도해 주세요.',
+      mutationLockRef.current = true
+      void setActiveMutation
+        .mutateAsync({ id, isActive })
+        .catch(() => {
+          showAlert({
+            title: '사용 여부 변경 실패',
+            content: '사용 여부 변경에 실패했습니다. 다시 시도해 주세요.',
+          })
+          void listQuery.refetch()
         })
-        void listQuery.refetch()
-      })
+        .finally(() => {
+          mutationLockRef.current = false
+        })
     },
-    [isMutating, listQuery, setActiveMutation, showAlert]
+    [isEditing, isMutating, listQuery, setActiveMutation, showAlert]
   )
 
   const handleStartEdit = useCallback(() => {
+    setEditSession(createGlobalValueEditSession(rows))
     setDraftTexts(buildDraftTexts(rows))
     setIsEditing(true)
   }, [rows])
 
   const handleCancelEdit = useCallback(() => {
     setDraftTexts({})
+    setEditSession(null)
     setIsEditing(false)
   }, [])
 
@@ -126,11 +164,24 @@ export function GlobalValuePage() {
   )
 
   const handleSave = useCallback(async () => {
+    if (isMutating || mutationLockRef.current || !editSession) return
     if (rows.length !== 6) {
       showAlert({
         title: '저장 불가',
         content: 'JA Global Value는 6개 항목이 모두 있어야 저장할 수 있습니다.',
       })
+      void listQuery.refetch()
+      return
+    }
+    if (detectEditSessionVersionConflict(editSession, rows)) {
+      showAlert({
+        title: '저장 불가',
+        content:
+          '다른 관리자가 목록을 변경했습니다. 최신 목록을 확인한 뒤 다시 수정해 주세요.',
+      })
+      setEditSession(null)
+      setDraftTexts({})
+      setIsEditing(false)
       void listQuery.refetch()
       return
     }
@@ -142,26 +193,38 @@ export function GlobalValuePage() {
       showAlert(REQUIRED_FIELDS_INCOMPLETE_ALERT)
       return
     }
-    try {
-      await saveMutation.mutateAsync(
-        rows.map(row => ({
-          id: row.id,
-          mainText: draftTexts[row.id]?.mainText ?? row.mainText,
-          subText: draftTexts[row.id]?.subText ?? row.subText,
-        }))
-      )
+    const patches = buildChangedGlobalValueTextPatches(editSession, draftTexts)
+    if (patches.length === 0) {
       setDraftTexts({})
+      setEditSession(null)
+      setIsEditing(false)
+      return
+    }
+    mutationLockRef.current = true
+    try {
+      await saveMutation.mutateAsync(patches)
+      setDraftTexts({})
+      setEditSession(null)
       setIsEditing(false)
       showSaveCompletedAlert()
-    } catch {
+    } catch (error) {
+      const isConflict =
+        isOptimisticLockConflictError(error) ||
+        (axios.isAxiosError(error) && error.response?.status === 409)
       showAlert({
-        title: '저장 실패',
-        content:
-          'JA Global Value 저장에 실패했습니다. 최신 목록을 다시 불러온 뒤 변경 내용을 확인해 주세요.',
+        title: isConflict ? '저장 충돌' : '저장 실패',
+        content: isConflict
+          ? '다른 관리자가 먼저 저장했습니다. 최신 목록을 확인한 뒤 다시 수정해 주세요.'
+          : 'JA Global Value 저장에 실패했습니다. 최신 목록을 다시 불러온 뒤 변경 내용을 확인해 주세요.',
       })
+      setDraftTexts({})
+      setEditSession(null)
+      setIsEditing(false)
       void listQuery.refetch()
+    } finally {
+      mutationLockRef.current = false
     }
-  }, [draftTexts, listQuery, rows, saveMutation, showAlert])
+  }, [draftTexts, editSession, isMutating, listQuery, rows, saveMutation, showAlert])
 
   const columns = useMemo<ColumnsType<GlobalValue>>(
     () => [
@@ -190,7 +253,7 @@ export function GlobalValuePage() {
         render: (_value, record) => (
           <Switch
             checked={record.isActive}
-            disabled={isMutating}
+            disabled={isMutating || isEditing}
             onChange={checked => handleToggleActive(record.id, checked)}
             aria-label={`${record.mainText} 사용 여부`}
           />

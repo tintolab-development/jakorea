@@ -143,6 +143,7 @@
   font-size: 18px;
   font-weight: 600;
   line-height: 150%;
+  white-space: pre-line;
 }
 
 @media (--bp-pc-up) {

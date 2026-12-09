@@ -1,29 +1,31 @@
 import type { GlobalValue, GlobalValueTextPatch } from '@/entities/global-value/model/types';
 import { getJAKoreaHomepageAdminAPIJAKoreaSubset } from '@/shared/api/generated/ja-korea/ja-korea-api';
+import type { GlobalValueResponse } from '@/shared/api/generated/ja-korea/schemas/globalValueResponse';
 import { assertGlobalValuesBulkContract } from './global-value-bulk-contract';
-import { mapGlobalValueResponseToDomain, toGlobalValueBulkRequest } from './mappers';
+import { mapValidatedGlobalValueResponses } from './global-value-response-mapper';
+import { toGlobalValueBulkRequest } from './mappers';
 function jaKoreaApi() {
     return getJAKoreaHomepageAdminAPIJAKoreaSubset();
 }
-async function listRemoteGlobalValues(): Promise<GlobalValue[]> {
-    const response = await jaKoreaApi().globalValues();
-    const rows = (response ?? [])
-        .map(mapGlobalValueResponseToDomain)
-        .sort((a, b) => a.sortOrder - b.sortOrder);
+function mapGlobalValueListFromApi(response: GlobalValueResponse[] | undefined) {
+    const rows = mapValidatedGlobalValueResponses(response ?? []);
     assertGlobalValuesBulkContract(rows);
     return rows;
+}
+async function listRemoteGlobalValues(): Promise<GlobalValue[]> {
+    const response = await jaKoreaApi().globalValues();
+    return mapGlobalValueListFromApi(response);
 }
 async function putRemoteGlobalValues(rows: GlobalValue[]): Promise<GlobalValue[]> {
     assertGlobalValuesBulkContract(rows);
     const updated = await jaKoreaApi().updateGlobalValues(toGlobalValueBulkRequest(rows));
-    return (updated ?? [])
-        .map(mapGlobalValueResponseToDomain)
-        .sort((a, b) => a.sortOrder - b.sortOrder);
+    return mapGlobalValueListFromApi(updated);
 }
 async function resolveCurrentRows(cachedRows?: GlobalValue[]): Promise<GlobalValue[]> {
-    // 목록 캐시는 GET 전체 응답이다. 항목 수(서버 고정 5→6 전환)는 서버가 검증한다.
     if (cachedRows && cachedRows.length > 0) {
-        return [...cachedRows].sort((a, b) => a.sortOrder - b.sortOrder);
+        const sorted = [...cachedRows].sort((a, b) => a.sortOrder - b.sortOrder);
+        assertGlobalValuesBulkContract(sorted);
+        return sorted;
     }
     return listRemoteGlobalValues();
 }
