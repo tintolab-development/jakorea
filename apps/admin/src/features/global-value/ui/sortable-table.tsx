@@ -20,16 +20,19 @@ export function GlobalValuesSortableTable({
   rows,
   columns,
   loading,
+  reorderDisabled = false,
   onRowsReorder,
 }: {
   rows: GlobalValue[]
   columns: ColumnsType<GlobalValue>
   loading?: boolean
+  reorderDisabled?: boolean
   onRowsReorder: (reorderedRows: GlobalValue[]) => void
 }) {
   const { items, rowIds, dndContextProps } = useAdminTableDndReorder({
     rows,
     onRowsReorder,
+    disabled: reorderDisabled,
   })
 
   return (

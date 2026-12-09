@@ -1,5 +1,5 @@
 import type { GlobalValue } from '@/entities/global-value/model/types'
-import { GLOBAL_VALUE_API_ROW_SPECS } from './global-value-api-contract'
+import { GLOBAL_VALUE_API_ROW_SPECS } from './global-value-api-contract.ts'
 
 /** BE·시안 고정 6항목 PUT 계약 (도메인) */
 export const GLOBAL_VALUE_FIXED_ROW_COUNT = 6

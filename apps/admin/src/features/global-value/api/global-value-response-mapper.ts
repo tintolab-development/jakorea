@@ -1,6 +1,6 @@
 import type { GlobalValue, GlobalValueKey } from '@/entities/global-value/model/types'
 import type { GlobalValueResponse } from '@/shared/api/generated/ja-korea/schemas/globalValueResponse'
-import { assertGlobalValueApiResponses } from './global-value-api-contract'
+import { assertGlobalValueApiResponses } from './global-value-api-contract.ts'
 
 const ITEM_CODE_TO_KEY: Record<string, GlobalValueKey> = {
   VALUE_1: 'value_1',
