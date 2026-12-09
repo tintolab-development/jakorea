@@ -30,8 +30,6 @@ jobs:
     if: github.repository == 'tintolab-development/jakorea' && github.ref == 'refs/heads/fix/home-text-stabilization-20261209' && github.event_name == 'push'
     runs-on: [self-hosted, windows, x64]
     timeout-minutes: 35
-    env:
-      HOME_TEXT_VISUAL_DIR: ${{ runner.temp }}/home-text-${{ github.run_id }}-${{ github.run_attempt }}
     defaults:
       run:
         shell: 'powershell -NoProfile -ExecutionPolicy Bypass -Command ". ''{0}''"'
@@ -108,6 +106,8 @@ jobs:
           pnpm --filter cms exec playwright install chromium
           if ($LASTEXITCODE -ne 0) { throw 'Chromium install failed' }
       - name: 실제 홈페이지 수정 전후 화면 비교
+        env:
+          HOME_TEXT_VISUAL_DIR: ${{ runner.temp }}/home-text-${{ github.run_id }}-${{ github.run_attempt }}
         run: |
           $ErrorActionPreference = 'Stop'
           $files = @(
@@ -141,6 +141,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: home-text-visual-${{ github.sha }}
-          path: ${{ env.HOME_TEXT_VISUAL_DIR }}
+          path: ${{ runner.temp }}/home-text-${{ github.run_id }}-${{ github.run_attempt }}
           if-no-files-found: warn
           retention-days: 7
