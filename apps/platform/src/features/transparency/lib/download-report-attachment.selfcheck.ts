@@ -1,47 +1,112 @@
 /**
- * 공개 보고서 다운로드 — `filename=rule` · 집계 URL 1회(브라우저) · 공통 downloadAttachment 미사용.
+ * 공개 보고서 다운로드 — href 해석 · 집계 1회 · 빈 첨부 · filename=rule.
  */
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import {
   buildTransparencyReportRuleDownloadHref,
+  downloadTransparencyReportAttachment,
+  getTransparencyReportEmptyAttachmentMimeType,
   isProxiedAggregationDownloadUrl,
 } from './download-report-attachment.ts'
-import { formatFinanceTableTotalPercent } from './format.ts'
 
-const here = dirname(fileURLToPath(import.meta.url))
+const annualUrl = '/api/public/ja-korea/transparency/reports/99/download'
+const auditUrl =
+  'https://cdn.jakorea.example/api/public/ja-korea/transparency/reports/12/download'
+const homepageOrigin = 'https://homepage-api.jakorea.test'
+
+assert.equal(isProxiedAggregationDownloadUrl(annualUrl), true)
+assert.equal(isProxiedAggregationDownloadUrl('https://cdn.example.com/file.pdf'), false)
 
 assert.equal(
-  isProxiedAggregationDownloadUrl('/api/public/ja-korea/transparency/reports/1/download'),
-  true,
+  buildTransparencyReportRuleDownloadHref(annualUrl, () => ''),
+  `${annualUrl}?filename=rule`,
 )
 
 assert.equal(
-  buildTransparencyReportRuleDownloadHref(
-    '/api/public/ja-korea/transparency/reports/99/download',
-  ),
-  '/api/public/ja-korea/transparency/reports/99/download?filename=rule',
+  buildTransparencyReportRuleDownloadHref(auditUrl, () => ''),
+  '/api/public/ja-korea/transparency/reports/12/download?filename=rule',
 )
 
 assert.equal(
-  buildTransparencyReportRuleDownloadHref(
-    'https://api.example.com/api/public/ja-korea/transparency/reports/5/download?foo=1',
-  ),
-  '/api/public/ja-korea/transparency/reports/5/download?foo=1&filename=rule',
+  buildTransparencyReportRuleDownloadHref(annualUrl, () => homepageOrigin),
+  `${homepageOrigin}${annualUrl}?filename=rule`,
 )
 
-assert.equal(formatFinanceTableTotalPercent(99.99), '100.0%')
-assert.equal(formatFinanceTableTotalPercent(100), '100.0%')
-assert.equal(formatFinanceTableTotalPercent(113), '113.00%')
+const withFoo = `${annualUrl}?foo=1`
+assert.equal(
+  buildTransparencyReportRuleDownloadHref(withFoo, () => ''),
+  `${annualUrl}?foo=1&filename=rule`,
+)
 
-const source = readFileSync(resolve(here, 'download-report-attachment.ts'), 'utf8')
-assert.equal(source.includes('downloadAttachment('), false)
-assert.equal(source.includes('axiosClient'), false)
-assert.equal(source.includes('maxRedirects'), false)
-assert.ok(source.includes("params.set('filename'"))
-assert.ok(source.includes('triggerBrowserRuleDownload'))
-assert.ok(!source.includes('fetchTransparencyReportAttachmentBlob'))
+const alreadyRule = `${annualUrl}?filename=rule`
+assert.equal(
+  buildTransparencyReportRuleDownloadHref(alreadyRule, () => ''),
+  alreadyRule,
+)
+
+const duplicateRule = `${annualUrl}?filename=rule&foo=1`
+assert.equal(
+  buildTransparencyReportRuleDownloadHref(duplicateRule, () => ''),
+  duplicateRule,
+)
+
+assert.equal(
+  getTransparencyReportEmptyAttachmentMimeType('Annual Report.pdf'),
+  'application/pdf',
+)
+
+let browserDownloadCalls = 0
+let lastBrowserHref = ''
+downloadTransparencyReportAttachment(
+  'Annual Report.pdf',
+  annualUrl,
+  {
+    resolveApiBase: () => '',
+    triggerBrowserDownload: href => {
+      browserDownloadCalls += 1
+      lastBrowserHref = href
+    },
+  },
+)
+assert.equal(browserDownloadCalls, 1)
+assert.equal(lastBrowserHref, `${annualUrl}?filename=rule`)
+
+browserDownloadCalls = 0
+downloadTransparencyReportAttachment(
+  'Audit.pdf',
+  auditUrl,
+  {
+    resolveApiBase: () => homepageOrigin,
+    triggerBrowserDownload: href => {
+      browserDownloadCalls += 1
+      lastBrowserHref = href
+    },
+  },
+)
+assert.equal(browserDownloadCalls, 1)
+assert.equal(
+  lastBrowserHref,
+  `${homepageOrigin}/api/public/ja-korea/transparency/reports/12/download?filename=rule`,
+)
+
+browserDownloadCalls = 0
+let emptySaves = 0
+let emptyMime = ''
+downloadTransparencyReportAttachment(
+  'empty.pdf',
+  '#',
+  {
+    saveEmptyBlob: (_name, blob) => {
+      emptySaves += 1
+      emptyMime = blob.type
+    },
+    triggerBrowserDownload: () => {
+      browserDownloadCalls += 1
+    },
+  },
+)
+assert.equal(emptySaves, 1)
+assert.equal(emptyMime, 'application/pdf')
+assert.equal(browserDownloadCalls, 0)
 
 console.log('download-report-attachment.selfcheck ok')
