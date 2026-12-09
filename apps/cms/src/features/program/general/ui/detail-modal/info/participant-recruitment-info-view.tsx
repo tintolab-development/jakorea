@@ -395,7 +395,6 @@ export function GeneralProgramParticipantRecruitmentInfoView({
   const recruitmentPeriodField = (
     <DetailInfoForm.Field
       label="참여자 모집 기간"
-      readOnlyDisplay={legacyInfoOnly}
       validationKey={`${recruitKeyPrefix}.recruitRangeSeal`}
       view={
         isTrainedTeachers
@@ -403,11 +402,11 @@ export function GeneralProgramParticipantRecruitmentInfoView({
           : display.recruitmentPeriodLabel
       }
       edit={
-        isEdit && form && !legacyInfoOnly && infoOnly ? (
+        isEdit && form && infoOnly ? (
           <StartedRecruitmentEndDateField
             form={form}
+            startName="applicationStartDate"
             name="applicationEndDate"
-            periodLabel={display.recruitmentPeriodLabel}
           />
         ) : isEdit && form && !legacyInfoOnly ? (
           <Controller

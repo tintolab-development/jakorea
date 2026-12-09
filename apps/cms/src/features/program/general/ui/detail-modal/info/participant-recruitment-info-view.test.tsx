@@ -123,7 +123,7 @@ describe('GeneralProgramParticipantRecruitmentInfoView', () => {
     ['COMPANY_SCHOOL', 'PARTICIPANT', '참여자', GeneralProgramParticipantRecruitmentInfoView],
     ['ONE_COMPANY_ONE_SCHOOL', 'INSTRUCTOR', '강사', GeneralProgramInstructorRecruitmentInfoView],
     ['TRAINED_TEACHER', 'PARTICIPANT', '참여자', GeneralProgramParticipantRecruitmentInfoView],
-  ] as const)('JA-45 legacy scoped view protects both periods for %s %s', (backendProgramType, recruitmentType, label, View) => {
+  ] as const)('JA-45 legacy scoped view keeps one recruitment period field like general for %s %s', (backendProgramType, recruitmentType, label, View) => {
     const source = {
       ...program,
       backendProgramType,
@@ -138,7 +138,8 @@ describe('GeneralProgramParticipantRecruitmentInfoView', () => {
     }
     const pickerSelector = '.paragraph-date-picker__trigger[role="button"]'
     expect(field('프로그램 운영 기간').querySelector(pickerSelector)).toBeNull()
-    expect(field(label + ' 모집 기간').querySelector(pickerSelector)).toBeNull()
+    // 모집 기간은 일반 프로그램과 같은 기간 칸 하나(시작일은 팝오버에서만 잠금)
+    expect(field(label + ' 모집 기간').querySelectorAll(pickerSelector)).toHaveLength(1)
     expect(field('문의처').querySelector('input')).not.toBeNull()
     expect(field('비고').querySelector('input')).not.toBeNull()
   })

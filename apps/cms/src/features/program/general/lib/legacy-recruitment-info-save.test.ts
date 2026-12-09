@@ -77,8 +77,18 @@ describe('JA-45 legacy scoped recruitment information', () => {
     expect(buildLegacyRecruitmentInfoSavePlan({ program, session, audience: 'instructor', values, now }).ok).toBe(false)
   })
 
+  it('sends a changed end date for participant and instructor rows like general programs', () => {
+    expect(plan({ applicationEndDate: '2026-06-30T14:59:59.999Z' }, { applicationEndDate: '2026-07-10' })).toEqual({
+      ok: true, body: { recruitmentType: 'PARTICIPANT', endAt: '2026-07-10', expectedRevision: 5 },
+    })
+    expect(plan({ instructorApplicationEndDate: '2026-06-30' }, { instructorApplicationEndDate: '2026-07-01' }, 'instructor')).toEqual({
+      ok: true, body: { recruitmentType: 'INSTRUCTOR', endAt: '2026-07-01', expectedRevision: 6 },
+    })
+    expect(plan({ applicationEndDate: '2026-06-30' }, { applicationEndDate: '' }).ok).toBe(false)
+  })
+
   it('rejects protected values rather than silently discarding them', () => {
-    for (const key of ['applicationEndDate', 'attachmentFileNames', 'additionalContentHtml', 'targetLevels', 'teacherTrainingEnabled', 'instructorContactPhone']) {
+    for (const key of ['applicationStartDate', 'instructorApplicationStartDate', 'attachmentFileNames', 'additionalContentHtml', 'targetLevels', 'teacherTrainingEnabled', 'instructorContactPhone']) {
       expect(plan({ [key]: 'old' }, { [key]: 'new' }).ok).toBe(false)
     }
   })

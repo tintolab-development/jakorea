@@ -269,13 +269,6 @@ export function GeneralProgramRecruitmentView({
           }
         />
         <div className="recruitment-view__body">
-          {isEditMode && infoOnly && (
-            <p role="note" className="form-editor-template-field-hint-text">
-              {legacyInfoOnly
-                ? '모집 시작 이후에는 공고 게시 여부, 문의처, 비고 및 프로그램 설명을 수정할 수 있습니다. 모집 기간, 신청 설정, 본문 서식 및 파일은 조회 전용입니다.'
-                : '모집 시작 이후에는 공고 게시 여부, 모집 종료일, 문의처, 비고 및 공고 상세 정보만 수정할 수 있습니다. 기존 신청과 면접에 영향을 주는 항목은 조회 전용입니다.'}
-            </p>
-          )}
           {recruitment}
           {participantInterviewSchedule}
           <div className="detail-info-form--gap">{detail}</div>

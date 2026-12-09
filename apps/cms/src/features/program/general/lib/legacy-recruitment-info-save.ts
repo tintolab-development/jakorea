@@ -6,7 +6,7 @@ import type { RecruitmentCopyAudience } from '@/features/program/shared/lib/recr
 
 export type LegacyRecruitmentInfoMode = 'full' | 'scoped' | 'blocked'
 export const LEGACY_INFO_RELOAD_MESSAGE = '모집 정보가 변경되었거나 수정 가능 기간을 확인할 수 없습니다. 수정 취소 후 다시 조회해 주세요.'
-export const LEGACY_INFO_PROTECTED_MESSAGE = '모집 시작 이후에는 신청 설정, 모집 기간, 이미지 및 첨부파일을 수정할 수 없습니다. 수정 취소 후 다시 시도해 주세요.'
+export const LEGACY_INFO_PROTECTED_MESSAGE = '모집 시작 이후에는 신청 설정, 모집 시작일, 이미지 및 첨부파일을 수정할 수 없습니다. 수정 취소 후 다시 시도해 주세요.'
 export const LEGACY_INFO_MEDIA_MESSAGE = '이미지가 포함된 내용은 이 수정 화면에서 변경할 수 없습니다.'
 
 const EMBEDDED_MEDIA = /<\s*(?:img|picture|source|svg|video|audio|iframe|object|embed)\b|!\[[^\]]*\]\(|file-object\s*:|\/api\/(?:admin|portal\/public)\/files\/|data\s*:\s*image\/|\bsrcset\s*=|\burl\s*\(/i
@@ -99,11 +99,13 @@ export function captureLegacyRecruitmentInfoSession(
 
 const FIELDS = {
   participant: {
+    end: 'applicationEndDate',
     published: 'participantRecruitmentAnnouncementPublished',
     name: 'recruitmentContactOrganizationName', phone: 'contactPhone', email: 'contactEmail',
     remarks: 'remarks', na: 'participantRecruitmentNotesNotApplicable',
   },
   instructor: {
+    end: 'instructorApplicationEndDate',
     published: 'instructorRecruitmentAnnouncementPublished',
     name: 'instructorRecruitmentContactOrganizationName', phone: 'instructorContactPhone', email: 'instructorContactEmail',
     remarks: 'instructorRecruitmentRemarks', na: 'instructorRecruitmentNotesNotApplicable',
@@ -156,6 +158,14 @@ export function buildLegacyRecruitmentInfoSavePlan(args: {
     if (wire === 'contactPhone' && value && !isValidKoreanPhoneNumber(value)) return { ok: false, message: '올바른 전화번호 형식이 아닙니다 (예: 010-1234-5678)' }
     if (value) body[wire] = value
     else clearFields.push(wire)
+  }
+  // 모집 시작 뒤에도 종료일은 일반 프로그램과 같이 수정한다(시작일은 화면에서 잠금).
+  if (changed(fields.end)) {
+    const end = values[fields.end]
+    if (typeof end !== 'string' || !end.trim() || !Number.isFinite(dateMs(end))) {
+      return { ok: false, message: '모집 종료일을 확인해 주세요.' }
+    }
+    body.endAt = end
   }
   if (changed(fields.published)) {
     const value = values[fields.published]

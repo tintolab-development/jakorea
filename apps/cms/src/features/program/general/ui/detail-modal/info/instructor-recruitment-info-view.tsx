@@ -219,15 +219,14 @@ export function GeneralProgramInstructorRecruitmentInfoView({
           <DetailInfoForm.Row type="double">
             <DetailInfoForm.Field
               label="강사 모집 기간"
-              readOnlyDisplay={legacyInfoOnly}
               validationKey="recruit.instructor.recruitRangeSeal"
               view={display.recruitmentPeriodLabel}
               edit={
-                isEdit && form && !legacyInfoOnly && infoOnly ? (
+                isEdit && form && infoOnly ? (
                   <StartedRecruitmentEndDateField
                     form={form}
+                    startName="instructorApplicationStartDate"
                     name="instructorApplicationEndDate"
-                    periodLabel={display.recruitmentPeriodLabel}
                   />
                 ) : isEdit && form && !legacyInfoOnly ? (
                   <Controller
