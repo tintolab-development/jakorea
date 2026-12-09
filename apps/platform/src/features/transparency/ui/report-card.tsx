@@ -28,7 +28,7 @@ function DownloadButton({
       className={styles.downloadButton}
       aria-label={`${title} 다운로드`}
       onClick={() => {
-        void downloadTransparencyReportAttachment(fileName, downloadUrl)
+        downloadTransparencyReportAttachment(fileName, downloadUrl)
       }}
     >
       <img

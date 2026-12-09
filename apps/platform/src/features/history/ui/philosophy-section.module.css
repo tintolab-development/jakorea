@@ -120,6 +120,7 @@
   min-width: 0;
   flex-direction: column;
   gap: var(--spacing-8);
+  max-height: calc(100% - 2 * var(--spacing-24));
   overflow-y: auto;
   text-align: left;
   -webkit-overflow-scrolling: touch;

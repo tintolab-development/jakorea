@@ -125,32 +125,26 @@ const expenseChartSlice = {
   expenseCategory: 'DIRECT_PROGRAM' as const,
 }
 
-const expenseTableDirectA = {
+const QA_EXPENSE_DIRECT_AMOUNT = 5_708_447_787
+const QA_EXPENSE_OTHER_AMOUNT = 304_276_872
+const QA_EXPENSE_TOTAL_AMOUNT = 6_012_724_659
+
+const expenseTableDirect = {
   id: 11,
-  itemName: '직접사업비 A',
-  ratio: 35,
-  amount: 2_104_454_626,
+  itemName: '직접사업비',
+  ratio: 95.94,
+  amount: QA_EXPENSE_DIRECT_AMOUNT,
   displayOrder: 1,
   colorHex: '#285f74',
   expenseCategory: 'DIRECT_PROGRAM' as const,
 }
 
-const expenseTableDirectB = {
-  id: 12,
-  itemName: '직접사업비 B',
-  ratio: 15,
-  amount: 901_909_125,
-  displayOrder: 2,
-  colorHex: '#01a1af',
-  expenseCategory: 'DIRECT_PROGRAM' as const,
-}
-
 const expenseTableOther = {
   id: 13,
-  itemName: '간접비',
-  ratio: 48,
-  amount: 2_886_360_908,
-  displayOrder: 3,
+  itemName: '직접사업비 이외 비용',
+  ratio: 17.06,
+  amount: QA_EXPENSE_OTHER_AMOUNT,
+  displayOrder: 2,
   colorHex: '#9ca3af',
   expenseCategory: 'OTHER' as const,
 }
@@ -176,13 +170,13 @@ const splitFinance = mapPublicTransparency({
   },
   expenseTable: {
     view: 'TABLE',
-    totalAmount: 6_012_724_659,
+    totalAmount: QA_EXPENSE_TOTAL_AMOUNT,
     totalRatio: 113,
-    directProgramRatio: 50,
-    directProgramAmount: 3_006_363_751,
-    otherRatio: 48,
-    otherAmount: 2_886_360_908,
-    items: [expenseTableDirectA, expenseTableDirectB, expenseTableOther],
+    directProgramRatio: 95.94,
+    directProgramAmount: QA_EXPENSE_DIRECT_AMOUNT,
+    otherRatio: 17.06,
+    otherAmount: QA_EXPENSE_OTHER_AMOUNT,
+    items: [expenseTableDirect, expenseTableOther],
   },
 })
 
@@ -200,10 +194,19 @@ assert.deepEqual(splitFinance.revenueOrder, [String(tableSliceA.id), String(tabl
 const expenseGroups = splitFinance.expenseGroups
 assert.equal(expenseGroups.length, 2)
 const directGroup = expenseGroups.find(group => group.id === 'direct')
-assert.equal(directGroup?.subtotal.amount, 3_006_363_751)
-assert.equal(directGroup?.rows.length, 2)
 const indirectGroup = expenseGroups.find(group => group.id === 'indirect')
-assert.equal(indirectGroup?.subtotal.amount, 2_886_360_908)
+assert.equal(directGroup?.subtotal.amount, QA_EXPENSE_DIRECT_AMOUNT)
+assert.equal(directGroup?.subtotal.percent, '95.94')
+assert.equal(indirectGroup?.subtotal.amount, QA_EXPENSE_OTHER_AMOUNT)
+assert.equal(indirectGroup?.subtotal.percent, '17.06')
+const directRowsSum =
+  directGroup?.rows.reduce((sum, row) => sum + row.amount, 0) ?? 0
+const otherRowsSum =
+  indirectGroup?.rows.reduce((sum, row) => sum + row.amount, 0) ?? 0
+assert.equal(directRowsSum, QA_EXPENSE_DIRECT_AMOUNT)
+assert.equal(otherRowsSum, QA_EXPENSE_OTHER_AMOUNT)
+assert.equal(QA_EXPENSE_DIRECT_AMOUNT + QA_EXPENSE_OTHER_AMOUNT, QA_EXPENSE_TOTAL_AMOUNT)
+assert.equal(formatFinanceTableTotalPercent(splitFinance.expenseTableSummary.totalRatio), '113.00%')
 
 const emptyChart = mapPublicTransparency({
   incomeTable: { totalAmount: 100, items: [{ id: 1, itemName: 'A', ratio: 100, amount: 100 }] },
