@@ -330,35 +330,52 @@ function wireGeminiOptionalDate(
   clearFields.push(apiField)
 }
 
+/** 날짜 전용 값은 서울 00:00으로 읽고, 서울 달력 날짜로 비교한다. */
+function seoulDateKey(value: string | null | undefined): string | null {
+  const trimmed = value?.trim()
+  if (!trimmed) return null
+  const ms = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(trimmed) ? trimmed + 'T00:00:00+09:00' : trimmed)
+  if (!Number.isFinite(ms)) return null
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date(ms))
+}
+
 /**
- * 일반 프로그램 `participantLocked` 와 동일.
- * 모집 시작 후 참여자 모집 창을 PATCH에 넣으면 BE가 recruitments 충돌로 거절한다.
+ * 모집 시작 뒤 — 일반 프로그램과 같이 시작일은 고정하고 종료일만 수정한다.
+ * 시작일·사업 기간은 PATCH에서 빼고, 종료일은 저장된 값과 날짜가 다를 때만 보낸다
+ * (바꾸지 않은 저장이 모집 창 보호에 걸리지 않게).
  */
 function omitLockedParticipantRecruitmentWindow(
   body: ProgramUpdateRequest,
-  persist: ReturnType<typeof buildGeminiRecruitmentPersistSnapshot>
+  persist: ReturnType<typeof buildGeminiRecruitmentPersistSnapshot>,
+  existingApplicationPeriodEnd: string | null | undefined
 ): ProgramUpdateRequest {
   const {
     applicationStartDate: _applicationStartDate,
-    applicationEndDate: _applicationEndDate,
+    applicationEndDate,
     businessStartDate: _businessStartDate,
     businessEndDate: _businessEndDate,
     ...rest
   } = body
   const {
     applicationPeriodStart: _applicationPeriodStart,
-    applicationPeriodEnd: _applicationPeriodEnd,
+    applicationPeriodEnd,
     ...persistRest
   } = persist
+  const existingEndKey = seoulDateKey(existingApplicationPeriodEnd)
+  const nextEndKey = seoulDateKey(applicationEndDate)
+  const endChanged = existingEndKey != null && nextEndKey != null && existingEndKey !== nextEndKey
   return {
     ...rest,
-    serviceDetailJson: JSON.stringify({ geminiRecruitment: persistRest }),
+    ...(endChanged ? { applicationEndDate } : {}),
+    serviceDetailJson: JSON.stringify({
+      geminiRecruitment: endChanged ? { ...persistRest, applicationPeriodEnd } : persistRest,
+    }),
   }
 }
 
 export function mapGeminiRecruitmentDetailToUpdateRequest(
   draft: GeminiRecruitmentInfoEditDraft,
-  options?: { recruitmentWindowLocked?: boolean }
+  options?: { recruitmentWindowLocked?: boolean; existingApplicationPeriodEnd?: string | null }
 ): ProgramUpdateRequest {
   const persist = buildGeminiRecruitmentPersistSnapshot(draft)
   const contactName = persist.inquiryContactName.trim() || undefined
@@ -431,7 +448,7 @@ export function mapGeminiRecruitmentDetailToUpdateRequest(
   if (!targetLevel) clearFields.push('targetLevel')
   if (clearFields.length > 0) body.clearFields = clearFields
   if (options?.recruitmentWindowLocked) {
-    return omitLockedParticipantRecruitmentWindow(body, persist)
+    return omitLockedParticipantRecruitmentWindow(body, persist, options.existingApplicationPeriodEnd)
   }
   return body
 }

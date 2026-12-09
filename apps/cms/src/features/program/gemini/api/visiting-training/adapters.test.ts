@@ -714,6 +714,52 @@ describe('gemini visiting-training adapters', () => {
     expect(snapshot.geminiRecruitment?.programDescription).toBe('프로그램 설명')
   })
 
+  it('모집 시작 뒤에는 시작일을 빼고 종료일은 날짜가 바뀐 경우에만 보낸다', () => {
+    const draft = {
+      title: '수정 공고',
+      announcementPublished: 'published' as const,
+      educationTargetLevels: ['adult'],
+      educationTargetDetail: '',
+      applicationPeriodStart: '2026-11-30T15:00:00.000Z',
+      applicationPeriodEnd: '2026-12-19T15:00:00.000Z',
+      trainingRequestPeriodStart: '2027-01-01T15:00:00.000Z',
+      trainingRequestPeriodEnd: '2027-01-29T15:00:00.000Z',
+      minStudentCount: 15,
+      educationForm: 'offline' as const,
+      educationStructure: 'SCHEDULE' as const,
+      inquiryContactName: '',
+      inquiryTel: '',
+      inquiryEmail: '',
+      notesNotApplicable: true,
+      notes: '',
+      thumbnailFileName: null,
+      programDescription: '',
+      recruitmentGuide: '',
+      applicationMethod: '',
+      learningSupportContent: '',
+      additionalContentMarkdown: '',
+      attachmentFileNames: [],
+    }
+    const changed = mapGeminiRecruitmentDetailToUpdateRequest(draft, {
+      recruitmentWindowLocked: true,
+      existingApplicationPeriodEnd: '2026-12-12',
+    })
+    expect(changed.applicationStartDate).toBeUndefined()
+    expect(changed.applicationEndDate).toBe('2026-12-19T15:00:00.000Z')
+    const changedSnapshot = JSON.parse(changed.serviceDetailJson ?? '{}') as {
+      geminiRecruitment?: { applicationPeriodStart?: string; applicationPeriodEnd?: string }
+    }
+    expect(changedSnapshot.geminiRecruitment?.applicationPeriodStart).toBeUndefined()
+    expect(changedSnapshot.geminiRecruitment?.applicationPeriodEnd).toBe('2026-12-19T15:00:00.000Z')
+
+    const sameDay = mapGeminiRecruitmentDetailToUpdateRequest(draft, {
+      recruitmentWindowLocked: true,
+      existingApplicationPeriodEnd: '2026-12-20',
+    })
+    expect(sameDay.applicationStartDate).toBeUndefined()
+    expect(sameDay.applicationEndDate).toBeUndefined()
+  })
+
   it('persist snapshot 정규화는 컬럼과 같고 연수 요청 기간을 모집 기간과 합치지 않는다', () => {
     const persist = buildGeminiRecruitmentPersistSnapshot({
       title: '공고',

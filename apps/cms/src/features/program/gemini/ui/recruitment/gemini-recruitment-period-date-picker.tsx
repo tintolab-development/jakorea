@@ -10,12 +10,15 @@ export function GeminiRecruitmentPeriodDatePicker({
   onChange,
   placeholder,
   dateOnly = false,
+  lockedRangeEdge,
 }: {
   value: GeminiRecruitmentPeriodValue
   onChange: (next: GeminiRecruitmentPeriodValue) => void
   placeholder: string
   /** true: 모집 기간 등 — 시간 토글/표시 없이 날짜만 */
   dateOnly?: boolean
+  /** 바꿀 수 없는 기간 끝 — 칸은 하나 그대로, 팝오버에서만 잠근다(모집 시작 뒤 시작일). */
+  lockedRangeEdge?: 'start' | 'end'
 }) {
   const appliedSurfaceRange = useMemo((): [Dayjs, Dayjs] | null => {
     const start = value?.[0]
@@ -47,6 +50,7 @@ export function GeminiRecruitmentPeriodDatePicker({
       showTimeToggle={!dateOnly}
       appliedSurfaceRange={appliedSurfaceRange}
       appliedSurfaceWithTime={rangeWithTime}
+      lockedRangeEdge={appliedSurfaceRange != null ? lockedRangeEdge : undefined}
       onRangeChange={range => {
         onChange([range[0], range[1]])
         setAnchor(range[0])

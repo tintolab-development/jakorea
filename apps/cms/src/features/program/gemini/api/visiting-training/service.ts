@@ -367,6 +367,7 @@ export async function updateGeminiRecruitment(
   options: {
     existingTrainingRequestPeriodStart: string | null | undefined
     existingApplicationPeriodStart: string | null | undefined
+    existingApplicationPeriodEnd?: string | null
   }
 ): Promise<GeminiRecruitmentDetail | null> {
   assertRemoteReady()
@@ -376,6 +377,7 @@ export async function updateGeminiRecruitment(
   }
   const request = mapGeminiRecruitmentDetailToUpdateRequest(draft, {
     recruitmentWindowLocked: isGeminiApplicationPeriodLocked(options.existingApplicationPeriodStart),
+    existingApplicationPeriodEnd: options.existingApplicationPeriodEnd,
   })
   const prepared = await prepareProgramInlineImageBind(programId, request)
   const body = (prepared.didAdopt ? prepared.rewritten : request) as ProgramUpdateRequest
