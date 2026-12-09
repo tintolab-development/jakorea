@@ -83,4 +83,50 @@ describe('HistoryContent 선택 상태', () => {
     expect(activeYearButton()?.textContent).toBe('2026')
     expect(document.body.textContent).toContain('2026')
   })
+
+  it('2021~2025 구간에서 2020년 선택은 기간 내 최신 유효 연도(2024)로 보정한다', () => {
+    const mixed: Record<number, HistoryYearData> = {
+      2024: yearData(2024, '최근 연혁'),
+      2020: yearData(2020, '과거 연혁'),
+    }
+
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+
+    act(() => {
+      root.render(<HistoryContent historyByYear={mixed} />)
+    })
+    expect(activeYearButton()?.textContent).toBe('2024')
+    expect(document.querySelector('[aria-label="2024년 연혁"]')).not.toBeNull()
+  })
+
+  it('선택 연도 데이터가 없으면 빈 상태 문구를 표시한다', () => {
+    const empty2026: Record<number, HistoryYearData> = {
+      2024: yearData(2024, '2024'),
+    }
+
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+
+    act(() => {
+      root.render(<HistoryContent historyByYear={empty2026} />)
+    })
+
+    const periodNow = [...document.querySelectorAll('button')].find(btn =>
+      btn.textContent?.includes('2026 ~ Now'),
+    )
+    expect(periodNow).toBeTruthy()
+    act(() => {
+      periodNow!.click()
+    })
+
+    const year2026 = [...document.querySelectorAll('button')].find(btn => btn.textContent === '2026')
+    expect(year2026).toBeTruthy()
+    act(() => {
+      year2026!.click()
+    })
+    expect(document.body.textContent).toContain('해당 연도의 연혁이 없습니다.')
+  })
 })
