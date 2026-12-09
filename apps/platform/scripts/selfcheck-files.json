@@ -22,6 +22,7 @@
   "src/features/program/lib/apply-form-paragraph-ids.selfcheck.ts",
   "src/features/program/api/list-query.selfcheck.ts",
   "src/features/introduction/lib/introduction-scroll-phase.selfcheck.ts",
+  "src/features/introduction/lib/achievement-data.selfcheck.ts",
   "src/features/textbook/lib/build-directory-rows.selfcheck.ts",
   "src/features/textbook/lib/list-query.selfcheck.ts",
   "src/features/textbook/lib/list-thumbnail.selfcheck.ts",
