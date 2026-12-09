@@ -28,8 +28,13 @@ export function detectEditSessionVersionConflict(
   return currentRows.some(row => session.versionsById[row.id] !== row.version)
 }
 
+/** PUT 요청 본문(`toGlobalValueBulkRequest`)과 동일한 trim 규칙 */
+export function normalizeGlobalValueTextForPutWire(text: string): string {
+  return (text ?? '').trim()
+}
+
 export function normalizeGlobalValueTextForCompare(text: string): string {
-  return text ?? ''
+  return normalizeGlobalValueTextForPutWire(text)
 }
 
 function rowTextById(rows: readonly GlobalValue[]): Map<string, GlobalValue> {

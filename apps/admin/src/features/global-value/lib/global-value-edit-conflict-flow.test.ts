@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { GlobalValue } from '@/entities/global-value/model/types'
 import { createGlobalValueEditSession } from '@/features/global-value/api/global-value-edit-session'
 import {
+  buildGlobalValueSameFieldConflictAlertContent,
   buildGlobalValueUserEditFingerprint,
   buildGlobalValueVersionDriftFingerprint,
   isGlobalValueSaveReconfirmArmed,
@@ -23,6 +24,18 @@ function row(id: number, version: number): GlobalValue {
 }
 
 describe('global-value save reconfirm fingerprint', () => {
+  it('동일 필드 충돌 알림에 서버·입력 문구를 포함한다', () => {
+    const rows = [row(1, 2)]
+    const content = buildGlobalValueSameFieldConflictAlertContent(
+      [{ id: '1', fields: ['mainText'] }],
+      { '1': { mainText: 'LOCAL', subText: 'S1' } },
+      [{ ...rows[0]!, mainText: 'REMOTE', subText: 'S1' }],
+    )
+    expect(content).toContain('REMOTE')
+    expect(content).toContain('LOCAL')
+    expect(content).toContain('메인 텍스트')
+  })
+
   it('확인한 서버·draft指紋이 일치할 때만 재확인이 유효하다', () => {
     const rows = Array.from({ length: 6 }, (_, i) => row(i + 1, 2))
     const session = createGlobalValueEditSession(rows.map(r => ({ ...r, version: 1 })))

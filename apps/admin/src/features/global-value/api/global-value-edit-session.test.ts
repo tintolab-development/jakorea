@@ -52,6 +52,14 @@ describe('global-value edit session field merge', () => {
     expect(patches).toEqual([{ id: '1', mainText: 'MAIN-A', subText: 'SUB-B' }])
   })
 
+  it('trim된 draft와 서버 문구를 PUT 규칙으로 비교한다', () => {
+    const baseline = [row(1, 1, 'MAIN', 'SUB')]
+    const session = createGlobalValueEditSession(baseline)
+    const draftTexts = { '1': { mainText: '  MAIN-A  ', subText: 'SUB' } }
+    const serverApplied = [row(1, 1, 'MAIN-A', 'SUB')]
+    expect(areGlobalValueSaveIntentApplied(session, draftTexts, serverApplied)).toBe(true)
+  })
+
   it('저장 의도가 서버에 반영되었는지 판별한다', () => {
     const baseline = [row(1, 1, 'MAIN', 'SUB')]
     const session = createGlobalValueEditSession(baseline)

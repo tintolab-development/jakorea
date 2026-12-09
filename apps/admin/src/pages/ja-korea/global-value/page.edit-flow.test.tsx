@@ -331,6 +331,27 @@ describe('GlobalValuePage 편집·충돌 흐름', () => {
     expect(harness.saveMutateAsync).not.toHaveBeenCalled()
   })
 
+  it('같은 필드 충돌 알림에 최신 서버 문구와 draft를 포함한다', async () => {
+    harness.refetch.mockImplementation(async () => {
+      harness.bumpList?.(makeRow1SubOverride(5, 'REMOTE-MAIN', 'SUB-1'))
+      return { isError: false, data: harness.rows }
+    })
+    renderPage()
+    clickButton('수정')
+    typeInTextarea(mainTextarea(), 'LOCAL-MAIN')
+    harness.bumpList?.(makeRow1SubOverride(2, 'REMOTE-MAIN', 'SUB-1'))
+    await act(async () => {
+      await Promise.resolve()
+    })
+    await act(async () => {
+      clickButton('저장')
+    })
+    const alertBodies = harness.showAlert.mock.calls.map(call => String(call[0]?.content ?? ''))
+    expect(alertBodies.some(body => body.includes('REMOTE-MAIN') && body.includes('LOCAL-MAIN'))).toBe(
+      true,
+    )
+  })
+
   it('같은 필드 동시 수정 시 재확인 전에는 PUT하지 않는다', async () => {
     harness.saveMutateAsync.mockResolvedValue(makeRows(9, 'SAVED'))
     harness.refetch.mockImplementation(async () => {
@@ -420,6 +441,113 @@ describe('GlobalValuePage 편집·충돌 흐름', () => {
       await Promise.resolve()
     })
     expect(harness.saveMutateAsync).toHaveBeenCalledTimes(1)
+  })
+
+  it('timeout 이후 GET 실패 다음 저장 시 GET 재시도로 복구한다', async () => {
+    const timeoutError = new AxiosError('timeout', 'ECONNABORTED')
+    harness.saveMutateAsync.mockRejectedValueOnce(timeoutError)
+    harness.refetch
+      .mockResolvedValueOnce({ isError: true, data: undefined })
+      .mockImplementationOnce(async () => {
+        harness.bumpList?.(makeRow1SubOverride(3, 'RECOVERED', 'SUB-1'))
+        return { isError: false, data: harness.rows }
+      })
+    renderPage()
+    clickButton('수정')
+    typeInTextarea(mainTextarea(), 'RECOVERED')
+    await act(async () => {
+      clickButton('저장')
+      await Promise.resolve()
+    })
+    await act(async () => {
+      clickButton('저장')
+      await Promise.resolve()
+    })
+    expect(harness.refetch).toHaveBeenCalledTimes(2)
+    expect(harness.showSaveCompletedAlert).toHaveBeenCalledTimes(1)
+    expect(harness.saveMutateAsync).toHaveBeenCalledTimes(1)
+  })
+
+  it('앞뒤 공백 draft가 trim 저장된 경우 중복 PUT 없이 완료한다', async () => {
+    const timeoutError = new AxiosError('timeout', 'ECONNABORTED')
+    harness.saveMutateAsync.mockRejectedValueOnce(timeoutError)
+    harness.refetch.mockImplementationOnce(async () => {
+      harness.bumpList?.(makeRow1SubOverride(2, 'TRIMMED', 'SUB-1'))
+      return { isError: false, data: harness.rows }
+    })
+    renderPage()
+    clickButton('수정')
+    typeInTextarea(mainTextarea(), '  TRIMMED  ')
+    await act(async () => {
+      clickButton('저장')
+      await Promise.resolve()
+    })
+    expect(harness.saveMutateAsync).toHaveBeenCalledTimes(1)
+    expect(harness.showSaveCompletedAlert).toHaveBeenCalledTimes(1)
+  })
+
+  it('결과 확인 GET 진행 중 입력·취소·중복 저장이 차단된다', async () => {
+    const timeoutError = new AxiosError('timeout', 'ECONNABORTED')
+    harness.saveMutateAsync.mockRejectedValueOnce(timeoutError)
+    let resolveRefetch: ((value: { isError: boolean; data: GlobalValue[] }) => void) | undefined
+    harness.refetch.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          resolveRefetch = resolve
+        }),
+    )
+    renderPage()
+    clickButton('수정')
+    typeInTextarea(mainTextarea(), 'LOCKED')
+    await act(async () => {
+      clickButton('저장')
+      await Promise.resolve()
+    })
+    expect(mainTextarea().disabled).toBe(true)
+  const cancelButton = Array.from(document.querySelectorAll('button')).find(
+      btn => btn.textContent === '취소',
+    )
+    expect(cancelButton?.disabled).toBe(true)
+    resolveRefetch?.({ isError: false, data: makeRow1SubOverride(3, 'LOCKED', 'SUB-1') })
+    await act(async () => {
+      await Promise.resolve()
+    })
+  })
+
+  it('이전 편집 세션의 지연 refetch가 새 편집 세션에 반영되지 않는다', async () => {
+    harness.saveMutateAsync.mockRejectedValueOnce(
+      new AxiosError('conflict', undefined, undefined, undefined, {
+        status: 409,
+        data: {},
+        statusText: 'Conflict',
+        headers: {},
+        config: {} as never,
+      }),
+    )
+    let resolveRefetch: ((value: { isError: boolean; data: GlobalValue[] }) => void) | undefined
+    harness.refetch.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          resolveRefetch = resolve
+        }),
+    )
+    renderPage()
+    clickButton('수정')
+    typeInTextarea(mainTextarea(), 'OLD-SESSION')
+    await act(async () => {
+      clickButton('저장')
+      await Promise.resolve()
+    })
+    resolveRefetch?.({
+      isError: false,
+      data: makeRow1SubOverride(9, 'STALE', 'SUB-1'),
+    })
+    await act(async () => {
+      await Promise.resolve()
+    })
+    clickButton('취소')
+    clickButton('수정')
+    expect(mainTextarea().value).toBe('MAIN-1')
   })
 
   it('timeout 이후 저장되지 않은 경우 재확인 전 PUT하지 않는다', async () => {

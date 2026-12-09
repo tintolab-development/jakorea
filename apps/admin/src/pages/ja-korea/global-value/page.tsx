@@ -18,6 +18,7 @@ import {
   areGlobalValueSaveIntentApplied,
   buildChangedGlobalValueTextPatches,
   createGlobalValueEditSession,
+  detectSameFieldTextConflicts,
   type GlobalValueEditSession,
 } from '@/features/global-value/api/global-value-edit-session'
 import {
@@ -28,10 +29,12 @@ import { GLOBAL_VALUE_PREVIEW_ROWS } from '@/features/global-value/api/preview-r
 import { globalValueQueryKeys } from '@/features/global-value/api/query-keys'
 import { GLOBAL_VALUES_CHANGED_EVENT } from '@/features/global-value/api/store'
 import {
+  buildGlobalValueSameFieldConflictAlertContent,
+  buildGlobalValueSaveReconfirmNotifyFingerprint,
   buildGlobalValueUserEditFingerprint,
   buildGlobalValueVersionDriftFingerprint,
   hasGlobalValueSaveReconfirmBlockers,
-  isAmbiguousGlobalValueSaveTransportError,
+  isAmbiguousGlobalValueSaveOutcomeError,
   isGlobalValueSaveReconfirmArmed,
   shouldNotifyGlobalValueVersionDrift,
   syncEditSessionVersionsFromRows,
@@ -96,27 +99,49 @@ export function GlobalValuePage() {
   const saveReconfirmUserEditFingerprintRef = useRef<string | null>(null)
   const reconfirmRefetchInFlightRef = useRef(false)
   const saveRecoveryBlockedRef = useRef(false)
-  const notifiedDriftFingerprintRef = useRef<string | null>(null)
+  const notifiedReconfirmFingerprintRef = useRef<string | null>(null)
+  const editSessionEpochRef = useRef(0)
   const exitingAfterSuccessfulSaveRef = useRef(false)
+  const [saveVerificationActive, setSaveVerificationActive] = useState(false)
+  const isSaveInteractionLocked = saveMutation.isPending || saveVerificationActive
 
   useInvalidateOnWindowEvent(GLOBAL_VALUES_CHANGED_EVENT, globalValueQueryKeys.lists())
 
-  const notifyVersionDriftOnce = useCallback(
-    (driftFingerprint: string) => {
-      if (!shouldNotifyGlobalValueVersionDrift(notifiedDriftFingerprintRef.current, driftFingerprint)) {
+  const notifySaveReconfirmNeeded = useCallback(
+    (serverRows: GlobalValue[]) => {
+      if (!editSession) return
+      const serverFingerprint = buildGlobalValueVersionDriftFingerprint(serverRows)
+      const conflicts = detectSameFieldTextConflicts(editSession, draftTexts, serverRows)
+      const notifyFingerprint = buildGlobalValueSaveReconfirmNotifyFingerprint(
+        serverFingerprint,
+        conflicts,
+      )
+      if (
+        !shouldNotifyGlobalValueVersionDrift(
+          notifiedReconfirmFingerprintRef.current,
+          notifyFingerprint,
+        )
+      ) {
         return
       }
-      notifiedDriftFingerprintRef.current = driftFingerprint
+      notifiedReconfirmFingerprintRef.current = notifyFingerprint
+      if (conflicts.length > 0) {
+        showAlert({
+          title: '수정 내용 확인 필요',
+          content: buildGlobalValueSameFieldConflictAlertContent(conflicts, draftTexts, serverRows),
+        })
+        return
+      }
       showAlert(VERSION_DRIFT_ALERT)
     },
-    [showAlert],
+    [draftTexts, editSession, showAlert],
   )
 
   useEffect(() => {
     if (!isEditing || !editSession || IS_PREVIEW || saveMutation.isPending) return
     if (exitingAfterSuccessfulSaveRef.current) return
     if (!hasGlobalValueSaveReconfirmBlockers(editSession, draftTexts, rows)) {
-      notifiedDriftFingerprintRef.current = null
+      notifiedReconfirmFingerprintRef.current = null
       saveReconfirmServerFingerprintRef.current = null
       saveReconfirmUserEditFingerprintRef.current = null
       return
@@ -137,8 +162,15 @@ export function GlobalValuePage() {
       saveReconfirmServerFingerprintRef.current = null
       saveReconfirmUserEditFingerprintRef.current = null
     }
-    notifyVersionDriftOnce(serverFingerprint)
-  }, [draftTexts, editSession, isEditing, notifyVersionDriftOnce, rows, saveMutation.isPending])
+    notifySaveReconfirmNeeded(rows)
+  }, [
+    draftTexts,
+    editSession,
+    isEditing,
+    notifySaveReconfirmNeeded,
+    rows,
+    saveMutation.isPending,
+  ])
 
   const handleRowsReorder = useCallback(
     (reorderedRows: GlobalValue[]) => {
@@ -195,12 +227,14 @@ export function GlobalValuePage() {
 
   const handleStartEdit = useCallback(() => {
     if (isMutating || mutationLockRef.current) return
+    editSessionEpochRef.current += 1
     setEditSession(createGlobalValueEditSession(rows))
     setDraftTexts(buildDraftTexts(rows))
     setIsEditing(true)
   }, [isMutating, rows])
 
   const handleCancelEdit = useCallback(() => {
+    editSessionEpochRef.current += 1
     setDraftTexts({})
     setEditSession(null)
     setIsEditing(false)
@@ -208,13 +242,14 @@ export function GlobalValuePage() {
     saveReconfirmUserEditFingerprintRef.current = null
     reconfirmRefetchInFlightRef.current = false
     saveRecoveryBlockedRef.current = false
-    notifiedDriftFingerprintRef.current = null
+    notifiedReconfirmFingerprintRef.current = null
+    setSaveVerificationActive(false)
     exitingAfterSuccessfulSaveRef.current = false
   }, [])
 
   const handleDraftChange = useCallback(
     (id: string, field: 'mainText' | 'subText', value: string) => {
-      if (saveMutation.isPending) return
+      if (isSaveInteractionLocked) return
       saveReconfirmServerFingerprintRef.current = null
       saveReconfirmUserEditFingerprintRef.current = null
       setDraftTexts(prev => ({
@@ -225,17 +260,18 @@ export function GlobalValuePage() {
         },
       }))
     },
-    [saveMutation.isPending]
+    [isSaveInteractionLocked]
   )
 
   const finishSuccessfulEdit = useCallback(() => {
+    editSessionEpochRef.current += 1
     setDraftTexts({})
     setEditSession(null)
     setIsEditing(false)
     saveReconfirmServerFingerprintRef.current = null
     saveReconfirmUserEditFingerprintRef.current = null
     saveRecoveryBlockedRef.current = false
-    notifiedDriftFingerprintRef.current = null
+    notifiedReconfirmFingerprintRef.current = null
     showSaveCompletedAlert()
   }, [])
 
@@ -257,15 +293,41 @@ export function GlobalValuePage() {
     }
   }, [listQuery, showAlert])
 
+  const runVerificationRefetch = useCallback(async (): Promise<GlobalValue[] | null> => {
+    setSaveVerificationActive(true)
+    try {
+      return await armSaveReconfirmAfterRefetch()
+    } finally {
+      setSaveVerificationActive(false)
+    }
+  }, [armSaveReconfirmAfterRefetch])
+
+  const recoverAmbiguousSaveOutcome = useCallback(
+    async (sessionForSave: GlobalValueEditSession, editEpochAtStart: number) => {
+      if (editEpochAtStart !== editSessionEpochRef.current) return
+      const freshRows = await runVerificationRefetch()
+      if (editEpochAtStart !== editSessionEpochRef.current) return
+      if (!freshRows) {
+        saveRecoveryBlockedRef.current = true
+        return
+      }
+      if (areGlobalValueSaveIntentApplied(sessionForSave, draftTexts, freshRows)) {
+        saveRecoveryBlockedRef.current = false
+        finishSuccessfulEdit()
+        return
+      }
+      saveRecoveryBlockedRef.current = false
+      notifySaveReconfirmNeeded(freshRows)
+    },
+    [draftTexts, finishSuccessfulEdit, notifySaveReconfirmNeeded, runVerificationRefetch],
+  )
+
   const handleSave = useCallback(async () => {
     if (isMutating || mutationLockRef.current || !editSession) return
-    if (reconfirmRefetchInFlightRef.current || listQuery.isFetching) return
+    if (reconfirmRefetchInFlightRef.current || saveVerificationActive) return
+    const editEpochAtStart = editSessionEpochRef.current
     if (saveRecoveryBlockedRef.current) {
-      showAlert({
-        title: '저장 확인 필요',
-        content:
-          '저장 결과를 확인할 수 없습니다. 최신 목록 조회가 완료된 뒤 다시 저장해 주세요.',
-      })
+      await recoverAmbiguousSaveOutcome(editSession, editEpochAtStart)
       return
     }
     if (rows.length !== 6) {
@@ -289,11 +351,13 @@ export function GlobalValuePage() {
           saveReconfirmUserEditFingerprintRef.current,
         )
       ) {
-        notifyVersionDriftOnce(serverFingerprint)
-        const freshRows = await armSaveReconfirmAfterRefetch()
+        const freshRows = await runVerificationRefetch()
+        if (editEpochAtStart !== editSessionEpochRef.current) return
         if (!freshRows) return
         rowsForSave = freshRows
-        saveReconfirmServerFingerprintRef.current = buildGlobalValueVersionDriftFingerprint(freshRows)
+        notifySaveReconfirmNeeded(freshRows)
+        saveReconfirmServerFingerprintRef.current =
+          buildGlobalValueVersionDriftFingerprint(freshRows)
         saveReconfirmUserEditFingerprintRef.current = userEditFingerprint
         return
       }
@@ -301,7 +365,7 @@ export function GlobalValuePage() {
       setEditSession(sessionForSave)
       saveReconfirmServerFingerprintRef.current = null
       saveReconfirmUserEditFingerprintRef.current = null
-      notifiedDriftFingerprintRef.current = null
+      notifiedReconfirmFingerprintRef.current = null
     }
     const hasBlank = rowsForSave.some(row => {
       const draft = draftTexts[row.id]
@@ -328,7 +392,7 @@ export function GlobalValuePage() {
         error instanceof GlobalValueVersionConflictError ||
         isOptimisticLockConflictError(error) ||
         (axios.isAxiosError(error) && error.response?.status === 409)
-      const isAmbiguousOutcome = isAmbiguousGlobalValueSaveTransportError(error)
+      const isAmbiguousOutcome = isAmbiguousGlobalValueSaveOutcomeError(error)
       showAlert({
         title: isConflict ? '저장 충돌' : '저장 실패',
         content: isConflict
@@ -338,11 +402,11 @@ export function GlobalValuePage() {
             : 'JA Global Value 저장에 실패했습니다. 변경 내용을 확인한 뒤 다시 시도해 주세요.',
       })
       if (isConflict) {
-        notifyVersionDriftOnce(buildGlobalValueVersionDriftFingerprint(rows))
         saveReconfirmServerFingerprintRef.current = null
         saveReconfirmUserEditFingerprintRef.current = null
-        void armSaveReconfirmAfterRefetch().then(freshRows => {
-          if (!freshRows || !editSession) return
+        void runVerificationRefetch().then(freshRows => {
+          if (editEpochAtStart !== editSessionEpochRef.current || !freshRows || !editSession) return
+          notifySaveReconfirmNeeded(freshRows)
           saveReconfirmServerFingerprintRef.current =
             buildGlobalValueVersionDriftFingerprint(freshRows)
           saveReconfirmUserEditFingerprintRef.current = buildGlobalValueUserEditFingerprint(
@@ -351,20 +415,9 @@ export function GlobalValuePage() {
           )
         })
       } else if (isAmbiguousOutcome) {
-        saveRecoveryBlockedRef.current = true
         saveReconfirmServerFingerprintRef.current = null
         saveReconfirmUserEditFingerprintRef.current = null
-        const freshRows = await armSaveReconfirmAfterRefetch()
-        if (!freshRows) {
-          return
-        }
-        if (areGlobalValueSaveIntentApplied(sessionForSave, draftTexts, freshRows)) {
-          saveRecoveryBlockedRef.current = false
-          finishSuccessfulEdit()
-          return
-        }
-        saveRecoveryBlockedRef.current = false
-        notifyVersionDriftOnce(buildGlobalValueVersionDriftFingerprint(freshRows))
+        await recoverAmbiguousSaveOutcome(sessionForSave, editEpochAtStart)
       } else {
         void listQuery.refetch()
       }
@@ -373,15 +426,17 @@ export function GlobalValuePage() {
       exitingAfterSuccessfulSaveRef.current = false
     }
   }, [
-    armSaveReconfirmAfterRefetch,
     draftTexts,
     editSession,
     finishSuccessfulEdit,
     isMutating,
     listQuery,
-    notifyVersionDriftOnce,
+    notifySaveReconfirmNeeded,
+    recoverAmbiguousSaveOutcome,
     rows,
+    runVerificationRefetch,
     saveMutation,
+    saveVerificationActive,
     showAlert,
   ])
 
@@ -442,7 +497,7 @@ export function GlobalValuePage() {
                 layout="fixed"
                 // 줄바꿈만큼 늘어남(hug, 상한 없음) — 같은 행 다른 칸은 표 공통 fill로 높이 맞춤
                 autoSize={{ minRows: 1 }}
-                disabled={saveMutation.isPending}
+                disabled={isSaveInteractionLocked}
                 value={value}
                 onChange={e => handleDraftChange(record.id, 'mainText', e.target.value)}
                 placeholder="메인 텍스트를 입력해 주세요"
@@ -470,7 +525,7 @@ export function GlobalValuePage() {
                 layout="fixed"
                 // 줄바꿈만큼 늘어남(hug, 상한 없음) — 같은 행 다른 칸은 표 공통 fill로 높이 맞춤
                 autoSize={{ minRows: 1 }}
-                disabled={saveMutation.isPending}
+                disabled={isSaveInteractionLocked}
                 value={value}
                 onChange={e => handleDraftChange(record.id, 'subText', e.target.value)}
                 placeholder="서브 텍스트를 입력해 주세요"
@@ -486,7 +541,7 @@ export function GlobalValuePage() {
         },
       },
     ],
-    [draftTexts, handleDraftChange, handleToggleActive, isEditing, isMutating, saveMutation.isPending]
+    [draftTexts, handleDraftChange, handleToggleActive, isEditing, isMutating, isSaveInteractionLocked]
   )
 
   if (!IS_PREVIEW && listQuery.isError && !isEditing) {
@@ -525,7 +580,7 @@ export function GlobalValuePage() {
                   size="h40"
                   type="button"
                   onClick={handleCancelEdit}
-                  disabled={saveMutation.isPending}
+                  disabled={isSaveInteractionLocked}
                 >
                   취소
                 </CmsButton>
@@ -533,8 +588,8 @@ export function GlobalValuePage() {
                   variant="primary"
                   size="h40"
                   type="button"
-                  loading={saveMutation.isPending}
-                  disabled={saveMutation.isPending || isMutating || listQuery.isFetching}
+                  loading={isSaveInteractionLocked}
+                  disabled={isSaveInteractionLocked || isMutating || listQuery.isFetching}
                   onClick={() => {
                     void handleSave()
                   }}
