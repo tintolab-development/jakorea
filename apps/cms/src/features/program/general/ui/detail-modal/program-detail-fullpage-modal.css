@@ -176,10 +176,13 @@
   max-width: 100%;
 }
 
-/* 참여 기관 상세 — 바깥 info-tab 추가 하단 패딩 제거 (content 52px만 사용) */
+/* 참여 기관 상세·신청 목록(리스트 뷰) — 바깥 info-tab 추가 하단 패딩 제거 (content 52px만 사용) */
 .program-detail-fullpage-modal__info-tab:has(.school-detail-fullpage-view),
 .program-detail-fullpage-modal__info-tab:has(.ujat-education-progress-institution-detail),
-.program-detail-fullpage-modal__info-tab:has(.program-status-participating) {
+.program-detail-fullpage-modal__info-tab:has(.program-status-participating),
+.program-detail-fullpage-modal__info-tab:has(
+    .applicant-details__filter-table-layout:not(.filter-table-layout--calendar-view)
+  ) {
   padding-bottom: 0;
 }
 

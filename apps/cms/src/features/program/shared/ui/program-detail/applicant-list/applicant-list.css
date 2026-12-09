@@ -31,6 +31,13 @@
   padding-bottom: 24px;
 }
 
+/* 리스트 뷰: 표가 화면 남은 높이를 채우므로 표 아래 여백은 상세 본문 공통 52px만 둔다 */
+.applicant-details
+  .applicant-details__filter-table-layout:not(.filter-table-layout--calendar-view)
+  .filter-table-layout__table {
+  padding-bottom: 0;
+}
+
 .applicant-details
   .applicant-details__filter-table-layout
   .filter-table-layout__toolbar-actions
