@@ -1,16 +1,20 @@
 import type { GlobalValue, GlobalValueTextPatch } from '@/entities/global-value/model/types';
 import { getJAKoreaHomepageAdminAPIJAKoreaSubset } from '@/shared/api/generated/ja-korea/ja-korea-api';
+import { assertGlobalValuesBulkContract } from './global-value-bulk-contract';
 import { mapGlobalValueResponseToDomain, toGlobalValueBulkRequest } from './mappers';
 function jaKoreaApi() {
     return getJAKoreaHomepageAdminAPIJAKoreaSubset();
 }
 async function listRemoteGlobalValues(): Promise<GlobalValue[]> {
     const response = await jaKoreaApi().globalValues();
-    return (response ?? [])
+    const rows = (response ?? [])
         .map(mapGlobalValueResponseToDomain)
         .sort((a, b) => a.sortOrder - b.sortOrder);
+    assertGlobalValuesBulkContract(rows);
+    return rows;
 }
 async function putRemoteGlobalValues(rows: GlobalValue[]): Promise<GlobalValue[]> {
+    assertGlobalValuesBulkContract(rows);
     const updated = await jaKoreaApi().updateGlobalValues(toGlobalValueBulkRequest(rows));
     return (updated ?? [])
         .map(mapGlobalValueResponseToDomain)

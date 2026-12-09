@@ -51,6 +51,8 @@ export function GlobalValuePage() {
   const reorderMutation = useReorderGlobalValues()
   const setActiveMutation = useSetGlobalValueActive()
   const saveMutation = useSaveGlobalValues()
+  const isMutating =
+    reorderMutation.isPending || setActiveMutation.isPending || saveMutation.isPending
   const [previewRows, setPreviewRows] = useState<GlobalValue[]>(() => [
     ...GLOBAL_VALUE_PREVIEW_ROWS,
   ])
@@ -66,6 +68,7 @@ export function GlobalValuePage() {
 
   const handleRowsReorder = useCallback(
     (reorderedRows: GlobalValue[]) => {
+      if (isMutating) return
       if (IS_PREVIEW) {
         setPreviewRows(reorderedRows.map((row, index) => ({ ...row, sortOrder: index + 1 })))
         return
@@ -78,11 +81,12 @@ export function GlobalValuePage() {
         void listQuery.refetch()
       })
     },
-    [listQuery, reorderMutation, showAlert]
+    [isMutating, listQuery, reorderMutation, showAlert]
   )
 
   const handleToggleActive = useCallback(
     (id: string, isActive: boolean) => {
+      if (isMutating) return
       if (IS_PREVIEW) {
         setPreviewRows(prev => prev.map(row => (row.id === id ? { ...row, isActive } : row)))
         return
@@ -95,7 +99,7 @@ export function GlobalValuePage() {
         void listQuery.refetch()
       })
     },
-    [listQuery, setActiveMutation, showAlert]
+    [isMutating, listQuery, setActiveMutation, showAlert]
   )
 
   const handleStartEdit = useCallback(() => {
@@ -122,6 +126,14 @@ export function GlobalValuePage() {
   )
 
   const handleSave = useCallback(async () => {
+    if (rows.length !== 6) {
+      showAlert({
+        title: '저장 불가',
+        content: 'JA Global Value는 6개 항목이 모두 있어야 저장할 수 있습니다.',
+      })
+      void listQuery.refetch()
+      return
+    }
     const hasBlank = rows.some(row => {
       const draft = draftTexts[row.id]
       return !(draft?.mainText ?? row.mainText).trim() || !(draft?.subText ?? row.subText).trim()
@@ -144,10 +156,12 @@ export function GlobalValuePage() {
     } catch {
       showAlert({
         title: '저장 실패',
-        content: 'JA Global Value 저장에 실패했습니다. 다시 시도해 주세요.',
+        content:
+          'JA Global Value 저장에 실패했습니다. 최신 목록을 다시 불러온 뒤 변경 내용을 확인해 주세요.',
       })
+      void listQuery.refetch()
     }
-  }, [draftTexts, rows, saveMutation, showAlert])
+  }, [draftTexts, listQuery, rows, saveMutation, showAlert])
 
   const columns = useMemo<ColumnsType<GlobalValue>>(
     () => [
@@ -176,6 +190,7 @@ export function GlobalValuePage() {
         render: (_value, record) => (
           <Switch
             checked={record.isActive}
+            disabled={isMutating}
             onChange={checked => handleToggleActive(record.id, checked)}
             aria-label={`${record.mainText} 사용 여부`}
           />
@@ -247,8 +262,28 @@ export function GlobalValuePage() {
         },
       },
     ],
-    [draftTexts, handleDraftChange, handleToggleActive, isEditing]
+    [draftTexts, handleDraftChange, handleToggleActive, isEditing, isMutating]
   )
+
+  if (!IS_PREVIEW && listQuery.isError) {
+    return (
+      <div className="global-value-page">
+        <div className="admin-list-card page-content-error" role="alert">
+          JA Global Value 목록을 불러오지 못했습니다.
+        </div>
+      </div>
+    )
+  }
+
+  if (!IS_PREVIEW && listQuery.isSuccess && rows.length !== 6) {
+    return (
+      <div className="global-value-page">
+        <div className="admin-list-card page-content-error" role="alert">
+          JA Global Value 목록이 6개 항목 계약과 일치하지 않습니다. (현재 {rows.length}개)
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="global-value-page">
