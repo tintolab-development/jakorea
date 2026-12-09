@@ -1,5 +1,5 @@
 import { calendarListItemBackground } from '@/shared/components/calendar/lib/calendar-list-item-background'
-import { Empty } from 'antd'
+import { CalendarListEmptyState } from '@/shared/components/calendar/ui/calendar-list-empty-state'
 import { CmsCheckbox } from '@/shared/ui/cms-checkbox'
 import type { Dayjs } from 'dayjs'
 import type { ApplicantInstructorRow } from '@/features/program/shared/model/applicant-instructor'
@@ -367,7 +367,7 @@ export function ApplicantScheduleList({
         }
       >
         {events.length === 0 ? (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="해당 날짜에 일정이 없습니다" />
+          <CalendarListEmptyState />
         ) : (
           listItems
         )}
@@ -387,7 +387,7 @@ export function ApplicantScheduleList({
           .join(' ')}
       >
         {events.length === 0 ? (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="해당 날짜에 일정이 없습니다" />
+          <CalendarListEmptyState />
         ) : (
           listItems
         )}

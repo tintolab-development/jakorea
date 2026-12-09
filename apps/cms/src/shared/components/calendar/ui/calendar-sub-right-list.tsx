@@ -1,6 +1,6 @@
 import { calendarListItemBackground } from '@/shared/components/calendar/lib/calendar-list-item-background'
 import { useCallback, useMemo, type ComponentType, type Key, type ReactNode } from 'react'
-import { Empty } from 'antd'
+import { CalendarListEmptyState } from './calendar-list-empty-state'
 import type { Dayjs } from 'dayjs'
 import dayjs from 'dayjs'
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter'
@@ -165,7 +165,7 @@ function CalendarSubRightProgramList({
   return (
     <div className={dayPrograms.length === 0 ? 'calendar-list calendar-list--empty' : 'calendar-list'}>
       {dayPrograms.length === 0 ? (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="해당 날짜에 일정이 없습니다" />
+        <CalendarListEmptyState />
       ) : (
         dayPrograms.map(program => {
           const status = getProgramDayScheduleEventStatus(program, selectedDate)
@@ -231,7 +231,7 @@ function CalendarSubRightInstitutionApplicationList({
       }
     >
       {rows.length === 0 ? (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="해당 날짜에 일정이 없습니다" />
+        <CalendarListEmptyState />
       ) : (
         rows.map(row => {
           const colors = resolveRowColors?.(row) ?? SCHEDULE_COLORS[0]
@@ -299,25 +299,22 @@ export type CalendarSubRightGeneralInstitutionApplicationListProps = {
     row: CalendarGeneralInstitutionApplicationListRow
   ) => ScheduleColorPair | undefined
   toolbar?: ReactNode
-  emptyDescription?: string
 }
 
 function CalendarListShell({
   toolbar,
   isEmpty,
-  emptyDescription = '해당 날짜에 일정이 없습니다',
   children,
 }: {
   toolbar?: ReactNode
   isEmpty: boolean
-  emptyDescription?: string
   children: ReactNode
 }) {
   if (!toolbar) {
     return (
       <div className={isEmpty ? 'calendar-list calendar-list--empty' : 'calendar-list'}>
         {isEmpty ? (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyDescription} />
+          <CalendarListEmptyState />
         ) : (
           children
         )}
@@ -337,7 +334,7 @@ function CalendarListShell({
           .join(' ')}
       >
         {isEmpty ? (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyDescription} />
+          <CalendarListEmptyState />
         ) : (
           children
         )}
@@ -353,7 +350,6 @@ export function CalendarSubRightGeneralInstitutionApplicationList({
   onRowClick,
   resolveRowColors,
   toolbar,
-  emptyDescription,
 }: CalendarSubRightGeneralInstitutionApplicationListProps) {
   const selectedSet = useMemo(() => new Set(selectedRowKeys.map(String)), [selectedRowKeys])
 
@@ -373,11 +369,7 @@ export function CalendarSubRightGeneralInstitutionApplicationList({
   )
 
   return (
-    <CalendarListShell
-      toolbar={toolbar}
-      isEmpty={rows.length === 0}
-      emptyDescription={emptyDescription}
-    >
+    <CalendarListShell toolbar={toolbar} isEmpty={rows.length === 0}>
       {rows.map(row => {
         const colors = resolveRowColors?.(row) ?? SCHEDULE_COLORS[0]
         return (
@@ -608,7 +600,7 @@ export function CalendarSubRightGeneralProgramEventList({
   return (
     <div className={dayEvents.length === 0 ? 'calendar-list calendar-list--empty' : 'calendar-list'}>
       {dayEvents.length === 0 ? (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="해당 날짜에 일정이 없습니다" />
+        <CalendarListEmptyState />
       ) : (
         dayEvents.map(event => {
           const colors = resolveEventColors?.(event) ?? SCHEDULE_COLORS[0]
@@ -683,7 +675,7 @@ export function CalendarSubRightVolunteerInterviewList({
   return (
     <div className={rows.length === 0 ? 'calendar-list calendar-list--empty' : 'calendar-list'}>
       {rows.length === 0 ? (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="해당 날짜에 일정이 없습니다" />
+        <CalendarListEmptyState />
       ) : (
         rows.map(row => {
           const colors = resolveRowColors?.(row) ?? SCHEDULE_COLORS[0]
@@ -741,7 +733,7 @@ export function CalendarSubRightVolunteerInterview2List({
   return (
     <div className={rows.length === 0 ? 'calendar-list calendar-list--empty' : 'calendar-list'}>
       {rows.length === 0 ? (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="해당 날짜에 일정이 없습니다" />
+        <CalendarListEmptyState />
       ) : (
         rows.map(row => {
           const colors = resolveRowColors?.(row) ?? SCHEDULE_COLORS[0]
@@ -813,7 +805,7 @@ export function CalendarSubRightSettlementList({
       }
     >
       {dayRows.length === 0 ? (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="해당 날짜에 정산이 없습니다" />
+        <CalendarListEmptyState />
       ) : (
         dayRows.map(row => {
           const colors = resolveRowColors?.(row) ?? settlementEventStatusColorPair(row.status)

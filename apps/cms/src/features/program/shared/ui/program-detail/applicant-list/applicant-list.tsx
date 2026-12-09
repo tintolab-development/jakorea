@@ -1160,19 +1160,6 @@ export function ApplicantList({
     [tableData, menu, institutionList, instructorColumnPreset]
   )
 
-  const institutionCalendarScheduleEmptyHint =
-    menu === 'institutions' && tableData.length > 0 && applicantCalendarEvents.length === 0
-      ? '신청은 있으나 교육 일정(preferredEducationSchedules·requested-schedules)이 없어 캘린더에 표시할 수 없습니다.'
-      : undefined
-
-  const instructorCalendarScheduleEmptyHint =
-    menu === 'instructors' &&
-    instructorColumnPreset === 'general-detail' &&
-    tableData.length > 0 &&
-    applicantCalendarEvents.length === 0
-      ? '신청은 있으나 배정 확정된 기관 교육 일정이 없어 캘린더에 표시할 수 없습니다.'
-      : undefined
-
   const showInstitutionDetail =
     selectedItem != null && menu === 'institutions' && 'schoolName' in selectedItem
   const showInstructorDetail =
@@ -2798,9 +2785,6 @@ export function ApplicantList({
                   showInstructorActivityWithdrawn={isGeneralOrganizationInstructorList}
                   program={program}
                   events={applicantCalendarEvents}
-                  scheduleListEmptyDescription={
-                    instructorCalendarScheduleEmptyHint ?? institutionCalendarScheduleEmptyHint
-                  }
                   loading={applicationsLoading}
                   selectedRowKeys={selectedRowKeys}
                   onSelectionChange={setSelectedRowKeys}

@@ -42,8 +42,6 @@ import {
   type IndividualInstructorCalendarCardRow,
 } from './individual-instructor-calendar-card'
 
-const EMPTY_SCHEDULES_DESCRIPTION = '신청한 교육 일정이 없습니다.'
-
 function toCalendarApprovalStatus(status: string | undefined): ApprovalStatusKey {
   if (status === 'approved' || status === 'rejected' || status === 'pending') return status
   return 'pending'
@@ -216,7 +214,6 @@ export function IndividualInstructorApplicationsCalendar({
       calendarGranularity={calendarGranularity}
       onCalendarGranularityChange={onCalendarGranularityChange}
       renderListItem={renderListItem}
-      emptyDescription={EMPTY_SCHEDULES_DESCRIPTION}
       loading={loading || (schedulesQuery.isPending && schedulesQuery.fetchStatus !== 'idle')}
     />
   )
