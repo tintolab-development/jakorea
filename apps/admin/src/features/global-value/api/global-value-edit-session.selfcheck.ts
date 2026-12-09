@@ -30,12 +30,26 @@ assert.equal(
   true,
 )
 
-const patches = buildChangedGlobalValueTextPatches(session, {
-  '1': { mainText: 'A2', subText: 'SUB' },
-  '2': { mainText: 'B', subText: 'sub-b' },
-})
+const patches = buildChangedGlobalValueTextPatches(
+  session,
+  {
+    '1': { mainText: 'A2', subText: 'SUB' },
+    '2': { mainText: 'B', subText: 'sub-b' },
+  },
+  baseline,
+)
 assert.deepEqual(patches, [{ id: '1', mainText: 'A2', subText: 'SUB' }])
 
-assert.deepEqual(buildChangedGlobalValueTextPatches(session, {}), [])
+const serverMerged = baseline.map(row =>
+  row.id === '1' ? { ...row, version: 4, subText: 'SERVER_SUB' } : row,
+)
+const mergedPatches = buildChangedGlobalValueTextPatches(
+  session,
+  { '1': { mainText: 'A2', subText: 'SUB' } },
+  serverMerged,
+)
+assert.deepEqual(mergedPatches, [{ id: '1', mainText: 'A2', subText: 'SERVER_SUB' }])
+
+assert.deepEqual(buildChangedGlobalValueTextPatches(session, {}, baseline), [])
 
 console.log('global-value-edit-session selfcheck: ok')

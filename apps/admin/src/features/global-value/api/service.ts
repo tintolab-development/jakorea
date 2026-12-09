@@ -87,9 +87,9 @@ export type SaveGlobalValuesServiceInput = {
 export async function saveGlobalValuesService(
   input: SaveGlobalValuesServiceInput,
 ): Promise<GlobalValue[]> {
-  const patches = buildChangedGlobalValueTextPatches(input.session, input.draftTexts)
   const current = await listRemoteGlobalValues()
   assertGlobalValueVersionSnapshot(input.session.versionsById, current)
+  const patches = buildChangedGlobalValueTextPatches(input.session, input.draftTexts, current)
   if (patches.length === 0) {
     return current
   }
