@@ -1,0 +1,5 @@
+/* CMS 미리보기(iframe) 전용 — CMS가 iframe 높이를 내용 높이에 맞추므로 화면 높이 기준 최소 높이를 끈다 */
+html[data-platform-preview] body,
+html[data-platform-preview] #root {
+  min-height: 0;
+}
