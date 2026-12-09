@@ -13,6 +13,7 @@ const harness = vi.hoisted(() => ({
   savePending: false,
   saveMutateAsync: vi.fn(),
   refetch: vi.fn(),
+  listFetching: false,
 }))
 
 function makeRows(version: number, mainPrefix = 'MAIN'): GlobalValue[] {
@@ -48,6 +49,7 @@ vi.mock('@/features/global-value/api/hooks', () => ({
       return {
         data: harness.rows,
         isLoading: false,
+        isFetching: harness.listFetching,
         isSuccess: true,
         isError: false,
         refetch: harness.refetch,
@@ -142,6 +144,12 @@ function mainTextarea(): HTMLTextAreaElement {
   return el
 }
 
+function makeRow1SubOverride(version: number, mainText: string, subText: string): GlobalValue[] {
+  const rows = makeRows(version)
+  rows[0] = { ...rows[0]!, mainText, subText }
+  return rows
+}
+
 function typeInTextarea(node: HTMLTextAreaElement, value: string) {
   act(() => {
     const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set
@@ -159,8 +167,10 @@ describe('GlobalValuePage 편집·충돌 흐름', () => {
     harness.saveMutateAsync.mockReset()
     harness.refetch.mockReset()
     harness.savePending = false
+    harness.listFetching = false
     harness.refetch.mockImplementation(async () => {
       harness.bumpList?.(makeRows(5, 'REMOTE'))
+      return { isError: false, data: harness.rows }
     })
   })
 
@@ -232,7 +242,6 @@ describe('GlobalValuePage 편집·충돌 흐름', () => {
     })
     await act(async () => {
       clickButton('저장')
-      await Promise.resolve()
     })
     expect(harness.saveMutateAsync).not.toHaveBeenCalled()
     await act(async () => {
@@ -299,5 +308,144 @@ describe('GlobalValuePage 편집·충돌 흐름', () => {
       await Promise.resolve()
     })
     expect(mainTextarea().value).toBe('LOCAL-CONFLICT')
+  })
+
+  it('version 확인 후 서버 version이 바뀌면 재확인 승인이 무효화된다', async () => {
+    harness.saveMutateAsync.mockResolvedValue(makeRows(9, 'SAVED'))
+    renderPage()
+    clickButton('수정')
+    typeInTextarea(mainTextarea(), 'FP-TEST')
+    harness.bumpList?.(makeRows(4, 'REMOTE'))
+    await act(async () => {
+      await Promise.resolve()
+    })
+    await act(async () => {
+      clickButton('저장')
+    })
+    await act(async () => {
+      harness.bumpList?.(makeRows(6, 'REMOTE'))
+    })
+    await act(async () => {
+      clickButton('저장')
+    })
+    expect(harness.saveMutateAsync).not.toHaveBeenCalled()
+  })
+
+  it('같은 필드 동시 수정 시 재확인 전에는 PUT하지 않는다', async () => {
+    harness.saveMutateAsync.mockResolvedValue(makeRows(9, 'SAVED'))
+    harness.refetch.mockImplementation(async () => {
+      harness.bumpList?.(makeRow1SubOverride(5, 'REMOTE-MAIN', 'SUB-1'))
+      return { isError: false, data: harness.rows }
+    })
+    renderPage()
+    clickButton('수정')
+    typeInTextarea(mainTextarea(), 'SAME-FIELD')
+    harness.bumpList?.(makeRow1SubOverride(2, 'REMOTE-MAIN', 'SUB-1'))
+    await act(async () => {
+      await Promise.resolve()
+    })
+    await act(async () => {
+      clickButton('저장')
+    })
+    expect(harness.saveMutateAsync).not.toHaveBeenCalled()
+    await act(async () => {
+      clickButton('저장')
+      await Promise.resolve()
+    })
+    expect(harness.saveMutateAsync).toHaveBeenCalledTimes(1)
+  })
+
+  it('refetch 진행 중에는 저장 클릭이 PUT을 발생시키지 않는다', async () => {
+    harness.refetch.mockImplementation(
+      () =>
+        new Promise(resolve => {
+          setTimeout(() => {
+            harness.bumpList?.(makeRows(5, 'REMOTE'))
+            resolve({ isError: false, data: harness.rows })
+          }, 40)
+        }),
+    )
+    harness.saveMutateAsync.mockResolvedValue(makeRows(9, 'SAVED'))
+    renderPage()
+    clickButton('수정')
+    typeInTextarea(mainTextarea(), 'REFETCH-BLOCK')
+    harness.bumpList?.(makeRows(4, 'REMOTE'))
+    await act(async () => {
+      await Promise.resolve()
+    })
+    harness.listFetching = true
+    harness.bumpList?.(makeRows(4, 'REMOTE'))
+    await act(async () => {
+      clickButton('저장')
+      await Promise.resolve()
+    })
+    expect(harness.saveMutateAsync).not.toHaveBeenCalled()
+    harness.listFetching = false
+    harness.bumpList?.(makeRows(4, 'REMOTE'))
+  })
+
+  it('timeout 이후 서버에 반영된 경우 중복 PUT 없이 저장 완료 처리한다', async () => {
+    const timeoutError = new AxiosError('timeout', 'ECONNABORTED')
+    harness.saveMutateAsync.mockRejectedValueOnce(timeoutError)
+    harness.refetch.mockImplementationOnce(async () => {
+      harness.bumpList?.(makeRow1SubOverride(3, 'SAVED-MAIN', 'SUB-1'))
+      return { isError: false, data: harness.rows }
+    })
+    renderPage()
+    clickButton('수정')
+    typeInTextarea(mainTextarea(), 'SAVED-MAIN')
+    await act(async () => {
+      clickButton('저장')
+      await Promise.resolve()
+    })
+    expect(harness.saveMutateAsync).toHaveBeenCalledTimes(1)
+    expect(harness.showSaveCompletedAlert).toHaveBeenCalledTimes(1)
+    expect(document.body.textContent).not.toContain('취소')
+  })
+
+  it('timeout 이후 GET 실패 시 draft를 유지하고 재저장을 차단한다', async () => {
+    const timeoutError = new AxiosError('timeout', 'ECONNABORTED')
+    harness.saveMutateAsync.mockRejectedValueOnce(timeoutError)
+    harness.refetch.mockResolvedValueOnce({ isError: true, data: undefined })
+    renderPage()
+    clickButton('수정')
+    typeInTextarea(mainTextarea(), 'TIMEOUT-BLOCK')
+    await act(async () => {
+      clickButton('저장')
+      await Promise.resolve()
+    })
+    expect(mainTextarea().value).toBe('TIMEOUT-BLOCK')
+    await act(async () => {
+      clickButton('저장')
+      await Promise.resolve()
+    })
+    expect(harness.saveMutateAsync).toHaveBeenCalledTimes(1)
+  })
+
+  it('timeout 이후 저장되지 않은 경우 재확인 전 PUT하지 않는다', async () => {
+    const timeoutError = new AxiosError('timeout', 'ECONNABORTED')
+    harness.saveMutateAsync.mockRejectedValueOnce(timeoutError)
+    harness.refetch.mockImplementationOnce(async () => {
+      harness.bumpList?.(makeRow1SubOverride(4, 'MAIN-1', 'SUB-1'))
+      return { isError: false, data: harness.rows }
+    })
+    renderPage()
+    clickButton('수정')
+    typeInTextarea(mainTextarea(), 'NOT-APPLIED')
+    await act(async () => {
+      clickButton('저장')
+      await Promise.resolve()
+    })
+    expect(harness.saveMutateAsync).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      clickButton('저장')
+    })
+    expect(harness.saveMutateAsync).toHaveBeenCalledTimes(1)
+    harness.saveMutateAsync.mockResolvedValueOnce(makeRows(8, 'OK'))
+    await act(async () => {
+      clickButton('저장')
+      await Promise.resolve()
+    })
+    expect(harness.saveMutateAsync).toHaveBeenCalledTimes(2)
   })
 })
