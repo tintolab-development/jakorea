@@ -88,12 +88,31 @@ export type HistorySelectionState = {
   year: number
 }
 
+function historyPeriodById(
+  periodId: string,
+  historyByYear: Readonly<Record<number, HistoryYearData>>,
+): HistoryPeriod | undefined {
+  if (periodId === '2026-now') {
+    return {
+      id: '2026-now',
+      label: '2026 ~ Now',
+      years: nowHistoryPeriodYears(historyByYear),
+    }
+  }
+  return HISTORY_PERIODS_BEFORE_NOW.find(item => item.id === periodId)
+}
+
 export function resolveHistoryYearInPeriod(
   periodId: string,
   preferredYear: number,
   historyByYear: Readonly<Record<number, HistoryYearData>>,
 ): number {
-  if (historyByYear[preferredYear] != null) return preferredYear
+  const period = historyPeriodById(periodId, historyByYear)
+  if (!period) return resolveYearForPeriod(periodId, historyByYear)
+  const yearInPeriod = period.years.includes(preferredYear)
+  if (yearInPeriod && historyByYear[preferredYear] != null) {
+    return preferredYear
+  }
   return resolveYearForPeriod(periodId, historyByYear)
 }
 
@@ -141,10 +160,7 @@ export function resolveYearForPeriod(
   periodId: string,
   historyByYear: Readonly<Record<number, HistoryYearData>>,
 ): number {
-  const period =
-    periodId === '2026-now'
-      ? { id: '2026-now', label: '2026 ~ Now', years: nowHistoryPeriodYears(historyByYear) }
-      : HISTORY_PERIODS_BEFORE_NOW.find(item => item.id === periodId)
+  const period = historyPeriodById(periodId, historyByYear)
   if (!period) return DEFAULT_HISTORY_YEAR
   const withData = period.years.find(year => historyByYear[year] != null)
   return withData ?? period.years[0] ?? DEFAULT_HISTORY_YEAR

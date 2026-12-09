@@ -46,9 +46,24 @@ assert.deepEqual(syncHistorySelectionOnDataChange(afterDelete2028, { periodId: '
   periodId: '2026-now',
   year: 2027,
 })
-assert.deepEqual(syncHistorySelectionOnDataChange(mixed, { periodId: '2021-2025', year: 2020 }), {
+assert.equal(resolveHistoryYearInPeriod('2021-2025', 2020, mixed), 2024)
+
+const historyInvariant = syncHistorySelectionOnDataChange(mixed, {
   periodId: '2021-2025',
   year: 2020,
 })
+assert.deepEqual(historyInvariant, {
+  periodId: '2021-2025',
+  year: 2024,
+})
+const historyInvariantPass =
+  historyInvariant.periodId === '2021-2025' && historyInvariant.year === 2024
+console.log(
+  `H02_HISTORY_PERIOD_INVARIANT=${historyInvariantPass ? 'PASS' : 'FAIL'}`,
+  JSON.stringify(historyInvariant),
+)
+if (!historyInvariantPass) {
+  process.exit(1)
+}
 
 console.log('achievement-data selfcheck: ok')
