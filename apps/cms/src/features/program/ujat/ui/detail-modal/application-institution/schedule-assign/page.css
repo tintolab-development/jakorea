@@ -127,9 +127,9 @@
   max-width: none;
 }
 
+/* 시안 14981:832632 — 막대는 공통 1×13px 그대로, 셀렉트와의 간격만 양옆 16px */
 .ujat-schedule-assign-date-block__school-inputs .detail-info-form-inputs-separator {
-  height: 36px;
-  margin: 0 12px;
+  margin: 0 16px;
 }
 
 .ujat-schedule-assign-date-block__total-hint {
