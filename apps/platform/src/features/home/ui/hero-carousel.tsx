@@ -175,16 +175,22 @@ export function HeroCarousel({ slides: slidesProp, autoplayMs = HOME_HERO_AUTOPL
 
       <div className={styles.inner}>
         <div className={styles.copy}>
-          <p className={styles.eyebrow}>{activeSlide.eyebrow}</p>
-          <h1 className={styles.title}>
-            {titleLines.map((line, lineIndex) => (
-              <span className={styles.titleLine} key={`${line}-${lineIndex}`}>
-                {lineIndex > 0 ? <br /> : null}
-                {line}
-              </span>
-            ))}
-          </h1>
-          <p className={styles.description}>{activeSlide.description}</p>
+          {activeSlide.eyebrow ? (
+            <p className={styles.eyebrow}>{activeSlide.eyebrow}</p>
+          ) : null}
+          {titleLines.length > 0 ? (
+            <h1 className={styles.title}>
+              {titleLines.map((line, lineIndex) => (
+                <span className={styles.titleLine} key={`${line}-${lineIndex}`}>
+                  {lineIndex > 0 ? <br /> : null}
+                  {line}
+                </span>
+              ))}
+            </h1>
+          ) : null}
+          {activeSlide.description ? (
+            <p className={styles.description}>{activeSlide.description}</p>
+          ) : null}
         </div>
 
         <div className={styles.controls}>

@@ -155,6 +155,33 @@ const escapedTitle = mergePublicMainWithFallback(
   fallback,
 )
 assert.deepEqual(escapedTitle.heroes[0]?.titleLines, ['첫줄', '둘째줄'])
+assert.equal(escapedTitle.heroes[0]?.eyebrow, '')
+assert.equal(escapedTitle.heroes[0]?.description, '')
+
+const heroCopies = mergePublicMainWithFallback(
+  {
+    heroes: [
+      { id: 3, displayOrder: 3, topText: ' ', mainTitle: '\\n', bottomText: '' },
+      { id: 1, displayOrder: 1, topText: '상단 A', mainTitle: '제목 A', bottomText: '하단 A', imageUrl: '/a.png', linkUrl: 'https://example.com/a' },
+      { id: 2, displayOrder: 2, topText: '상단 B', mainTitle: '', bottomText: '하단 B', imageUrl: '/b.png' },
+      { id: 4, displayOrder: 4, mainTitle: '제목 D', bottomText: '첫줄\n둘째줄' },
+      { id: 5, displayOrder: 5, topText: '상단 E', mainTitle: '제목 E' },
+    ],
+  },
+  fallback,
+).heroes
+assert.deepEqual(heroCopies.map(slide => [slide.id, slide.eyebrow, slide.titleLines, slide.description]), [
+  ['hero-1', '상단 A', ['제목 A'], '하단 A'],
+  ['hero-2', '상단 B', [], '하단 B'],
+  ['hero-3', '', [], ''],
+  ['hero-4', '', ['제목 D'], '첫줄\n둘째줄'],
+  ['hero-5', '상단 E', ['제목 E'], ''],
+])
+assert.equal(heroCopies[0]?.imageUrl, '/a.png')
+assert.equal(heroCopies[0]?.href, 'https://example.com/a')
+assert.equal(heroCopies[0]?.external, true)
+assert.equal(heroCopies[2]?.imageUrl, fallback.heroes[0]?.imageUrl)
+assert.deepEqual(mergePublicMainWithFallback(null, fallback).heroes, fallback.heroes)
 assert.equal(merged.heroes[0]?.href, '/about')
 assert.equal(merged.heroes[0]?.external, false)
 assert.equal(merged.educationTitle, '원격 교육 제목')

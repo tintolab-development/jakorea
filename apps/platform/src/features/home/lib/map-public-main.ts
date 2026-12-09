@@ -27,7 +27,8 @@ import { partnerRowsFromOrderedLogos } from './split-partner-logo-rows.ts'
  *     → `[]`이거나 생략이면 **빈 목록**. mock을 되살리지 않는다.
  *   - 프로그램 카드는 public main이 아니라 CMS `GET /api/portal/programs` 를 쓴다.
  *   - 기간 만료·문구 없는 행은 제외. 남은 게 0이면 빈 목록.
- *   - 스칼라(제목·유튜브·CTA·실적 숫자)만 빈 값이면 필드 단위 fallback.
+ *   - 히어로의 미입력 문구는 비노출. 해당 배너의 다른 필드와 전체 fallback은 유지.
+ *   - 그 외 스칼라(제목·유튜브·CTA·실적 숫자)의 기존 필드 단위 fallback 유지.
  */
 function readString(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined
@@ -131,9 +132,9 @@ function mapHeroes(
     const href = link ? parseHomeHref(link) : undefined
     return {
       id: hero.id != null ? `hero-${hero.id}` : seed.id,
-      eyebrow: readMultiline(hero.topText) ?? seed.eyebrow,
-      titleLines: mainTitle ? splitTitleLines(mainTitle) : seed.titleLines,
-      description: readMultiline(hero.bottomText) ?? seed.description,
+      eyebrow: readMultiline(hero.topText) ?? '',
+      titleLines: mainTitle ? splitTitleLines(mainTitle) : [],
+      description: readMultiline(hero.bottomText) ?? '',
       placeholderBackground: seed.placeholderBackground,
       imageUrl: readString(hero.imageUrl) ?? seed.imageUrl,
       href: href?.href,
