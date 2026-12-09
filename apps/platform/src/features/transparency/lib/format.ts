@@ -11,7 +11,7 @@ export function formatFinanceTableTotalPercent(totalRatio: number | undefined): 
   if (typeof totalRatio !== 'number' || !Number.isFinite(totalRatio)) {
     return '0.00%'
   }
-  if (totalRatio >= 99.99 && totalRatio < 100) {
+  if (totalRatio >= 99.99 && totalRatio <= 100) {
     return '100.0%'
   }
   return `${totalRatio.toFixed(2)}%`

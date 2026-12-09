@@ -97,13 +97,22 @@ const chartSlice = {
   colorHex: '#01a1af',
 }
 
-const tableSlice = {
+const tableSliceA = {
   id: 2,
-  itemName: '표 전용',
-  ratio: 100.99,
-  amount: 6_685_750_267,
+  itemName: '표 항목 A',
+  ratio: 60.5,
+  amount: 4_044_879_911,
   displayOrder: 1,
   colorHex: '#285f74',
+}
+
+const tableSliceB = {
+  id: 3,
+  itemName: '표 항목 B',
+  ratio: 40.49,
+  amount: 2_640_870_356,
+  displayOrder: 2,
+  colorHex: '#01a1af',
 }
 
 const expenseChartSlice = {
@@ -116,14 +125,34 @@ const expenseChartSlice = {
   expenseCategory: 'DIRECT_PROGRAM' as const,
 }
 
-const expenseTableSlice = {
+const expenseTableDirectA = {
   id: 11,
-  itemName: '지출 표',
-  ratio: 50,
-  amount: 3_000_000_000,
+  itemName: '직접사업비 A',
+  ratio: 35,
+  amount: 2_104_454_626,
   displayOrder: 1,
   colorHex: '#285f74',
   expenseCategory: 'DIRECT_PROGRAM' as const,
+}
+
+const expenseTableDirectB = {
+  id: 12,
+  itemName: '직접사업비 B',
+  ratio: 15,
+  amount: 901_909_125,
+  displayOrder: 2,
+  colorHex: '#01a1af',
+  expenseCategory: 'DIRECT_PROGRAM' as const,
+}
+
+const expenseTableOther = {
+  id: 13,
+  itemName: '간접비',
+  ratio: 48,
+  amount: 2_886_360_908,
+  displayOrder: 3,
+  colorHex: '#9ca3af',
+  expenseCategory: 'OTHER' as const,
 }
 
 const splitFinance = mapPublicTransparency({
@@ -137,7 +166,7 @@ const splitFinance = mapPublicTransparency({
     view: 'TABLE',
     totalAmount: 6_685_750_267,
     totalRatio: 100.99,
-    items: [tableSlice],
+    items: [tableSliceA, tableSliceB],
   },
   expenseChart: {
     view: 'CHART',
@@ -150,20 +179,31 @@ const splitFinance = mapPublicTransparency({
     totalAmount: 6_012_724_659,
     totalRatio: 113,
     directProgramRatio: 50,
-    directProgramAmount: 3_000_000_000,
-    items: [expenseTableSlice],
+    directProgramAmount: 3_006_363_751,
+    otherRatio: 48,
+    otherAmount: 2_886_360_908,
+    items: [expenseTableDirectA, expenseTableDirectB, expenseTableOther],
   },
 })
 
 assert.equal(splitFinance.revenueChartSummary.totalAmount, 6_685_750_266)
 assert.equal(splitFinance.revenueTableSummary.totalAmount, 6_685_750_267)
 assert.equal(splitFinance.revenueChartSummary.slices[0]?.label, '그래프 전용')
-assert.equal(splitFinance.revenueTableSummary.slices[0]?.label, '표 전용')
+assert.equal(splitFinance.revenueTableSummary.slices[0]?.label, '표 항목 A')
+assert.equal(splitFinance.revenueTableSummary.slices[1]?.label, '표 항목 B')
 assert.equal(splitFinance.expenseChartSummary.totalAmount, 6_012_724_646)
 assert.equal(splitFinance.expenseTableSummary.totalAmount, 6_012_724_659)
 assert.equal(splitFinance.expenseChartSummary.slices[0]?.amount, 6_012_724_646)
 assert.equal(splitFinance.expenseTableSummary.totalRatio, 113)
-assert.deepEqual(splitFinance.revenueOrder, [String(tableSlice.id)])
+assert.deepEqual(splitFinance.revenueOrder, [String(tableSliceA.id), String(tableSliceB.id)])
+
+const expenseGroups = splitFinance.expenseGroups
+assert.equal(expenseGroups.length, 2)
+const directGroup = expenseGroups.find(group => group.id === 'direct')
+assert.equal(directGroup?.subtotal.amount, 3_006_363_751)
+assert.equal(directGroup?.rows.length, 2)
+const indirectGroup = expenseGroups.find(group => group.id === 'indirect')
+assert.equal(indirectGroup?.subtotal.amount, 2_886_360_908)
 
 const emptyChart = mapPublicTransparency({
   incomeTable: { totalAmount: 100, items: [{ id: 1, itemName: 'A', ratio: 100, amount: 100 }] },
@@ -179,6 +219,15 @@ const nearHundred = mapPublicTransparency({
   },
 })
 assert.equal(formatFinanceTableTotalPercent(nearHundred.revenueTableSummary.totalRatio), '100.0%')
+
+const exactHundred = mapPublicTransparency({
+  incomeTable: {
+    totalAmount: 100,
+    totalRatio: 100,
+    items: [{ id: 1, itemName: 'A', ratio: 100, amount: 100 }],
+  },
+})
+assert.equal(formatFinanceTableTotalPercent(exactHundred.revenueTableSummary.totalRatio), '100.0%')
 assert.equal(formatFinanceTableTotalPercent(100.99), '100.99%')
 assert.equal(formatFinanceTableTotalPercent(113), '113.00%')
 
