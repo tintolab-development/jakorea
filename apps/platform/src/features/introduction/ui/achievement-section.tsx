@@ -7,7 +7,7 @@ import {
   ACHIEVEMENT_SECTION_TITLE,
   ACHIEVEMENT_TAB_ITEMS,
   filterAchievementRecords,
-  HISTORY_PERIODS,
+  historyPeriodsForView,
   resolveHistorySelection,
   resolveYearForPeriod,
   type AchievementRecordItem,
@@ -35,18 +35,19 @@ const RECORDS_COLUMNS: Record<
 }
 
 function HistoryPeriodNav({
+  periods,
   activePeriodId,
   activeYear,
   onPeriodSelect,
   onYearSelect,
 }: {
+  periods: readonly { id: string; label: string; years: readonly number[] }[]
   activePeriodId: string
   activeYear: number
   onPeriodSelect: (periodId: string) => void
   onYearSelect: (year: number) => void
 }) {
-  const activePeriod =
-    HISTORY_PERIODS.find(period => period.id === activePeriodId) ?? HISTORY_PERIODS[0]!
+  const activePeriod = periods.find(period => period.id === activePeriodId) ?? periods[0]!
 
   const renderYearItems = (years: readonly number[]) =>
     years.map(year => {
@@ -70,7 +71,7 @@ function HistoryPeriodNav({
   return (
     <nav className={styles.historyNav} aria-label="연혁 기간">
       <div className={styles.periodNav}>
-        {HISTORY_PERIODS.map(period => {
+        {periods.map(period => {
           const isPeriodActive = period.id === activePeriodId
           return (
             <div
@@ -162,6 +163,7 @@ function HistoryContent({
 }: {
   historyByYear: Readonly<Record<number, HistoryYearData>>
 }) {
+  const periods = useMemo(() => historyPeriodsForView(historyByYear), [historyByYear])
   const initialSelection = resolveHistorySelection(historyByYear)
   const [activePeriodId, setActivePeriodId] = useState(initialSelection.periodId)
   const [activeYear, setActiveYear] = useState(initialSelection.year)
@@ -174,6 +176,7 @@ function HistoryContent({
   return (
     <div className={styles.historyLayout}>
       <HistoryPeriodNav
+        periods={periods}
         activePeriodId={activePeriodId}
         activeYear={activeYear}
         onPeriodSelect={handlePeriodSelect}

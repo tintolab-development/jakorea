@@ -61,8 +61,11 @@ import {
   showUpdateCompletedAlert,
 } from '@/shared/ui'
 
-const YEAR_OPTIONS = Array.from({ length: 20 }, (_, i) => {
-  const y = 2026 - i
+const YEAR_FILTER_MIN = 1900
+const YEAR_FILTER_MAX = 2200
+
+const YEAR_OPTIONS = Array.from({ length: YEAR_FILTER_MAX - YEAR_FILTER_MIN + 1 }, (_, i) => {
+  const y = YEAR_FILTER_MAX - i
   return { label: `${y}년`, value: String(y) }
 })
 

@@ -45,16 +45,50 @@ export const ACHIEVEMENT_SEARCH_PLACEHOLDER = '제목, 내용으로 검색해 �
 export const DEFAULT_HISTORY_PERIOD_ID = '2016-2020'
 export const DEFAULT_HISTORY_YEAR = 2020
 
-export const HISTORY_PERIODS: readonly HistoryPeriod[] = [
-  { id: '2026-now', label: '2026 ~ Now', years: [2026] },
+const HISTORY_PERIODS_BEFORE_NOW: readonly HistoryPeriod[] = [
   { id: '2021-2025', label: '2021 ~ 2025', years: [2025, 2024, 2023, 2022, 2021] },
   { id: '2016-2020', label: '2016 ~ 2020', years: [2020, 2019, 2018, 2017, 2016] },
   { id: '2011-2015', label: '2011 ~ 2015', years: [2015, 2014, 2013, 2012, 2011] },
   { id: '2002-2010', label: '2002 ~ 2010', years: [2010, 2009, 2008, 2007, 2006, 2005, 2004, 2003, 2002] },
 ] as const
 
+export const NOW_HISTORY_PERIOD_START_YEAR = 2026
+
+export const HISTORY_PERIODS: readonly HistoryPeriod[] = [
+  { id: '2026-now', label: '2026 ~ Now', years: [NOW_HISTORY_PERIOD_START_YEAR] },
+  ...HISTORY_PERIODS_BEFORE_NOW,
+] as const
+
+/** 공개 연혁 데이터 기준 2026~Now 구간 연도 (내림차순). 데이터 없으면 2026만. */
+export function nowHistoryPeriodYears(
+  historyByYear: Readonly<Record<number, HistoryYearData>>,
+): readonly number[] {
+  const years = Object.keys(historyByYear)
+    .map(Number)
+    .filter(year => year >= NOW_HISTORY_PERIOD_START_YEAR)
+    .sort((a, b) => b - a)
+  return years.length > 0 ? years : [NOW_HISTORY_PERIOD_START_YEAR]
+}
+
+export function historyPeriodsForView(
+  historyByYear: Readonly<Record<number, HistoryYearData>>,
+): readonly HistoryPeriod[] {
+  return [
+    {
+      id: '2026-now',
+      label: '2026 ~ Now',
+      years: nowHistoryPeriodYears(historyByYear),
+    },
+    ...HISTORY_PERIODS_BEFORE_NOW,
+  ]
+}
+
 export function findHistoryPeriodId(year: number): string {
-  return HISTORY_PERIODS.find(period => period.years.includes(year))?.id ?? DEFAULT_HISTORY_PERIOD_ID
+  if (year >= NOW_HISTORY_PERIOD_START_YEAR) return '2026-now'
+  return (
+    HISTORY_PERIODS_BEFORE_NOW.find(period => period.years.includes(year))?.id ??
+    DEFAULT_HISTORY_PERIOD_ID
+  )
 }
 
 export function latestHistoryYear(
@@ -78,7 +112,10 @@ export function resolveYearForPeriod(
   periodId: string,
   historyByYear: Readonly<Record<number, HistoryYearData>>,
 ): number {
-  const period = HISTORY_PERIODS.find(item => item.id === periodId)
+  const period =
+    periodId === '2026-now'
+      ? { id: '2026-now', label: '2026 ~ Now', years: nowHistoryPeriodYears(historyByYear) }
+      : HISTORY_PERIODS_BEFORE_NOW.find(item => item.id === periodId)
   if (!period) return DEFAULT_HISTORY_YEAR
   const withData = period.years.find(year => historyByYear[year] != null)
   return withData ?? period.years[0] ?? DEFAULT_HISTORY_YEAR
