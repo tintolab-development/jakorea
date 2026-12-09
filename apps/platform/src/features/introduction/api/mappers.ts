@@ -5,10 +5,7 @@
  */
 
 import type { AchievementRecordItem, HistoryYearData } from '../lib/achievement-data.ts'
-import {
-  GLOBAL_VALUE_HARDCODED_ROWS,
-  type GlobalValueItem,
-} from '../lib/global-value-data.ts'
+import type { GlobalValueItem } from '../lib/global-value-data.ts'
 import {
   JA_WORLDWIDE_GLOBAL_LINK,
   JA_WORLDWIDE_STAT,
@@ -64,10 +61,7 @@ export function toDisplayLines(text: string): string[] {
   const trimmed = text.trim()
   if (!trimmed) return []
   if (trimmed.includes('\n')) {
-    return trimmed
-      .split(/\n/)
-      .map(line => line.trim())
-      .filter(Boolean)
+    return trimmed.split(/\n/).map(line => line.trimEnd())
   }
   return [trimmed]
 }
@@ -88,7 +82,7 @@ function mapHero(row: PublicIntroductionResponse | undefined): IntroductionHeroC
 
   return {
     introLines: toDisplayLines(intro),
-    introMobile: intro.replace(/\s+/g, ' ').trim(),
+    introMobile: intro,
     messageLines: toDisplayLines(message),
     inspiringTitleLines: toDisplayLines(inspiringTitle),
     inspiringDescriptionLines: toDisplayLines(inspiringDescription),
@@ -275,11 +269,7 @@ export function mapPublicOrganization(
 ): IntroductionPageContent {
   return {
     hero: mapHero(response.introduction),
-    /**
-     * 홈페이지 Admin 항목 관리 연동 전까지 FE 하드코딩 6항목.
-     * 연동 시 `mapGlobalValues(response.globalValues)`로 교체한다.
-     */
-    globalValues: mapGlobalValues(GLOBAL_VALUE_HARDCODED_ROWS),
+    globalValues: mapGlobalValues(response.globalValues),
     worldwide: mapWorldwide(response.worldwide),
     historyByYear: mapHistoryByYear(response.history),
     awards: mapAwards(response.awards),
@@ -290,7 +280,6 @@ export function mapPublicOrganization(
 
 /**
  * 소개·Worldwide·연혁·수상·인증·BI 중 하나라도 있으면 본문을 그린다.
- * Global Value는 FE 하드코딩이라 서버 콘텐츠 유무 판단에서 뺀다(Admin 연동 시 다시 포함).
  */
 export function hasOrganizationContent(
   content: IntroductionPageContent | null | undefined,
@@ -308,6 +297,7 @@ export function hasOrganizationContent(
   )
   return Boolean(
     hasHero ||
+      content.globalValues.length > 0 ||
       content.worldwide.description ||
       Object.keys(content.historyByYear).length ||
       content.awards.length ||

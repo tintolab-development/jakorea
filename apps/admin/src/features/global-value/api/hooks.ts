@@ -1,27 +1,61 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { GlobalValue, GlobalValueTextPatch } from '@/entities/global-value/model/types'
+import type { GlobalValue } from '@/entities/global-value/model/types'
+import type { GlobalValueEditSession } from './global-value-edit-session'
 import { shouldUseGlobalValueRemoteApi } from './capabilities'
+import {
+  captureGlobalValueListQueryEpoch,
+  invalidateGlobalValueListQueryEpoch,
+  resolveGlobalValueListAfterFetch,
+} from './global-value-list-query-guard'
 import { globalValueQueryKeys } from './query-keys'
 import {
   listGlobalValuesService,
   reorderGlobalValuesService,
   saveGlobalValuesService,
   setGlobalValueActiveService,
+  type SaveGlobalValuesServiceInput,
 } from './service'
+import type { GlobalValueVersionSnapshot } from './global-value-version-snapshot'
 
 function source(): 'remote' | 'local' {
   return shouldUseGlobalValueRemoteApi() ? 'remote' : 'local'
 }
 
-function cachedList(queryClient: ReturnType<typeof useQueryClient>): GlobalValue[] | undefined {
-  return queryClient.getQueryData<GlobalValue[]>(globalValueQueryKeys.list(source()))
+function listQueryKey() {
+  return globalValueQueryKeys.list(source())
+}
+
+async function cancelActiveListQueries(queryClient: ReturnType<typeof useQueryClient>) {
+  await queryClient.cancelQueries({ queryKey: listQueryKey() })
+}
+
+export async function beginGlobalValueListMutation(queryClient: ReturnType<typeof useQueryClient>) {
+  invalidateGlobalValueListQueryEpoch()
+  await cancelActiveListQueries(queryClient)
+}
+
+export function commitGlobalValueListCache(
+  queryClient: ReturnType<typeof useQueryClient>,
+  rows: GlobalValue[],
+) {
+  invalidateGlobalValueListQueryEpoch()
+  queryClient.setQueryData(listQueryKey(), rows)
 }
 
 export function useGlobalValuesList(enabled = true) {
+  const queryClient = useQueryClient()
   const dataSource = source()
   return useQuery({
     queryKey: globalValueQueryKeys.list(dataSource),
-    queryFn: () => listGlobalValuesService(),
+    queryFn: async () => {
+      const epochAtStart = captureGlobalValueListQueryEpoch()
+      const rows = await listGlobalValuesService()
+      return resolveGlobalValueListAfterFetch(
+        epochAtStart,
+        rows,
+        queryClient.getQueryData<GlobalValue[]>(listQueryKey()),
+      )
+    },
     enabled,
     staleTime: dataSource === 'remote' ? 30_000 : Number.POSITIVE_INFINITY,
     retry: dataSource === 'remote' ? 1 : false,
@@ -31,11 +65,14 @@ export function useGlobalValuesList(enabled = true) {
 export function useReorderGlobalValues() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (orderedIds: string[]) =>
-      reorderGlobalValuesService(orderedIds, cachedList(queryClient)),
+    mutationFn: (input: { orderedIds: string[]; versionSnapshot: GlobalValueVersionSnapshot }) =>
+      reorderGlobalValuesService(input),
     retry: false,
+    onMutate: async () => {
+      await beginGlobalValueListMutation(queryClient)
+    },
     onSuccess: rows => {
-      queryClient.setQueryData(globalValueQueryKeys.list(source()), rows)
+      commitGlobalValueListCache(queryClient, rows)
     },
   })
 }
@@ -43,11 +80,17 @@ export function useReorderGlobalValues() {
 export function useSetGlobalValueActive() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
-      setGlobalValueActiveService(id, isActive, cachedList(queryClient)),
+    mutationFn: (input: {
+      id: string
+      isActive: boolean
+      versionSnapshot: GlobalValueVersionSnapshot
+    }) => setGlobalValueActiveService(input),
     retry: false,
+    onMutate: async () => {
+      await beginGlobalValueListMutation(queryClient)
+    },
     onSuccess: rows => {
-      queryClient.setQueryData(globalValueQueryKeys.list(source()), rows)
+      commitGlobalValueListCache(queryClient, rows)
     },
   })
 }
@@ -55,11 +98,15 @@ export function useSetGlobalValueActive() {
 export function useSaveGlobalValues() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (patches: GlobalValueTextPatch[]) =>
-      saveGlobalValuesService(patches, cachedList(queryClient)),
+    mutationFn: (input: SaveGlobalValuesServiceInput) => saveGlobalValuesService(input),
     retry: false,
+    onMutate: async () => {
+      await beginGlobalValueListMutation(queryClient)
+    },
     onSuccess: rows => {
-      queryClient.setQueryData(globalValueQueryKeys.list(source()), rows)
+      commitGlobalValueListCache(queryClient, rows)
     },
   })
 }
+
+export type { SaveGlobalValuesServiceInput, GlobalValueEditSession }
