@@ -3,6 +3,7 @@ import { useIntersectionObserver } from '@/shared/hooks/use-intersection-observe
 import { usePrefersReducedMotion } from '@/shared/hooks/use-prefers-reduced-motion'
 import { useHomeMain } from '../api/use-home-main'
 import { AnimatedStatNumber } from './animated-stat-number'
+import { DESIGNED_PERFORMANCE_BOTTOM_TEXT, splitPerformanceBottomText } from '../lib/map-public-main'
 import styles from './achievement-section.module.css'
 
 export function AchievementSection() {
@@ -74,8 +75,12 @@ export function AchievementSection() {
           </div>
         ) : null}
 
-        {performanceBottomText ? (
-          <p className={`${styles.closing} ${styles.closingRemote}`}>{performanceBottomText}</p>
+        {performanceBottomText && performanceBottomText !== DESIGNED_PERFORMANCE_BOTTOM_TEXT ? (
+          <p className={`${styles.closing} ${styles.closingRemote}`}>
+            {splitPerformanceBottomText(performanceBottomText).map(part =>
+              part.emphasized ? <strong key={part.text}>{part.text}</strong> : part.text
+            )}
+          </p>
         ) : (
           <p className={styles.closing}>
             학생들이 <strong>스스로 미래를 설계</strong>하도록

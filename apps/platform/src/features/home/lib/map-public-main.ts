@@ -73,15 +73,24 @@ function overlayStat(
   return { ...fallback, value: formatCount(count) }
 }
 
-function normalizeBottomText(value: string | undefined, fallback: string | null): string | null {
-  if (!value) return fallback
-  const compact = value.replace(/\s+/g, '')
-  const fallbackCompact = (fallback ?? '').replace(/\s+/g, '')
-  if (fallbackCompact && compact === fallbackCompact) return null
-  const designed =
-    '학생들이스스로미래를설계하도록전국200여개지역의JA네트워크가함께합니다'
-  if (compact === designed) return null
-  return value
+/** 기존 시안의 정확한 두 줄 문구. 같은 줄바꿈일 때 기존 JSX를 유지한다. */
+export const DESIGNED_PERFORMANCE_BOTTOM_TEXT =
+  '학생들이 스스로 미래를 설계하도록\n전국 200여개 지역의 JA 네트워크가 함께합니다'
+
+const performanceEmphasisPattern = new RegExp(
+  '(' + ['스스로미래를설계', 'JA네트워크가함께'].map(text => [...text].join('\\s*')).join('|') + ')',
+  'u',
+)
+
+/** 공백을 무시한 비교는 기존 강조 적용 여부에만 사용하고 원문은 절대 대체하지 않는다. */
+export function splitPerformanceBottomText(value: string): { text: string; emphasized: boolean }[] {
+  if (value.replace(/\s+/g, '') !== DESIGNED_PERFORMANCE_BOTTOM_TEXT.replace(/\s+/g, '')) {
+    return [{ text: value, emphasized: false }]
+  }
+  return value.split(performanceEmphasisPattern).map((text, index) => ({
+    text,
+    emphasized: index % 2 === 1,
+  }))
 }
 
 function formatPublishedAtLabel(iso: string): string {
@@ -305,10 +314,8 @@ export function mergePublicMainWithFallback(
     highlight: fallback.highlight
       ? overlayStat(fallback.highlight, remote.performance?.youthBeneficiaryCount)
       : null,
-    performanceBottomText: normalizeBottomText(
-      readString(remote.performance?.bottomText),
-      fallback.performanceBottomText,
-    ),
+    performanceBottomText:
+      readMultiline(remote.performance?.bottomText) ?? fallback.performanceBottomText,
     partnerRows: mapPartnerRows(remote.sponsors),
     donationTitle: readString(remote.donation?.title) ?? fallback.donationTitle,
     donationCta1: mapDonationCta(
