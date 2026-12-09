@@ -166,6 +166,13 @@ interface ParagraphDatePickerBaseProps {
   disabledDate?: (date: Dayjs) => boolean
   /** 사업 운영 기간 입력란 — 등록 위저드 기간 제약을 적용하지 않는다. */
   excludeBusinessPeriodConstraint?: boolean
+  /**
+   * 기간 값이 있을 때 바꿀 수 없는 끝(예: 이미 시작된 모집의 시작일).
+   * 트리거는 기간 칸 하나 그대로 두고, 팝오버에서 해당 날짜·시간 칸을 비활성으로 보이며
+   * 반대편 끝만 고를 수 있다(시작 고정이면 시작일 이전, 종료 고정이면 종료일 이후 날짜는 비활성).
+   * [설정] 시 고정된 끝은 원래 값 그대로 돌려준다.
+   */
+  lockedRangeEdge?: 'start' | 'end'
 }
 
 interface ParagraphDatePickerRangeProps extends ParagraphDatePickerBaseProps {
@@ -306,6 +313,7 @@ interface ParagraphDatePickerSingleInnerProps {
   lockPeriodToggleOn?: boolean
   disableTimeInputs?: boolean
   initialPopoverRange?: [Dayjs, Dayjs] | null
+  lockedRangeEdge?: 'start' | 'end'
 }
 
 function ParagraphDatePickerSingleInner({
@@ -336,6 +344,7 @@ function ParagraphDatePickerSingleInner({
   lockPeriodToggleOn = false,
   disableTimeInputs = false,
   initialPopoverRange = null,
+  lockedRangeEdge,
 }: ParagraphDatePickerSingleInnerProps) {
   const triggerRef = useRef<HTMLDivElement>(null)
   const panelId = useId()
@@ -382,6 +391,23 @@ function ParagraphDatePickerSingleInner({
   const [awaitingSecondRangePick, setAwaitingSecondRangePick] = useState(false)
   /** [설정]으로 확정된 기간 — 트리거에 시작/종료 UI 표시 */
   const [surfaceRange, setSurfaceRange] = useState<[Dayjs, Dayjs] | null>(null)
+  /** 이번에 연 팝오버에서 고정된 기간 끝과 그 값 — `lockedRangeEdge` + 저장된 기간이 있을 때만 */
+  const [openRangeLock, setOpenRangeLock] = useState<{
+    edge: 'start' | 'end'
+    value: Dayjs
+  } | null>(null)
+  /** 고정된 끝 너머 날짜는 비활성, 고정된 날짜 자체는 바깥 제약과 무관하게 보이게 둔다 */
+  const effectiveDisabledDate = useMemo(() => {
+    if (openRangeLock == null) return disabledDate
+    const { edge, value: lockedValue } = openRangeLock
+    return (date: Dayjs) => {
+      if (edge === 'start' ? date.isBefore(lockedValue, 'day') : date.isAfter(lockedValue, 'day')) {
+        return true
+      }
+      if (date.isSame(lockedValue, 'day')) return false
+      return disabledDate?.(date) === true
+    }
+  }, [disabledDate, openRangeLock])
   /** 마지막 [설정] 시 시간 토글이 켜져 있었는지 — 트리거에 날짜+시간 인풋 표시 */
   const [surfaceAppliedWithTime, setSurfaceAppliedWithTime] = useState(false)
   /** 마지막 [설정] 시 기간 토글 ON — 잠금 해제 시 팝오버 복원용 */
@@ -546,7 +572,10 @@ function ParagraphDatePickerSingleInner({
     if (locked) return
 
     const allowSurfaceRestore = presetMode === 'period' || presetMode === 'schedule' || customizable
+    // 끝 하나가 고정되면 저장된 기간을 그대로 열어야 고정값을 지킬 수 있다(지난 날짜라도).
+    const rangeLockApplies = lockedRangeEdge != null && surfaceRange != null
     const surfaceHasDisabledDate =
+      !rangeLockApplies &&
       surfaceRange != null &&
       disabledDate != null &&
       (disabledDate(surfaceRange[0]) || disabledDate(surfaceRange[1]))
@@ -684,17 +713,40 @@ function ParagraphDatePickerSingleInner({
     if (periodToggleLocked || lockPeriodToggleOn) setPeriodOn(true)
     setExplicitRangeFieldFocus(null)
     setAwaitingSecondRangePick(false)
+    if (useSurface && rangeLockApplies && lockedRangeEdge != null) {
+      const editableEdge = lockedRangeEdge === 'start' ? 'end' : 'start'
+      setOpenRangeLock({
+        edge: lockedRangeEdge,
+        value: lockedRangeEdge === 'start' ? surfaceRange![0] : surfaceRange![1],
+      })
+      setRangeFocus(editableEdge)
+      setExplicitRangeFieldFocus(editableEdge)
+      const editableDay = editableEdge === 'end' ? surfaceRange![1] : surfaceRange![0]
+      setDraft(editableDay)
+      setCalendarMonth(editableDay.startOf('month'))
+    } else {
+      setOpenRangeLock(null)
+    }
     setOpen(true)
   }
 
   const handleRangeFocusChange = useCallback((focus: 'start' | 'end') => {
+    if (openRangeLock?.edge === focus) return
     setRangeFocus(focus)
     setExplicitRangeFieldFocus(focus)
     setAwaitingSecondRangePick(false)
-  }, [])
+  }, [openRangeLock])
+
+  /** 고정된 끝은 팝오버에서 무엇을 골랐든 원래 값으로 돌려준다 */
+  const keepLockedRangeEdge = (range: [Dayjs, Dayjs]): [Dayjs, Dayjs] => {
+    if (openRangeLock == null) return range
+    return openRangeLock.edge === 'start'
+      ? [openRangeLock.value, range[1]]
+      : [range[0], openRangeLock.value]
+  }
 
   const handleApply = () => {
-    const isDisabled = (date: Dayjs) => disabledDate?.(date) === true
+    const isDisabled = (date: Dayjs) => effectiveDisabledDate?.(date) === true
     if (isRangeCalendarMode) {
       const applyStart = rangeStart.isBefore(rangeEnd, 'day') ? rangeStart : rangeEnd
       const applyEnd = rangeStart.isBefore(rangeEnd, 'day') ? rangeEnd : rangeStart
@@ -707,16 +759,18 @@ function ParagraphDatePickerSingleInner({
       const eDay = rangeStart.isBefore(rangeEnd, 'day') ? rangeEnd : rangeStart
 
       if (disableTimeInputs) {
-        const s = sDay.startOf('day')
-        const e = eDay.startOf('day')
+        const [s, e] = keepLockedRangeEdge([sDay.startOf('day'), eDay.startOf('day')])
         onRangeChange?.([s, e])
         if (onRangeChange == null) onChange(s)
         setSurfaceRange([s, e])
         setSurfaceAppliedWithTime(false)
         setSurfacePeriodOn(true)
       } else if (effectiveTimeOn) {
-        const start = buildTimeFrom24Hour(sDay, parseNum(startHour, 0), parseNum(startMinute, 0))
-        let end = buildTimeFrom24Hour(eDay, parseNum(endHour, 0), parseNum(endMinute, 0))
+        const [start, lockedAwareEnd] = keepLockedRangeEdge([
+          buildTimeFrom24Hour(sDay, parseNum(startHour, 0), parseNum(startMinute, 0)),
+          buildTimeFrom24Hour(eDay, parseNum(endHour, 0), parseNum(endMinute, 0)),
+        ])
+        let end = lockedAwareEnd
         if (lockEndDateToStartDay && sDay.isSame(eDay, 'day') && !end.isAfter(start)) {
           const aligned = alignLockedSameDayEndTime(
             sDay,
@@ -742,8 +796,7 @@ function ParagraphDatePickerSingleInner({
         setSurfaceAppliedWithTime(true)
         setSurfacePeriodOn(true)
       } else {
-        const s = sDay.startOf('day')
-        const e = eDay.endOf('day')
+        const [s, e] = keepLockedRangeEdge([sDay.startOf('day'), eDay.endOf('day')])
         onRangeChange?.([s, e])
         if (onRangeChange == null) onChange(s)
         setSurfaceRange([s, e])
@@ -786,7 +839,7 @@ function ParagraphDatePickerSingleInner({
   }
 
   const handleCalendarSelect = (next: Dayjs) => {
-    if (disabledDate?.(next)) return
+    if (effectiveDisabledDate?.(next)) return
 
     setInvalidTimeRange(false)
     if (isRangeCalendarMode) {
@@ -795,6 +848,14 @@ function ParagraphDatePickerSingleInner({
         setRangeEnd(buildTimeFrom24Hour(next, parseNum(endHour, 0), parseNum(endMinute, 0)))
         setExplicitRangeFieldFocus(null)
         setAwaitingSecondRangePick(false)
+        setRangeFocus('start')
+      } else if (openRangeLock?.edge === 'start') {
+        // 시작 고정 — 달력은 언제나 종료일만 바꾼다.
+        setRangeEnd(buildTimeFrom24Hour(next, parseNum(endHour, 0), parseNum(endMinute, 0)))
+        setRangeFocus('end')
+      } else if (openRangeLock?.edge === 'end') {
+        // 종료 고정 — 달력은 언제나 시작일만 바꾼다.
+        setRangeStart(buildTimeFrom24Hour(next, parseNum(startHour, 0), parseNum(startMinute, 0)))
         setRangeFocus('start')
       } else if (explicitRangeFieldFocus === 'start') {
         const newStart = buildTimeFrom24Hour(next, parseNum(startHour, 0), parseNum(startMinute, 0))
@@ -951,7 +1012,7 @@ function ParagraphDatePickerSingleInner({
         dismissExcludeRef={rootRef}
         panelId={panelId}
         disabled={disabled}
-        disabledDate={disabledDate}
+        disabledDate={effectiveDisabledDate}
         isRangeCalendarMode={isRangeCalendarMode || lockPeriodToggleOn}
         sameDayTimeRange={sameDayTimeRange}
         timeOn={effectiveTimeOn}
@@ -1022,6 +1083,7 @@ function ParagraphDatePickerSingleInner({
           }
         }}
         rangeEndDateDisabled={lockEndDateToStartDay}
+        lockedRangeEdge={openRangeLock?.edge}
         invalidTimeRange={invalidTimeRange}
         showPeriodToggle={showPeriodToggleInFooter}
         showTimeToggle={showTimeToggleInFooter}
@@ -1112,6 +1174,7 @@ function ParagraphDatePickerRangeBridge({
   disabledDate,
   showTimeToggle = true,
   appliedSurfaceWithTime = false,
+  lockedRangeEdge,
 }: {
   rootRef: RefObject<HTMLDivElement | null>
   value: ParagraphRangeValue
@@ -1124,6 +1187,7 @@ function ParagraphDatePickerRangeBridge({
   disabledDate?: (date: Dayjs) => boolean
   showTimeToggle?: boolean
   appliedSurfaceWithTime?: boolean
+  lockedRangeEdge?: 'start' | 'end'
 }) {
   const valueRef = useRef(value)
   valueRef.current = value
@@ -1168,6 +1232,7 @@ function ParagraphDatePickerRangeBridge({
       showTimeToggle={showTimeToggle}
       preferPeriodModeInPopover={false}
       suppressAutoTodayWhenEmpty={false}
+      lockedRangeEdge={lockedRangeEdge}
     />
   )
 }
@@ -1219,6 +1284,7 @@ export function ParagraphDatePicker(props: ParagraphDatePickerProps) {
           disabledDate={composedDisabledDate}
           showTimeToggle={props.showTimeToggle ?? true}
           appliedSurfaceWithTime={props.appliedSurfaceWithTime ?? false}
+          lockedRangeEdge={props.lockedRangeEdge}
         />
       ) : (
         <ParagraphDatePickerSingleInner
@@ -1249,6 +1315,7 @@ export function ParagraphDatePicker(props: ParagraphDatePickerProps) {
           lockPeriodToggleOn={props.mode === 'single' ? Boolean(props.lockPeriodToggleOn) : false}
           disableTimeInputs={props.mode === 'single' ? Boolean(props.disableTimeInputs) : false}
           initialPopoverRange={props.mode === 'single' ? props.initialPopoverRange : null}
+          lockedRangeEdge={props.lockedRangeEdge}
         />
       )}
     </div>

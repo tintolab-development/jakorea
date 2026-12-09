@@ -57,6 +57,11 @@ export type ParagraphDatePickerPopoverProps = {
   invalidTimeRange: boolean
   /** 기간 OFF·ON 고정(같은 날) — 종료일 날짜 인풋은 항상 노출, true면 비활성 */
   rangeEndDateDisabled?: boolean
+  /**
+   * 바꿀 수 없는 기간 끝(이미 시작된 모집의 시작일 등) — 해당 날짜 칸·시간을 비활성으로 두고 선택을 막는다.
+   * 날짜 값은 `rangeStart`/`rangeEnd` 그대로 보인다(`rangeEndDateDisabled`처럼 시작일로 바꾸지 않음).
+   */
+  lockedRangeEdge?: 'start' | 'end'
   showPeriodToggle: boolean
   showTimeToggle?: boolean
   /** 기간 토글 ON 고정. 조작 불가(비활성 ON)로 표시. 기본 false. */
@@ -109,6 +114,7 @@ export function ParagraphDatePickerPopover({
   onEndMinuteChange,
   invalidTimeRange,
   rangeEndDateDisabled = false,
+  lockedRangeEdge,
   showPeriodToggle,
   showTimeToggle = true,
   periodToggleDisabled = false,
@@ -130,6 +136,8 @@ export function ParagraphDatePickerPopover({
     repositionDeps: [isRangeCalendarMode, sameDayTimeRange, timeOn],
   })
   const showRangeDateFields = isRangeCalendarMode || rangeEndDateDisabled
+  const startFieldLocked = lockedRangeEdge === 'start'
+  const endFieldLocked = rangeEndDateDisabled || lockedRangeEdge === 'end'
   const showPeriodToggleControl = showPeriodToggle && !periodToggleDisabled && !disabled
   const showTimeToggleControl = showTimeToggle && !disabled
 
@@ -175,16 +183,22 @@ export function ParagraphDatePickerPopover({
             {showRangeDateFields ? (
               <div className="date-time-picker-popover__fields">
                 <div
-                  className="date-time-picker-popover__field"
-                  onClick={() => onRangeFocusChange('start')}
+                  className={cn(
+                    'date-time-picker-popover__field',
+                    startFieldLocked && 'date-time-picker-popover__field--date-locked'
+                  )}
+                  onClick={() => {
+                    if (!startFieldLocked) onRangeFocusChange('start')
+                  }}
                   onKeyDown={e => {
+                    if (startFieldLocked) return
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault()
                       onRangeFocusChange('start')
                     }
                   }}
-                  role="button"
-                  tabIndex={0}
+                  role={startFieldLocked ? undefined : 'button'}
+                  tabIndex={startFieldLocked ? undefined : 0}
                 >
                   <span className="date-time-picker-popover__field-label">시작일</span>
                   <div
@@ -197,11 +211,14 @@ export function ParagraphDatePickerPopover({
                     <CmsInput
                       className={cn(
                         'date-time-picker-popover__input',
-                        rangeFocus === 'start' && 'date-time-picker-popover__input--active'
+                        !startFieldLocked &&
+                          rangeFocus === 'start' &&
+                          'date-time-picker-popover__input--active'
                       )}
                       width="100%"
                       inputSize={inputSize}
                       readOnly
+                      disabled={disabled || startFieldLocked}
                       allowClear={false}
                       tabIndex={-1}
                       value={formatAppDatepickerDisplay(rangeStart)}
@@ -215,7 +232,7 @@ export function ParagraphDatePickerPopover({
                         onHourChange={onStartHourChange}
                         onMinuteChange={onStartMinuteChange}
                         getPopupContainer={() => popoverRef.current ?? document.body}
-                        disabled={disabled || timeInputsDisabled}
+                        disabled={disabled || timeInputsDisabled || startFieldLocked}
                         hourActive={rangeFocus === 'start'}
                         rowPhase="start"
                       />
@@ -225,20 +242,21 @@ export function ParagraphDatePickerPopover({
                 <div
                   className={cn(
                     'date-time-picker-popover__field',
-                    rangeEndDateDisabled && 'date-time-picker-popover__field--end-date-locked'
+                    rangeEndDateDisabled && 'date-time-picker-popover__field--end-date-locked',
+                    lockedRangeEdge === 'end' && 'date-time-picker-popover__field--date-locked'
                   )}
                   onClick={() => {
-                    if (!rangeEndDateDisabled) onRangeFocusChange('end')
+                    if (!endFieldLocked) onRangeFocusChange('end')
                   }}
                   onKeyDown={e => {
-                    if (rangeEndDateDisabled) return
+                    if (endFieldLocked) return
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault()
                       onRangeFocusChange('end')
                     }
                   }}
-                  role={rangeEndDateDisabled ? undefined : 'button'}
-                  tabIndex={rangeEndDateDisabled ? undefined : 0}
+                  role={endFieldLocked ? undefined : 'button'}
+                  tabIndex={endFieldLocked ? undefined : 0}
                 >
                   <span className="date-time-picker-popover__field-label">종료일</span>
                   <div
@@ -252,14 +270,14 @@ export function ParagraphDatePickerPopover({
                       className={cn(
                         'date-time-picker-popover__input',
                         'date-time-picker-popover__input--end-date',
-                        !rangeEndDateDisabled &&
+                        !endFieldLocked &&
                           rangeFocus === 'end' &&
                           'date-time-picker-popover__input--active'
                       )}
                       width="100%"
                       inputSize={inputSize}
                       readOnly
-                      disabled={disabled || rangeEndDateDisabled}
+                      disabled={disabled || endFieldLocked}
                       allowClear={false}
                       tabIndex={-1}
                       value={formatAppDatepickerDisplay(
@@ -272,7 +290,7 @@ export function ParagraphDatePickerPopover({
                         className="date-time-picker-popover__end-time-wrap"
                         onClick={e => {
                           e.stopPropagation()
-                          onRangeFocusChange('end')
+                          if (lockedRangeEdge !== 'end') onRangeFocusChange('end')
                         }}
                       >
                         <DateTimePickerTimeInlineSelects
@@ -282,7 +300,7 @@ export function ParagraphDatePickerPopover({
                           onHourChange={onEndHourChange}
                           onMinuteChange={onEndMinuteChange}
                           getPopupContainer={() => popoverRef.current ?? document.body}
-                          disabled={disabled || timeInputsDisabled}
+                          disabled={disabled || timeInputsDisabled || lockedRangeEdge === 'end'}
                           hourActive={rangeFocus === 'end'}
                           invalid={invalidTimeRange}
                           rowPhase="end"
