@@ -4,7 +4,9 @@ import {
   historyPeriodsForView,
   nowHistoryPeriodYears,
   resolveHistorySelection,
+  resolveHistoryYearInPeriod,
   resolveYearForPeriod,
+  syncHistorySelectionOnDataChange,
   type HistoryYearData,
 } from './achievement-data.ts'
 
@@ -34,5 +36,19 @@ const mixed = {
   2020: { year: 2020, months: [{ month: '01', items: ['과거'] }] },
 }
 assert.deepEqual(resolveHistorySelection(mixed), { periodId: '2021-2025', year: 2024 })
+
+assert.equal(resolveHistoryYearInPeriod('2026-now', 2028, y2027), 2028)
+assert.equal(resolveHistoryYearInPeriod('2026-now', 2028, afterDelete2028), 2027)
+
+const on2027 = { periodId: '2026-now', year: 2027 }
+assert.deepEqual(syncHistorySelectionOnDataChange(y2027, on2027), on2027)
+assert.deepEqual(syncHistorySelectionOnDataChange(afterDelete2028, { periodId: '2026-now', year: 2028 }), {
+  periodId: '2026-now',
+  year: 2027,
+})
+assert.deepEqual(syncHistorySelectionOnDataChange(mixed, { periodId: '2021-2025', year: 2020 }), {
+  periodId: '2021-2025',
+  year: 2020,
+})
 
 console.log('achievement-data selfcheck: ok')

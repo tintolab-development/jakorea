@@ -6,14 +6,15 @@ import {
 } from './global-value-bulk-contract.ts'
 
 function sampleRow(id: number, sortOrder: number, version = 1): GlobalValue {
+  const key = `value_${id}` as GlobalValue['key']
   return {
     id: String(id),
-    key: 'value_1',
+    key,
     sortOrder,
     isActive: true,
     mainText: 'MAIN',
     subText: 'SUB',
-    iconKey: 'value_1',
+    iconKey: key,
     updatedAt: '',
     version,
   }
@@ -24,6 +25,9 @@ const sixRows = Array.from({ length: GLOBAL_VALUE_FIXED_ROW_COUNT }, (_, i) =>
 )
 
 assert.doesNotThrow(() => assertGlobalValuesBulkContract(sixRows))
+assert.doesNotThrow(() =>
+  assertGlobalValuesBulkContract(sixRows.map(row => ({ ...row, version: 0 }))),
+)
 
 assert.throws(() => assertGlobalValuesBulkContract(sixRows.slice(0, 5)), /6개 항목/)
 assert.throws(

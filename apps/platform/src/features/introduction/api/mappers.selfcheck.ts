@@ -141,9 +141,60 @@ assert.deepEqual(
 )
 assert.equal(mapped.globalValues[0]?.koreanTitle, '청소년의 무한한 잠재력에 대한 믿음')
 assert.deepEqual(mapped.globalValues[0]?.englishTitleLines, [
-  'BELIEVE IN THE BOUNDLESS',
-  'POTENTIAL OF YOUNG PEOPLE',
+  'BELIEVE IN THE BOUNDLESS POTENTIAL OF YOUNG PEOPLE',
 ])
+
+const gvWithNewline = mapPublicOrganization({
+  globalValues: [
+    {
+      id: 1,
+      itemCode: 'VALUE_1',
+      mainText: 'LINE ONE\nLINE TWO',
+      subText: '국문',
+      displayOrder: 1,
+    },
+  ],
+})
+assert.deepEqual(gvWithNewline.globalValues[0]?.englishTitleLines, ['LINE ONE', 'LINE TWO'])
+
+assert.equal(mapPublicOrganization({ globalValues: [] }).globalValues.length, 0)
+assert.equal(
+  mapPublicOrganization({
+    globalValues: [
+      {
+        id: 3,
+        itemCode: 'VALUE_3',
+        mainText: 'ONLY',
+        subText: '하나',
+        displayOrder: 1,
+      },
+    ],
+  }).globalValues.length,
+  1,
+)
+const gvThree = mapPublicOrganization({
+  globalValues: [
+    { id: 2, itemCode: 'VALUE_2', mainText: 'B', subText: 'b', displayOrder: 2 },
+    { id: 1, itemCode: 'VALUE_1', mainText: 'A', subText: 'a', displayOrder: 1 },
+    { id: 3, itemCode: 'VALUE_3', mainText: 'C', subText: 'c', displayOrder: 3 },
+  ],
+})
+assert.deepEqual(
+  gvThree.globalValues.map(item => item.iconUrl),
+  ['VALUE_1', 'VALUE_2', 'VALUE_3'],
+)
+const longMain = 'A'.repeat(200)
+const gvSix = mapPublicOrganization({
+  globalValues: Array.from({ length: 6 }, (_, i) => ({
+    id: i + 1,
+    itemCode: `VALUE_${i + 1}` as const,
+    mainText: longMain,
+    subText: `sub-${i + 1}`,
+    displayOrder: 6 - i,
+  })),
+})
+assert.equal(gvSix.globalValues.length, 6)
+assert.equal(gvSix.globalValues[0]?.englishTitleLines[0], longMain)
 assert.equal(mapped.worldwide.globalLinkHref, 'https://www.jaworldwide.org/')
 assert.equal(
   mapped.worldwide.regions.find(r => r.id === 'americas')?.href,
