@@ -576,7 +576,15 @@ function GeneralProgramRegistrationFullpageModalInner({
           },
         ]
       }
-      return undefined
+      /** 참여자 유형 미선택에도 버튼은 늘 보인다. 누르면 같은 필수 검사가 이동을 막고 참여자 유형을 강조한다 */
+      return [
+        {
+          label: '모집 정보 작성하기',
+          variant: 'primary',
+          showArrow: true,
+          onClick: () => flow.goToPhase('recruitment'),
+        },
+      ]
     }
     if (flow.phase === 'recruitment') {
       const actions: TemplateFullpageModalFooterAction[] = [
