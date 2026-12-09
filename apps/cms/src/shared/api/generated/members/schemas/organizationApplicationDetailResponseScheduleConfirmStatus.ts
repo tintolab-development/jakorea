@@ -7,7 +7,7 @@
  */
 
 /**
- * UJAT 일정 확인 상태. 정의된 wire enum 또는 null.
+ * UJAT 일정 확인 상태. 정의된 wire enum 또는 null. 임시 배정(TEMP_ASSIGNED) 후 기관 확인 상태가 없으면 institution_checking, 임시 배정 전이면 null
  */
 export type OrganizationApplicationDetailResponseScheduleConfirmStatus = typeof OrganizationApplicationDetailResponseScheduleConfirmStatus[keyof typeof OrganizationApplicationDetailResponseScheduleConfirmStatus] | null;
 

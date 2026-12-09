@@ -6,6 +6,7 @@ import {
   getRegionAssignmentDisplayedVolunteerCount,
   getRegionBlockedDateSubstituteVolunteerOptionsFromData,
   getRegionDirectAssignClassOptionsFromData,
+  hasRegionAssignmentScheduledColumn,
   isRegionDirectAssignClassSlotSelectable,
   isRegionDirectAssignClassSlotFull,
   mapRegionDirectAssignCandidateOptions,
@@ -444,5 +445,30 @@ describe('region assignment header totals', () => {
     expect(formatRegionAssignmentTotalAssignedDays(undefined)).toBe('0일')
     expect(formatRegionAssignmentTotalAssignedDays(0)).toBe('0일')
     expect(formatRegionAssignmentTotalAssignedDays(3)).toBe('3일')
+  })
+})
+
+describe('hasRegionAssignmentScheduledColumn', () => {
+  const dateColumn = {
+    id: 'date:2027-04-02',
+    educationStartAt: '2027-04-02T00:00:00+09:00',
+    dateLabel: '4월 2일',
+    isoDate: '2027-04-02',
+    institutionName: '-',
+    location: '-',
+    classSlots: [],
+  }
+
+  it('날짜 열만 있으면(배정 전) false, 열이 없어도 false', () => {
+    expect(hasRegionAssignmentScheduledColumn({ columns: [dateColumn] })).toBe(false)
+    expect(hasRegionAssignmentScheduledColumn({ columns: [] })).toBe(false)
+  })
+
+  it('승인 기관 일정 열이 하나라도 있으면 true', () => {
+    expect(
+      hasRegionAssignmentScheduledColumn({
+        columns: [dateColumn, { ...dateColumn, id: '10:100', scheduleId: '10' }],
+      })
+    ).toBe(true)
   })
 })

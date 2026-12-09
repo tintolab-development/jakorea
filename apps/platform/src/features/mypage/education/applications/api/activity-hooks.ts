@@ -104,6 +104,13 @@ function isActivityQueryEnabled(
   return Boolean(isRemoteApiConfigured() && getAccessToken() && applicationType && applicationId)
 }
 
+function isNoticeNotFoundError(error: unknown): boolean {
+  const response = (error as { response?: { status?: number; data?: unknown } } | null)?.response
+  if (response?.status !== 404) return false
+  const data = response.data as { error?: { code?: unknown } } | null | undefined
+  return data?.error?.code === 'NOTICE_NOT_FOUND'
+}
+
 function queryOptions() {
   return {
     staleTime: STALE_MS,
@@ -317,12 +324,30 @@ export function useApplicationNoticeDetailQuery(
       postId ?? ''
     ),
     queryFn: async ({ signal }) => {
-      const detail = await fetchApplicationNoticeDetail(
-        applicationType!,
-        applicationId!,
-        postId!,
-        signal
-      )
+      let detail: Awaited<ReturnType<typeof fetchApplicationNoticeDetail>>
+      try {
+        detail = await fetchApplicationNoticeDetail(applicationType!, applicationId!, postId!, signal)
+      } catch (error) {
+        // 배정이 바뀌어 볼 수 없게 된 글(404 NOTICE_NOT_FOUND) — 목록·첨부 캐시를 다시 받게 한다.
+        // 상세 키는 목록 키를 접두로 가져서, 접두 무효화는 지금 받는 이 상세 요청까지 취소·재요청한다.
+        // 그래서 목록은 exact로만 무효화한다. 이 상세 쿼리는 오류 상태로 끝나고,
+        // 화면 처리는 기존대로 패널의 선택 해제에 맡긴다.
+        if (isNoticeNotFoundError(error)) {
+          void queryClient.invalidateQueries({
+            queryKey: platformQueryKeys.mypage.programApplications.notices(
+              applicationType!,
+              applicationId!
+            ),
+            exact: true,
+          })
+          void queryClient.invalidateQueries({
+            queryKey: platformQueryKeys.mypage.programApplications
+              .noticeAttachments(applicationType!, applicationId!)
+              .slice(0, -1),
+          })
+        }
+        throw error
+      }
       // 상세 GET 이 읽음·조회수를 반영하므로 목록을 다시 받는다. 첨부 목록은 읽음과 무관하다.
       void queryClient.invalidateQueries({
         queryKey: platformQueryKeys.mypage.programApplications.notices(

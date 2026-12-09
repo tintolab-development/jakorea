@@ -28,6 +28,7 @@ import {
   getRegionAssignmentDisplayedVolunteerCount,
   getRegionDirectAssignClassOptionsFromData,
   getRegionEducationDateOptionsFromData,
+  hasRegionAssignmentScheduledColumn,
 } from './region-assignment-options'
 import { useDirectAssignCandidates } from './use-direct-assign-candidates'
 import { ButtonDownloadIcon } from '@/shared/ui/icons/ButtonIcons'
@@ -116,7 +117,9 @@ export function UjatEducationProgressRegionAssignmentSection({
 
   /** 교육일 열이 없으면 배정 액션만 막는다. 봉사자 행·총 교육일 0은 그대로 표시한다. */
   const hasScheduleColumns = tableData.columns.length > 0
-  const actionsDisabled = isLoading || isError || isMutating || !hasScheduleColumns
+  /** 배정 전(승인 기관 일정 없이 날짜 열만 있음): 배정표 다운로드 외 액션은 막는다. */
+  const hasScheduledColumn = hasRegionAssignmentScheduledColumn(tableData)
+  const actionsDisabled = isLoading || isError || isMutating || !hasScheduledColumn
 
   const handleOpenDirectAssignModal = useCallback(() => {
     void refetchMatrix()

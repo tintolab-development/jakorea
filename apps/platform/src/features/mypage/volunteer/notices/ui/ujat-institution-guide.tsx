@@ -1,14 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import chevronDownUrl from '@/shared/assets/icons/chevron-down-black.svg'
+import chevronDownGrayUrl from '@/shared/assets/icons/r-chevron-down-gray-22.svg'
 import { PFOptionList, PFText } from '@/shared/ui'
-import type { ProgramApplicationType } from '@/features/mypage/education/applications/api/types'
 import { UjatInstitutionGuideTable } from '@/features/mypage/education/applications/ui/ujat-institution-guide-table'
-import { useUjatVolunteerInstitutionGuidesQuery } from '../api/ujat-institution-guides'
+import type { UjatVolunteerInstitutionGuide as UjatVolunteerInstitutionGuideItem } from '../api/ujat-institution-guides'
 import styles from './institution-guide.module.css'
 
 type UjatVolunteerInstitutionGuideProps = {
-  applicationType?: ProgramApplicationType | null
-  applicationId?: string | null
+  /** 패널이 조회한 배정 기관 목록 — 조회 실패면 null(필드를 그리지 않음) */
+  guides: readonly UjatVolunteerInstitutionGuideItem[] | null
 }
 
 /**
@@ -16,16 +16,8 @@ type UjatVolunteerInstitutionGuideProps = {
  * Figma 07-1 / UJAT 봉사 상세 / 03. 안내사항_진행중 (14019:99022 선택 · 14019:99060 표).
  * 표 항목은 UJAT 기관 안내 양식 라벨(검색 기기·대기 장소·잔여교재 배출 장소·기타·간식)을 쓴다.
  */
-export function UjatVolunteerInstitutionGuide({
-  applicationType,
-  applicationId,
-}: UjatVolunteerInstitutionGuideProps) {
-  const guidesQuery = useUjatVolunteerInstitutionGuidesQuery({
-    applicationType,
-    applicationId,
-    enabled: true,
-  })
-  const guides = guidesQuery.data ?? []
+export function UjatVolunteerInstitutionGuide({ guides: guidesProp }: UjatVolunteerInstitutionGuideProps) {
+  const guides = guidesProp ?? []
   const [selectedKey, setSelectedKey] = useState('')
   const [isOpen, setIsOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -54,7 +46,20 @@ export function UjatVolunteerInstitutionGuide({
   }, [isOpen])
 
   if (guides.length === 0) {
-    return null
+    // 조회 실패면 필드를 그리지 않는다. 성공했는데 0곳이면 비활성 필드(Figma 14791:50226)
+    if (guidesProp === null) return null
+    return (
+      <section className={styles.root} aria-label="기관 안내사항">
+        <button type="button" className={styles.trigger} aria-label="배정된 기관 선택" disabled>
+          <span className={styles.triggerCopy}>
+            <PFText as="span" typo="bd-md-rg" color="neutral-warm-500" className={styles.emptyText}>
+              배정된 기관이 없습니다.
+            </PFText>
+          </span>
+          <img className={styles.chevron} src={chevronDownGrayUrl} alt="" aria-hidden="true" />
+        </button>
+      </section>
+    )
   }
 
   // 고른 기관이 목록에 없으면(최초·재조회 후) 첫 기관을 보여 준다

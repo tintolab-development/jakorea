@@ -82,6 +82,16 @@ export function getRegionAssignmentDisplayedVolunteerCount(
   return table.volunteerCount
 }
 
+/**
+ * 승인 기관 일정(scheduleId)이 있는 열이 하나라도 있는지.
+ * 모두 날짜 열(기관 '-')이면 배정 전이라 배정표 다운로드 외 액션을 막는다(기획 확인).
+ */
+export function hasRegionAssignmentScheduledColumn(
+  table: Pick<RegionAssignmentTableData, 'columns'>
+): boolean {
+  return table.columns.some(column => Boolean(column.scheduleId))
+}
+
 /** 매트릭스 int. null이면 0일 */
 export function formatRegionAssignmentTotalAssignedDays(
   totalAssignedDays: number | null | undefined

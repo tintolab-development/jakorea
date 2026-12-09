@@ -28650,7 +28650,7 @@
           },
           "scheduleConfirmStatus": {
             "type": "string",
-            "description": "UJAT 일정 확인 상태. 정의된 wire enum 또는 null.",
+            "description": "UJAT 일정 확인 상태. 정의된 wire enum 또는 null. 임시 배정(TEMP_ASSIGNED) 후 기관 확인 상태가 없으면 institution_checking, 임시 배정 전이면 null",
             "enum": [
               "institution_checking",
               "institution_confirmed",
@@ -54114,7 +54114,7 @@
           },
           "scheduleConfirmStatus": {
             "type": "string",
-            "description": "UJAT 일정 확인 상태. 저장값이 없으면 null. institution_checking으로 기본값을 넣지 않음",
+            "description": "일정 확인 상태. 미매핑·UJAT 외 null. 임시 배정(TEMP_ASSIGNED) 후 기관 확인 상태가 없으면 institution_checking, 임시 배정 전이면 null. temporaryAssignmentStatus를 대체하지 않음",
             "enum": [
               "institution_checking",
               "institution_confirmed",

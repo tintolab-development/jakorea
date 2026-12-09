@@ -71,7 +71,10 @@ export function geminiRecruitmentDeleteBlocked(row: {
   isDraft?: boolean
   organizationApplicationCount?: number
   approvedOrganizationApplicationCount?: number
+  deletable?: boolean | null
 }): boolean {
+  // BE 목록 `deletable`(삭제 API와 같은 판정)이 있으면 그 값을 따른다.
+  if (typeof row.deletable === 'boolean') return !row.deletable
   if (row.isDraft) return false
   return (row.organizationApplicationCount ?? 0) > 0 || (row.approvedOrganizationApplicationCount ?? 0) > 0
 }

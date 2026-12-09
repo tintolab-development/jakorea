@@ -103,7 +103,7 @@ export interface OrganizationApplicationDetailResponse {
   temporaryAssignmentStatus?: string | null;
   /** UJAT 교육 지역 코드. 배정 슬롯 또는 신청 지역 답이 하나의 코드로 모이면 그 코드. 비대상 프로그램이면 null. */
   educationRegionCode?: string | null;
-  /** UJAT 일정 확인 상태. 정의된 wire enum 또는 null. */
+  /** UJAT 일정 확인 상태. 정의된 wire enum 또는 null. 임시 배정(TEMP_ASSIGNED) 후 기관 확인 상태가 없으면 institution_checking, 임시 배정 전이면 null */
   scheduleConfirmStatus?: OrganizationApplicationDetailResponseScheduleConfirmStatus;
   /** UJAT 기관 확인 상태(temporary-schedule와 동일 vocabulary). scheduleConfirmStatus와 동치: institution_checking→CHECKING, institution_confirmed→CONFIRMED, revision_requested→REVISION_REQUESTED. 비대상·미설정이면 키를 생략하며 null로 보내지 않는다. */
   institutionConfirmationStatus?: OrganizationApplicationDetailResponseInstitutionConfirmationStatus;

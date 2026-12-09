@@ -177,8 +177,8 @@ export function isUjatVolunteerFreeTextItemsParagraphId(id: string): boolean {
  * UJAT 지원 형태별 조건부 단락 가시성.
  *
  * 백엔드 conditionalQuestions와 같은 규칙을 Platform sidecar에서도 적용한다.
- * 지원 형태가 아직 선택되지 않은 경우에는 양쪽 단락을 모두 보여 주어
- * 기본 정보 검증이 먼저 동작하도록 한다.
+ * 지원 형태가 아직 선택되지 않은 경우에는 양쪽 단락을 모두 숨긴다.
+ * (미선택 제출은 기본 정보 검증의 「지원 형태를 선택해 주세요.」에서 막힌다.)
  */
 export function resolveUjatVolunteerHiddenParagraphIds(
   applicationType: string,
@@ -190,7 +190,10 @@ export function resolveUjatVolunteerHiddenParagraphIds(
   if (normalized === 'ujat-graduate') {
     return new Set([UJAT_PROGRAM_APPLICATION_FORM_VOLUNTEER_IDS.freeTextItems])
   }
-  return new Set()
+  return new Set([
+    UJAT_PROGRAM_APPLICATION_FORM_VOLUNTEER_IDS.previousTerm,
+    UJAT_PROGRAM_APPLICATION_FORM_VOLUNTEER_IDS.freeTextItems,
+  ])
 }
 
 const VOLUNTEER_INTERVIEW_SCHEDULE_IDS = new Set<string>([

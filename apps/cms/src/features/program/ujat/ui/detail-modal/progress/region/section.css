@@ -6,6 +6,16 @@
   min-width: 0;
 }
 
+/* 봉사자 0명('-' 자리표시 행)일 때만 본문 높이를 채운다(assignment-table.css). */
+.ujat-education-progress-region-assignment:has(.ujat-region-assignment-table__frame--empty) {
+  flex: 1 0 auto;
+}
+
+/* 공통 .table-header-actions height:100% 가 늘어난 섹션 높이를 받아 제목 줄이 커지지 않게 한다. */
+.ujat-education-progress-region-assignment > .table-header-actions {
+  height: auto;
+}
+
 .ujat-education-progress-region-assignment__state {
   display: flex;
   min-height: 200px;

@@ -436,8 +436,17 @@ export function mapGeminiRecruitmentDetailToUpdateRequest(
   return body
 }
 
+/**
+ * 목록 응답의 삭제 판정 필드. 생성 타입(`GeminiRecruitmentItem`)을 다시 만들기 전까지 여기서 덧붙인다.
+ * 구버전 BE는 필드 없음, 판정 실패면 null.
+ */
+export type GeminiRecruitmentItemDeleteEligibility = {
+  deletable?: boolean | null
+  deleteBlockers?: string[] | null
+}
+
 export function mapGeminiRecruitmentItemToRow(
-  dto: GeminiRecruitmentItem,
+  dto: GeminiRecruitmentItem & GeminiRecruitmentItemDeleteEligibility,
   index: number
 ): GeminiRecruitmentRow {
   return {
@@ -451,6 +460,7 @@ export function mapGeminiRecruitmentItemToRow(
     isDraft: isDraftStatus(dto.draftStatus ?? undefined),
     organizationApplicationCount: dto.organizationApplicationCount ?? 0,
     approvedOrganizationApplicationCount: dto.approvedOrganizationApplicationCount ?? 0,
+    deletable: typeof dto.deletable === 'boolean' ? dto.deletable : null,
   }
 }
 

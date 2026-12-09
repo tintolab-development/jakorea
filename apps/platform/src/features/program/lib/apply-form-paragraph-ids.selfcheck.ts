@@ -224,6 +224,12 @@ assert.deepEqual(
   [...resolveUjatVolunteerHiddenParagraphIds('UJAT-GRADUATE')],
   [UJAT_PROGRAM_APPLICATION_FORM_VOLUNTEER_IDS.freeTextItems],
 )
-assert.deepEqual([...resolveUjatVolunteerHiddenParagraphIds('')], [])
+assert.deepEqual(
+  [...resolveUjatVolunteerHiddenParagraphIds('')],
+  [
+    UJAT_PROGRAM_APPLICATION_FORM_VOLUNTEER_IDS.previousTerm,
+    UJAT_PROGRAM_APPLICATION_FORM_VOLUNTEER_IDS.freeTextItems,
+  ],
+)
 
 console.log('apply-form-paragraph-ids.selfcheck: ok')

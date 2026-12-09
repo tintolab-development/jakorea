@@ -406,12 +406,31 @@ export function useCancelMyProgramApplicationMutation() {
       applicationId: string
       /** 신청 취소 후 재신청 가능 여부 캐시를 갱신하기 위한 프로그램 ID */
       programId?: string | number | null
+      /** 취소 신청의 모집 id — 같은 모집 양식 캐시만 정리 */
+      recruitmentId?: number | null
+      /** 취소 신청의 양식 바인딩 id — 같은 모집 양식 캐시만 정리 */
+      formBindingId?: number | null
     }) =>
       cancelMyProgramApplication(args.applicationType, args.applicationId),
     onSuccess: async (_data, args) => {
       const invalidationTasks = [invalidateMypageApplicationSurfaces(queryClient)]
       if (args.programId != null && String(args.programId).trim()) {
         const programId = String(args.programId)
+        // 취소 신청의 draft 답변이 담긴 양식 캐시가 재진입 때 잠깐이라도 복원되지 않게 지운다.
+        // invalidate는 refetch 동안 이전 데이터를 보여 주므로 remove로 처리한다.
+        // 모집·바인딩 id가 모두 있을 때만 그 모집 키를 지운다. 없으면 키를 만들지 않고,
+        // 다른 모집·신청 유형 양식 캐시는 건드리지 않는다(BE 회신 2026-12-03).
+        if (args.recruitmentId != null && args.formBindingId != null) {
+          queryClient.removeQueries({
+            queryKey: platformQueryKeys.program.applicationForm({
+              programId,
+              bindingId: args.formBindingId,
+              recruitmentId: args.recruitmentId,
+              applicationType: args.applicationType,
+            }),
+            exact: true,
+          })
+        }
         invalidationTasks.push(
           queryClient.invalidateQueries({
             queryKey: platformQueryKeys.program.applicationOptions(programId),

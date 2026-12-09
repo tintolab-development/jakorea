@@ -6,7 +6,6 @@ import {
 } from '@/features/program/ui/apply-institution-guidance/ujat-institution-guidance-fields'
 import {
   findIncompleteSexOffenseMessage,
-  findIncompleteUjatSexOffenseWriteMessage,
   type ApplyInstitutionSexOffenseValues,
 } from '@/features/program/ui/apply-institution-sex-offense/apply-institution-sex-offense'
 
@@ -42,7 +41,6 @@ export function isInstitutionGuidanceOtherSectionIncomplete(
     ) {
       return true
     }
-    return findIncompleteUjatSexOffenseWriteMessage(sexOffense) != null
   }
   return findIncompleteSexOffenseMessage(sexOffense) != null
 }

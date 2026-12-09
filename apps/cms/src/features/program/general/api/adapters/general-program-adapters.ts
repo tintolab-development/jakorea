@@ -354,7 +354,7 @@ export function mapAdminProgramListItemToProgram(dto: AdminProgramListItemDto): 
     status: (dto.status as Status | undefined) ?? 'pending',
     lifecycleStatus,
     listDeleteBlocked: resolveProgramListDeleteBlocked({
-      lifecycleStatus,
+      deletable: dto.deletable,
       participantApprovedCount: toOptionalNumber(dto.participantApprovedCount),
       approvedOrganizationApplicationCount: toOptionalNumber(
         dto.approvedOrganizationApplicationCount

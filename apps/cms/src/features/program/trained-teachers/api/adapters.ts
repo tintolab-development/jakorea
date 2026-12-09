@@ -201,7 +201,7 @@ export function mapTrainedTeacherListItemToProgram(dto: AdminProgramListItemDto)
     ...resolveBusinessPeriodDates(item),
     lifecycleStatus: resolveListLifecycleStatus(item),
     listDeleteBlocked: resolveProgramListDeleteBlocked({
-      lifecycleStatus: resolveListLifecycleStatus(item),
+      deletable: item.deletable,
       participantApprovedCount: toOptionalNumber(item.participantApprovedCount),
       approvedOrganizationApplicationCount: toOptionalNumber(
         item.approvedOrganizationApplicationCount
