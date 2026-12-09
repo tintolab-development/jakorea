@@ -232,3 +232,102 @@
   width: 160px;
   min-width: 160px;
 }
+
+/*
+ * 리스트 뷰 — 흰 카드(content-wrapper)·표 박스가 화면 남은 높이를 채운다(계좌 지급 확인 공통).
+ * 공통 목록 fill(widgets/layout/layout.css)은 화면 루트 바로 아래 FilterTableLayout 카드만 대상이라,
+ * 카드가 content-wrapper인 이 화면은 같은 규칙을 여기서 잇는다. 행이 많으면 카드가 늘어나고 layout-content가 스크롤한다.
+ * 캘린더 뷰는 자체 높이 규칙이 있어 제외한다.
+ */
+.layout-content-outlet:has(> .payment-orders-page):not(
+    :has(.calendar-set, .calendar-split-card-layout, .payment-orders-page__content-wrapper--calendar)
+  ) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.layout-content-outlet
+  > .payment-orders-page:not(
+    :has(.calendar-set, .calendar-split-card-layout, .payment-orders-page__content-wrapper--calendar)
+  ) {
+  flex: 1 0 auto;
+}
+
+.layout-content-outlet
+  > .payment-orders-page:not(
+    :has(.calendar-set, .calendar-split-card-layout, .payment-orders-page__content-wrapper--calendar)
+  )
+  :is(
+    .payment-orders-page__content-wrapper,
+    .payment-orders-page__content-wrapper > .filter-table-layout,
+    .filter-table-layout__table,
+    div:has(> .ant-table-wrapper.cms-data-table):not(.ant-table-wrapper *),
+    .ant-table-wrapper.cms-data-table,
+    .ant-table-wrapper.cms-data-table > .ant-spin-nested-loading,
+    .ant-table-wrapper.cms-data-table > .ant-spin-nested-loading > .ant-spin-container,
+    .ant-table-wrapper.cms-data-table .ant-spin-container > .ant-table,
+    .ant-table-wrapper.cms-data-table .ant-table > .ant-table-container
+  ) {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 행 아래 빈 공간 — 마지막 행 아래 선을 다시 그리고, 꽉 찰 때 외곽 테두리와 겹치지 않게 1px 겹친다 */
+.layout-content-outlet
+  > .payment-orders-page:not(
+    :has(.calendar-set, .calendar-split-card-layout, .payment-orders-page__content-wrapper--calendar)
+  )
+  .ant-table-wrapper.cms-data-table
+  .ant-table-tbody
+  > tr:last-child
+  > td {
+  border-bottom: 1px solid var(--table-line, #e0e0e0) !important;
+}
+
+.layout-content-outlet
+  > .payment-orders-page:not(
+    :has(.calendar-set, .calendar-split-card-layout, .payment-orders-page__content-wrapper--calendar)
+  )
+  .ant-table-wrapper.cms-data-table
+  .ant-table-container
+  > :is(.ant-table-content, .ant-table-body) {
+  margin-bottom: -1px;
+}
+
+/* 0건 — 안내 행이 표 박스 전체를 채워 안내가 가운데에 온다(안내 행 아래 선 없음) */
+.layout-content-outlet
+  > .payment-orders-page:not(
+    :has(.calendar-set, .calendar-split-card-layout, .payment-orders-page__content-wrapper--calendar)
+  )
+  .ant-table-wrapper.cms-data-table:has(.ant-table-placeholder)
+  .ant-table-container
+  > :is(.ant-table-content, .ant-table-body) {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0;
+}
+
+.layout-content-outlet
+  > .payment-orders-page:not(
+    :has(.calendar-set, .calendar-split-card-layout, .payment-orders-page__content-wrapper--calendar)
+  )
+  .ant-table-wrapper.cms-data-table:has(.ant-table-placeholder)
+  .ant-table-container
+  :is(.ant-table-content, .ant-table-body)
+  > table {
+  flex: 1 0 auto;
+}
+
+.layout-content-outlet
+  > .payment-orders-page:not(
+    :has(.calendar-set, .calendar-split-card-layout, .payment-orders-page__content-wrapper--calendar)
+  )
+  .ant-table-wrapper.cms-data-table
+  .ant-table-tbody
+  > tr.ant-table-placeholder
+  > td {
+  border-bottom: none !important;
+}
