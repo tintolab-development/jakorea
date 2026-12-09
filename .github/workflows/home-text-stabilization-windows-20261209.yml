@@ -18,7 +18,6 @@ env:
   npm_config_virtual_store_dir_max_length: '40'
   NODE_OPTIONS: --max-old-space-size=5120
   BASE_SHA: ed2874d30e067cea39ae5c65440802f412d13e2d
-  HOME_TEXT_VISUAL_DIR: ${{ runner.temp }}/home-text-${{ github.run_id }}-${{ github.run_attempt }}
   VITE_API_BASE_URL: https://example.invalid
   VITE_HOMEPAGE_API_BASE_URL: https://example.invalid
   VITE_OAUTH_BACKEND_ORIGIN: https://example.invalid
@@ -31,6 +30,8 @@ jobs:
     if: github.repository == 'tintolab-development/jakorea' && github.ref == 'refs/heads/fix/home-text-stabilization-20261209' && github.event_name == 'push'
     runs-on: [self-hosted, windows, x64]
     timeout-minutes: 35
+    env:
+      HOME_TEXT_VISUAL_DIR: ${{ runner.temp }}/home-text-${{ github.run_id }}-${{ github.run_attempt }}
     defaults:
       run:
         shell: 'powershell -NoProfile -ExecutionPolicy Bypass -Command ". ''{0}''"'
