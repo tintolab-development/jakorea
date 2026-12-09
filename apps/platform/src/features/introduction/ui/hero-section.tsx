@@ -12,7 +12,7 @@ function Lines({ lines }: { lines: readonly string[] }) {
     <>
       {lines.map((line, index) => (
         <Fragment key={`${index}-${line}`}>
-          {index > 0 ? <br className={styles.pcOnly} /> : null}
+          {index > 0 ? <br /> : null}
           {line}
         </Fragment>
       ))}
