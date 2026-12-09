@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useDebouncedValue } from '@/shared/hooks'
 import { PFPagination, PFSearchInput, PFTabs, PFText } from '@/shared/ui'
 import {
@@ -10,6 +10,7 @@ import {
   historyPeriodsForView,
   resolveHistorySelection,
   resolveYearForPeriod,
+  syncHistorySelectionOnDataChange,
   type AchievementRecordItem,
   type AchievementTabKey,
   type HistoryYearData,
@@ -158,19 +159,26 @@ function HistoryList({
   )
 }
 
-function HistoryContent({
+export function HistoryContent({
   historyByYear,
 }: {
   historyByYear: Readonly<Record<number, HistoryYearData>>
 }) {
   const periods = useMemo(() => historyPeriodsForView(historyByYear), [historyByYear])
-  const initialSelection = resolveHistorySelection(historyByYear)
-  const [activePeriodId, setActivePeriodId] = useState(initialSelection.periodId)
-  const [activeYear, setActiveYear] = useState(initialSelection.year)
+  const [selection, setSelection] = useState(() => resolveHistorySelection(historyByYear))
+
+  useEffect(() => {
+    setSelection(prev => syncHistorySelectionOnDataChange(historyByYear, prev))
+  }, [historyByYear])
+
+  const activePeriodId = selection.periodId
+  const activeYear = selection.year
 
   const handlePeriodSelect = (periodId: string) => {
-    setActivePeriodId(periodId)
-    setActiveYear(resolveYearForPeriod(periodId, historyByYear))
+    setSelection({
+      periodId,
+      year: resolveYearForPeriod(periodId, historyByYear),
+    })
   }
 
   return (
@@ -180,7 +188,7 @@ function HistoryContent({
         activePeriodId={activePeriodId}
         activeYear={activeYear}
         onPeriodSelect={handlePeriodSelect}
-        onYearSelect={setActiveYear}
+        onYearSelect={year => setSelection(prev => ({ ...prev, year }))}
       />
       <HistoryList year={activeYear} historyByYear={historyByYear} />
     </div>

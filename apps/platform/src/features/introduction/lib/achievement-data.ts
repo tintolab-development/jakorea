@@ -83,6 +83,35 @@ export function historyPeriodsForView(
   ]
 }
 
+export type HistorySelectionState = {
+  periodId: string
+  year: number
+}
+
+export function resolveHistoryYearInPeriod(
+  periodId: string,
+  preferredYear: number,
+  historyByYear: Readonly<Record<number, HistoryYearData>>,
+): number {
+  if (historyByYear[preferredYear] != null) return preferredYear
+  return resolveYearForPeriod(periodId, historyByYear)
+}
+
+/** 공개 연혁 데이터 변경 시 UI 선택 상태 정합성 */
+export function syncHistorySelectionOnDataChange(
+  historyByYear: Readonly<Record<number, HistoryYearData>>,
+  current: HistorySelectionState,
+): HistorySelectionState {
+  const periods = historyPeriodsForView(historyByYear)
+  const periodExists = periods.some(period => period.id === current.periodId)
+  if (!periodExists) {
+    return resolveHistorySelection(historyByYear)
+  }
+  const year = resolveHistoryYearInPeriod(current.periodId, current.year, historyByYear)
+  if (year === current.year && periodExists) return current
+  return { periodId: current.periodId, year }
+}
+
 export function findHistoryPeriodId(year: number): string {
   if (year >= NOW_HISTORY_PERIOD_START_YEAR) return '2026-now'
   return (
