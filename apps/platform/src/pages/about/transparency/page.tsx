@@ -85,12 +85,12 @@ export function TransparencyPage() {
               수익총계
             </PFText>
             <FinanceDonutChart
-              summary={view.revenueSummary}
+              summary={view.revenueChartSummary}
               height={725}
               ariaLabel="수익총계 도넛 차트"
             />
             <div className={styles.financeTable}>
-              <RevenueTable summary={view.revenueSummary} order={view.revenueOrder} />
+              <RevenueTable summary={view.revenueTableSummary} order={view.revenueOrder} />
             </div>
           </section>
 
@@ -105,14 +105,15 @@ export function TransparencyPage() {
               지출총계
             </PFText>
             <FinanceDonutChart
-              summary={view.expenseSummary}
+              summary={view.expenseChartSummary}
               height={735}
               ariaLabel="지출총계 도넛 차트"
             />
             <div className={styles.financeTable}>
               <ExpenseTable
                 groups={view.expenseGroups}
-                totalAmount={view.expenseSummary.totalAmount}
+                totalAmount={view.expenseTableSummary.totalAmount}
+                totalRatio={view.expenseTableSummary.totalRatio}
               />
             </div>
           </section>

@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react'
-import { ANALYTICS_CLICK_METRICS, recordMetric } from '@/features/analytics'
 import jaLogoGrayCompactUrl from '@/shared/assets/brand/ja-logo-gray-compact.svg'
 import { useRemoteThumbnailUrl } from '@/shared/hooks'
-import { downloadAttachment } from '@/shared/lib/download-attachment'
+import { downloadTransparencyReportAttachment } from '../lib/download-report-attachment'
 import { PFText } from '@/shared/ui'
 import downloadPrimary20Url from '../image/icon/download-primary-20.svg'
 import type { TransparencyReport, TransparencyReportType } from '../model/types'
@@ -18,12 +17,10 @@ function DownloadButton({
   title,
   fileName,
   downloadUrl,
-  metricCode,
 }: {
   title: string
   fileName: string
   downloadUrl?: string
-  metricCode: string
 }) {
   return (
     <button
@@ -31,8 +28,7 @@ function DownloadButton({
       className={styles.downloadButton}
       aria-label={`${title} 다운로드`}
       onClick={() => {
-        recordMetric(metricCode)
-        void downloadAttachment(fileName, downloadUrl)
+        void downloadTransparencyReportAttachment(fileName, downloadUrl)
       }}
     >
       <img
@@ -90,7 +86,6 @@ export function ReportCard({ report, variant }: ReportCardProps) {
               title={report.title}
               fileName={report.fileName}
               downloadUrl={report.downloadUrl}
-              metricCode={ANALYTICS_CLICK_METRICS.auditReportDownload}
             />
           </div>
         </ReportCover>
@@ -116,7 +111,6 @@ export function ReportCard({ report, variant }: ReportCardProps) {
           title={report.title}
           fileName={report.fileName}
           downloadUrl={report.downloadUrl}
-          metricCode={ANALYTICS_CLICK_METRICS.annualReportDownload}
         />
       </ReportCover>
 

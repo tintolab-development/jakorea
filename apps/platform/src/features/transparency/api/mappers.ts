@@ -45,8 +45,10 @@ export type TransparencyPageContent = {
   heroLabel: string
   heroTitle: string
   principles: TransparencyPrinciple[]
-  revenueSummary: FinanceSummary
-  expenseSummary: FinanceSummary
+  revenueChartSummary: FinanceSummary
+  revenueTableSummary: FinanceSummary
+  expenseChartSummary: FinanceSummary
+  expenseTableSummary: FinanceSummary
   revenueOrder: readonly string[]
   expenseGroups: ExpenseDetailGroup[]
   disclosureUrl: string
@@ -139,9 +141,14 @@ function mapFinanceSummary(
   summary: PublicFinanceSummaryResponse | undefined,
   totalLabel: string,
 ): FinanceSummary {
+  const totalRatio =
+    typeof summary?.totalRatio === 'number' && Number.isFinite(summary.totalRatio)
+      ? summary.totalRatio
+      : undefined
   return {
     totalLabel,
     totalAmount: asAmount(summary?.totalAmount),
+    totalRatio,
     slices: mapFinanceSlices(summary?.items),
   }
 }
@@ -221,22 +228,20 @@ export function mapPublicTransparency(
       } satisfies TransparencyPrinciple
     })
 
-  const revenueSummary = mapFinanceSummary(
-    response.incomeChart ?? response.incomeTable,
-    '수익총계(원)',
-  )
-  const expenseSummary = mapFinanceSummary(
-    response.expenseChart,
-    '지출총계(원)',
-  )
+  const revenueChartSummary = mapFinanceSummary(response.incomeChart, '수익총계(원)')
+  const revenueTableSummary = mapFinanceSummary(response.incomeTable, '수익총계(원)')
+  const expenseChartSummary = mapFinanceSummary(response.expenseChart, '지출총계(원)')
+  const expenseTableSummary = mapFinanceSummary(response.expenseTable, '지출총계(원)')
 
   return {
     heroLabel: asText(response.introSubText),
     heroTitle: asText(response.introMainText),
     principles,
-    revenueSummary,
-    expenseSummary,
-    revenueOrder: revenueSummary.slices.map(slice => slice.id),
+    revenueChartSummary,
+    revenueTableSummary,
+    expenseChartSummary,
+    expenseTableSummary,
+    revenueOrder: revenueTableSummary.slices.map(slice => slice.id),
     expenseGroups: mapExpenseGroups(response.expenseTable),
     disclosureUrl: asText(response.disclosureUrl),
   }
@@ -299,8 +304,9 @@ export function hasTransparencyPageContent(
   return Boolean(
     content.heroTitle.trim() ||
       content.principles.length > 0 ||
-      content.revenueSummary.slices.length > 0 ||
-      content.expenseSummary.slices.length > 0 ||
+      content.revenueChartSummary.slices.length > 0 ||
+      content.revenueTableSummary.slices.length > 0 ||
+      content.expenseChartSummary.slices.length > 0 ||
       content.expenseGroups.length > 0,
   )
 }

@@ -1,7 +1,9 @@
 /**
  * 공개 투명경영 원칙 — displayOrder 순 노출, 아이콘은 id/iconCode 고정.
+ * 수익·지출 차트/표 데이터 원천 분리 및 총계 회귀.
  */
 import assert from 'node:assert/strict'
+import { formatFinanceTableTotalPercent } from '../lib/format.ts'
 import { mapPublicTransparency } from './mappers.ts'
 
 const mapped = mapPublicTransparency({
@@ -85,5 +87,99 @@ assert.deepEqual(emptyCopy.principles[0], {
   title: '',
   description: [],
 })
+
+const chartSlice = {
+  id: 1,
+  itemName: '그래프 전용',
+  ratio: 100,
+  amount: 6_685_750_266,
+  displayOrder: 1,
+  colorHex: '#01a1af',
+}
+
+const tableSlice = {
+  id: 2,
+  itemName: '표 전용',
+  ratio: 100.99,
+  amount: 6_685_750_267,
+  displayOrder: 1,
+  colorHex: '#285f74',
+}
+
+const expenseChartSlice = {
+  id: 10,
+  itemName: '지출 그래프',
+  ratio: 100,
+  amount: 6_012_724_646,
+  displayOrder: 1,
+  colorHex: '#01a1af',
+  expenseCategory: 'DIRECT_PROGRAM' as const,
+}
+
+const expenseTableSlice = {
+  id: 11,
+  itemName: '지출 표',
+  ratio: 50,
+  amount: 3_000_000_000,
+  displayOrder: 1,
+  colorHex: '#285f74',
+  expenseCategory: 'DIRECT_PROGRAM' as const,
+}
+
+const splitFinance = mapPublicTransparency({
+  incomeChart: {
+    view: 'CHART',
+    totalAmount: 6_685_750_266,
+    totalRatio: 100,
+    items: [chartSlice],
+  },
+  incomeTable: {
+    view: 'TABLE',
+    totalAmount: 6_685_750_267,
+    totalRatio: 100.99,
+    items: [tableSlice],
+  },
+  expenseChart: {
+    view: 'CHART',
+    totalAmount: 6_012_724_646,
+    totalRatio: 100,
+    items: [expenseChartSlice],
+  },
+  expenseTable: {
+    view: 'TABLE',
+    totalAmount: 6_012_724_659,
+    totalRatio: 113,
+    directProgramRatio: 50,
+    directProgramAmount: 3_000_000_000,
+    items: [expenseTableSlice],
+  },
+})
+
+assert.equal(splitFinance.revenueChartSummary.totalAmount, 6_685_750_266)
+assert.equal(splitFinance.revenueTableSummary.totalAmount, 6_685_750_267)
+assert.equal(splitFinance.revenueChartSummary.slices[0]?.label, '그래프 전용')
+assert.equal(splitFinance.revenueTableSummary.slices[0]?.label, '표 전용')
+assert.equal(splitFinance.expenseChartSummary.totalAmount, 6_012_724_646)
+assert.equal(splitFinance.expenseTableSummary.totalAmount, 6_012_724_659)
+assert.equal(splitFinance.expenseChartSummary.slices[0]?.amount, 6_012_724_646)
+assert.equal(splitFinance.expenseTableSummary.totalRatio, 113)
+assert.deepEqual(splitFinance.revenueOrder, [String(tableSlice.id)])
+
+const emptyChart = mapPublicTransparency({
+  incomeTable: { totalAmount: 100, items: [{ id: 1, itemName: 'A', ratio: 100, amount: 100 }] },
+})
+assert.equal(emptyChart.revenueChartSummary.slices.length, 0)
+assert.equal(emptyChart.revenueTableSummary.slices.length, 1)
+
+const nearHundred = mapPublicTransparency({
+  incomeTable: {
+    totalAmount: 1,
+    totalRatio: 99.99,
+    items: [{ id: 1, itemName: 'A', ratio: 99.99, amount: 1 }],
+  },
+})
+assert.equal(formatFinanceTableTotalPercent(nearHundred.revenueTableSummary.totalRatio), '100.0%')
+assert.equal(formatFinanceTableTotalPercent(100.99), '100.99%')
+assert.equal(formatFinanceTableTotalPercent(113), '113.00%')
 
 console.log('transparency mappers.selfcheck ok')

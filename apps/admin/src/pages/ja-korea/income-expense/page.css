@@ -23,8 +23,15 @@
   flex: 1;
   min-height: 0;
   height: 100%;
-  overflow: auto;
+  overflow: hidden;
   gap: 0;
+}
+
+.income-expense-page__card > .income-expense-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .income-expense-page__title {

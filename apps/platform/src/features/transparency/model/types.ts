@@ -27,6 +27,8 @@ export type FinanceSummary = {
   slices: FinanceSlice[]
   totalLabel: string
   totalAmount: number
+  /** API `totalRatio` — 표 총 비율 행 전용 (차트·행 비율과 분리) */
+  totalRatio?: number
 }
 
 export type ExpenseDetailRow = {
