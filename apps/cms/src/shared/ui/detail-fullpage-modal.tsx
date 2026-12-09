@@ -3,6 +3,7 @@
  */
 
 import { ModalCloseIcon } from '@/shared/ui/icons'
+import { useState } from 'react'
 import { Spin } from 'antd'
 import { TealHeaderModal } from '@/shared/ui/teal-header-modal'
 import {
@@ -11,6 +12,7 @@ import {
 } from '@/shared/lib/admin-role-policy'
 import { useSessionAdminRoleCode } from '@/shared/lib/use-session-admin-role-code'
 import { useAdminActionGuardDelegated } from '@/shared/lib/admin-action-guard-delegation'
+import { useDetailFullpageTableFill } from './detail-fullpage-table-fill'
 import './detail-fullpage-modal.css'
 
 export interface DetailFullPageModalProps {
@@ -87,6 +89,9 @@ export function DetailFullPageModal({
   const roleCode = useSessionAdminRoleCode()
   const guardDelegated = useAdminActionGuardDelegated()
   const handleClose = onHeaderClose ?? onClose
+  const [mainEl, setMainEl] = useState<HTMLDivElement | null>(null)
+  const [contentEl, setContentEl] = useState<HTMLDivElement | null>(null)
+  useDetailFullpageTableFill(mainEl, contentEl)
   const body = (
     <DetailFullPageModalBody loading={loading} error={error}>
       {children}
@@ -112,7 +117,7 @@ export function DetailFullPageModal({
     >
       <div className="detail-fullpage-modal__layout">
         {sidebar ?? null}
-        <div className="detail-fullpage-modal__main">
+        <div ref={setMainEl} className="detail-fullpage-modal__main">
           <header className="detail-fullpage-modal__header">
             <div className="detail-fullpage-modal__header-top">
               <div className="detail-fullpage-modal__header-leading">
@@ -138,7 +143,7 @@ export function DetailFullPageModal({
               </div>
             ) : null}
           </header>
-          <div className="detail-fullpage-modal__content">
+          <div ref={setContentEl} className="detail-fullpage-modal__content">
             {contentExtra && !loading && error == null ? (
               <div className="detail-fullpage-modal__content-actions-wrapper">
                 <div
