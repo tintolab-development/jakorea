@@ -3,10 +3,8 @@ import { FullscreenSpinner } from '@/shared/ui/fullscreen-spinner'
 import { FilterTableLayout } from '@/shared/components/filter-table-layout'
 import { useTableExcelExport } from '@/shared/hooks/use-table-excel-export'
 import { ExcelButton, FilterTableToolbarButton } from '@/shared/ui'
-import { getDefaultUjatEducationRegionKey } from '@/features/program/ujat/lib/ujat-education-regions'
-import { useUjatEducationRegions } from '@/features/program/ujat/hooks/use-ujat-education-regions'
-import type { UjatInstitutionApplicationRegionKey } from '../../application-institution/list/regions'
 import { UjatInstitutionApplicationRegionTabs } from '../../application-institution/list/region-tabs'
+import { useUjatProgressRegionSelection } from '../shared/use-region-selection'
 import type { EducationProgressHalfKey } from '../tabs'
 import {
   UJAT_ATTENDANCE_SESSION_EXCEL_COLUMNS,
@@ -28,17 +26,14 @@ export function UjatEducationProgressAttendanceSection({
   programId: string
   half: EducationProgressHalfKey
 }) {
-  const { regions: educationRegions } = useUjatEducationRegions()
-  const [activeRegion, setActiveRegion] = useState<UjatInstitutionApplicationRegionKey>(
-    getDefaultUjatEducationRegionKey
-  )
-
-  useEffect(() => {
-    if (educationRegions.length === 0) return
-    if (educationRegions.some(region => region.key === activeRegion)) return
-    const next = educationRegions[0]?.key?.trim()
-    if (next) setActiveRegion(next)
-  }, [activeRegion, educationRegions])
+  const {
+    options: regionOptions,
+    activeRegion,
+    setActiveRegion,
+    requestRegionKey,
+    regionsLoading,
+    regionsFailed,
+  } = useUjatProgressRegionSelection()
   const [openFirstSessionCorrection, setOpenFirstSessionCorrection] = useState<(() => void) | null>(
     null
   )
@@ -54,10 +49,12 @@ export function UjatEducationProgressAttendanceSection({
     correctSessionVolunteerAttendance,
     savingSessionId,
     getSessionVolunteers,
-    isLoading,
-    isError,
+    isLoading: isAttendanceLoading,
+    isError: isAttendanceError,
     isRemote,
-  } = useUjatEducationProgressAttendance(programId, half, activeRegion)
+  } = useUjatEducationProgressAttendance(programId, half, requestRegionKey)
+  const isLoading = regionsLoading || isAttendanceLoading
+  const isError = regionsFailed || isAttendanceError
 
   const firstSession = sessionGroups[0]
 
@@ -106,6 +103,7 @@ export function UjatEducationProgressAttendanceSection({
       <UjatInstitutionApplicationRegionTabs
         activeRegion={activeRegion}
         onChange={setActiveRegion}
+        options={regionOptions}
       />
 
       <FilterTableLayout

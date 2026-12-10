@@ -247,7 +247,8 @@ export function useUjatEducationProgressAttendance(
     correctSessionVolunteerAttendance,
     savingSessionId: saveMutation.isPending ? (saveMutation.variables?.sessionId ?? null) : null,
     getSessionVolunteers,
-    isLoading: remoteEnabled && (!hasEducationRegionCode || attendanceQuery.isLoading),
+    // 권역 대기는 화면의 regionsLoading이 맡는다. 코드가 없으면 조회하지 않고 무한 로딩도 두지 않는다.
+    isLoading: remoteEnabled && hasEducationRegionCode && attendanceQuery.isLoading,
     isError: remoteEnabled && hasEducationRegionCode && attendanceQuery.isError,
     isRemote: remoteEnabled,
   }

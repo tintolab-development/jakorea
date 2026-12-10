@@ -73,6 +73,8 @@ export function useRegionAssignment(
   /** 상·하반기 탭 → 항상 semesterType 전송. FE에서 전 반기 응답을 분류하지 않는다. */
   const semesterType = toUjatRecruitHalfApi(half)
   const hasEducationRegionCode = Boolean(educationRegionCode)
+  /** 화면이 서버 활성 권역으로 확인한 key만 넘긴다. 비어 있으면 지역 범위 조회·명령을 하지 않는다. */
+  const canRequestRegion = remoteEnabled && hasEducationRegionCode
 
   useNotifyProgramApiUnavailableOnce(
     !remoteEnabled,
@@ -87,7 +89,7 @@ export function useRegionAssignment(
   )
   const matrixQuery = useQuery({
     queryKey: matrixQueryKey,
-    enabled: remoteEnabled && hasEducationRegionCode,
+    enabled: canRequestRegion,
     queryFn: async () => {
       const matrix = await fetchUjatAllocationMatrix(programId, {
         educationRegionCode,
@@ -309,32 +311,32 @@ export function useRegionAssignment(
   })
 
   const runAutoAssign = useCallback(() => {
-    if (!remoteEnabled || autoAssignMutation.isPending) return tableData
+    if (!canRequestRegion || autoAssignMutation.isPending) return tableData
     autoAssignMutation.mutate()
     return tableData
-  }, [autoAssignMutation, remoteEnabled, tableData])
+  }, [autoAssignMutation, canRequestRegion, tableData])
 
   const confirmDirectAssign = useCallback(
     (payload: { classSlotId: string; volunteerId: string }) => {
-      if (!remoteEnabled) return
+      if (!canRequestRegion) return
       if (!isRegionDirectAssignClassSlotSelectable(tableData, payload.classSlotId)) return
       if (isRegionDirectAssignClassSlotFull(tableData, payload.classSlotId)) return
       directAssignMutation.mutate(payload)
     },
-    [directAssignMutation, remoteEnabled, tableData]
+    [canRequestRegion, directAssignMutation, tableData]
   )
 
   const confirmBlockedDate = useCallback(
     (payload: RegionBlockedDateModalPayload) => {
-      if (!remoteEnabled) return
+      if (!canRequestRegion) return
       blockedDateMutation.mutate(payload)
     },
-    [blockedDateMutation, remoteEnabled]
+    [blockedDateMutation, canRequestRegion]
   )
 
   const saveAttendanceManagers = useCallback(
     async (assignments: RegionAttendanceManagerAssignments) => {
-      if (!remoteEnabled) return false
+      if (!canRequestRegion) return false
       try {
         await attendanceManagerMutation.mutateAsync(assignments)
         return true
@@ -342,7 +344,7 @@ export function useRegionAssignment(
         return false
       }
     },
-    [attendanceManagerMutation, remoteEnabled]
+    [attendanceManagerMutation, canRequestRegion]
   )
 
   return {
@@ -351,7 +353,8 @@ export function useRegionAssignment(
     isLoading: remoteEnabled && matrixQuery.isLoading,
     isError: remoteEnabled && matrixQuery.isError,
     isRemote: remoteEnabled,
-    refetchMatrix: () => matrixQuery.refetch(),
+    // 수동 refetch는 enabled=false여도 실행되므로 같은 조건으로 막는다.
+    refetchMatrix: () => (canRequestRegion ? matrixQuery.refetch() : Promise.resolve(undefined)),
     runAutoAssign,
     confirmDirectAssign,
     confirmBlockedDate,

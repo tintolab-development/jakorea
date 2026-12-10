@@ -187,7 +187,8 @@ export function useUjatEducationProgressAssignments(
     hasActiveFilters: hasVolunteerRowFilter(appliedFilters) ||
       appliedFilters.educationDate !== UJAT_ASSIGNMENT_FILTER_ALL,
     resetRegionState,
-    isLoading: remoteEnabled && (!hasEducationRegionCode || remoteQuery.isLoading),
+    // 권역 대기는 화면의 regionsLoading이 맡는다. 코드가 없으면 조회하지 않고 무한 로딩도 두지 않는다.
+    isLoading: remoteEnabled && hasEducationRegionCode && remoteQuery.isLoading,
     isError: remoteEnabled && hasEducationRegionCode && remoteQuery.isError,
     isRemote: remoteEnabled,
   }
