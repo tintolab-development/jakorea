@@ -155,8 +155,38 @@
 
 .tags {
   display: flex;
+  width: 100%;
+  max-width: 100%;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: var(--spacing-8);
+}
+
+.tagSlot {
+  display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.tagSlot > .targetBadge {
+  box-sizing: border-box;
+  height: auto;
+  max-width: 100%;
+  min-height: 32px;
+  align-items: center;
+}
+
+.tagSlot > .targetBadge:has(> span:only-child) {
+  padding-block: 0;
+}
+
+.tagSlot > .targetBadge > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  white-space: normal;
+  line-height: 1;
+  padding-block: 2px;
 }
 
 .details {
@@ -327,6 +357,11 @@
 }
 
 @media (--bp-below-pc) {
+  .tagSlot > .targetBadge {
+    min-height: 24px;
+  }
+
+
   .summary {
     flex-direction: column;
     gap: var(--spacing-20);

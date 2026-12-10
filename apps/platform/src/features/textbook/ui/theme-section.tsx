@@ -21,9 +21,16 @@ export function ThemeSection({ section, onRowClick }: ThemeSectionProps) {
         >
           {section.title}
         </PFText>
-        <PFText as="p" typo="bd-lg-rg" color="neutral-cool-500" className={styles.description}>
-          {section.description}
-        </PFText>
+        {section.description ? (
+          <PFText as="p" typo="bd-lg-rg" color="neutral-cool-500" className={styles.description}>
+            {section.description}
+          </PFText>
+        ) : null}
+        {section.notice ? (
+          <PFText as="p" typo="bd-md-rg" color="neutral-cool-600" className={styles.notice}>
+            {section.notice}
+          </PFText>
+        ) : null}
       </div>
 
       <ul className={styles.list}>
@@ -34,6 +41,7 @@ export function ThemeSection({ section, onRowClick }: ThemeSectionProps) {
               <DirectoryListItem
                 titles={row.titles}
                 levels={row.levels}
+                levelDisplayNames={row.levelDisplayNames}
                 onClick={
                   contentId && onRowClick
                     ? () => {

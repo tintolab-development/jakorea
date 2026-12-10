@@ -98,25 +98,27 @@ export function ContentListItem({ content, onClick }: ContentListItemProps) {
         {listTags.length > 0 ? (
           <div className={styles.tags}>
             {listTags.map(tag => (
-              <PFCategoryBadge
-                key={tag.label}
-                size="large"
-                variant="secondary"
-                iconVariant="secondary"
-                icon={
-                  tag.icon ? (
-                    <img
-                      src={TAG_ICON_SRC[tag.icon]}
-                      alt=""
-                      width={20}
-                      height={20}
-                      aria-hidden="true"
-                    />
-                  ) : undefined
-                }
-              >
-                {tag.label}
-              </PFCategoryBadge>
+              <span key={tag.label} className={styles.tagSlot}>
+                <PFCategoryBadge
+                  className={styles.targetBadge}
+                  size="large"
+                  variant="secondary"
+                  iconVariant="secondary"
+                  icon={
+                    tag.icon ? (
+                      <img
+                        src={TAG_ICON_SRC[tag.icon]}
+                        alt=""
+                        width={20}
+                        height={20}
+                        aria-hidden="true"
+                      />
+                    ) : undefined
+                  }
+                >
+                  {tag.label}
+                </PFCategoryBadge>
+              </span>
             ))}
           </div>
         ) : null}

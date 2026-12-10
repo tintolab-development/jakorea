@@ -2,6 +2,11 @@ import type { EducationLevelKey } from '@/shared/lib'
 
 export type TextbookThemeKey = 'career' | 'economy' | 'entrepreneurship' | 'digital'
 
+export type TextbookLevelEntry = {
+  key: EducationLevelKey
+  displayName: string
+}
+
 export type TextbookCategoryFilter = 'all' | TextbookThemeKey
 
 export type TextbookSort = 'latest' | 'name'
@@ -37,8 +42,8 @@ export type TextbookContent = {
    */
   listThumbnail?: { src: string; srcSet?: string }
   theme: TextbookThemeKey
-  /** 교육 대상(복수) — 서버 displayOrder 순. 대상이 없으면 ['notice'] */
-  levels: EducationLevelKey[]
+  /** 교육 대상(복수) — 서버 displayOrder 순. 대상이 없으면 안내사항 1건 */
+  levelEntries: TextbookLevelEntry[]
   /** 구성 종류 — 있을 때만 목록에 「구성」행 노출 */
   compositions?: string[]
   /** 목록 카드용 태그 라벨 */
@@ -64,6 +69,8 @@ export type DirectoryRow = {
   titles: string[]
   /** 교육 대상(복수). 좌측 보더는 첫 대상 색 */
   levels: EducationLevelKey[]
+  /** `levels`와 동일 길이 — 화면 표시명(서버 targetName) */
+  levelDisplayNames: string[]
   /** 클릭 시 상세 모달에 연결할 콘텐츠 id */
   contentId?: string
 }
@@ -72,5 +79,7 @@ export type TextbookThemeSection = {
   key: TextbookThemeKey
   title: string
   description: string
+  /** 사업분야 안내사항 — 값이 있을 때만 노출 */
+  notice?: string
   rows: DirectoryRow[]
 }
