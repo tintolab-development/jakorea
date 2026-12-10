@@ -41,7 +41,7 @@ function readRequiredInteger(value: unknown, field: string): number {
   return value
 }
 
-function readOptionalPositiveId(value: unknown, field: string): number | undefined {
+function readRequiredPositiveId(value: unknown, field: string): number | undefined {
   if (value === undefined || value === null) return undefined
   if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) {
     throw new PublicEducationOverviewParseError(`${field}은(는) 양의 정수여야 합니다.`)
@@ -56,9 +56,9 @@ function parseBusinessField(value: unknown, index: number): PublicTextbookBusine
   const displayOrder = readRequiredInteger(row.displayOrder, `businessFields[${index}].displayOrder`)
   const description = readOptionalStringOrNull(row.description, `businessFields[${index}].description`)
   const notice = readOptionalStringOrNull(row.notice, `businessFields[${index}].notice`)
-  const id = readOptionalPositiveId(row.id, `businessFields[${index}].id`)
+  const id = readRequiredPositiveId(row.id, `businessFields[${index}].id`)
   return {
-    ...(id !== undefined ? { id } : {}),
+    id,
     fieldCode,
     displayName,
     displayOrder,
@@ -73,9 +73,9 @@ function parseTarget(value: unknown, index: number): PublicTextbookTarget {
   const targetName = readNonEmptyString(row.targetName, `targets[${index}].targetName`)
   const displayOrder = readRequiredInteger(row.displayOrder, `targets[${index}].displayOrder`)
   const colorHex = readOptionalStringOrNull(row.colorHex, `targets[${index}].colorHex`)
-  const id = readOptionalPositiveId(row.id, `targets[${index}].id`)
+  const id = readRequiredPositiveId(row.id, `targets[${index}].id`)
   return {
-    ...(id !== undefined ? { id } : {}),
+    id,
     targetCode,
     targetName,
     displayOrder,

@@ -1,6 +1,3 @@
-import { toStoryListParams } from '../api/mappers'
-import type { List6Params } from '@/shared/api/generated/impact-story/schemas/list6Params'
-
 export class PinnedCountStoriesListError extends Error {
   override name = 'PinnedCountStoriesListError'
 }
@@ -39,17 +36,34 @@ export function countPinnedFromStoriesListResponse(response: unknown, excludeId?
     throw new PinnedCountStoriesListError('items는 배열이어야 합니다.')
   }
 
-  const pinnedIds = new Set<string>()
+  const pinnedById = new Map<string, boolean>()
   for (let index = 0; index < items.length; index += 1) {
-    const row = assertRecord(items[index], `items[${index}]`)
-    const id = readPinnedStoryId(row.id, index)
-    const isPinned = readPinnedFlag(row.pinned, index)
-    if (!isPinned || id === excludeId) continue
-    pinnedIds.add(id)
+    const row = items[index]
+    if (row === null) {
+      throw new PinnedCountStoriesListError(`items[${index}]는 null일 수 없습니다.`)
+    }
+    const record = assertRecord(row, `items[${index}]`)
+    if (!('id' in record)) {
+      throw new PinnedCountStoriesListError(`items[${index}].id가 없습니다.`)
+    }
+    if (!('pinned' in record)) {
+      throw new PinnedCountStoriesListError(`items[${index}].pinned이 없습니다.`)
+    }
+    const id = readPinnedStoryId(record.id, index)
+    const isPinned = readPinnedFlag(record.pinned, index)
+    const prev = pinnedById.get(id)
+    if (prev === undefined) {
+      pinnedById.set(id, isPinned)
+      continue
+    }
+    if (prev !== isPinned) {
+      throw new PinnedCountStoriesListError(`items[${index}].id=${id}의 pinned 값이 일치하지 않습니다.`)
+    }
   }
-  return pinnedIds.size
-}
 
-export function pinnedCountListParams(): List6Params {
-  return toStoryListParams({ page: 0 })
+  let count = 0
+  for (const [id, isPinned] of pinnedById) {
+    if (isPinned && id !== excludeId) count += 1
+  }
+  return count
 }

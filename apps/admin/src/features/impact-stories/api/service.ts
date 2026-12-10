@@ -1,7 +1,7 @@
 import type { ImpactStory, ImpactStoryAttachment, ImpactStoryCategory, ImpactStoryCreateInput, ImpactStoryListFilter, ImpactStoryUpdateInput, } from '@/entities/impact-stories/model/types';
 import { getJAKoreaHomepageAdminAPIImpactStorySubset } from '@/shared/api/generated/impact-story/impact-story-api';
 import { PinLimitError } from '@/features/impact-stories/lib/pin-limits';
-import { countPinnedFromStoriesListResponse, pinnedCountListParams } from '@/features/impact-stories/lib/pinned-count-stories-list';
+import { countPinnedFromStoriesListResponse } from '@/features/impact-stories/lib/pinned-count-stories-list';
 import { normalizeCategoryListPayload, normalizeCategoryPayload, } from './category-payload';
 import { isPersistedCategoryId, mapCategoryResponseToDomain, mapStoryListItemToDomain, mapStoryResponseToDomain, toBulkDeleteRequest, toCategoryCreateRequest, toCategoryUpdateRequest, toPublishedToggleRequest, LIST_PAGE_SIZE, toStoryCreateRequest, toStoryListParams, toStoryUpdateRequest, } from './mappers';
 import { createNoThumbnailFile } from '@/shared/lib/no-thumbnail-placeholder';
@@ -199,6 +199,6 @@ export async function setStoryPublicService(id: string, isPublic: boolean, cache
 }
 export async function countPinnedStoriesService(excludeId?: string): Promise<number> {
     // 필터 없는 첫 페이지(size 20) — 고정(최대 9) 전부 포함
-    const response = await impactStoryApi().list6(pinnedCountListParams());
+    const response = await impactStoryApi().list6(toStoryListParams({ page: 0 }));
     return countPinnedFromStoriesListResponse(response, excludeId);
 }

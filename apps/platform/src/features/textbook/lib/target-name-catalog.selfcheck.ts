@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { platformQueryKeys } from '@/shared/api/query-keys'
+import { textbookDetailTargetCatalogSourcesFromQueries } from './textbook-detail-catalog-cache.ts'
 import { buildTargetNameCatalogFromSources } from './target-name-catalog.ts'
 
 const catalog = buildTargetNameCatalogFromSources([
@@ -22,5 +24,47 @@ const directoryLaterQuery = buildTargetNameCatalogFromSources([
   { targets: [{ targetCode: 'ELEMENTARY', targetName: 'B분야명' }], updatedAt: 20 },
 ])
 assert.equal(directoryLaterQuery.get('ELEMENTARY')?.name, 'B분야명')
+
+const modalClose = buildTargetNameCatalogFromSources([
+  { targets: [{ targetCode: 'ADULT', targetName: '성인' }], updatedAt: 10 },
+  { targets: [{ targetCode: 'ADULT', targetName: '성인' }], updatedAt: 20 },
+  { targets: [{ targetCode: 'ADULT', targetName: '성인' }], updatedAt: 30 },
+  { targets: [{ targetCode: 'ADULT', targetName: '성인1' }], updatedAt: 80 },
+])
+assert.equal(modalClose.get('ADULT')?.name, '성인1')
+
+const withoutDetailAfterClose = buildTargetNameCatalogFromSources([
+  { targets: [{ targetCode: 'ADULT', targetName: '성인' }], updatedAt: 10 },
+  { targets: [{ targetCode: 'ADULT', targetName: '성인' }], updatedAt: 20 },
+  { targets: [{ targetCode: 'ADULT', targetName: '성인' }], updatedAt: 30 },
+])
+assert.equal(withoutDetailAfterClose.get('ADULT')?.name, '성인')
+
+const withCachedDetailAfterClose = buildTargetNameCatalogFromSources([
+  { targets: [{ targetCode: 'ADULT', targetName: '성인' }], updatedAt: 10 },
+  { targets: [{ targetCode: 'ADULT', targetName: '성인' }], updatedAt: 20 },
+  { targets: [{ targetCode: 'ADULT', targetName: '성인' }], updatedAt: 30 },
+  { targets: [{ targetCode: 'ADULT', targetName: '성인1' }], updatedAt: 80 },
+])
+assert.equal(withCachedDetailAfterClose.get('ADULT')?.name, '성인1')
+
+const detailKey = platformQueryKeys.education.textbookDetail('42')
+const cachedOnly = textbookDetailTargetCatalogSourcesFromQueries([
+  {
+    queryKey: detailKey,
+    state: {
+      status: 'success',
+      data: { targets: [{ id: 1, targetCode: 'ADULT', targetName: '성인1', displayOrder: 1 }] },
+      dataUpdatedAt: 80,
+    },
+  },
+])
+const pageAfterModalClose = buildTargetNameCatalogFromSources([
+  { targets: [{ targetCode: 'ADULT', targetName: '성인' }], updatedAt: 10 },
+  { targets: [{ targetCode: 'ADULT', targetName: '성인' }], updatedAt: 20 },
+  { targets: [{ targetCode: 'ADULT', targetName: '성인' }], updatedAt: 30 },
+  ...cachedOnly,
+])
+assert.equal(pageAfterModalClose.get('ADULT')?.name, '성인1')
 
 console.log('target-name-catalog selfcheck: ok')

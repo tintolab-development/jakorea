@@ -176,7 +176,7 @@ export type PublicTextbookListResult = {
 /** 교재 페이지에서 이미 조회한 overview·목록·디렉터리·상세로 통합 대상명 카탈로그 */
 export function usePublicTextbookPageTargetCatalog(
   params: TextbooksListParams,
-  detailId: string | null,
+  _detailId: string | null,
 ): TargetNameCatalog {
   const remote = isHomepageApiConfigured()
   const overviewQuery = useQuery({
@@ -194,10 +194,13 @@ export function usePublicTextbookPageTargetCatalog(
       enabled: remote,
     })),
   })
-  const detailQuery = useQuery({
-    ...publicTextbookDetailQueryOptions(detailId ?? ''),
-    enabled: remote && Boolean(detailId),
-  })
+  const queryClient = useQueryClient()
+  const cachedDetailSources = useSyncExternalStore(
+    onStoreChange => queryClient.getQueryCache().subscribe(onStoreChange),
+    () =>
+      textbookDetailTargetCatalogSourcesFromQueries(queryClient.getQueryCache().getAll()),
+    () => [],
+  )
 
   return useMemo(
     () =>
@@ -221,9 +224,7 @@ export function usePublicTextbookPageTargetCatalog(
               targets: directoryQuery.data?.items?.flatMap(item => item.targets ?? []),
               updatedAt: directoryQuery.dataUpdatedAt,
             })),
-          detailQuery.isSuccess
-            ? { targets: detailQuery.data?.targets, updatedAt: detailQuery.dataUpdatedAt }
-            : null,
+          ...cachedDetailSources,
         ),
       ),
     [
@@ -234,9 +235,7 @@ export function usePublicTextbookPageTargetCatalog(
       listPageQuery.dataUpdatedAt,
       listPageQuery.isSuccess,
       directoryQueries,
-      detailQuery.data?.targets,
-      detailQuery.dataUpdatedAt,
-      detailQuery.isSuccess,
+      cachedDetailSources,
     ],
   )
 }

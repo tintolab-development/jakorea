@@ -9,13 +9,14 @@ assert.deepEqual(
     introText: '소개',
     businessFields: [
       {
+        id: 10,
         fieldCode: 'CAREER_EMPLOYMENT',
         displayName: '진로',
         displayOrder: 1,
         description: null,
       },
     ],
-    targets: [{ targetCode: 'ADULT', targetName: '성인', displayOrder: 2 }],
+    targets: [{ id: 2, targetCode: 'ADULT', targetName: '성인', displayOrder: 2 }],
   }).targets?.[0]?.targetName,
   '성인',
 )
@@ -54,7 +55,7 @@ assert.throws(
     parsePublicEducationOverviewPayload({
       introText: null,
       businessFields: [],
-      targets: [{ targetCode: 'ADULT', targetName: 1 }],
+      targets: [{ id: 1, targetCode: 'ADULT', targetName: 1, displayOrder: 1 }],
     }),
   PublicEducationOverviewParseError,
 )
@@ -63,7 +64,7 @@ assert.throws(
   () =>
     parsePublicEducationOverviewPayload({
       introText: null,
-      businessFields: [{ fieldCode: 'X', displayName: 'Y', description: 1 }],
+      businessFields: [{ id: 1, fieldCode: 'X', displayName: 'Y', displayOrder: 1, description: 1 }],
       targets: [],
     }),
   PublicEducationOverviewParseError,
@@ -91,7 +92,26 @@ assert.throws(
     parsePublicEducationOverviewPayload({
       introText: null,
       businessFields: [],
-      targets: [{ targetCode: 'ADULT', targetName: '성인' }],
+      targets: [{ id: 1, targetCode: 'ADULT', targetName: '성인' }],
+    }),
+  PublicEducationOverviewParseError,
+)
+
+assert.throws(
+  () =>
+    parsePublicEducationOverviewPayload({
+      introText: null,
+      businessFields: [{ id: 0, fieldCode: 'X', displayName: 'Y', displayOrder: 1 }],
+      targets: [],
+    }),
+  PublicEducationOverviewParseError,
+)
+assert.throws(
+  () =>
+    parsePublicEducationOverviewPayload({
+      introText: null,
+      businessFields: [],
+      targets: [{ id: 1, targetCode: 'ADULT', targetName: '성인', displayOrder: 1.5 }],
     }),
   PublicEducationOverviewParseError,
 )
