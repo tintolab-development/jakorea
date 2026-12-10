@@ -48,6 +48,7 @@
 .levels {
   display: flex;
   min-width: 0;
+  max-width: 50%;
   flex: 0 1 auto;
   flex-wrap: wrap;
   justify-content: flex-end;

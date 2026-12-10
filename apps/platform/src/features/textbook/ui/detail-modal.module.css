@@ -168,7 +168,7 @@
   min-width: 0;
 }
 
-.targetBadge {
+.tagSlot > .targetBadge {
   box-sizing: border-box;
   height: auto;
   max-width: 100%;
@@ -176,12 +176,17 @@
   align-items: center;
 }
 
-.targetBadge > span:last-child {
+.tagSlot > .targetBadge:has(> span:only-child) {
+  padding-block: 0;
+}
+
+.tagSlot > .targetBadge > span:last-child {
+  min-width: 0;
   overflow-wrap: anywhere;
   word-break: keep-all;
   white-space: normal;
-  line-height: 1.2;
-  text-align: left;
+  line-height: 1;
+  padding-block: 2px;
 }
 
 .details {
@@ -352,7 +357,7 @@
 }
 
 @media (--bp-below-pc) {
-  .targetBadge {
+  .tagSlot > .targetBadge {
     min-height: 24px;
   }
 
