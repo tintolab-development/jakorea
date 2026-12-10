@@ -1,6 +1,7 @@
 /**
- * 수입&지출 관리 — 뷰포트 채움 카드 (detail-document-form-card)
- * 시안: 1단 탭(수입|지출) → 흰 카드 → 타이틀 → 2단 탭(그래프|테이블) → 본문
+ * 수입&지출 관리
+ * layout.css 정책: 항목이 많으면 카드는 내용만큼 늘고 `.layout-content` 가 세로 스크롤한다.
+ * @see apps/admin/src/widgets/layout/layout.css · principles/page.css
  */
 
 .income-expense-page {
@@ -9,33 +10,20 @@
   gap: 16px;
   width: 100%;
   min-width: 0;
-  height: calc(100vh - var(--header-height, 64px) - 64px);
-  min-height: 0;
+  min-height: calc(100vh - var(--header-height, 64px) - 64px);
 }
 
 .income-expense-page__tabs {
   flex-shrink: 0;
 }
 
-.income-expense-page__card {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-  height: 100%;
-  /* 스크롤은 하위 `.income-expense-panel__table-scroll` 한 곳만 — 이중 스크롤 시 마지막 행 접근 불가 */
-  overflow: hidden;
-  gap: 0;
-}
-
-.income-expense-page__title,
-.income-expense-page__tabs--view {
-  flex-shrink: 0;
-}
-
-.income-expense-page__card > .income-expense-panel {
-  flex: 1 1 auto;
-  min-height: 0;
+/* 전역 `.admin-list-card { flex:1; height:100% }` fill 을 덮어 고정 높이·내부 스크롤 트랩 방지 */
+.income-expense-page > .admin-list-card.income-expense-page__card {
+  flex: 1 0 auto;
+  min-height: auto;
+  height: auto;
+  margin-bottom: 0;
+  overflow: visible;
 }
 
 .income-expense-page__title {
@@ -51,4 +39,5 @@
 /* 카드 내부: 타이틀 아래 네스트된 그래프|테이블 탭 */
 .income-expense-page__tabs--view {
   margin: 24px 0;
+  flex-shrink: 0;
 }
