@@ -1,6 +1,6 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 
-import { IMPACT_STORY_PIN_MAX } from './pin-limits'
+import { IMPACT_STORY_PIN_MAX } from './pin-limits.ts'
 
 export type PinnedCountQuerySnapshot = Pick<
   UseQueryResult<number>,

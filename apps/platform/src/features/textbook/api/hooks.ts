@@ -10,6 +10,8 @@ import {
 } from '../lib/list-query'
 import {
   buildTargetNameCatalogFromSources,
+  type TargetNameCatalog,
+  type TargetNameCatalogEntry,
   type TargetNameCatalogSource,
 } from '../lib/target-name-catalog'
 import type { TextbookContent, TextbooksListParams } from '../model/types'
@@ -89,7 +91,7 @@ export function publicTextbookDetailQueryOptions(id: string) {
 export type PublicEducationOverviewResult = {
   introText: string
   businessFields: NonNullable<Awaited<ReturnType<typeof fetchPublicEducationOverview>>['businessFields']>
-  targetNameCatalog: Map<string, string>
+  targetNameCatalog: TargetNameCatalog
   isRemoteEnabled: boolean
   isPending: boolean
   isError: boolean
@@ -112,7 +114,7 @@ export function usePublicEducationOverview(): PublicEducationOverviewResult {
       return {
         introText: '',
         businessFields: [],
-        targetNameCatalog: new Map<string, string>(),
+        targetNameCatalog: new Map<string, TargetNameCatalogEntry>(),
         isRemoteEnabled: false,
         isPending: false,
         isError: true,
@@ -123,7 +125,7 @@ export function usePublicEducationOverview(): PublicEducationOverviewResult {
       return {
         introText: '',
         businessFields: [],
-        targetNameCatalog: new Map<string, string>(),
+        targetNameCatalog: new Map<string, TargetNameCatalogEntry>(),
         isRemoteEnabled: true,
         isPending: true,
         isError: false,
@@ -134,7 +136,7 @@ export function usePublicEducationOverview(): PublicEducationOverviewResult {
       return {
         introText: '',
         businessFields: [],
-        targetNameCatalog: new Map<string, string>(),
+        targetNameCatalog: new Map<string, TargetNameCatalogEntry>(),
         isRemoteEnabled: true,
         isPending: false,
         isError: true,
@@ -246,7 +248,7 @@ export function usePublicTextbookList(params: TextbooksListParams): PublicTextbo
       }
     }
     return {
-      items: mapPublicTextbookList(query.data?.items, targetNameCatalog),
+      items: mapPublicTextbookList(query.data?.items, targetNameCatalog, query.dataUpdatedAt),
       totalCount: query.data?.totalCount ?? 0,
       totalPages: query.data?.totalPages ?? 0,
       isRemoteEnabled: true,
@@ -323,7 +325,11 @@ export function usePublicTextbookDirectory(): {
     )
     return {
       items: queries.flatMap(directoryQuery =>
-        mapPublicTextbookList(directoryQuery.data?.items, catalog),
+        mapPublicTextbookList(
+          directoryQuery.data?.items,
+          catalog,
+          directoryQuery.dataUpdatedAt,
+        ),
       ),
       isPending: false,
       isError: false,
@@ -369,8 +375,9 @@ export function usePublicTextbookDetail(id: string | null, base: TextbookContent
   )
 
   const content = useMemo(() => {
-    if (base) return mergePublicTextbookDetail(base, query.data, mergedCatalog)
-    if (query.data) return mapPublicTextbookDetail(query.data, mergedCatalog)
+    const rowUpdatedAt = query.dataUpdatedAt
+    if (base) return mergePublicTextbookDetail(base, query.data, mergedCatalog, rowUpdatedAt)
+    if (query.data) return mapPublicTextbookDetail(query.data, mergedCatalog, rowUpdatedAt)
     return null
   }, [base, mergedCatalog, query.data])
 

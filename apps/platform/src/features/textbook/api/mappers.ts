@@ -9,8 +9,9 @@ import type {
   TextbookThemeKey,
   TextbookThemeSection,
 } from '../model/types'
-import { mapPublicTextbookListThumbnail } from '../lib/list-thumbnail'
-import { buildDirectoryRows } from '../lib/build-directory-rows'
+import { mapPublicTextbookListThumbnail } from '../lib/list-thumbnail.ts'
+import { buildDirectoryRows } from '../lib/build-directory-rows.ts'
+import type { TargetNameCatalog } from '../lib/target-name-catalog.ts'
 import type { PublicTextbookBusinessField, PublicTextbookDetail, PublicTextbookListItem } from './types'
 
 const FIELD_CODE_TO_THEME: Record<string, TextbookThemeKey> = {
@@ -47,20 +48,25 @@ function levelFromTargetCode(code: string | undefined): EducationLevelKey | null
 function resolveTargetDisplayName(
   target: NonNullable<PublicTextbookListItem['targets']>[number],
   level: EducationLevelKey,
-  targetNameCatalog?: ReadonlyMap<string, string>,
+  targetNameCatalog: TargetNameCatalog | undefined,
+  rowUpdatedAt: number,
 ): string {
-  const responseName = target.targetName?.trim()
-  if (responseName) return responseName
   const code = target.targetCode?.trim()
-  const catalogName = code ? targetNameCatalog?.get(code) : undefined
-  if (catalogName) return catalogName
+  const responseName = target.targetName?.trim()
+  const catalogEntry = code ? targetNameCatalog?.get(code) : undefined
+  if (catalogEntry && catalogEntry.updatedAt > rowUpdatedAt) {
+    return catalogEntry.name
+  }
+  if (responseName) return responseName
+  if (catalogEntry) return catalogEntry.name
   return EDUCATION_LEVEL_LABELS[level]
 }
 
 /** 서버 displayOrder 순, 중복 제거. 없으면 안내사항 */
 function levelEntriesFromTargets(
   targets: PublicTextbookListItem['targets'],
-  targetNameCatalog?: ReadonlyMap<string, string>,
+  targetNameCatalog: TargetNameCatalog | undefined,
+  rowUpdatedAt: number,
 ): TextbookLevelEntry[] {
   const ordered = (targets ?? [])
     .map((target, index) => ({ target, index }))
@@ -76,7 +82,7 @@ function levelEntriesFromTargets(
     if (!level || entries.some(entry => entry.key === level)) continue
     entries.push({
       key: level,
-      displayName: resolveTargetDisplayName(target, level, targetNameCatalog),
+      displayName: resolveTargetDisplayName(target, level, targetNameCatalog, rowUpdatedAt),
     })
   }
   return entries.length > 0
@@ -100,9 +106,10 @@ function normalizeBusinessFieldDescription(description: string | undefined): str
 
 function targetTagsFromRow(
   row: PublicTextbookListItem,
-  targetNameCatalog?: ReadonlyMap<string, string>,
+  targetNameCatalog: TargetNameCatalog | undefined,
+  rowUpdatedAt: number,
 ): { tags: string[]; modalTags: TextbookContent['modalTags'] } {
-  const entries = levelEntriesFromTargets(row.targets, targetNameCatalog)
+  const entries = levelEntriesFromTargets(row.targets, targetNameCatalog, rowUpdatedAt)
   const targetNames = entries
     .filter(entry => entry.key !== 'notice')
     .map(entry => entry.displayName)
@@ -122,7 +129,8 @@ function targetTagsFromRow(
 
 export function mapPublicTextbookListItem(
   row: PublicTextbookListItem,
-  targetNameCatalog?: ReadonlyMap<string, string>,
+  targetNameCatalog?: TargetNameCatalog,
+  rowUpdatedAt = 0,
 ): TextbookContent | null {
   if (row.id == null) return null
   const title = row.textbookName?.trim()
@@ -131,8 +139,8 @@ export function mapPublicTextbookListItem(
   if (!theme) return null
   const unitCount = row.unitCount && row.unitCount > 0 ? row.unitCount : 0
   const unitSessionText = row.sessionDescription?.trim() || undefined
-  const levelEntries = levelEntriesFromTargets(row.targets, targetNameCatalog)
-  const { tags, modalTags } = targetTagsFromRow(row, targetNameCatalog)
+  const levelEntries = levelEntriesFromTargets(row.targets, targetNameCatalog, rowUpdatedAt)
+  const { tags, modalTags } = targetTagsFromRow(row, targetNameCatalog, rowUpdatedAt)
   return {
     id: String(row.id),
     title,
@@ -153,17 +161,19 @@ export function mapPublicTextbookListItem(
 
 export function mapPublicTextbookList(
   items: PublicTextbookListItem[] | undefined,
-  targetNameCatalog?: ReadonlyMap<string, string>,
+  targetNameCatalog?: TargetNameCatalog,
+  rowUpdatedAt = 0,
 ): TextbookContent[] {
   return (items ?? [])
-    .map(item => mapPublicTextbookListItem(item, targetNameCatalog))
+    .map(item => mapPublicTextbookListItem(item, targetNameCatalog, rowUpdatedAt))
     .filter((row): row is TextbookContent => row != null)
 }
 
 export function mergePublicTextbookDetail(
   base: TextbookContent,
   detail: PublicTextbookDetail | undefined,
-  targetNameCatalog?: ReadonlyMap<string, string>,
+  targetNameCatalog?: TargetNameCatalog,
+  rowUpdatedAt = 0,
 ): TextbookContent {
   if (!detail) return base
   const unitCount = detail.unitCount && detail.unitCount > 0 ? detail.unitCount : base.unitCount
@@ -171,12 +181,13 @@ export function mergePublicTextbookDetail(
   const unitIntroHtml = detail.unitIntroHtml?.trim() || base.unitIntroHtml
   const detailTargetsProvided = detail.targets !== undefined && detail.targets !== null
   const levelEntries = detailTargetsProvided
-    ? levelEntriesFromTargets(detail.targets, targetNameCatalog)
+    ? levelEntriesFromTargets(detail.targets, targetNameCatalog, rowUpdatedAt)
     : base.levelEntries
   const { tags, modalTags } = detailTargetsProvided
     ? targetTagsFromRow(
         { ...detail, targets: detail.targets ?? [] },
         targetNameCatalog,
+        rowUpdatedAt,
       )
     : { tags: base.tags, modalTags: base.modalTags }
   return {
@@ -196,11 +207,12 @@ export function mergePublicTextbookDetail(
 /** 딥링크 등 목록 row 없이 상세만 있을 때 */
 export function mapPublicTextbookDetail(
   detail: PublicTextbookDetail,
-  targetNameCatalog?: ReadonlyMap<string, string>,
+  targetNameCatalog?: TargetNameCatalog,
+  rowUpdatedAt = 0,
 ): TextbookContent | null {
-  const base = mapPublicTextbookListItem(detail, targetNameCatalog)
+  const base = mapPublicTextbookListItem(detail, targetNameCatalog, rowUpdatedAt)
   if (!base) return null
-  return mergePublicTextbookDetail(base, detail, targetNameCatalog)
+  return mergePublicTextbookDetail(base, detail, targetNameCatalog, rowUpdatedAt)
 }
 
 function sortedOverviewBusinessFields(

@@ -8,17 +8,19 @@ const catalog = buildTargetNameCatalogFromSources([
     updatedAt: 10,
   },
 ])
-assert.equal(catalog.get('ADULT'), '최신 목록명')
+assert.equal(catalog.get('ADULT')?.name, '최신 목록명')
+assert.equal(catalog.get('ADULT')?.updatedAt, 10)
 
-const detailWins = buildTargetNameCatalogFromSources([
+const overviewNewer = buildTargetNameCatalogFromSources([
   { targets: [{ targetCode: 'HIGH_SCHOOL', targetName: '개요 고등' }], updatedAt: 100 },
   { targets: [{ targetCode: 'HIGH_SCHOOL', targetName: '상세 고등' }], updatedAt: 50 },
 ])
-assert.equal(detailWins.get('HIGH_SCHOOL'), '개요 고등')
+assert.equal(overviewNewer.get('HIGH_SCHOOL')?.name, '개요 고등')
 
-const overviewMissing = buildTargetNameCatalogFromSources([
-  { targets: [{ targetCode: 'ELEMENTARY', targetName: '초등 표시' }], updatedAt: 3 },
+const directoryLaterQuery = buildTargetNameCatalogFromSources([
+  { targets: [{ targetCode: 'ELEMENTARY', targetName: 'A분야명' }], updatedAt: 5 },
+  { targets: [{ targetCode: 'ELEMENTARY', targetName: 'B분야명' }], updatedAt: 20 },
 ])
-assert.equal(overviewMissing.get('ELEMENTARY'), '초등 표시')
+assert.equal(directoryLaterQuery.get('ELEMENTARY')?.name, 'B분야명')
 
 console.log('target-name-catalog selfcheck: ok')
