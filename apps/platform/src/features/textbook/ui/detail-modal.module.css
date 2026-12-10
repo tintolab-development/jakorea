@@ -336,6 +336,11 @@
 }
 
 @media (--bp-below-pc) {
+  .targetBadge {
+    min-height: 24px;
+  }
+
+
   .summary {
     flex-direction: column;
     gap: var(--spacing-20);

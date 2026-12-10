@@ -121,6 +121,22 @@
   max-width: 100%;
   min-width: 0;
 }
+.targetBadge {
+  box-sizing: border-box;
+  height: auto;
+  max-width: 100%;
+  min-height: 32px;
+  align-items: center;
+}
+
+.targetBadge > span:last-child {
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  white-space: normal;
+  line-height: 1.2;
+  text-align: left;
+}
+
 
 .aside {
   display: flex;
@@ -175,6 +191,11 @@
 }
 
 @media (--bp-below-pc) {
+  .targetBadge {
+    min-height: 24px;
+  }
+
+
   .row {
     flex-wrap: wrap;
     gap: var(--spacing-24);
