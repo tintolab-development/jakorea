@@ -283,6 +283,8 @@ export const platformQueryKeys = {
 
   education: {
     all: () => [...platformQueryKeys.all, 'education'] as const,
+    /** 공개 교육 개요 — GET /api/public/education/overview (Class B) */
+    overview: () => [...platformQueryKeys.education.all(), 'overview'] as const,
     /** 공개 프로그램 소개 — GET /api/public/education/program-intros/{fieldCode} (Class B) */
     programIntro: (fieldCode: string) =>
       [...platformQueryKeys.education.all(), 'program-intro', fieldCode] as const,

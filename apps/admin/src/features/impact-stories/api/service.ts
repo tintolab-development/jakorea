@@ -196,11 +196,8 @@ export async function setStoryPublicService(id: string, isPublic: boolean, cache
     const updated = await impactStoryApi().togglePublished1(Number(id), toPublishedToggleRequest(current, isPublic));
     return mapStoryResponseToDomain(updated);
 }
-export async function countPinnedStoriesService(excludeId?: string, cachedStories?: ImpactStory[]): Promise<number> {
-    if (cachedStories) {
-        return cachedStories.filter(s => s.isPinned && s.id !== excludeId).length;
-    }
-    // list 정렬: pinned desc — size=20면 고정(최대 9) 전부 포함
+export async function countPinnedStoriesService(excludeId?: string): Promise<number> {
+    // 필터 없는 첫 페이지(size 20) — 고정(최대 9) 전부 포함
     const rows = await listRemoteStories();
     return rows.filter(s => s.isPinned && s.id !== excludeId).length;
 }

@@ -22,6 +22,7 @@ import { impactStoriesQueryKeys } from '@/features/impact-stories/api/query-keys
 import { IMPACT_STORIES_CHANGED_EVENT } from '@/features/impact-stories/api/store'
 import { impactStoryMutationFailureAlert } from '@/features/impact-stories/lib/mutation-failure-alert'
 import { isPinLimitError } from '@/features/impact-stories/lib/pin-limits'
+import { resolvePinnedCountExcludingSelf } from '@/features/impact-stories/lib/pinned-count-query'
 import { StoryFormModal, type StoryFormValues } from '@/features/impact-stories/ui/story-form-modal'
 import { StoryPinnedIcon } from '@/features/impact-stories/ui/story-pin-icon'
 import { getJAKoreaHomepageAdminAPIAssetsSubset } from '@/shared/api/generated/assets/assets-api'
@@ -142,7 +143,10 @@ export function ImpactStoryDetailPage() {
       story={story}
       categoryName={categoryName}
       categories={categories}
-      pinnedCountExcludingSelf={pinCountQuery.data ?? 0}
+      pinnedCountExcludingSelf={resolvePinnedCountExcludingSelf(
+        pinCountQuery,
+        Boolean(story?.isPinned),
+      )}
       onList={goList}
       onEdit={() => setEditOpen(true)}
       onDelete={() => setDeleteOpen(true)}
@@ -166,7 +170,7 @@ type DetailViewProps = {
   story: ImpactStory
   categoryName: string
   categories: import('@/entities/impact-stories/model/types').ImpactStoryCategory[]
-  pinnedCountExcludingSelf: number
+  pinnedCountExcludingSelf: number | null
   onList: () => void
   onEdit: () => void
   onDelete: () => void

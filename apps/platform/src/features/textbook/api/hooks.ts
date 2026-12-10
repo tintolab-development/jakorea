@@ -8,8 +8,9 @@ import {
   toPublicTextbookListQuery,
   type PublicTextbookListQuery,
 } from '../lib/list-query'
+import { buildTargetNameCatalog } from '../lib/target-name-catalog'
 import type { TextbookContent, TextbooksListParams } from '../model/types'
-import { fetchPublicTextbook, fetchPublicTextbooks } from './client'
+import { fetchPublicEducationOverview, fetchPublicTextbook, fetchPublicTextbooks } from './client'
 import {
   mapPublicTextbookDetail,
   mapPublicTextbookList,
@@ -26,6 +27,8 @@ const LIST_STALE_MS = 60_000
 const LIST_GC_MS = 15 * 60_000
 const DETAIL_STALE_MS = 2 * 60_000
 const DETAIL_GC_MS = 15 * 60_000
+const OVERVIEW_STALE_MS = 5 * 60_000
+const OVERVIEW_GC_MS = 30 * 60_000
 /** 디렉터리용. API size 상한. 목록 페이지 크기와 다르다. */
 const DIRECTORY_PAGE_SIZE = 100
 
@@ -37,6 +40,19 @@ const LIST_QUERY_OPTIONS = {
   retry: shouldRetryQuery,
   retryDelay: queryRetryDelay,
 } as const
+
+export function publicEducationOverviewQueryOptions() {
+  return queryOptions({
+    queryKey: platformQueryKeys.education.overview(),
+    queryFn: ({ signal }) => fetchPublicEducationOverview(signal),
+    staleTime: OVERVIEW_STALE_MS,
+    gcTime: OVERVIEW_GC_MS,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: true,
+    retry: shouldRetryQuery,
+    retryDelay: queryRetryDelay,
+  })
+}
 
 export function publicTextbooksQueryOptions(query: PublicTextbookListQuery) {
   return queryOptions({
@@ -59,6 +75,74 @@ export function publicTextbookDetailQueryOptions(id: string) {
   })
 }
 
+export type PublicEducationOverviewResult = {
+  introText: string
+  businessFields: NonNullable<Awaited<ReturnType<typeof fetchPublicEducationOverview>>['businessFields']>
+  targetNameCatalog: Map<string, string>
+  isRemoteEnabled: boolean
+  isPending: boolean
+  isError: boolean
+  refetch: () => void
+}
+
+/** 공개 교육 개요 — Class B */
+export function usePublicEducationOverview(): PublicEducationOverviewResult {
+  const remote = isHomepageApiConfigured()
+  const query = useQuery({
+    ...publicEducationOverviewQueryOptions(),
+    enabled: remote,
+  })
+
+  return useMemo(() => {
+    const refetch = () => {
+      void query.refetch()
+    }
+    if (!remote) {
+      return {
+        introText: '',
+        businessFields: [],
+        targetNameCatalog: new Map<string, string>(),
+        isRemoteEnabled: false,
+        isPending: false,
+        isError: true,
+        refetch,
+      }
+    }
+    if (query.isPending) {
+      return {
+        introText: '',
+        businessFields: [],
+        targetNameCatalog: new Map<string, string>(),
+        isRemoteEnabled: true,
+        isPending: true,
+        isError: false,
+        refetch,
+      }
+    }
+    if (query.isError) {
+      return {
+        introText: '',
+        businessFields: [],
+        targetNameCatalog: new Map<string, string>(),
+        isRemoteEnabled: true,
+        isPending: false,
+        isError: true,
+        refetch,
+      }
+    }
+    const businessFields = query.data?.businessFields ?? []
+    return {
+      introText: query.data?.introText?.trim() ?? '',
+      businessFields,
+      targetNameCatalog: buildTargetNameCatalog(query.data?.targets),
+      isRemoteEnabled: true,
+      isPending: false,
+      isError: false,
+      refetch,
+    }
+  }, [query, remote])
+}
+
 export type PublicTextbookListResult = {
   items: TextbookContent[]
   totalCount: number
@@ -71,6 +155,14 @@ export type PublicTextbookListResult = {
 
 export function usePublicTextbookList(params: TextbooksListParams): PublicTextbookListResult {
   const remote = isHomepageApiConfigured()
+  const overviewQuery = useQuery({
+    ...publicEducationOverviewQueryOptions(),
+    enabled: remote,
+  })
+  const targetNameCatalog = useMemo(
+    () => buildTargetNameCatalog(overviewQuery.data?.targets),
+    [overviewQuery.data?.targets],
+  )
   const listQuery = toPublicTextbookListQuery(params)
   const query = useQuery({
     ...publicTextbooksQueryOptions(listQuery),
@@ -115,7 +207,7 @@ export function usePublicTextbookList(params: TextbooksListParams): PublicTextbo
       }
     }
     return {
-      items: mapPublicTextbookList(query.data?.items),
+      items: mapPublicTextbookList(query.data?.items, targetNameCatalog),
       totalCount: query.data?.totalCount ?? 0,
       totalPages: query.data?.totalPages ?? 0,
       isRemoteEnabled: true,
@@ -123,7 +215,7 @@ export function usePublicTextbookList(params: TextbooksListParams): PublicTextbo
       isError: false,
       refetch,
     }
-  }, [query, remote])
+  }, [query, remote, targetNameCatalog])
 }
 
 const DIRECTORY_QUERIES: PublicTextbookListQuery[] = (
@@ -145,6 +237,10 @@ export function usePublicTextbookDirectory(): {
   refetch: () => void
 } {
   const remote = isHomepageApiConfigured()
+  const overviewQuery = useQuery({
+    ...publicEducationOverviewQueryOptions(),
+    enabled: remote,
+  })
   const queries = useQueries({
     queries: DIRECTORY_QUERIES.map(listQuery => ({
       ...publicTextbooksQueryOptions(listQuery),
@@ -154,40 +250,59 @@ export function usePublicTextbookDirectory(): {
 
   return useMemo(() => {
     const refetch = () => {
-      for (const query of queries) {
-        void query.refetch()
+      void overviewQuery.refetch()
+      for (const directoryQuery of queries) {
+        void directoryQuery.refetch()
       }
     }
     if (!remote) {
       return { items: [], isPending: false, isError: true, refetch }
     }
-    if (queries.some(query => query.isPending)) {
+    const directoryPending = queries.some(directoryQuery => directoryQuery.isPending)
+    const directoryError = queries.some(directoryQuery => directoryQuery.isError)
+    if (overviewQuery.isPending || directoryPending) {
       return { items: [], isPending: true, isError: false, refetch }
     }
-    if (queries.some(query => query.isError)) {
+    if (overviewQuery.isError || directoryError) {
       return { items: [], isPending: false, isError: true, refetch }
     }
+    const textbookTargets = queries.flatMap(directoryQuery => directoryQuery.data?.items ?? [])
+    const catalog = buildTargetNameCatalog(
+      overviewQuery.data?.targets,
+      textbookTargets.flatMap(item => item.targets ?? []),
+    )
     return {
-      items: queries.flatMap(query => mapPublicTextbookList(query.data?.items)),
+      items: queries.flatMap(directoryQuery =>
+        mapPublicTextbookList(directoryQuery.data?.items, catalog),
+      ),
       isPending: false,
       isError: false,
       refetch,
     }
-  }, [queries, remote])
+  }, [overviewQuery, queries, remote])
 }
 
 export function usePublicTextbookDetail(id: string | null, base: TextbookContent | null) {
   const remote = isHomepageApiConfigured()
+  const overviewQuery = useQuery({
+    ...publicEducationOverviewQueryOptions(),
+    enabled: remote,
+  })
   const query = useQuery({
     ...publicTextbookDetailQueryOptions(id ?? ''),
     enabled: remote && Boolean(id),
   })
 
+  const mergedCatalog = useMemo(
+    () => buildTargetNameCatalog(overviewQuery.data?.targets, query.data?.targets),
+    [overviewQuery.data?.targets, query.data?.targets],
+  )
+
   const content = useMemo(() => {
-    if (base) return mergePublicTextbookDetail(base, query.data)
-    if (query.data) return mapPublicTextbookDetail(query.data)
+    if (base) return mergePublicTextbookDetail(base, query.data, mergedCatalog)
+    if (query.data) return mapPublicTextbookDetail(query.data, mergedCatalog)
     return null
-  }, [base, query.data])
+  }, [base, mergedCatalog, query.data])
 
   return {
     content,

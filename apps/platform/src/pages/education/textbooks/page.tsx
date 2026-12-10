@@ -9,6 +9,7 @@ import {
   TEXTBOOK_CATEGORY_TAB_ITEMS,
   ThemeSection,
   TextbookSort,
+  usePublicEducationOverview,
   usePublicTextbookDetail,
   usePublicTextbookDirectory,
   usePublicTextbookList,
@@ -29,9 +30,13 @@ import styles from './page.module.css'
 export function TextbooksPage() {
   const [params, setParams] = useState(readTextbooksListParams)
   const [selectedId, setSelectedId] = useState<string | null>(readTextbookDetailIdFromLocation)
+  const overview = usePublicEducationOverview()
   const directory = usePublicTextbookDirectory()
   const list = usePublicTextbookList(params)
-  const themeSections = useMemo(() => buildThemeSections(directory.items), [directory.items])
+  const themeSections = useMemo(
+    () => buildThemeSections(directory.items, overview.businessFields),
+    [directory.items, overview.businessFields],
+  )
   const selectedBase = useMemo(() => {
     if (!selectedId) return null
     return (
@@ -105,17 +110,34 @@ export function TextbooksPage() {
 
       <div className={styles.content}>
         <header className={styles.hero}>
-          <PFText as="span" typo="hl-lg" color="primary-700" className={styles.heroLabel}>
-            교육 콘텐츠
-          </PFText>
-          <PFText as="h1" typo="page-title-md" color="black" className={styles.heroTitle}>
-            JA Korea는 다양한 교육 콘텐츠로 청소년의 배움과 성장을 돕습니다.
-          </PFText>
+          {overview.introText ? (
+            <>
+              <PFText as="span" typo="hl-lg" color="primary-700" className={styles.heroLabel}>
+                교육 콘텐츠
+              </PFText>
+              <PFText as="h1" typo="page-title-md" color="black" className={styles.heroTitle}>
+                {overview.introText}
+              </PFText>
+            </>
+          ) : (
+            <PFText as="h1" typo="hl-lg" color="primary-700" className={styles.heroLabel}>
+              교육 콘텐츠
+            </PFText>
+          )}
         </header>
 
-        {directory.isPending ? (
+        {overview.isPending || directory.isPending ? (
           <PublicContentPageStatus layout="list">
             <PFLoadingSpinner label="교육 콘텐츠를 불러오는 중" />
+          </PublicContentPageStatus>
+        ) : overview.isError ? (
+          <PublicContentPageStatus layout="list">
+            <PFText as="p" typo="bd-md-rg" color="neutral-cool-600">
+              교육 콘텐츠를 불러오지 못했습니다.
+            </PFText>
+            <PFButton variant="tertiary" size="large" onClick={overview.refetch}>
+              다시 시도
+            </PFButton>
           </PublicContentPageStatus>
         ) : directory.isError ? (
           <PublicContentPageStatus layout="list">

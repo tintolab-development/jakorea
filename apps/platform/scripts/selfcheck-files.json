@@ -24,6 +24,7 @@
   "src/features/introduction/lib/introduction-scroll-phase.selfcheck.ts",
   "src/features/introduction/lib/achievement-data.selfcheck.ts",
   "src/features/textbook/lib/build-directory-rows.selfcheck.ts",
+  "src/features/textbook/api/mappers.selfcheck.ts",
   "src/features/textbook/lib/list-query.selfcheck.ts",
   "src/features/textbook/lib/list-thumbnail.selfcheck.ts",
   "src/features/auth/sign-up/lib/agreement/agreement.logic.selfcheck.ts",
