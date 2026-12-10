@@ -6,6 +6,9 @@ import {
   isZipLocalFileHeader,
   assertProtectedAttachmentBinary,
   classifyProtectedAttachmentBytes,
+  validateProtectedOleBlob,
+  validateProtectedPdfBlob,
+  validateProtectedZipBlob,
   downloadHomepageProtectedAttachment,
   fileNameFromContentDisposition,
   homepageAttachmentDownloadErrorMessage,
@@ -41,6 +44,34 @@ function binaryBlob(bytes: Uint8Array, type: string): Blob {
 
 function textBlob(contents: string, type: string): Blob {
   return binaryBlob(new TextEncoder().encode(contents), type)
+}
+
+function syntheticPdfBytes(): Uint8Array {
+  const core = '%PDF-1.4\n%\xe2\xe3\xcf\xd3\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n'
+  const padding = ' '.repeat(200)
+  return new TextEncoder().encode(core + padding)
+}
+
+function syntheticEncryptedZipBytes(): Uint8Array {
+  const buf = new Uint8Array(64)
+  buf[0] = 0x50
+  buf[1] = 0x4b
+  buf[2] = 0x03
+  buf[3] = 0x04
+  buf[6] = 0x01
+  return buf
+}
+
+function syntheticOleBytes(): Uint8Array {
+  const buf = new Uint8Array(512)
+  const magic = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]
+  magic.forEach((value, index) => {
+    buf[index] = value
+  })
+  buf[0x1a] = 3
+  buf[0x1c] = 0xfe
+  buf[0x1d] = 0xff
+  return buf
 }
 
 vi.mock('@/shared/instance/axios-instance', () => ({
@@ -134,6 +165,61 @@ describe('binary classification', () => {
   })
 })
 
+describe('structure validation', () => {
+  it('rejects truncated pdf, zip, and ole', async () => {
+    await expect(
+      validateProtectedPdfBlob(binaryBlob(new Uint8Array([0x25, 0x50, 0x44, 0x46]), 'application/pdf')),
+    ).rejects.toThrow('암호화된 파일을 받지 못했습니다.')
+    await expect(
+      validateProtectedPdfBlob(binaryBlob(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31]), 'application/pdf')),
+    ).rejects.toThrow('암호화된 파일을 받지 못했습니다.')
+    await expect(
+      validateProtectedZipBlob(binaryBlob(new Uint8Array([0x50, 0x4b, 0x03, 0x04]), 'application/zip')),
+    ).rejects.toThrow('암호화된 파일을 받지 못했습니다.')
+    await expect(
+      validateProtectedZipBlob(binaryBlob(new Uint8Array(0), 'application/zip')),
+    ).rejects.toThrow('암호화된 파일을 받지 못했습니다.')
+    await expect(
+      validateProtectedZipBlob(
+        binaryBlob(new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x00, 0x00]), 'application/zip'),
+      ),
+    ).rejects.toThrow('암호화된 파일을 받지 못했습니다.')
+    await expect(
+      validateProtectedOleBlob(
+        binaryBlob(
+          new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0x00, 0x00]),
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ),
+      ),
+    ).rejects.toThrow('암호화된 파일을 받지 못했습니다.')
+  })
+
+  it('rejects unencrypted zip local header', async () => {
+    const buf = syntheticEncryptedZipBytes()
+    buf[6] = 0
+    await expect(validateProtectedZipBlob(binaryBlob(buf, 'application/zip'))).rejects.toThrow(
+      '암호화된 파일을 받지 못했습니다.',
+    )
+  })
+
+  it('accepts synthetic pdf, encrypted zip, and ole', async () => {
+    await expect(
+      validateProtectedPdfBlob(binaryBlob(syntheticPdfBytes(), 'application/pdf')),
+    ).resolves.toBeUndefined()
+    await expect(
+      validateProtectedZipBlob(binaryBlob(syntheticEncryptedZipBytes(), 'application/zip')),
+    ).resolves.toBeUndefined()
+    await expect(
+      validateProtectedOleBlob(
+        binaryBlob(
+          syntheticOleBytes(),
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ),
+      ),
+    ).resolves.toBeUndefined()
+  })
+})
+
 describe('assertProtectedAttachmentBinary', () => {
   it('rejects empty, json, and html payloads', async () => {
     await expect(assertProtectedAttachmentBinary(textBlob('', 'application/pdf'), 200)).rejects.toThrow(
@@ -151,13 +237,19 @@ describe('assertProtectedAttachmentBinary', () => {
   })
 
   it('accepts pdf/zip/ole even when mime is octet-stream', async () => {
-    const pdf = binaryBlob(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34]), 'application/octet-stream')
-  await expect(assertProtectedAttachmentBinary(pdf, 200)).resolves.toBe('pdf')
-    const ole = binaryBlob(
-      new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0x00, 0x00]),
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-    )
+    const pdf = binaryBlob(syntheticPdfBytes(), 'application/octet-stream')
+    await expect(assertProtectedAttachmentBinary(pdf, 200)).resolves.toBe('pdf')
+    const zip = binaryBlob(syntheticEncryptedZipBytes(), 'application/octet-stream')
+    await expect(assertProtectedAttachmentBinary(zip, 200)).resolves.toBe('zip')
+    const ole = binaryBlob(syntheticOleBytes(), 'application/octet-stream')
     await expect(assertProtectedAttachmentBinary(ole, 200)).resolves.toBe('ole')
+  })
+
+  it('rejects truncated signatures at assert layer', async () => {
+    const shortPdf = binaryBlob(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31]), 'application/pdf')
+    await expect(assertProtectedAttachmentBinary(shortPdf, 200)).rejects.toThrow(
+      '암호화된 파일을 받지 못했습니다.',
+    )
   })
 
   it('rejects pdf mime when body is zip', async () => {
@@ -193,10 +285,7 @@ describe('downloadHomepageProtectedAttachment', () => {
   })
 
   it('POSTs JSON password and saves the encrypted blob with Content-Disposition name', async () => {
-    const blob = binaryBlob(
-      new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x25, 0x45]),
-      'application/pdf'
-    )
+    const blob = binaryBlob(syntheticPdfBytes(), 'application/pdf')
     const click = vi.fn()
     const anchor = {
       href: '',

@@ -121,7 +121,12 @@ const PDF_SIGNATURE = [0x25, 0x50, 0x44, 0x46] as const
 const OLE_SIGNATURE = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1] as const
 const MAX_SIGNATURE_PROBE_BYTES = 16
 const MAX_TEXT_PROBE_BYTES = 512
+const PDF_MIN_BYTES = 128
+const PDF_TAIL_PROBE_BYTES = 2048
+const OLE_MIN_BYTES = 512
+const ZIP_LOCAL_HEADER_MIN_BYTES = 30
 const BLOB_REVOKE_DELAY_MS = 1000
+const PROTECTED_BINARY_ERROR = '암호화된 파일을 받지 못했습니다.'
 
 export type ProtectedAttachmentBinaryKind = 'pdf' | 'zip' | 'ole' | 'text' | 'unknown'
 
@@ -181,6 +186,51 @@ async function readLeadingBytes(blob: Blob, maxBytes: number): Promise<Uint8Arra
   return new Uint8Array(buffer)
 }
 
+async function readTrailingBytes(blob: Blob, maxBytes: number): Promise<Uint8Array> {
+  const start = Math.max(0, blob.size - maxBytes)
+  const slice = blob.slice(start)
+  const buffer = await slice.arrayBuffer()
+  return new Uint8Array(buffer)
+}
+
+function isZipLocalFileRecordAtStart(bytes: Uint8Array): boolean {
+  return bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04
+}
+
+export async function validateProtectedPdfBlob(blob: Blob): Promise<void> {
+  if (blob.size < PDF_MIN_BYTES) throw new Error(PROTECTED_BINARY_ERROR)
+  const head = await readLeadingBytes(blob, 16)
+  if (!bytesMatchPrefix(head, PDF_SIGNATURE)) throw new Error(PROTECTED_BINARY_ERROR)
+  const version = new TextDecoder('latin1').decode(head.slice(5, 8))
+  if (!/^\d\.\d/.test(version)) throw new Error(PROTECTED_BINARY_ERROR)
+  const tail = await readTrailingBytes(blob, PDF_TAIL_PROBE_BYTES)
+  const tailText = new TextDecoder('latin1').decode(tail)
+  if (!tailText.includes('%%EOF')) throw new Error(PROTECTED_BINARY_ERROR)
+}
+
+export async function validateProtectedZipBlob(blob: Blob): Promise<void> {
+  if (blob.size < ZIP_LOCAL_HEADER_MIN_BYTES) throw new Error(PROTECTED_BINARY_ERROR)
+  const head = await readLeadingBytes(blob, Math.min(blob.size, 64))
+  if (!isZipLocalFileRecordAtStart(head)) throw new Error(PROTECTED_BINARY_ERROR)
+  const gpFlag = head[6]! | (head[7]! << 8)
+  if ((gpFlag & 0x0001) === 0) throw new Error(PROTECTED_BINARY_ERROR)
+  const fileNameLen = head[26]! | (head[27]! << 8)
+  const extraLen = head[28]! | (head[29]! << 8)
+  if (ZIP_LOCAL_HEADER_MIN_BYTES + fileNameLen + extraLen > blob.size) {
+    throw new Error(PROTECTED_BINARY_ERROR)
+  }
+}
+
+export async function validateProtectedOleBlob(blob: Blob): Promise<void> {
+  if (blob.size < OLE_MIN_BYTES) throw new Error(PROTECTED_BINARY_ERROR)
+  const head = await readLeadingBytes(blob, OLE_MIN_BYTES)
+  if (!bytesMatchPrefix(head, OLE_SIGNATURE)) throw new Error(PROTECTED_BINARY_ERROR)
+  const majorVersion = head[0x1a]! | (head[0x1b]! << 8)
+  if (majorVersion !== 3 && majorVersion !== 4) throw new Error(PROTECTED_BINARY_ERROR)
+  const byteOrder = head[0x1c]! | (head[0x1d]! << 8)
+  if (byteOrder !== 0xfffe) throw new Error(PROTECTED_BINARY_ERROR)
+}
+
 function looksLikeDownloadUrlJson(payload: unknown): boolean {
   if (payload == null || typeof payload !== 'object' || Array.isArray(payload)) return false
   const downloadUrl = (payload as { downloadUrl?: unknown }).downloadUrl
@@ -213,8 +263,10 @@ async function throwIfErrorTextPayload(text: string, status: number): Promise<vo
   try {
     throwAxiosErrorFromParsedJson(JSON.parse(trimmed) as unknown, status)
   } catch (error) {
-    if (error instanceof AxiosError || error instanceof Error) throw error
+    if (error instanceof AxiosError) throw error
+    if (error instanceof Error && error.message === PROTECTED_BINARY_ERROR) throw error
   }
+  throw new Error(PROTECTED_BINARY_ERROR)
 }
 
 export async function assertProtectedAttachmentBinary(
@@ -222,23 +274,20 @@ export async function assertProtectedAttachmentBinary(
   status: number,
 ): Promise<ProtectedAttachmentBinaryKind> {
   if (!isBlobLike(blob) || blob.size < 1) {
-    throw new Error('암호화된 파일을 받지 못했습니다.')
+    throw new Error(PROTECTED_BINARY_ERROR)
   }
   const head = await readLeadingBytes(blob, MAX_TEXT_PROBE_BYTES)
   const kind = classifyProtectedAttachmentBytes(head.slice(0, MAX_SIGNATURE_PROBE_BYTES))
-  if (kind === 'ole' && head.length < OLE_SIGNATURE.length) {
-    throw new Error('암호화된 파일을 받지 못했습니다.')
-  }
-  if (kind === 'zip' && head.length < 4) {
-    throw new Error('암호화된 파일을 받지 못했습니다.')
-  }
   if (isAcceptedProtectedAttachmentKind(kind)) {
     assertMimeCompatibleWithKind(blob.type, kind)
+    if (kind === 'pdf') await validateProtectedPdfBlob(blob)
+    if (kind === 'zip') await validateProtectedZipBlob(blob)
+    if (kind === 'ole') await validateProtectedOleBlob(blob)
     return kind
   }
   const text = new TextDecoder().decode(head).trimStart()
   await throwIfErrorTextPayload(text, status)
-  throw new Error('암호화된 파일을 받지 못했습니다.')
+  throw new Error(PROTECTED_BINARY_ERROR)
 }
 
 /** ZIP fallback: 원본 확장자 뒤에 .zip (예: foo.pdf → foo.pdf.zip, .zip.zip 금지) */
@@ -267,20 +316,22 @@ function saveBlob(blob: Blob, fileName: string): void {
     revoked = true
     URL.revokeObjectURL(objectUrl)
   }
+  let anchor: HTMLAnchorElement | null = null
   try {
-    const a = document.createElement('a')
-    a.href = objectUrl
-    a.download = fileName.startsWith('[JA Korea]')
+    anchor = document.createElement('a')
+    anchor.href = objectUrl
+    anchor.download = fileName.startsWith('[JA Korea]')
       ? sanitizeDownloadFileName(fileName)
       : toRuleDownloadFileName(fileName)
-    a.rel = 'noopener noreferrer'
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
+    anchor.rel = 'noopener noreferrer'
+    document.body.appendChild(anchor)
+    anchor.click()
     window.setTimeout(revoke, BLOB_REVOKE_DELAY_MS)
   } catch (error) {
     revoke()
     throw error
+  } finally {
+    anchor?.remove()
   }
 }
 

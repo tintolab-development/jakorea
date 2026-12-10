@@ -1,10 +1,12 @@
 /** @vitest-environment node */
 import { describe, expect, it } from 'vitest'
 import {
+  isRecruitClockConfirmMismatch,
   readApiHadRecruitTimePair,
   resolvePublishedTimeForWire,
   resolveRecruitTimesForWire,
   shouldEnforceMinuteStep,
+  shouldEnforceRecruitMinuteStep,
 } from './posting-schedule-wire'
 
 describe('resolvePublishedTimeForWire', () => {
@@ -43,30 +45,101 @@ describe('resolvePublishedTimeForWire', () => {
 })
 
 describe('resolveRecruitTimesForWire', () => {
-  it('sends paired times when confirmed', () => {
+  it('create always sends paired times', () => {
     expect(
       resolveRecruitTimesForWire(
         { hour: 0, minute: 0 },
         { hour: 18, minute: 0 },
-        { mode: 'edit', apiHadRecruitTimePair: false, recruitClockConfirmed: true },
+        {
+          mode: 'create',
+          apiHadRecruitTimePair: false,
+          recruitStartClockConfirmed: false,
+          recruitEndClockConfirmed: false,
+        },
       ),
     ).toEqual({ recruitStartTime: '00:00:00', recruitEndTime: '18:00:00' })
   })
 
-  it('omits pair on legacy title-only edit', () => {
+  it('edit legacy omit when clocks not both confirmed', () => {
     expect(
       resolveRecruitTimesForWire(
         { hour: 9, minute: 0 },
         { hour: 18, minute: 0 },
-        { mode: 'edit', apiHadRecruitTimePair: false, recruitClockConfirmed: false },
+        {
+          mode: 'edit',
+          apiHadRecruitTimePair: false,
+          recruitStartClockConfirmed: true,
+          recruitEndClockConfirmed: false,
+        },
       ),
     ).toEqual({})
+  })
+
+  it('edit sends pair only when both confirmed', () => {
+    expect(
+      resolveRecruitTimesForWire(
+        { hour: 0, minute: 0 },
+        { hour: 18, minute: 0 },
+        {
+          mode: 'edit',
+          apiHadRecruitTimePair: false,
+          recruitStartClockConfirmed: true,
+          recruitEndClockConfirmed: true,
+        },
+      ),
+    ).toEqual({ recruitStartTime: '00:00:00', recruitEndTime: '18:00:00' })
+  })
+
+  it('api pair title-only edit omits when not reconfirmed', () => {
+    expect(
+      resolveRecruitTimesForWire(
+        { hour: 9, minute: 0 },
+        { hour: 18, minute: 0 },
+        {
+          mode: 'edit',
+          apiHadRecruitTimePair: true,
+          recruitStartClockConfirmed: true,
+          recruitEndClockConfirmed: true,
+        },
+      ),
+    ).toEqual({ recruitStartTime: '09:00:00', recruitEndTime: '18:00:00' })
+    expect(
+      resolveRecruitTimesForWire(
+        { hour: 9, minute: 0 },
+        { hour: 18, minute: 0 },
+        {
+          mode: 'edit',
+          apiHadRecruitTimePair: true,
+          recruitStartClockConfirmed: false,
+          recruitEndClockConfirmed: false,
+        },
+      ),
+    ).toEqual({})
+  })
+})
+
+describe('isRecruitClockConfirmMismatch', () => {
+  it('detects one-sided confirm', () => {
+    expect(
+      isRecruitClockConfirmMismatch({
+        recruitStartClockConfirmed: true,
+        recruitEndClockConfirmed: false,
+      }),
+    ).toBe(true)
   })
 })
 
 describe('shouldEnforceMinuteStep', () => {
   it('skips step when legacy seed unchanged (e.g. 23:59 stored)', () => {
     expect(shouldEnforceMinuteStep('edit', true, false, true)).toBe(false)
+  })
+})
+
+describe('shouldEnforceRecruitMinuteStep', () => {
+  it('skips when legacy seed unchanged', () => {
+    expect(
+      shouldEnforceRecruitMinuteStep('edit', true, false, false, true),
+    ).toBe(false)
   })
 })
 

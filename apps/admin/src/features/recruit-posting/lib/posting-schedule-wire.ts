@@ -8,7 +8,8 @@ export type PostingScheduleWireContext = {
   apiHadPublishedTime: boolean
   publishedClockConfirmed: boolean
   apiHadRecruitTimePair: boolean
-  recruitClockConfirmed: boolean
+  recruitStartClockConfirmed: boolean
+  recruitEndClockConfirmed: boolean
 }
 
 export function resolvePublishedTimeForWire(
@@ -33,20 +34,32 @@ export function resolveRecruitTimesForWire(
   end: { hour: number; minute: number },
   context: Pick<
     PostingScheduleWireContext,
-    'mode' | 'apiHadRecruitTimePair' | 'recruitClockConfirmed'
+    | 'mode'
+    | 'apiHadRecruitTimePair'
+    | 'recruitStartClockConfirmed'
+    | 'recruitEndClockConfirmed'
   >,
 ): { recruitStartTime?: string; recruitEndTime?: string } {
-  if (
-    context.mode === 'create' ||
-    context.apiHadRecruitTimePair ||
-    context.recruitClockConfirmed
-  ) {
+  if (context.mode === 'create') {
     return {
       recruitStartTime: formatLocalTimeHms(start),
       recruitEndTime: formatLocalTimeHms(end),
     }
   }
-  return {}
+  const bothConfirmed =
+    context.recruitStartClockConfirmed && context.recruitEndClockConfirmed
+  if (!bothConfirmed) return {}
+  return {
+    recruitStartTime: formatLocalTimeHms(start),
+    recruitEndTime: formatLocalTimeHms(end),
+  }
+}
+
+export function isRecruitClockConfirmMismatch(context: Pick<
+  PostingScheduleWireContext,
+  'recruitStartClockConfirmed' | 'recruitEndClockConfirmed'
+>): boolean {
+  return context.recruitStartClockConfirmed !== context.recruitEndClockConfirmed
 }
 
 /** 기존 23:59 등 BE 데이터 제목만 수정 시 분(00/30) 검증을 피한다. */
@@ -59,6 +72,21 @@ export function shouldEnforceMinuteStep(
   if (mode === 'create') return true
   if (unchangedFromSeed) return false
   if (apiHadTime || clockConfirmed) return true
+  return false
+}
+
+export function shouldEnforceRecruitMinuteStep(
+  mode: PostingScheduleWireMode,
+  apiHadRecruitTimePair: boolean,
+  recruitStartClockConfirmed: boolean,
+  recruitEndClockConfirmed: boolean,
+  unchangedFromSeed: boolean,
+): boolean {
+  if (mode === 'create') return true
+  if (unchangedFromSeed) return false
+  if (apiHadRecruitTimePair || recruitStartClockConfirmed || recruitEndClockConfirmed) {
+    return true
+  }
   return false
 }
 

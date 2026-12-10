@@ -351,12 +351,7 @@ export function mapPublicCareerPostingDetail(
     statusLabel: STATUS_LABEL[status],
     publishedAtLabel,
     publishedAtDetailLabel: formatCareerPublishedAtDetailLabel(publishedAt || publishedOn),
-    recruitPeriodLabel: formatCareerRecruitPeriodLabel(
-      item.recruitStart,
-      item.recruitEnd,
-      item.recruitStartTime,
-      item.recruitEndTime,
-    ),
+    recruitPeriodLabel: formatCareerRecruitPeriodLabel(item.recruitStart, item.recruitEnd),
     content: typeof item.body === 'string' ? item.body : '',
     contentFormat: 'html',
     viewCount,

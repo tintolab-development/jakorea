@@ -62,22 +62,26 @@ function formatMetaDateTime(value: string | undefined | null): string {
   return d.format('YYYY년 M월 D일 HH:mm:ss')
 }
 
-function formatRecruitPeriod(
-  start: string,
-  end: string,
-  startTime?: string,
-  endTime?: string,
+function formatPostingPublishedMeta(
+  dateYmd: string | undefined,
+  timeHms: string | undefined,
 ): string {
+  if (!dateYmd?.trim()) return '-'
+  if (timeHms === undefined) {
+    const d = dayjs(dateYmd.slice(0, 10))
+    return d.isValid() ? d.format('YYYY년 M월 D일') : '-'
+  }
+  const d = dayjs(combineAdminDateAndLocalTime(dateYmd, timeHms))
+  if (!d.isValid()) return '-'
+  return d.format('YYYY년 M월 D일 HH:mm')
+}
+
+function formatRecruitPeriod(start: string, end: string): string {
   if (!start || !end) return '-'
-  const s = dayjs(combineAdminDateAndLocalTime(start, startTime))
-  const e = dayjs(combineAdminDateAndLocalTime(end, endTime))
+  const s = dayjs(start.slice(0, 10))
+  const e = dayjs(end.slice(0, 10))
   if (!s.isValid() || !e.isValid()) return '-'
-  const startLabel = formatKoreanYearMonthDayWithWeekday(s)
-  const endLabel = formatKoreanYearMonthDayWithWeekday(e)
-  const startClock =
-    startTime && s.isValid() ? ` ${s.format('HH:mm')}` : ''
-  const endClock = endTime && e.isValid() ? ` ${e.format('HH:mm')}` : ''
-  return `${startLabel}${startClock} ~ ${endLabel}${endClock}`
+  return `${formatKoreanYearMonthDayWithWeekday(s)} ~ ${formatKoreanYearMonthDayWithWeekday(e)}`
 }
 
 function resolveBodyFormat(content: string): 'markdown' | 'html' {
@@ -287,12 +291,7 @@ function RecruitPostingDetailView({
                 {STATUS_LABEL[posting.status]}
               </span>
               <span className="recruit-posting-detail-page__period">
-                {formatRecruitPeriod(
-                  posting.recruitStart,
-                  posting.recruitEnd,
-                  posting.recruitStartTime,
-                  posting.recruitEndTime,
-                )}
+                {formatRecruitPeriod(posting.recruitStart, posting.recruitEnd)}
               </span>
             </div>
             <span className="admin-detail-top-actions">
@@ -319,10 +318,7 @@ function RecruitPostingDetailView({
             </span>
             <MetaDivider />
             <span className="recruit-posting-detail-page__meta-text">
-              게시일 :{' '}
-              {formatMetaDateTime(
-                combineAdminDateAndLocalTime(posting.publishedAt, posting.publishedTime),
-              )}
+              게시일 : {formatPostingPublishedMeta(posting.publishedAt, posting.publishedTime)}
             </span>
             <MetaDivider />
             <span className="recruit-posting-detail-page__meta-text">
@@ -388,12 +384,7 @@ function RecruitPostingDetailView({
                 </span>
                 {posting.recruitStart && posting.recruitEnd ? (
                   <span className="recruit-posting-detail-page__link-cta-period">
-                    {`모집 기간 : ${formatRecruitPeriod(
-                      posting.recruitStart,
-                      posting.recruitEnd,
-                      posting.recruitStartTime,
-                      posting.recruitEndTime,
-                    )}`}
+                    {`모집 기간 : ${formatRecruitPeriod(posting.recruitStart, posting.recruitEnd)}`}
                   </span>
                 ) : null}
               </span>
