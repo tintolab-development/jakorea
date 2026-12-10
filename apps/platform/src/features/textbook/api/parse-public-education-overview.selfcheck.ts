@@ -76,4 +76,24 @@ assert.throws(
 
 assert.throws(() => parsePublicEducationOverviewPayload(null), PublicEducationOverviewParseError)
 
+
+assert.throws(
+  () =>
+    parsePublicEducationOverviewPayload({
+      introText: null,
+      businessFields: [{ fieldCode: 'X', displayName: 'Y', displayOrder: 1 }],
+      targets: [],
+    }),
+  PublicEducationOverviewParseError,
+)
+assert.throws(
+  () =>
+    parsePublicEducationOverviewPayload({
+      introText: null,
+      businessFields: [],
+      targets: [{ targetCode: 'ADULT', targetName: '성인' }],
+    }),
+  PublicEducationOverviewParseError,
+)
+
 console.log('parse-public-education-overview selfcheck: ok')

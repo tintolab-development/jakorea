@@ -13,6 +13,7 @@ import {
   usePublicTextbookDetail,
   usePublicTextbookDirectory,
   usePublicTextbookList,
+  usePublicTextbookPageTargetCatalog,
   type TextbookCategoryFilter,
   type TextbookSortKey,
   type TextbooksListParams,
@@ -30,9 +31,10 @@ import styles from './page.module.css'
 export function TextbooksPage() {
   const [params, setParams] = useState(readTextbooksListParams)
   const [selectedId, setSelectedId] = useState<string | null>(readTextbookDetailIdFromLocation)
+  const pageCatalog = usePublicTextbookPageTargetCatalog(params, selectedId)
   const overview = usePublicEducationOverview()
-  const directory = usePublicTextbookDirectory()
-  const list = usePublicTextbookList(params)
+  const directory = usePublicTextbookDirectory(pageCatalog)
+  const list = usePublicTextbookList(params, pageCatalog)
   const themeSections = useMemo(
     () => buildThemeSections(directory.items, overview.businessFields),
     [directory.items, overview.businessFields],
@@ -47,7 +49,8 @@ export function TextbooksPage() {
   }, [directory.items, list.items, selectedId])
   const { content: selectedContent, isPending: isDetailPending } = usePublicTextbookDetail(
     selectedId,
-    selectedBase
+    selectedBase,
+    pageCatalog,
   )
 
   useEffect(() => {

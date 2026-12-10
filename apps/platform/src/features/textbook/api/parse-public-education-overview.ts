@@ -34,8 +34,7 @@ function readOptionalStringOrNull(
   return value
 }
 
-function readOptionalInteger(value: unknown, field: string): number | undefined {
-  if (value === undefined || value === null) return undefined
+function readRequiredInteger(value: unknown, field: string): number {
   if (typeof value !== 'number' || !Number.isInteger(value)) {
     throw new PublicEducationOverviewParseError(`${field}은(는) 정수여야 합니다.`)
   }
@@ -43,16 +42,18 @@ function readOptionalInteger(value: unknown, field: string): number | undefined 
 }
 
 function readOptionalPositiveId(value: unknown, field: string): number | undefined {
-  const parsed = readOptionalInteger(value, field)
-  if (parsed === undefined) return undefined
-  return parsed
+  if (value === undefined || value === null) return undefined
+  if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) {
+    throw new PublicEducationOverviewParseError(`${field}은(는) 양의 정수여야 합니다.`)
+  }
+  return value
 }
 
 function parseBusinessField(value: unknown, index: number): PublicTextbookBusinessField {
   const row = assertRecord(value, `businessFields[${index}]`)
   const fieldCode = readNonEmptyString(row.fieldCode, `businessFields[${index}].fieldCode`)
   const displayName = readNonEmptyString(row.displayName, `businessFields[${index}].displayName`)
-  const displayOrder = readOptionalInteger(row.displayOrder, `businessFields[${index}].displayOrder`)
+  const displayOrder = readRequiredInteger(row.displayOrder, `businessFields[${index}].displayOrder`)
   const description = readOptionalStringOrNull(row.description, `businessFields[${index}].description`)
   const notice = readOptionalStringOrNull(row.notice, `businessFields[${index}].notice`)
   const id = readOptionalPositiveId(row.id, `businessFields[${index}].id`)
@@ -60,7 +61,7 @@ function parseBusinessField(value: unknown, index: number): PublicTextbookBusine
     ...(id !== undefined ? { id } : {}),
     fieldCode,
     displayName,
-    ...(displayOrder !== undefined ? { displayOrder } : {}),
+    displayOrder,
     ...(description !== undefined ? { description: description ?? undefined } : {}),
     ...(notice !== undefined ? { notice: notice ?? undefined } : {}),
   }
@@ -70,14 +71,14 @@ function parseTarget(value: unknown, index: number): PublicTextbookTarget {
   const row = assertRecord(value, `targets[${index}]`)
   const targetCode = readNonEmptyString(row.targetCode, `targets[${index}].targetCode`)
   const targetName = readNonEmptyString(row.targetName, `targets[${index}].targetName`)
-  const displayOrder = readOptionalInteger(row.displayOrder, `targets[${index}].displayOrder`)
+  const displayOrder = readRequiredInteger(row.displayOrder, `targets[${index}].displayOrder`)
   const colorHex = readOptionalStringOrNull(row.colorHex, `targets[${index}].colorHex`)
   const id = readOptionalPositiveId(row.id, `targets[${index}].id`)
   return {
     ...(id !== undefined ? { id } : {}),
     targetCode,
     targetName,
-    ...(displayOrder !== undefined ? { displayOrder } : {}),
+    displayOrder,
     ...(colorHex !== undefined && colorHex != null ? { colorHex } : {}),
   }
 }

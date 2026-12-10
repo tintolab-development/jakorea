@@ -19,6 +19,7 @@ export function resolvePinnedCountExcludingSelf(
   if (query.isFetching) return null
   if (!query.isSuccess || query.data === undefined) return null
   const count = query.data
+  if (!Number.isFinite(count) || !Number.isInteger(count) || count < 0) return null
   return excludeSelfAlreadyPinned ? Math.max(0, count - 1) : count
 }
 

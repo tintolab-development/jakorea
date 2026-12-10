@@ -171,7 +171,80 @@ export type PublicTextbookListResult = {
   refetch: () => void
 }
 
-export function usePublicTextbookList(params: TextbooksListParams): PublicTextbookListResult {
+
+
+/** 교재 페이지에서 이미 조회한 overview·목록·디렉터리·상세로 통합 대상명 카탈로그 */
+export function usePublicTextbookPageTargetCatalog(
+  params: TextbooksListParams,
+  detailId: string | null,
+): TargetNameCatalog {
+  const remote = isHomepageApiConfigured()
+  const overviewQuery = useQuery({
+    ...publicEducationOverviewQueryOptions(),
+    enabled: remote,
+  })
+  const listQuery = toPublicTextbookListQuery(params)
+  const listPageQuery = useQuery({
+    ...publicTextbooksQueryOptions(listQuery),
+    enabled: remote,
+  })
+  const directoryQueries = useQueries({
+    queries: DIRECTORY_QUERIES.map(query => ({
+      ...publicTextbooksQueryOptions(query),
+      enabled: remote,
+    })),
+  })
+  const detailQuery = useQuery({
+    ...publicTextbookDetailQueryOptions(detailId ?? ''),
+    enabled: remote && Boolean(detailId),
+  })
+
+  return useMemo(
+    () =>
+      buildTargetNameCatalogFromSources(
+        textbookTargetCatalogSources(
+          overviewQuery.isSuccess
+            ? {
+                targets: overviewQuery.data?.targets,
+                updatedAt: overviewQuery.dataUpdatedAt,
+              }
+            : null,
+          listPageQuery.isSuccess
+            ? {
+                targets: listPageQuery.data?.items?.flatMap(item => item.targets ?? []),
+                updatedAt: listPageQuery.dataUpdatedAt,
+              }
+            : null,
+          ...directoryQueries
+            .filter(directoryQuery => directoryQuery.isSuccess)
+            .map(directoryQuery => ({
+              targets: directoryQuery.data?.items?.flatMap(item => item.targets ?? []),
+              updatedAt: directoryQuery.dataUpdatedAt,
+            })),
+          detailQuery.isSuccess
+            ? { targets: detailQuery.data?.targets, updatedAt: detailQuery.dataUpdatedAt }
+            : null,
+        ),
+      ),
+    [
+      overviewQuery.data?.targets,
+      overviewQuery.dataUpdatedAt,
+      overviewQuery.isSuccess,
+      listPageQuery.data?.items,
+      listPageQuery.dataUpdatedAt,
+      listPageQuery.isSuccess,
+      directoryQueries,
+      detailQuery.data?.targets,
+      detailQuery.dataUpdatedAt,
+      detailQuery.isSuccess,
+    ],
+  )
+}
+
+export function usePublicTextbookList(
+  params: TextbooksListParams,
+  pageCatalog?: TargetNameCatalog,
+): PublicTextbookListResult {
   const remote = isHomepageApiConfigured()
   const overviewQuery = useQuery({
     ...publicEducationOverviewQueryOptions(),
@@ -182,7 +255,7 @@ export function usePublicTextbookList(params: TextbooksListParams): PublicTextbo
     ...publicTextbooksQueryOptions(listQuery),
     enabled: remote,
   })
-  const targetNameCatalog = useMemo(
+  const localCatalog = useMemo(
     () =>
       buildTargetNameCatalogFromSources(
         textbookTargetCatalogSources(
@@ -209,6 +282,7 @@ export function usePublicTextbookList(params: TextbooksListParams): PublicTextbo
       query.isSuccess,
     ],
   )
+  const targetNameCatalog = pageCatalog ?? localCatalog
 
   return useMemo(() => {
     const refetch = () => {
@@ -271,7 +345,7 @@ const DIRECTORY_QUERIES: PublicTextbookListQuery[] = (
 }))
 
 /** 상단 분야 디렉터리. 분야별 최신순 1페이지(size 100). 목록 탭 필터와 분리. */
-export function usePublicTextbookDirectory(): {
+export function usePublicTextbookDirectory(pageCatalog?: TargetNameCatalog): {
   items: TextbookContent[]
   isPending: boolean
   isError: boolean
@@ -307,7 +381,7 @@ export function usePublicTextbookDirectory(): {
     if (directoryError) {
       return { items: [], isPending: false, isError: true, refetch }
     }
-    const catalog = buildTargetNameCatalogFromSources(
+    const localCatalog = buildTargetNameCatalogFromSources(
       textbookTargetCatalogSources(
         overviewQuery.isSuccess
           ? {
@@ -323,6 +397,7 @@ export function usePublicTextbookDirectory(): {
           })),
       ),
     )
+    const catalog = pageCatalog ?? localCatalog
     return {
       items: queries.flatMap(directoryQuery =>
         mapPublicTextbookList(
@@ -335,10 +410,14 @@ export function usePublicTextbookDirectory(): {
       isError: false,
       refetch,
     }
-  }, [overviewQuery, queries, remote])
+  }, [overviewQuery, queries, remote, pageCatalog])
 }
 
-export function usePublicTextbookDetail(id: string | null, base: TextbookContent | null) {
+export function usePublicTextbookDetail(
+  id: string | null,
+  base: TextbookContent | null,
+  pageCatalog?: TargetNameCatalog,
+) {
   const remote = isHomepageApiConfigured()
   const overviewQuery = useQuery({
     ...publicEducationOverviewQueryOptions(),
@@ -349,7 +428,7 @@ export function usePublicTextbookDetail(id: string | null, base: TextbookContent
     enabled: remote && Boolean(id),
   })
 
-  const mergedCatalog = useMemo(
+  const localCatalog = useMemo(
     () =>
       buildTargetNameCatalogFromSources(
         textbookTargetCatalogSources(
@@ -373,6 +452,7 @@ export function usePublicTextbookDetail(id: string | null, base: TextbookContent
       query.isSuccess,
     ],
   )
+  const mergedCatalog = pageCatalog ?? localCatalog
 
   const content = useMemo(() => {
     const rowUpdatedAt = query.dataUpdatedAt

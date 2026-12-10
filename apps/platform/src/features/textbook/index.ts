@@ -29,6 +29,7 @@ export {
   usePublicTextbookDetail,
   usePublicTextbookDirectory,
   usePublicTextbookList,
+  usePublicTextbookPageTargetCatalog,
 } from './api/hooks'
 export { buildThemeSections } from './api/mappers'
 export { DirectoryListItem } from './ui/directory-list-item'

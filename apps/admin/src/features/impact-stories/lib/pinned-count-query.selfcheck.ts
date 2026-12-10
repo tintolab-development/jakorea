@@ -68,4 +68,6 @@ assert.equal(canEnableNewStoryPin(null), false)
 assert.equal(canEnableNewStoryPin(8), true)
 assert.equal(canEnableNewStoryPin(9), false)
 
+assert.equal(resolvePinnedCountExcludingSelf({ ...trustedBase, data: Number.NaN }, false), null)
+
 console.log('pinned-count-query selfcheck: ok')

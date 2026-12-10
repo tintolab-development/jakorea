@@ -145,4 +145,40 @@ const detailWithNewerOverview = mergePublicTextbookDetail(base, row, catalogNewe
 assert.equal(detailWithNewerOverview.levelEntries[0]?.displayName, '최신 개요명')
 assert.equal(detailWithNewerOverview.modalTags[0]?.label, '최신 개요명')
 
+
+
+const pageCatalogMixed = buildTargetNameCatalogFromSources([
+  { targets: [{ targetCode: 'ADULT', targetName: '성인', displayOrder: 1 }], updatedAt: 10 },
+  { targets: [{ targetCode: 'ADULT', targetName: '성인', displayOrder: 1 }], updatedAt: 20 },
+  { targets: [{ targetCode: 'ADULT', targetName: '성인1', displayOrder: 1 }], updatedAt: 80 },
+])
+const detailOlderThanList = mergePublicTextbookDetail(
+  fromNewerList!,
+  { ...row, targets: [{ targetCode: 'ADULT', targetName: '성인', displayOrder: 1 }] },
+  pageCatalogMixed,
+  20,
+)
+assert.equal(detailOlderThanList.levelEntries[0]?.displayName, '성인1')
+
+const sharedListDir = buildTargetNameCatalogFromSources([
+  { targets: [{ targetCode: 'ADULT', targetName: '성인', displayOrder: 1 }], updatedAt: 20 },
+  { targets: [{ targetCode: 'ADULT', targetName: '성인1', displayOrder: 1 }], updatedAt: 80 },
+])
+assert.equal(
+  mapPublicTextbookListItem(
+    { ...row, targets: [{ targetCode: 'ADULT', targetName: '성인', displayOrder: 1 }] },
+    sharedListDir,
+    20,
+  )?.levelEntries[0]?.displayName,
+  '성인1',
+)
+assert.equal(
+  mapPublicTextbookListItem(
+    { ...row, targets: [{ targetCode: 'ADULT', targetName: '성인1', displayOrder: 1 }] },
+    sharedListDir,
+    80,
+  )?.levelEntries[0]?.displayName,
+  '성인1',
+)
+
 console.log('textbook mappers.selfcheck: ok')
