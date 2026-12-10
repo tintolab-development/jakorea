@@ -155,8 +155,17 @@
 
 .tags {
   display: flex;
+  width: 100%;
+  max-width: 100%;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: var(--spacing-8);
+}
+
+.tagSlot {
+  display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .details {
