@@ -24,11 +24,18 @@ import type { CareerPostingAdminItemStatus } from '@/shared/api/generated/career
 import type { List9Params } from '@/shared/api/generated/careers/schemas/list9Params'
 import { List9Status } from '@/shared/api/generated/careers/schemas/list9Status'
 import { List9Visibility } from '@/shared/api/generated/careers/schemas/list9Visibility'
-import type { CareerPostingCreateRequest } from '@/shared/api/generated/careers/schemas/careerPostingCreateRequest'
 import type { CareerPostingCreateRequestStatus } from '@/shared/api/generated/careers/schemas/careerPostingCreateRequestStatus'
-import type { CareerPostingUpdateRequest } from '@/shared/api/generated/careers/schemas/careerPostingUpdateRequest'
 import type { CareerPostingUpdateRequestStatus } from '@/shared/api/generated/careers/schemas/careerPostingUpdateRequestStatus'
 import { generalAttachmentMimeFromContentType } from '@/shared/lib/attachment-policy'
+import {
+  type CareerPostingLocalTimeFields,
+  readWireLocalTime,
+} from './career-posting-local-time-wire.ts'
+import type { CareerPostingCreateRequest } from '@/shared/api/generated/careers/schemas/careerPostingCreateRequest'
+import type { CareerPostingUpdateRequest } from '@/shared/api/generated/careers/schemas/careerPostingUpdateRequest'
+
+type CareerPostingCreateRequestWire = CareerPostingCreateRequest & CareerPostingLocalTimeFields
+type CareerPostingUpdateRequestWire = CareerPostingUpdateRequest & CareerPostingLocalTimeFields
 
 function mapStatus(
   status: CareerPostingAdminItemStatus | CareerPostingAdminDetail['status'] | undefined,
@@ -80,6 +87,9 @@ function mapAdminFields(
   if (row.id == null) return null
   const status = mapStatus(row.status)
   if (!status) return null
+  const publishedTime = readWireLocalTime(row, 'publishedTime')
+  const recruitStartTime = readWireLocalTime(row, 'recruitStartTime')
+  const recruitEndTime = readWireLocalTime(row, 'recruitEndTime')
   return {
     id: String(row.id),
     isPublic: row.isPublic ?? false,
@@ -89,6 +99,9 @@ function mapAdminFields(
     recruitStart: text(row.recruitStart),
     recruitEnd: text(row.recruitEnd),
     publishedAt: text(row.publishedOn),
+    ...(publishedTime != null ? { publishedTime } : {}),
+    ...(recruitStartTime != null ? { recruitStartTime } : {}),
+    ...(recruitEndTime != null ? { recruitEndTime } : {}),
     createdAt: text(row.createdAt),
     viewCount: 0,
     version: row.version ?? 0,
@@ -128,11 +141,43 @@ export function mapCareerPostingAdminDetail(row: CareerPostingAdminDetail): Recr
  */
 function toRecruitPeriodWire(
   wireStatus: CareerPostingCreateRequestStatus | CareerPostingUpdateRequestStatus,
-  start: string,
-  end: string,
-): { recruitStart: string | null; recruitEnd: string | null } {
-  if (wireStatus === 'RESULT') return { recruitStart: null, recruitEnd: null }
-  return { recruitStart: toYmd(start) || null, recruitEnd: toYmd(end) || null }
+  input: Pick<
+    RecruitPostingCreateInput,
+    'recruitStart' | 'recruitEnd' | 'recruitStartTime' | 'recruitEndTime'
+  >,
+): {
+  recruitStart: string | null
+  recruitEnd: string | null
+  recruitStartTime?: string | null
+  recruitEndTime?: string | null
+} {
+  if (wireStatus === 'RESULT') {
+    return {
+      recruitStart: null,
+      recruitEnd: null,
+      recruitStartTime: null,
+      recruitEndTime: null,
+    }
+  }
+  const period = {
+    recruitStart: toYmd(input.recruitStart) || null,
+    recruitEnd: toYmd(input.recruitEnd) || null,
+  }
+  if (input.recruitStartTime !== undefined) {
+    return {
+      ...period,
+      recruitStartTime: input.recruitStartTime,
+      recruitEndTime: input.recruitEndTime ?? null,
+    }
+  }
+  return period
+}
+
+function attachPublishedTimeWire(
+  body: CareerPostingCreateRequestWire | CareerPostingUpdateRequestWire,
+  publishedTime: string | undefined,
+): void {
+  if (publishedTime !== undefined) body.publishedTime = publishedTime
 }
 
 export function toCreateWireStatus(
@@ -154,49 +199,53 @@ export function toUpdateWireStatus(
 export function toCareerPostingCreateRequest(
   input: RecruitPostingCreateInput,
   attachmentAssetIds: number[] = [],
-): CareerPostingCreateRequest {
+): CareerPostingCreateRequestWire {
   const link = normalizeCareerPostingLinkFields({
     buttonLabel: input.buttonLabel,
     linkUrl: input.linkUrl,
   })
   const status = toCreateWireStatus(input.status)
-  return {
+  const body: CareerPostingCreateRequestWire = {
     title: input.title.trim(),
     body: input.contentMarkdown,
     isPublic: input.isPublic,
     status,
     publishedOn: toYmd(input.publishedAt),
-    ...toRecruitPeriodWire(status, input.recruitStart, input.recruitEnd),
+    ...toRecruitPeriodWire(status, input),
     authorName: input.authorName.trim(),
     attachmentAssetIds: attachmentAssetIds.slice(0, RECRUIT_POSTING_ATTACHMENT_MAX_COUNT),
     buttonLabel: link.buttonLabel,
     linkUrl: link.linkUrl,
   }
+  attachPublishedTimeWire(body, input.publishedTime)
+  return body
 }
 
 export function toCareerPostingUpdateRequest(
   input: RecruitPostingUpdateInput,
   version: number,
   attachmentAssetIds: number[] = [],
-): CareerPostingUpdateRequest {
+): CareerPostingUpdateRequestWire {
   const link = normalizeCareerPostingLinkFields({
     buttonLabel: input.buttonLabel,
     linkUrl: input.linkUrl,
   })
   const status = toUpdateWireStatus(input.status)
-  return {
+  const body: CareerPostingUpdateRequestWire = {
     title: input.title.trim(),
     body: input.contentMarkdown,
     isPublic: input.isPublic,
     status,
     publishedOn: toYmd(input.publishedAt),
-    ...toRecruitPeriodWire(status, input.recruitStart, input.recruitEnd),
+    ...toRecruitPeriodWire(status, input),
     authorName: input.authorName.trim(),
     version,
     attachmentAssetIds: attachmentAssetIds.slice(0, RECRUIT_POSTING_ATTACHMENT_MAX_COUNT),
     buttonLabel: link.buttonLabel,
     linkUrl: link.linkUrl,
   }
+  attachPublishedTimeWire(body, input.publishedTime)
+  return body
 }
 
 export function toNumericId(id: string): number {

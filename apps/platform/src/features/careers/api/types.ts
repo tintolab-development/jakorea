@@ -99,6 +99,9 @@ export type PublicCareerPostingDetail = {
   recruitStart?: string | null
   /** YYYY-MM-DD */
   recruitEnd?: string | null
+  /** Asia/Seoul LocalTime HH:mm:ss */
+  recruitStartTime?: string | null
+  recruitEndTime?: string | null
   /** HTML. 없으면 "" */
   body?: string
   attachments?: PublicCareerPostingAsset[]
