@@ -23,8 +23,19 @@
   flex: 1;
   min-height: 0;
   height: 100%;
-  overflow: auto;
+  /* 스크롤은 하위 `.income-expense-panel__table-scroll` 한 곳만 — 이중 스크롤 시 마지막 행 접근 불가 */
+  overflow: hidden;
   gap: 0;
+}
+
+.income-expense-page__title,
+.income-expense-page__tabs--view {
+  flex-shrink: 0;
+}
+
+.income-expense-page__card > .income-expense-panel {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .income-expense-page__title {

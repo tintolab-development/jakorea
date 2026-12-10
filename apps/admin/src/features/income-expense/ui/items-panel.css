@@ -8,6 +8,10 @@
   flex: 1;
 }
 
+.income-expense-panel > .income-expense-summary {
+  flex-shrink: 0;
+}
+
 /* 항목 툴바 ↔ 테이블 — admin-list-toolbar 기본 16px */
 .income-expense-panel__list {
   display: flex;
@@ -22,9 +26,45 @@
 }
 
 .income-expense-panel__table-scroll {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
+}
+
+/*
+ * layout.css 표 fill(`flex: 1 0 auto` · shrink 0)이 스크롤 래퍼 안에서 표 전체 높이로 늘어나
+ * table-scroll의 overflow가 동작하지 않는다 — 이 화면 래퍼 안에서만 자연 높이로 되돌린다.
+ */
+.income-expense-page__card .income-expense-panel__table-scroll .ant-table-wrapper.cms-data-table,
+.income-expense-page__card
+  .income-expense-panel__table-scroll
+  .ant-table-wrapper.cms-data-table
+  > .ant-spin-nested-loading,
+.income-expense-page__card
+  .income-expense-panel__table-scroll
+  .ant-table-wrapper.cms-data-table
+  > .ant-spin-nested-loading
+  > .ant-spin-container,
+.income-expense-page__card
+  .income-expense-panel__table-scroll
+  .ant-table-wrapper.cms-data-table
+  .ant-spin-container
+  > .ant-table,
+.income-expense-page__card
+  .income-expense-panel__table-scroll
+  .ant-table-wrapper.cms-data-table
+  .ant-table
+  > .ant-table-container {
+  flex: 0 0 auto !important;
+  min-height: 0;
+}
+
+.income-expense-page__card
+  .income-expense-panel__table-scroll
+  .ant-table-wrapper.cms-data-table
+  .ant-table-container
+  > :is(.ant-table-content, .ant-table-body) {
+  margin-bottom: 0;
 }
 
 .income-expense-panel__input-suffix {
