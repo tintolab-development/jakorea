@@ -130,6 +130,7 @@ export function useGeminiRecruitmentInfoEdit(
           existingTrainingRequestPeriodStart: detail.trainingRequestPeriodStart,
           existingApplicationPeriodStart: detail.applicationPeriodStart,
           existingApplicationPeriodEnd: detail.applicationPeriodEnd,
+          baseDraft: detailToInfoEditDraft(detail),
         })
         const detailKey = geminiVisitingTrainingQueryKeys.recruitmentDetail(recruitmentId)
         await queryClient.cancelQueries({ queryKey: detailKey })

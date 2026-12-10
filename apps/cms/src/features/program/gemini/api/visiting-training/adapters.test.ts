@@ -6,6 +6,7 @@ import {
   buildGeminiRecruitmentPersistSnapshot,
   mapGeminiOrganizationApplicationToRow,
   mapGeminiRecruitmentDetailToDetail,
+  buildGeminiEndOnlyUpdateRequest,
   mapGeminiRecruitmentDetailToUpdateRequest,
   mapGeminiRecruitmentItemToApprovedRow,
   mapGeminiRecruitmentItemToRow,
@@ -745,12 +746,13 @@ describe('gemini visiting-training adapters', () => {
       existingApplicationPeriodEnd: '2026-12-12',
     })
     expect(changed.applicationStartDate).toBeUndefined()
-    expect(changed.applicationEndDate).toBe('2026-12-19T15:00:00.000Z')
+    // 서울 날짜로만 보내 그날 23:59:59.999 KST까지 포함되게 한다
+    expect(changed.applicationEndDate).toBe('2026-12-20')
     const changedSnapshot = JSON.parse(changed.serviceDetailJson ?? '{}') as {
       geminiRecruitment?: { applicationPeriodStart?: string; applicationPeriodEnd?: string }
     }
     expect(changedSnapshot.geminiRecruitment?.applicationPeriodStart).toBeUndefined()
-    expect(changedSnapshot.geminiRecruitment?.applicationPeriodEnd).toBe('2026-12-19T15:00:00.000Z')
+    expect(changedSnapshot.geminiRecruitment?.applicationPeriodEnd).toBeUndefined()
 
     const sameDay = mapGeminiRecruitmentDetailToUpdateRequest(draft, {
       recruitmentWindowLocked: true,
@@ -758,6 +760,15 @@ describe('gemini visiting-training adapters', () => {
     })
     expect(sameDay.applicationStartDate).toBeUndefined()
     expect(sameDay.applicationEndDate).toBeUndefined()
+
+    // 종료일만 바뀌면 종료일 하나만, 다른 항목도 바뀌면 null(전체 저장 경로)
+    const base = { ...draft, applicationPeriodEnd: '2026-12-12' }
+    expect(buildGeminiEndOnlyUpdateRequest(draft, base, '2026-12-12')).toEqual({
+      applicationEndDate: '2026-12-20',
+    })
+    expect(buildGeminiEndOnlyUpdateRequest({ ...draft, notes: '변경' }, base, '2026-12-12')).toBeNull()
+    expect(buildGeminiEndOnlyUpdateRequest(draft, base, '2026-12-20')).toBeNull()
+    expect(buildGeminiEndOnlyUpdateRequest(draft, base, undefined)).toBeNull()
   })
 
   it('persist snapshot 정규화는 컬럼과 같고 연수 요청 기간을 모집 기간과 합치지 않는다', () => {
@@ -828,7 +839,8 @@ describe('gemini visiting-training adapters', () => {
       institutionSectionDescription: '',
       detailSectionDescription: '',
     })
-    expect(create.applicationEndDate).toBe('2026-10-11T15:00:00.000Z')
+    // 모집 종료일은 서울 날짜로 보낸다(당일 23:59:59.999 KST까지 신청 가능).
+    expect(create.applicationEndDate).toBe('2026-10-12')
     expect(create.businessStartDate).toBe('2026-09-30T15:00:00.000Z')
     expect(create.businessEndDate).toBe('2026-10-29T15:00:00.000Z')
   })
