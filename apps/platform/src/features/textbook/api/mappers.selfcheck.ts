@@ -46,8 +46,13 @@ assert.equal(sameMomentRow?.levelEntries[0]?.displayName, '동시점 행명')
 const overviewFailedCatalog = buildTargetNameCatalogFromSources([
   { targets: [{ targetCode: 'ADULT', targetName: '교재 응답명' }], updatedAt: 8 },
 ])
-const withoutOverview = mapPublicTextbookListItem(row, overviewFailedCatalog, 8)
+const withoutOverview = mapPublicTextbookListItem(
+  { ...row, targets: [{ targetCode: 'ADULT', targetName: '교재 응답명', displayOrder: 5 }] },
+  overviewFailedCatalog,
+  8,
+)
 assert.equal(withoutOverview?.levelEntries[0]?.displayName, '교재 응답명')
+assert.equal(mapPublicTextbookListItem(row, undefined, 8)?.levelEntries[0]?.displayName, '행 응답명')
 
 const mapped = fromNewerList!
 const directoryRows = buildDirectoryRows([mapped])
@@ -91,6 +96,24 @@ assert.deepEqual(
   sections.map(section => section.key),
   ['entrepreneurship', 'career'],
 )
+assert.equal(sections[0]?.title, '기업가 정신')
+assert.equal(sections[0]?.notice, '기업가 안내')
+assert.equal(sections[1]?.description, '진로 설명')
+
+const emptyBookSections = buildThemeSections([], [
+  {
+    fieldCode: 'DIGITAL_LITERACY',
+    displayName: '디지털',
+    description: '분야 소개만',
+    notice: '안내 문구',
+    displayOrder: 1,
+  },
+])
+assert.equal(emptyBookSections.length, 1)
+assert.deepEqual(emptyBookSections[0]?.rows, [])
+assert.equal(emptyBookSections[0]?.description, '분야 소개만')
+assert.equal(emptyBookSections[0]?.notice, '안내 문구')
+assert.deepEqual(buildThemeSections([mapped], []).map(section => section.key), [])
 
 const base = mapped
 const withEmptyTargets = mergePublicTextbookDetail(
@@ -117,5 +140,9 @@ const detailAtSameMoment = mergePublicTextbookDetail(
 )
 assert.equal(detailAtSameMoment.levelEntries[0]?.displayName, '상세 동시점명')
 assert.equal(detailAtSameMoment.modalTags[0]?.label, '상세 동시점명')
+
+const detailWithNewerOverview = mergePublicTextbookDetail(base, row, catalogNewerOverview, 10)
+assert.equal(detailWithNewerOverview.levelEntries[0]?.displayName, '최신 개요명')
+assert.equal(detailWithNewerOverview.modalTags[0]?.label, '최신 개요명')
 
 console.log('textbook mappers.selfcheck: ok')
