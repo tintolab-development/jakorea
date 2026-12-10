@@ -1,5 +1,5 @@
 import { queryOptions, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useMemo, useSyncExternalStore } from 'react'
+import { useCallback, useMemo, useSyncExternalStore } from 'react'
 import { platformQueryKeys } from '@/shared/api/query-keys'
 import { isHomepageApiConfigured } from '@/shared/lib/api-remote-env'
 import { queryRetryDelay, shouldRetryQuery } from '@/shared/lib/query-retry'
@@ -14,7 +14,11 @@ import {
   type TargetNameCatalogEntry,
   type TargetNameCatalogSource,
 } from '../lib/target-name-catalog'
-import { textbookDetailTargetCatalogSourcesFromQueries } from '../lib/textbook-detail-catalog-cache.ts'
+import {
+  getStableTextbookDetailTargetCatalogSnapshot,
+  STABLE_EMPTY_DETAIL_CATALOG_SOURCES,
+  subscribeTextbookDetailCatalogQueryCache,
+} from '../lib/textbook-detail-catalog-cache.ts'
 import type { TextbookContent, TextbooksListParams } from '../model/types'
 import { fetchPublicEducationOverview, fetchPublicTextbook, fetchPublicTextbooks } from './client'
 import {
@@ -196,11 +200,20 @@ export function usePublicTextbookPageTargetCatalog(
     })),
   })
   const queryClient = useQueryClient()
+  const queryCache = queryClient.getQueryCache()
+  const subscribeDetailCatalogCache = useCallback(
+    (onStoreChange: () => void) =>
+      subscribeTextbookDetailCatalogQueryCache(queryCache, onStoreChange),
+    [queryCache],
+  )
+  const getDetailCatalogSnapshot = useCallback(
+    () => getStableTextbookDetailTargetCatalogSnapshot(queryCache),
+    [queryCache],
+  )
   const cachedDetailSources = useSyncExternalStore(
-    onStoreChange => queryClient.getQueryCache().subscribe(onStoreChange),
-    () =>
-      textbookDetailTargetCatalogSourcesFromQueries(queryClient.getQueryCache().getAll()),
-    () => [],
+    subscribeDetailCatalogCache,
+    getDetailCatalogSnapshot,
+    () => STABLE_EMPTY_DETAIL_CATALOG_SOURCES,
   )
 
   return useMemo(
