@@ -379,7 +379,7 @@ export function usePublicTextbookDetail(id: string | null, base: TextbookContent
     if (base) return mergePublicTextbookDetail(base, query.data, mergedCatalog, rowUpdatedAt)
     if (query.data) return mapPublicTextbookDetail(query.data, mergedCatalog, rowUpdatedAt)
     return null
-  }, [base, mergedCatalog, query.data])
+  }, [base, mergedCatalog, query.data, query.dataUpdatedAt])
 
   return {
     content,
