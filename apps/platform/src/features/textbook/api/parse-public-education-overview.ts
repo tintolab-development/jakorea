@@ -41,8 +41,10 @@ function readRequiredInteger(value: unknown, field: string): number {
   return value
 }
 
-function readRequiredPositiveId(value: unknown, field: string): number | undefined {
-  if (value === undefined || value === null) return undefined
+function readRequiredPositiveId(value: unknown, field: string): number {
+  if (value === undefined || value === null) {
+    throw new PublicEducationOverviewParseError(`${field}은(는) 양의 정수여야 합니다.`)
+  }
   if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) {
     throw new PublicEducationOverviewParseError(`${field}은(는) 양의 정수여야 합니다.`)
   }

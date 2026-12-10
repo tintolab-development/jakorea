@@ -1,5 +1,5 @@
-import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
-import { useMemo } from 'react'
+import { queryOptions, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMemo, useSyncExternalStore } from 'react'
 import { platformQueryKeys } from '@/shared/api/query-keys'
 import { isHomepageApiConfigured } from '@/shared/lib/api-remote-env'
 import { queryRetryDelay, shouldRetryQuery } from '@/shared/lib/query-retry'
@@ -14,6 +14,7 @@ import {
   type TargetNameCatalogEntry,
   type TargetNameCatalogSource,
 } from '../lib/target-name-catalog'
+import { textbookDetailTargetCatalogSourcesFromQueries } from '../lib/textbook-detail-catalog-cache.ts'
 import type { TextbookContent, TextbooksListParams } from '../model/types'
 import { fetchPublicEducationOverview, fetchPublicTextbook, fetchPublicTextbooks } from './client'
 import {

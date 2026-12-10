@@ -110,6 +110,24 @@ assert.throws(
   () =>
     parsePublicEducationOverviewPayload({
       introText: null,
+      businessFields: [{ id: null, fieldCode: 'X', displayName: 'Y', displayOrder: 1 }],
+      targets: [],
+    }),
+  PublicEducationOverviewParseError,
+)
+assert.throws(
+  () =>
+    parsePublicEducationOverviewPayload({
+      introText: null,
+      businessFields: [],
+      targets: [{ id: null, targetCode: 'ADULT', targetName: '성인', displayOrder: 1 }],
+    }),
+  PublicEducationOverviewParseError,
+)
+assert.throws(
+  () =>
+    parsePublicEducationOverviewPayload({
+      introText: null,
       businessFields: [],
       targets: [{ id: 1, targetCode: 'ADULT', targetName: '성인', displayOrder: 1.5 }],
     }),

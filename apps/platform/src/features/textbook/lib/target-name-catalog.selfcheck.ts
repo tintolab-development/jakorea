@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
+import type { Query } from '@tanstack/react-query'
 import { platformQueryKeys } from '@/shared/api/query-keys'
 import { textbookDetailTargetCatalogSourcesFromQueries } from './textbook-detail-catalog-cache.ts'
+
+type DetailQuerySlice = Pick<Query, 'queryKey' | 'state'>
 import { buildTargetNameCatalogFromSources } from './target-name-catalog.ts'
 
 const catalog = buildTargetNameCatalogFromSources([
@@ -49,16 +52,15 @@ const withCachedDetailAfterClose = buildTargetNameCatalogFromSources([
 assert.equal(withCachedDetailAfterClose.get('ADULT')?.name, '성인1')
 
 const detailKey = platformQueryKeys.education.textbookDetail('42')
-const cachedOnly = textbookDetailTargetCatalogSourcesFromQueries([
-  {
-    queryKey: detailKey,
-    state: {
-      status: 'success',
-      data: { targets: [{ id: 1, targetCode: 'ADULT', targetName: '성인1', displayOrder: 1 }] },
-      dataUpdatedAt: 80,
-    },
+const cachedDetailQuery = {
+  queryKey: detailKey,
+  state: {
+    status: 'success',
+    data: { targets: [{ id: 1, targetCode: 'ADULT', targetName: '성인1', displayOrder: 1 }] },
+    dataUpdatedAt: 80,
   },
-])
+} as unknown as DetailQuerySlice
+const cachedOnly = textbookDetailTargetCatalogSourcesFromQueries([cachedDetailQuery])
 const pageAfterModalClose = buildTargetNameCatalogFromSources([
   { targets: [{ targetCode: 'ADULT', targetName: '성인' }], updatedAt: 10 },
   { targets: [{ targetCode: 'ADULT', targetName: '성인' }], updatedAt: 20 },
