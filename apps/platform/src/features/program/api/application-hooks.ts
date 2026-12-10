@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { platformQueryKeys } from '@/shared/api/query-keys'
 import { getAccessToken } from '@/shared/lib/auth-token'
@@ -18,6 +18,10 @@ import {
   messageForApplicationBlockedReason,
   resolveApplicationBlockedDisplayMessage,
 } from '../lib/application-api-error'
+import {
+  isAlreadyAppliedApplicationOption,
+  isAlreadyAppliedApplicationReason,
+} from '../lib/application-apply-gate'
 import { parsePortalProgramId } from './mappers'
 import {
   pickApplicationOption,
@@ -89,11 +93,21 @@ export function useProgramApplicationForm(
   const recruitmentId = option?.recruitmentId ?? null
   const applicationType = option?.applicationType?.trim() || null
   /**
+   * 이번 마운트에서 받은 최신 options만 양식 GET 조건으로 쓴다.
+   * 캐시된 이전 options로 양식을 동시에 부르면, 이미 신청한 회원도 409를 받는다(운영 오류 02).
+   * options 재조회(mount·focus·reconnect·수동) 중에는 양식 GET을 멈췄다가 끝나면 이어서 부른다.
+   */
+  const optionsFresh = optionsQuery.isFetchedAfterMount && !optionsQuery.isFetching
+  /** options가 기존 신청을 확정하면 신규 양식 GET을 보내지 않는다. */
+  const alreadyApplied = isAlreadyAppliedApplicationOption(option)
+  /**
    * formBindingId 가 있을 때만 발행 양식 GET.
    * null이면 BE blockedReason(APPLICATION_FORM_NOT_CONFIGURED 등)만 전달하고 GET/POST 하지 않는다.
    */
   const formEnabled =
     enabled &&
+    optionsFresh &&
+    !alreadyApplied &&
     bindingId != null &&
     recruitmentId != null &&
     applicationType != null
@@ -120,8 +134,9 @@ export function useProgramApplicationForm(
       if (status === 404) return false
       return 'always'
     },
-    refetchOnWindowFocus: query => getQueryRetryHttpStatus(query.state.error) !== 404,
-    refetchOnReconnect: query => getQueryRetryHttpStatus(query.state.error) !== 404,
+    // focus·reconnect는 options가 먼저 다시 받고, 끝나면 formEnabled가 다시 켜지며 이어서 부른다.
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     retry: (failureCount, error) => {
       if (getQueryRetryHttpStatus(error) === 404) return false
       return shouldRetryQuery(failureCount, error)
@@ -129,9 +144,24 @@ export function useProgramApplicationForm(
     retryDelay: queryRetryDelay,
   })
 
+  /**
+   * 조회 직후 다른 탭 제출 등으로 양식 GET이 기존 신청 409를 받으면 options를 한 번 다시 받는다.
+   * 최신 options가 기존 신청을 확정하면 양식 GET이 꺼진다. 409가 이어져도 상태가 바뀔 때만 실행해 반복하지 않는다.
+   */
+  const formAlreadySubmitted = isAlreadyAppliedApplicationReason(
+    getApplicationApiErrorCode(formQuery.error),
+  )
+  const { refetch: refetchOptions } = optionsQuery
+  useEffect(() => {
+    if (formAlreadySubmitted) void refetchOptions()
+  }, [formAlreadySubmitted, refetchOptions])
+
+  /**
+   * 수동 refetch는 enabled=false여도 실행되므로 양식을 직접 부르지 않는다.
+   * options만 다시 받고, 최신 options가 허용하면 formEnabled가 다시 켜지며 양식을 부른다.
+   */
   const refetch = () => {
     void optionsQuery.refetch()
-    void formQuery.refetch()
   }
 
   const readyBundle = useMemo((): PortalApplicationFormBundle | null => {
@@ -193,6 +223,19 @@ export function useProgramApplicationForm(
 
   if (bindingId == null || recruitmentId == null || !applicationType) {
     const blockedReason = option.blockedReason ?? 'APPLICATION_FORM_NOT_CONFIGURED'
+    return {
+      status: 'unavailable',
+      isRemoteEnabled: true,
+      bundle: null,
+      blockedReason,
+      blockedMessage: messageForApplicationBlockedReason(blockedReason),
+      refetch,
+    }
+  }
+
+  /** 양식 query를 끈 분기 — isPending보다 먼저 반환해야 무한 로딩 없이 기존 신청 안내 모달로 간다. */
+  if (alreadyApplied && optionsFresh) {
+    const blockedReason = option.blockedReason ?? null
     return {
       status: 'unavailable',
       isRemoteEnabled: true,
