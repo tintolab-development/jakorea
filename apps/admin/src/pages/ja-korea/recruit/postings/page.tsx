@@ -39,11 +39,10 @@ import {
   TABLE_COLUMN_WIDTHS,
 } from '@/shared/constants/table'
 import {
-  formatDateDot,
-  formatDateRangeDot,
-  formatDateTimeDot,
-  formatNumberDisplay,
-} from '@/shared/lib/format-display'
+  formatAdminPostingDateTimeDot,
+  formatAdminRecruitPeriodListDot,
+} from '@/features/recruit-posting/lib/admin-recruit-posting-display'
+import { formatDateTimeDot, formatNumberDisplay } from '@/shared/lib/format-display'
 import { useGatedInfiniteScroll } from '@/shared/hooks/use-gated-infinite-scroll'
 import { isTableSelectionClick } from '@/shared/lib/is-table-selection-click'
 import { useInvalidateOnWindowEvent } from '@/shared/lib/use-invalidate-on-window-event'
@@ -459,7 +458,13 @@ export function RecruitPostingsPage() {
         key: 'recruitPeriod',
         width: 220,
         align: 'center',
-        render: (_, row) => formatDateRangeDot(row.recruitStart, row.recruitEnd),
+        render: (_, row) =>
+          formatAdminRecruitPeriodListDot(
+            row.recruitStart,
+            row.recruitEnd,
+            row.recruitStartTime,
+            row.recruitEndTime,
+          ),
       },
       {
         title: '게시일',
@@ -467,7 +472,8 @@ export function RecruitPostingsPage() {
         key: 'publishedAt',
         width: 140,
         align: 'center',
-        render: (value: string) => formatDateDot(value),
+        render: (value: string, row) =>
+          formatAdminPostingDateTimeDot(value, row.publishedTime),
       },
       {
         title: '작성일시',
