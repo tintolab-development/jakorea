@@ -1,6 +1,7 @@
 import type { InternalAxiosRequestConfig } from 'axios'
 import { axiosClient } from '@/shared/api/axios-instance'
 import type { PublicTextbookListQuery } from '../lib/list-query'
+import { parsePublicEducationOverviewPayload } from './parse-public-education-overview.ts'
 import type {
   PublicEducationOverviewResponse,
   PublicTextbookDetail,
@@ -49,12 +50,8 @@ export async function fetchPublicEducationOverview(
     ...SKIP_AUTH,
     signal,
   })
-  const unwrapped = unwrapEnvelope<PublicEducationOverviewResponse>(data)
-  return {
-    introText: unwrapped?.introText ?? undefined,
-    businessFields: Array.isArray(unwrapped?.businessFields) ? unwrapped.businessFields : [],
-    targets: Array.isArray(unwrapped?.targets) ? unwrapped.targets : [],
-  }
+  const unwrapped = unwrapEnvelope<unknown>(data)
+  return parsePublicEducationOverviewPayload(unwrapped)
 }
 
 /** GET /api/public/education/textbooks — 인증 불필요. 필터·정렬·페이지는 쿼리 SSOT. */

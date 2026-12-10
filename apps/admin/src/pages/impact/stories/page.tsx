@@ -272,10 +272,11 @@ export function ImpactStoriesPage() {
   }, [applySearch])
 
   const openCreate = useCallback(() => {
+    void pinCountQuery.refetch()
     setFormMode('create')
     setEditing(null)
     setFormOpen(true)
-  }, [])
+  }, [pinCountQuery])
 
   const goDetail = useCallback(
     (story: ImpactStory) => {

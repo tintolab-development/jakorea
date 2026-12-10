@@ -8,7 +8,10 @@ import {
   toPublicTextbookListQuery,
   type PublicTextbookListQuery,
 } from '../lib/list-query'
-import { buildTargetNameCatalog } from '../lib/target-name-catalog'
+import {
+  buildTargetNameCatalogFromSources,
+  type TargetNameCatalogSource,
+} from '../lib/target-name-catalog'
 import type { TextbookContent, TextbooksListParams } from '../model/types'
 import { fetchPublicEducationOverview, fetchPublicTextbook, fetchPublicTextbooks } from './client'
 import {
@@ -23,6 +26,14 @@ import {
  * Remote API only — mock fallback 없음.
  * 카테고리·정렬·페이지는 요청 쿼리가 SSOT다.
  */
+
+
+function textbookTargetCatalogSources(
+  ...parts: Array<TargetNameCatalogSource | null | undefined>
+): TargetNameCatalogSource[] {
+  return parts.filter((part): part is TargetNameCatalogSource => part != null)
+}
+
 const LIST_STALE_MS = 60_000
 const LIST_GC_MS = 15 * 60_000
 const DETAIL_STALE_MS = 2 * 60_000
@@ -134,7 +145,12 @@ export function usePublicEducationOverview(): PublicEducationOverviewResult {
     return {
       introText: query.data?.introText?.trim() ?? '',
       businessFields,
-      targetNameCatalog: buildTargetNameCatalog(query.data?.targets),
+      targetNameCatalog: buildTargetNameCatalogFromSources(
+        textbookTargetCatalogSources({
+          targets: query.data?.targets,
+          updatedAt: query.dataUpdatedAt,
+        }),
+      ),
       isRemoteEnabled: true,
       isPending: false,
       isError: false,
@@ -159,15 +175,38 @@ export function usePublicTextbookList(params: TextbooksListParams): PublicTextbo
     ...publicEducationOverviewQueryOptions(),
     enabled: remote,
   })
-  const targetNameCatalog = useMemo(
-    () => buildTargetNameCatalog(overviewQuery.data?.targets),
-    [overviewQuery.data?.targets],
-  )
   const listQuery = toPublicTextbookListQuery(params)
   const query = useQuery({
     ...publicTextbooksQueryOptions(listQuery),
     enabled: remote,
   })
+  const targetNameCatalog = useMemo(
+    () =>
+      buildTargetNameCatalogFromSources(
+        textbookTargetCatalogSources(
+          overviewQuery.isSuccess
+            ? {
+                targets: overviewQuery.data?.targets,
+                updatedAt: overviewQuery.dataUpdatedAt,
+              }
+            : null,
+          query.isSuccess
+            ? {
+                targets: query.data?.items?.flatMap(item => item.targets ?? []),
+                updatedAt: query.dataUpdatedAt,
+              }
+            : null,
+        ),
+      ),
+    [
+      overviewQuery.data?.targets,
+      overviewQuery.dataUpdatedAt,
+      overviewQuery.isSuccess,
+      query.data?.items,
+      query.dataUpdatedAt,
+      query.isSuccess,
+    ],
+  )
 
   return useMemo(() => {
     const refetch = () => {
@@ -260,16 +299,27 @@ export function usePublicTextbookDirectory(): {
     }
     const directoryPending = queries.some(directoryQuery => directoryQuery.isPending)
     const directoryError = queries.some(directoryQuery => directoryQuery.isError)
-    if (overviewQuery.isPending || directoryPending) {
+    if (directoryPending) {
       return { items: [], isPending: true, isError: false, refetch }
     }
-    if (overviewQuery.isError || directoryError) {
+    if (directoryError) {
       return { items: [], isPending: false, isError: true, refetch }
     }
-    const textbookTargets = queries.flatMap(directoryQuery => directoryQuery.data?.items ?? [])
-    const catalog = buildTargetNameCatalog(
-      overviewQuery.data?.targets,
-      textbookTargets.flatMap(item => item.targets ?? []),
+    const catalog = buildTargetNameCatalogFromSources(
+      textbookTargetCatalogSources(
+        overviewQuery.isSuccess
+          ? {
+              targets: overviewQuery.data?.targets,
+              updatedAt: overviewQuery.dataUpdatedAt,
+            }
+          : null,
+        ...queries
+          .filter(directoryQuery => directoryQuery.isSuccess)
+          .map(directoryQuery => ({
+            targets: directoryQuery.data?.items?.flatMap(item => item.targets ?? []),
+            updatedAt: directoryQuery.dataUpdatedAt,
+          })),
+      ),
     )
     return {
       items: queries.flatMap(directoryQuery =>
@@ -294,8 +344,28 @@ export function usePublicTextbookDetail(id: string | null, base: TextbookContent
   })
 
   const mergedCatalog = useMemo(
-    () => buildTargetNameCatalog(overviewQuery.data?.targets, query.data?.targets),
-    [overviewQuery.data?.targets, query.data?.targets],
+    () =>
+      buildTargetNameCatalogFromSources(
+        textbookTargetCatalogSources(
+          overviewQuery.isSuccess
+            ? {
+                targets: overviewQuery.data?.targets,
+                updatedAt: overviewQuery.dataUpdatedAt,
+              }
+            : null,
+          query.isSuccess
+            ? { targets: query.data?.targets, updatedAt: query.dataUpdatedAt }
+            : null,
+        ),
+      ),
+    [
+      overviewQuery.data?.targets,
+      overviewQuery.dataUpdatedAt,
+      overviewQuery.isSuccess,
+      query.data?.targets,
+      query.dataUpdatedAt,
+      query.isSuccess,
+    ],
   )
 
   const content = useMemo(() => {

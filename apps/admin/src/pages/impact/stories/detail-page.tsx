@@ -143,12 +143,12 @@ export function ImpactStoryDetailPage() {
       story={story}
       categoryName={categoryName}
       categories={categories}
-      pinnedCountExcludingSelf={resolvePinnedCountExcludingSelf(
-        pinCountQuery,
-        Boolean(story?.isPinned),
-      )}
+      pinnedCountExcludingSelf={resolvePinnedCountExcludingSelf(pinCountQuery, false)}
       onList={goList}
-      onEdit={() => setEditOpen(true)}
+      onEdit={() => {
+        void pinCountQuery.refetch()
+        setEditOpen(true)
+      }}
       onDelete={() => setDeleteOpen(true)}
       editOpen={editOpen}
       onEditCancel={() => setEditOpen(false)}

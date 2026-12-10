@@ -16,6 +16,7 @@ import { DEFAULT_AUTHOR } from '@/features/impact-stories/api/store'
 import { shouldUseImpactStoriesRemoteApi } from '@/features/impact-stories/api/capabilities'
 import { useStoryWysiwygEditor } from '@/features/impact-stories/hooks/use-story-wysiwyg-editor'
 import { IMPACT_STORY_PIN_MAX } from '@/features/impact-stories/lib/pin-limits'
+import { canEnableNewStoryPin } from '@/features/impact-stories/lib/pinned-count-query'
 import {
   getRemoteRichTextBodyError,
   isEmptyAdminHtml,
@@ -322,9 +323,7 @@ export function StoryFormModal({
   const titleText = mode === 'edit' ? '게시글 수정' : '게시글 등록'
   const submitLabel = mode === 'edit' ? '저장' : '등록'
   const wasPinned = mode === 'edit' && Boolean(initial?.isPinned)
-  const pinEnableBlocked =
-    pinnedCountExcludingSelf === null ||
-    (pinnedCountExcludingSelf !== null && pinnedCountExcludingSelf >= IMPACT_STORY_PIN_MAX)
+  const pinEnableBlocked = !wasPinned && !canEnableNewStoryPin(pinnedCountExcludingSelf)
 
   return (
     <>

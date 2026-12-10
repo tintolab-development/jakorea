@@ -47,16 +47,20 @@
 
 .levels {
   display: flex;
-  flex-shrink: 0;
+  min-width: 0;
+  flex: 0 1 auto;
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
+  gap: var(--spacing-4);
 }
 
 .level {
-  flex-shrink: 0;
+  max-width: 100%;
+  min-width: 0;
   padding: var(--spacing-8) var(--spacing-16);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
 }
 
 @media (--bp-below-pc) {

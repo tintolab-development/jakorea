@@ -110,7 +110,21 @@ export function TextbooksPage() {
 
       <div className={styles.content}>
         <header className={styles.hero}>
-          {overview.introText ? (
+          {overview.isPending ? (
+            <PFLoadingSpinner label="교육 소개를 불러오는 중" />
+          ) : overview.isError ? (
+            <>
+              <PFText as="h1" typo="hl-lg" color="primary-700" className={styles.heroLabel}>
+                교육 콘텐츠
+              </PFText>
+              <PFText as="p" typo="bd-md-rg" color="neutral-cool-600">
+                교육 소개를 불러오지 못했습니다.
+              </PFText>
+              <PFButton variant="tertiary" size="large" onClick={overview.refetch}>
+                다시 시도
+              </PFButton>
+            </>
+          ) : overview.introText ? (
             <>
               <PFText as="span" typo="hl-lg" color="primary-700" className={styles.heroLabel}>
                 교육 콘텐츠
@@ -126,18 +140,9 @@ export function TextbooksPage() {
           )}
         </header>
 
-        {overview.isPending || directory.isPending ? (
+        {directory.isPending ? (
           <PublicContentPageStatus layout="list">
             <PFLoadingSpinner label="교육 콘텐츠를 불러오는 중" />
-          </PublicContentPageStatus>
-        ) : overview.isError ? (
-          <PublicContentPageStatus layout="list">
-            <PFText as="p" typo="bd-md-rg" color="neutral-cool-600">
-              교육 콘텐츠를 불러오지 못했습니다.
-            </PFText>
-            <PFButton variant="tertiary" size="large" onClick={overview.refetch}>
-              다시 시도
-            </PFButton>
           </PublicContentPageStatus>
         ) : directory.isError ? (
           <PublicContentPageStatus layout="list">

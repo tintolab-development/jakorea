@@ -1,4 +1,8 @@
-import { EDUCATION_LEVEL_LABELS, isEducationLevelKey, type EducationLevelKey } from '@/shared/lib'
+import {
+  EDUCATION_LEVEL_LABELS,
+  isEducationLevelKey,
+  type EducationLevelKey,
+} from '../../../shared/lib/education-level-colors.ts'
 import type {
   TextbookContent,
   TextbookLevelEntry,
@@ -45,11 +49,11 @@ function resolveTargetDisplayName(
   level: EducationLevelKey,
   targetNameCatalog?: ReadonlyMap<string, string>,
 ): string {
+  const responseName = target.targetName?.trim()
+  if (responseName) return responseName
   const code = target.targetCode?.trim()
   const catalogName = code ? targetNameCatalog?.get(code) : undefined
   if (catalogName) return catalogName
-  const responseName = target.targetName?.trim()
-  if (responseName) return responseName
   return EDUCATION_LEVEL_LABELS[level]
 }
 
@@ -165,12 +169,15 @@ export function mergePublicTextbookDetail(
   const unitCount = detail.unitCount && detail.unitCount > 0 ? detail.unitCount : base.unitCount
   const unitSessionText = detail.sessionDescription?.trim() || base.unitSessionText
   const unitIntroHtml = detail.unitIntroHtml?.trim() || base.unitIntroHtml
-  const hasFreshTargets = (detail.targets?.length ?? 0) > 0
-  const levelEntries = hasFreshTargets
+  const detailTargetsProvided = detail.targets !== undefined && detail.targets !== null
+  const levelEntries = detailTargetsProvided
     ? levelEntriesFromTargets(detail.targets, targetNameCatalog)
     : base.levelEntries
-  const { tags, modalTags } = hasFreshTargets
-    ? targetTagsFromRow(detail, targetNameCatalog)
+  const { tags, modalTags } = detailTargetsProvided
+    ? targetTagsFromRow(
+        { ...detail, targets: detail.targets ?? [] },
+        targetNameCatalog,
+      )
     : { tags: base.tags, modalTags: base.modalTags }
   return {
     ...base,

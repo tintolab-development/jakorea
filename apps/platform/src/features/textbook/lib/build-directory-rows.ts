@@ -1,4 +1,4 @@
-import type { EducationLevelKey } from '@/shared/lib'
+import type { EducationLevelKey } from '../../../shared/lib/education-level-colors.ts'
 import type { DirectoryRow, TextbookContent, TextbookLevelEntry } from '../model/types'
 
 type DirectoryTextbook = Pick<TextbookContent, 'id' | 'title' | 'levelEntries'>

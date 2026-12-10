@@ -72,4 +72,22 @@ assert.equal(emptyBookSections.length, 1)
 assert.deepEqual(emptyBookSections[0]?.rows, [])
 assert.equal(emptyBookSections[0]?.notice, '안내 문구')
 
+
+
+import { mergePublicTextbookDetail } from './mappers.ts'
+
+const base = mapped!
+const withEmptyTargets = mergePublicTextbookDetail(base, { ...row, targets: [] }, catalog)
+assert.equal(withEmptyTargets.levelEntries[0]?.key, 'notice')
+
+const keptWhenMissing = mergePublicTextbookDetail(base, { ...row, targets: undefined }, catalog)
+assert.equal(keptWhenMissing.levelEntries[0]?.displayName, '성인1')
+
+const detailName = mergePublicTextbookDetail(
+  base,
+  { ...row, targets: [{ targetCode: 'ADULT', targetName: '상세 직접명', displayOrder: 1 }] },
+  catalog,
+)
+assert.equal(detailName.levelEntries[0]?.displayName, '상세 직접명')
+
 console.log('textbook mappers.selfcheck: ok')
