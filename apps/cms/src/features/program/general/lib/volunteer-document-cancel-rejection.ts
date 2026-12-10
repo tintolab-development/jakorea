@@ -22,8 +22,14 @@ export type VolunteerDocumentCancelRejectionNotifyOptions = {
   rejectionReason?: string
 }
 
+/** 취소 팝업이 읽는 값만 — UJAT 1차 서류 심사도 같은 팝업을 쓴다 */
+export type VolunteerDocumentCancelRejectionSubject = Pick<
+  GeneralVolunteerApplicantRow,
+  'name' | 'documentRejectionNotifyTiming'
+>
+
 export function resolveVolunteerDocumentCancelRejectionNotifyVariant(
-  row: GeneralVolunteerApplicantRow
+  row: VolunteerDocumentCancelRejectionSubject
 ): VolunteerDocumentCancelRejectionNotifyVariant {
   if (row.documentRejectionNotifyTiming === 'immediate') {
     return 'alreadySent'

@@ -18,6 +18,8 @@ import './section.css'
 import '@/features/program/shared/ui/program-detail/applicant-list/applicants-detail.css'
 import { CmsDataTable } from '@/shared/ui/cms-data-table'
 import { UjatVolunteerDocumentResultModal } from './document-result-modal'
+import { GeneralVolunteerDocumentCancelApprovalModal } from '@/features/program/general/ui/detail-modal/applications/volunteer-screening/general-volunteer-document-cancel-approval-modal'
+import { GeneralVolunteerDocumentCancelRejectModal } from '@/features/program/general/ui/detail-modal/applications/volunteer-screening/general-volunteer-document-cancel-reject-modal'
 
 const TABLE_SCROLL_X = computeDocScreeningTableScrollX(UJAT_ESSAY_COLUMN_DEFAULT_WIDTHS)
 
@@ -67,6 +69,14 @@ export function DocScreeningSection({
     handleRejectModalConfirm,
     handleBulkApproveConfirm,
     handleBulkRejectConfirm,
+    cancelApprovalTarget,
+    cancelRejectTarget,
+    openCancelApprovalModal,
+    openCancelRejectModal,
+    closeCancelApprovalModal,
+    closeCancelRejectModal,
+    handleCancelApprovalConfirm,
+    handleCancelRejectConfirm,
     count,
     openManagerDropdown,
     setOpenManagerDropdown,
@@ -149,6 +159,23 @@ export function DocScreeningSection({
         onCancel={closeBulkRejectModal}
         onConfirm={handleBulkRejectConfirm}
       />
+      <GeneralVolunteerDocumentCancelApprovalModal
+        open={cancelApprovalTarget != null}
+        volunteer={cancelApprovalTarget}
+        onCancel={closeCancelApprovalModal}
+        onConfirm={payload => {
+          void handleCancelApprovalConfirm(payload)
+        }}
+      />
+      <GeneralVolunteerDocumentCancelRejectModal
+        open={cancelRejectTarget != null}
+        copyPreset="document"
+        volunteer={cancelRejectTarget}
+        onCancel={closeCancelRejectModal}
+        onConfirm={payload => {
+          void handleCancelRejectConfirm(payload)
+        }}
+      />
     </>
   )
 
@@ -161,6 +188,8 @@ export function DocScreeningSection({
           applicant={selectedApplicant}
           onDocumentReject={handleDocumentReject}
           onDocumentApprove={handleDocumentApprove}
+          onCancelDocumentApproval={() => openCancelApprovalModal(selectedApplicant)}
+          onCancelDocumentRejection={() => openCancelRejectModal(selectedApplicant)}
           openManagerDropdown={openManagerDropdown}
           setOpenManagerDropdown={setOpenManagerDropdown}
           onManagerAEvaluationChange={onManagerAEvaluationChange}

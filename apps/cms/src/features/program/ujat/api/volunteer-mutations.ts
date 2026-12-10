@@ -14,6 +14,7 @@ import {
   mapSecondInterviewStatusToFinalResultPayload,
   giveUpGeneralVolunteerApplication,
   cancelGeneralVolunteerApplicationRejection,
+  cancelGeneralVolunteerApplicationApproval,
 } from '@/features/program/general/api/admin-applications-service'
 import type { InstructorApplicationNotificationRequest } from '@/features/program/general/api/applications-api-client'
 import {
@@ -116,6 +117,32 @@ export async function submitUjatVolunteerInterviewEvaluationRemote(
  * (최종 FAIL만 되돌리고 서류 합격은 유지).
  */
 export async function cancelUjatVolunteerFinalFailRemote(
+  applicationId: string,
+  reason: string,
+  notification?: InstructorApplicationNotificationRequest
+): Promise<void> {
+  assertUjatVolunteerMutationsRemoteReady()
+  await cancelGeneralVolunteerApplicationRejection(applicationId, reason, notification)
+}
+
+/**
+ * 1차 서류 승인 취소 → 반려. 일반 프로그램 봉사자와 같은 `cancel-approval` 계약.
+ * 서버가 `CANCEL_APPROVAL`을 줄 때(서류 합격·면접 배정 전·최종 결과 없음)만 호출한다.
+ */
+export async function cancelUjatVolunteerDocumentApprovalRemote(
+  applicationId: string,
+  reason: string,
+  notification?: InstructorApplicationNotificationRequest
+): Promise<void> {
+  assertUjatVolunteerMutationsRemoteReady()
+  await cancelGeneralVolunteerApplicationApproval(applicationId, reason, notification)
+}
+
+/**
+ * 1차 서류 반려 취소 → 심사 대기. 일반 프로그램 봉사자와 같은 `cancel-rejection` 계약.
+ * 서버가 `CANCEL_REJECTION`을 줄 때(서류 불합격)만 호출한다.
+ */
+export async function cancelUjatVolunteerDocumentRejectionRemote(
   applicationId: string,
   reason: string,
   notification?: InstructorApplicationNotificationRequest
