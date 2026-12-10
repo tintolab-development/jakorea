@@ -82,48 +82,48 @@ function syntheticZipHeaderOnlyBytes(): Uint8Array {
   return buf
 }
 
-function syntheticValidEncryptedZipBytes(): Uint8Array {
-  const fileName = 'payload.dat'
-  const fileNameBytes = new TextEncoder().encode(fileName)
-  const fileData = new Uint8Array([0x01])
-  const compressedSize = fileData.length
+// Structural fixtures, not cryptographically valid files. Real BE output is tested separately.
+function syntheticValidEncryptedZipBytes(
+  compressedSize = 1,
+  usesDataDescriptor = false,
+  commentSize = 0,
+): Uint8Array {
+  const fileNameBytes = new TextEncoder().encode('payload.dat')
+  const flags = usesDataDescriptor ? 0x0809 : 0x0801
   const localHeaderSize = 30 + fileNameBytes.length
-  const cdOffset = localHeaderSize + compressedSize
+  const dataEnd = localHeaderSize + compressedSize
+  const cdOffset = dataEnd + (usesDataDescriptor ? 16 : 0)
   const cdSize = 46 + fileNameBytes.length
-  const total = cdOffset + cdSize + 22
-  const buf = new Uint8Array(total)
+  const eocd = cdOffset + cdSize
+  const buf = new Uint8Array(eocd + 22 + commentSize)
 
-  buf[0] = 0x50
-  buf[1] = 0x4b
-  buf[2] = 0x03
-  buf[3] = 0x04
-  writeUint16Le(buf, 6, 0x0001)
-  writeUint32Le(buf, 18, compressedSize)
-  writeUint32Le(buf, 22, compressedSize)
+  buf.set([0x50, 0x4b, 0x03, 0x04], 0)
+  writeUint16Le(buf, 6, flags)
+  writeUint32Le(buf, 18, usesDataDescriptor ? 0 : compressedSize)
+  writeUint32Le(buf, 22, usesDataDescriptor ? 0 : compressedSize)
   writeUint16Le(buf, 26, fileNameBytes.length)
   buf.set(fileNameBytes, 30)
-  buf.set(fileData, localHeaderSize)
+  buf.fill(0x01, localHeaderSize, dataEnd)
+  if (usesDataDescriptor) {
+    buf.set([0x50, 0x4b, 0x07, 0x08], dataEnd)
+    writeUint32Le(buf, dataEnd + 8, compressedSize)
+    writeUint32Le(buf, dataEnd + 12, compressedSize)
+  }
 
-  buf[cdOffset] = 0x50
-  buf[cdOffset + 1] = 0x4b
-  buf[cdOffset + 2] = 0x01
-  buf[cdOffset + 3] = 0x02
-  writeUint16Le(buf, cdOffset + 6, 0x0001)
+  buf.set([0x50, 0x4b, 0x01, 0x02], cdOffset)
+  writeUint16Le(buf, cdOffset + 8, flags)
   writeUint32Le(buf, cdOffset + 20, compressedSize)
   writeUint32Le(buf, cdOffset + 24, compressedSize)
   writeUint16Le(buf, cdOffset + 28, fileNameBytes.length)
   writeUint32Le(buf, cdOffset + 42, 0)
   buf.set(fileNameBytes, cdOffset + 46)
 
-  const eocd = total - 22
-  buf[eocd] = 0x50
-  buf[eocd + 1] = 0x4b
-  buf[eocd + 2] = 0x05
-  buf[eocd + 3] = 0x06
+  buf.set([0x50, 0x4b, 0x05, 0x06], eocd)
   writeUint16Le(buf, eocd + 8, 1)
   writeUint16Le(buf, eocd + 10, 1)
   writeUint32Le(buf, eocd + 12, cdSize)
   writeUint32Le(buf, eocd + 16, cdOffset)
+  writeUint16Le(buf, eocd + 20, commentSize)
 
   return buf
 }
@@ -298,6 +298,44 @@ describe('structure validation', () => {
     await expect(validateProtectedZipBlob(binaryBlob(buf, 'application/zip'))).rejects.toThrow(
       '암호화된 파일을 받지 못했습니다.',
     )
+  })
+
+  it('accepts ZIP with the central directory beyond the first 256 KiB', async () => {
+    const buf = syntheticValidEncryptedZipBytes(300_000)
+    await expect(assertProtectedAttachmentBinary(binaryBlob(buf, 'application/zip'), 200)).resolves.toBe('zip')
+  })
+
+  it('accepts Zip4j-style data descriptor ZIP with zero local size at both small and large sizes', async () => {
+    for (const size of [128, 800_000]) {
+      const buf = syntheticValidEncryptedZipBytes(size, true)
+      await expect(assertProtectedAttachmentBinary(binaryBlob(buf, 'application/zip'), 200)).resolves.toBe('zip')
+    }
+  })
+
+  it('accepts EOCD with the maximum ZIP comment length', async () => {
+    const buf = syntheticValidEncryptedZipBytes(128, true, 0xffff)
+    await expect(assertProtectedAttachmentBinary(binaryBlob(buf, 'application/zip'), 200)).resolves.toBe('zip')
+  })
+
+  it('rejects truncated EOCD and out-of-range central directory and data sizes', async () => {
+    const valid = syntheticValidEncryptedZipBytes(128, true)
+    const eocd = valid.length - 22
+    const cdOffset = eocd - 46 - 'payload.dat'.length
+    const invalidOffset = valid.slice()
+    writeUint32Le(invalidOffset, eocd + 16, valid.length)
+    const invalidSize = valid.slice()
+    writeUint32Le(invalidSize, cdOffset + 20, valid.length)
+    const invalidFlag = valid.slice()
+    writeUint16Le(invalidFlag, cdOffset + 8, 0x0808)
+    const missingDescriptor = syntheticValidEncryptedZipBytes(128)
+    writeUint16Le(missingDescriptor, 6, 0x0809)
+    const missingDescriptorCd = missingDescriptor.length - 22 - 46 - 'payload.dat'.length
+    writeUint16Le(missingDescriptor, missingDescriptorCd + 8, 0x0809)
+    for (const buf of [valid.slice(0, -1), invalidOffset, invalidSize, invalidFlag, missingDescriptor]) {
+      await expect(assertProtectedAttachmentBinary(binaryBlob(buf, 'application/zip'), 200)).rejects.toThrow(
+        '암호화된 파일을 받지 못했습니다.',
+      )
+    }
   })
 
   it('accepts structurally valid synthetic pdf, encrypted zip, and ole', async () => {
