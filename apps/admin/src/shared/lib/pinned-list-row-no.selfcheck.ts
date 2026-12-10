@@ -84,7 +84,9 @@ check(() => {
   const page2 = [...page1, row('a15'), row('a16')]
   const map2 = buildPinnedListRowNoMap(page2, 35)
   assert.equal(map2.get('a0'), 30)
-  assert.equal(map2.get('a15'), 14)
+  assert.equal(map2.get('a14'), 16)
+  assert.equal(map2.get('a15'), 15)
+  assert.equal(map2.get('a16'), 14)
 })
 
 console.log('pinned-list-row-no selfcheck: ok')
