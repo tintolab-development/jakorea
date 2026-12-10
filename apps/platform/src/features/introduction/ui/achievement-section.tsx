@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useDebouncedValue } from '@/shared/hooks'
 import { PFPagination, PFSearchInput, PFTabs, PFText } from '@/shared/ui'
 import {
@@ -7,9 +7,10 @@ import {
   ACHIEVEMENT_SECTION_TITLE,
   ACHIEVEMENT_TAB_ITEMS,
   filterAchievementRecords,
-  HISTORY_PERIODS,
+  historyPeriodsForView,
   resolveHistorySelection,
   resolveYearForPeriod,
+  syncHistorySelectionOnDataChange,
   type AchievementRecordItem,
   type AchievementTabKey,
   type HistoryYearData,
@@ -35,18 +36,19 @@ const RECORDS_COLUMNS: Record<
 }
 
 function HistoryPeriodNav({
+  periods,
   activePeriodId,
   activeYear,
   onPeriodSelect,
   onYearSelect,
 }: {
+  periods: readonly { id: string; label: string; years: readonly number[] }[]
   activePeriodId: string
   activeYear: number
   onPeriodSelect: (periodId: string) => void
   onYearSelect: (year: number) => void
 }) {
-  const activePeriod =
-    HISTORY_PERIODS.find(period => period.id === activePeriodId) ?? HISTORY_PERIODS[0]!
+  const activePeriod = periods.find(period => period.id === activePeriodId) ?? periods[0]!
 
   const renderYearItems = (years: readonly number[]) =>
     years.map(year => {
@@ -70,7 +72,7 @@ function HistoryPeriodNav({
   return (
     <nav className={styles.historyNav} aria-label="연혁 기간">
       <div className={styles.periodNav}>
-        {HISTORY_PERIODS.map(period => {
+        {periods.map(period => {
           const isPeriodActive = period.id === activePeriodId
           return (
             <div
@@ -157,27 +159,36 @@ function HistoryList({
   )
 }
 
-function HistoryContent({
+export function HistoryContent({
   historyByYear,
 }: {
   historyByYear: Readonly<Record<number, HistoryYearData>>
 }) {
-  const initialSelection = resolveHistorySelection(historyByYear)
-  const [activePeriodId, setActivePeriodId] = useState(initialSelection.periodId)
-  const [activeYear, setActiveYear] = useState(initialSelection.year)
+  const periods = useMemo(() => historyPeriodsForView(historyByYear), [historyByYear])
+  const [selection, setSelection] = useState(() => resolveHistorySelection(historyByYear))
+
+  useEffect(() => {
+    setSelection(prev => syncHistorySelectionOnDataChange(historyByYear, prev))
+  }, [historyByYear])
+
+  const activePeriodId = selection.periodId
+  const activeYear = selection.year
 
   const handlePeriodSelect = (periodId: string) => {
-    setActivePeriodId(periodId)
-    setActiveYear(resolveYearForPeriod(periodId, historyByYear))
+    setSelection({
+      periodId,
+      year: resolveYearForPeriod(periodId, historyByYear),
+    })
   }
 
   return (
     <div className={styles.historyLayout}>
       <HistoryPeriodNav
+        periods={periods}
         activePeriodId={activePeriodId}
         activeYear={activeYear}
         onPeriodSelect={handlePeriodSelect}
-        onYearSelect={setActiveYear}
+        onYearSelect={year => setSelection(prev => ({ ...prev, year }))}
       />
       <HistoryList year={activeYear} historyByYear={historyByYear} />
     </div>

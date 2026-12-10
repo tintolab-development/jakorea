@@ -200,6 +200,7 @@
   font-weight: 400;
   line-height: 160%;
   word-break: keep-all;
+  white-space: pre-line;
 }
 
 /* —— 수상 / 인증 (공지사항 .list 패턴) —— */

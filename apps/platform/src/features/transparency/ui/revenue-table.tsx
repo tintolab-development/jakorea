@@ -1,4 +1,4 @@
-import { formatKrwAmount } from '../lib/format'
+import { formatFinanceTableTotalPercent, formatKrwAmount } from '../lib/format'
 import type { FinanceSummary } from '../model/types'
 import styles from './revenue-table.module.css'
 
@@ -49,9 +49,13 @@ export function RevenueTable({ summary, order }: RevenueTableProps) {
         ))}
         <tr className={styles.totalRow}>
           <td className={[styles.cell, styles.categoryCell].join(' ')}>수익총계</td>
-          <td className={[styles.cell, styles.pcOnly].join(' ')}>100.0%</td>
+          <td className={[styles.cell, styles.pcOnly].join(' ')}>
+            {formatFinanceTableTotalPercent(summary.totalRatio)}
+          </td>
           <td className={[styles.cell, styles.metricsCell].join(' ')}>
-            <span className={styles.mobilePercent}>100.0%</span>
+            <span className={styles.mobilePercent}>
+              {formatFinanceTableTotalPercent(summary.totalRatio)}
+            </span>
             <span className={styles.amountValue}>{formatKrwAmount(summary.totalAmount)}</span>
           </td>
         </tr>
