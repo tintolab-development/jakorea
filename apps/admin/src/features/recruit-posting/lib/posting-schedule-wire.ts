@@ -75,18 +75,18 @@ export function shouldEnforceMinuteStep(
   return false
 }
 
-export function shouldEnforceRecruitMinuteStep(
+export type RecruitScheduleEndpoint = 'start' | 'end'
+
+/** 모집 시작·종료 각각: 수정하지 않은 23:59 등은 00/30 검증에서 제외 */
+export function shouldEnforceRecruitEndpointMinuteStep(
   mode: PostingScheduleWireMode,
   apiHadRecruitTimePair: boolean,
-  recruitStartClockConfirmed: boolean,
-  recruitEndClockConfirmed: boolean,
+  endpointClockConfirmed: boolean,
   unchangedFromSeed: boolean,
 ): boolean {
   if (mode === 'create') return true
   if (unchangedFromSeed) return false
-  if (apiHadRecruitTimePair || recruitStartClockConfirmed || recruitEndClockConfirmed) {
-    return true
-  }
+  if (apiHadRecruitTimePair || endpointClockConfirmed) return true
   return false
 }
 

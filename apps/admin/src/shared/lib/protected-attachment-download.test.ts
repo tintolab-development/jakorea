@@ -46,13 +46,33 @@ function textBlob(contents: string, type: string): Blob {
   return binaryBlob(new TextEncoder().encode(contents), type)
 }
 
+function writeUint16Le(target: Uint8Array, offset: number, value: number) {
+  target[offset] = value & 0xff
+  target[offset + 1] = (value >>> 8) & 0xff
+}
+
+function writeUint32Le(target: Uint8Array, offset: number, value: number) {
+  target[offset] = value & 0xff
+  target[offset + 1] = (value >>> 8) & 0xff
+  target[offset + 2] = (value >>> 16) & 0xff
+  target[offset + 3] = (value >>> 24) & 0xff
+}
+
 function syntheticPdfBytes(): Uint8Array {
-  const core = '%PDF-1.4\n%\xe2\xe3\xcf\xd3\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n'
+  const core =
+    '%PDF-1.4\n%\xe2\xe3\xcf\xd3\n1 0 obj<<>>endobj\ntrailer<<>>\nstartxref\n9\n%%EOF\n'
   const padding = ' '.repeat(200)
   return new TextEncoder().encode(core + padding)
 }
 
-function syntheticEncryptedZipBytes(): Uint8Array {
+function syntheticInvalidPdfHeaderBytes(): Uint8Array {
+  const core =
+    '%PDFx1.7\n%\xe2\xe3\xcf\xd3\n1 0 obj<<>>endobj\ntrailer<<>>\nstartxref\n9\n%%EOF\n'
+  return new TextEncoder().encode(core + ' '.repeat(200))
+}
+
+/** R3 64B — 헤더·암호화 플래그만 있는 비정상 ZIP (거부 대상) */
+function syntheticZipHeaderOnlyBytes(): Uint8Array {
   const buf = new Uint8Array(64)
   buf[0] = 0x50
   buf[1] = 0x4b
@@ -62,15 +82,76 @@ function syntheticEncryptedZipBytes(): Uint8Array {
   return buf
 }
 
-function syntheticOleBytes(): Uint8Array {
+function syntheticValidEncryptedZipBytes(): Uint8Array {
+  const fileName = 'payload.dat'
+  const fileNameBytes = new TextEncoder().encode(fileName)
+  const fileData = new Uint8Array([0x01])
+  const compressedSize = fileData.length
+  const localHeaderSize = 30 + fileNameBytes.length
+  const cdOffset = localHeaderSize + compressedSize
+  const cdSize = 46 + fileNameBytes.length
+  const total = cdOffset + cdSize + 22
+  const buf = new Uint8Array(total)
+
+  buf[0] = 0x50
+  buf[1] = 0x4b
+  buf[2] = 0x03
+  buf[3] = 0x04
+  writeUint16Le(buf, 6, 0x0001)
+  writeUint32Le(buf, 18, compressedSize)
+  writeUint32Le(buf, 22, compressedSize)
+  writeUint16Le(buf, 26, fileNameBytes.length)
+  buf.set(fileNameBytes, 30)
+  buf.set(fileData, localHeaderSize)
+
+  buf[cdOffset] = 0x50
+  buf[cdOffset + 1] = 0x4b
+  buf[cdOffset + 2] = 0x01
+  buf[cdOffset + 3] = 0x02
+  writeUint16Le(buf, cdOffset + 6, 0x0001)
+  writeUint32Le(buf, cdOffset + 20, compressedSize)
+  writeUint32Le(buf, cdOffset + 24, compressedSize)
+  writeUint16Le(buf, cdOffset + 28, fileNameBytes.length)
+  writeUint32Le(buf, cdOffset + 42, 0)
+  buf.set(fileNameBytes, cdOffset + 46)
+
+  const eocd = total - 22
+  buf[eocd] = 0x50
+  buf[eocd + 1] = 0x4b
+  buf[eocd + 2] = 0x05
+  buf[eocd + 3] = 0x06
+  writeUint16Le(buf, eocd + 8, 1)
+  writeUint16Le(buf, eocd + 10, 1)
+  writeUint32Le(buf, eocd + 12, cdSize)
+  writeUint32Le(buf, eocd + 16, cdOffset)
+
+  return buf
+}
+
+/** R3 512B — CFB 헤더만 있는 비정상 OLE (거부 대상) */
+function syntheticOleHeaderOnlyBytes(): Uint8Array {
   const buf = new Uint8Array(512)
   const magic = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]
   magic.forEach((value, index) => {
     buf[index] = value
   })
-  buf[0x1a] = 3
-  buf[0x1c] = 0xfe
-  buf[0x1d] = 0xff
+  writeUint16Le(buf, 0x1a, 3)
+  writeUint16Le(buf, 0x1c, 0xfffe)
+  writeUint16Le(buf, 0x1e, 9)
+  return buf
+}
+
+function syntheticValidOleBytes(): Uint8Array {
+  const sectorSize = 512
+  const buf = new Uint8Array(512 + sectorSize)
+  const magic = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]
+  magic.forEach((value, index) => {
+    buf[index] = value
+  })
+  writeUint16Le(buf, 0x1a, 3)
+  writeUint16Le(buf, 0x1c, 0xfffe)
+  writeUint16Le(buf, 0x1e, 9)
+  buf[512] = 0xfe
   return buf
 }
 
@@ -194,25 +275,42 @@ describe('structure validation', () => {
     ).rejects.toThrow('암호화된 파일을 받지 못했습니다.')
   })
 
+  it('rejects invalid pdf header delimiter and header-only fixtures', async () => {
+    await expect(
+      validateProtectedPdfBlob(binaryBlob(syntheticInvalidPdfHeaderBytes(), 'application/pdf')),
+    ).rejects.toThrow('암호화된 파일을 받지 못했습니다.')
+    await expect(
+      validateProtectedZipBlob(binaryBlob(syntheticZipHeaderOnlyBytes(), 'application/zip')),
+    ).rejects.toThrow('암호화된 파일을 받지 못했습니다.')
+    await expect(
+      validateProtectedOleBlob(
+        binaryBlob(
+          syntheticOleHeaderOnlyBytes(),
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ),
+      ),
+    ).rejects.toThrow('암호화된 파일을 받지 못했습니다.')
+  })
+
   it('rejects unencrypted zip local header', async () => {
-    const buf = syntheticEncryptedZipBytes()
+    const buf = syntheticValidEncryptedZipBytes()
     buf[6] = 0
     await expect(validateProtectedZipBlob(binaryBlob(buf, 'application/zip'))).rejects.toThrow(
       '암호화된 파일을 받지 못했습니다.',
     )
   })
 
-  it('accepts synthetic pdf, encrypted zip, and ole', async () => {
+  it('accepts structurally valid synthetic pdf, encrypted zip, and ole', async () => {
     await expect(
       validateProtectedPdfBlob(binaryBlob(syntheticPdfBytes(), 'application/pdf')),
     ).resolves.toBeUndefined()
     await expect(
-      validateProtectedZipBlob(binaryBlob(syntheticEncryptedZipBytes(), 'application/zip')),
+      validateProtectedZipBlob(binaryBlob(syntheticValidEncryptedZipBytes(), 'application/zip')),
     ).resolves.toBeUndefined()
     await expect(
       validateProtectedOleBlob(
         binaryBlob(
-          syntheticOleBytes(),
+          syntheticValidOleBytes(),
           'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ),
       ),
@@ -239,9 +337,9 @@ describe('assertProtectedAttachmentBinary', () => {
   it('accepts pdf/zip/ole even when mime is octet-stream', async () => {
     const pdf = binaryBlob(syntheticPdfBytes(), 'application/octet-stream')
     await expect(assertProtectedAttachmentBinary(pdf, 200)).resolves.toBe('pdf')
-    const zip = binaryBlob(syntheticEncryptedZipBytes(), 'application/octet-stream')
+    const zip = binaryBlob(syntheticValidEncryptedZipBytes(), 'application/octet-stream')
     await expect(assertProtectedAttachmentBinary(zip, 200)).resolves.toBe('zip')
-    const ole = binaryBlob(syntheticOleBytes(), 'application/octet-stream')
+    const ole = binaryBlob(syntheticValidOleBytes(), 'application/octet-stream')
     await expect(assertProtectedAttachmentBinary(ole, 200)).resolves.toBe('ole')
   })
 

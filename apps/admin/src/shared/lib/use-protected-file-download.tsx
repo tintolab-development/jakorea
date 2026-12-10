@@ -24,6 +24,7 @@ function ProtectedFileDownloadHost({
 
   useLayoutEffect(() => {
     bind.current = input => {
+      if (confirmLoadingRef.current) return
       setSession(input)
     }
   }, [bind])

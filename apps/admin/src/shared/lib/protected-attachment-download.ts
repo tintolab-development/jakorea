@@ -197,26 +197,81 @@ function isZipLocalFileRecordAtStart(bytes: Uint8Array): boolean {
   return bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04
 }
 
+const ZIP_EOCD_SIGNATURE = [0x50, 0x4b, 0x05, 0x06] as const
+const ZIP_EOCD_SIZE = 22
+const ZIP_CENTRAL_DIR_HEADER_SIZE = 46
+
+function readUint16Le(bytes: Uint8Array, offset: number): number {
+  return bytes[offset]! | (bytes[offset + 1]! << 8)
+}
+
+function readUint32Le(bytes: Uint8Array, offset: number): number {
+  return (
+    bytes[offset]! |
+    (bytes[offset + 1]! << 8) |
+    (bytes[offset + 2]! << 16) |
+    (bytes[offset + 3]! << 24)
+  ) >>> 0
+}
+
+function findZipEndOfCentralDirectoryOffset(bytes: Uint8Array): number {
+  const searchStart = Math.max(0, bytes.length - (0xffff + ZIP_EOCD_SIZE))
+  for (let offset = bytes.length - ZIP_EOCD_SIZE; offset >= searchStart; offset--) {
+    if (bytesMatchPrefix(bytes.subarray(offset), ZIP_EOCD_SIGNATURE)) return offset
+  }
+  return -1
+}
+
 export async function validateProtectedPdfBlob(blob: Blob): Promise<void> {
   if (blob.size < PDF_MIN_BYTES) throw new Error(PROTECTED_BINARY_ERROR)
   const head = await readLeadingBytes(blob, 16)
   if (!bytesMatchPrefix(head, PDF_SIGNATURE)) throw new Error(PROTECTED_BINARY_ERROR)
+  if (head[4] !== 0x2d) throw new Error(PROTECTED_BINARY_ERROR)
   const version = new TextDecoder('latin1').decode(head.slice(5, 8))
   if (!/^\d\.\d/.test(version)) throw new Error(PROTECTED_BINARY_ERROR)
   const tail = await readTrailingBytes(blob, PDF_TAIL_PROBE_BYTES)
   const tailText = new TextDecoder('latin1').decode(tail)
-  if (!tailText.includes('%%EOF')) throw new Error(PROTECTED_BINARY_ERROR)
+  const eofIndex = tailText.lastIndexOf('%%EOF')
+  if (eofIndex < 0) throw new Error(PROTECTED_BINARY_ERROR)
+  const beforeEof = tailText.slice(0, eofIndex)
+  if (!beforeEof.includes('startxref')) throw new Error(PROTECTED_BINARY_ERROR)
 }
 
 export async function validateProtectedZipBlob(blob: Blob): Promise<void> {
-  if (blob.size < ZIP_LOCAL_HEADER_MIN_BYTES) throw new Error(PROTECTED_BINARY_ERROR)
-  const head = await readLeadingBytes(blob, Math.min(blob.size, 64))
-  if (!isZipLocalFileRecordAtStart(head)) throw new Error(PROTECTED_BINARY_ERROR)
-  const gpFlag = head[6]! | (head[7]! << 8)
+  if (blob.size < ZIP_LOCAL_HEADER_MIN_BYTES + ZIP_EOCD_SIZE) {
+    throw new Error(PROTECTED_BINARY_ERROR)
+  }
+  const bytes = await readLeadingBytes(blob, Math.min(blob.size, 262_144))
+  if (!isZipLocalFileRecordAtStart(bytes)) throw new Error(PROTECTED_BINARY_ERROR)
+  const gpFlag = readUint16Le(bytes, 6)
   if ((gpFlag & 0x0001) === 0) throw new Error(PROTECTED_BINARY_ERROR)
-  const fileNameLen = head[26]! | (head[27]! << 8)
-  const extraLen = head[28]! | (head[29]! << 8)
-  if (ZIP_LOCAL_HEADER_MIN_BYTES + fileNameLen + extraLen > blob.size) {
+  const fileNameLen = readUint16Le(bytes, 26)
+  const extraLen = readUint16Le(bytes, 28)
+  if (fileNameLen < 1) throw new Error(PROTECTED_BINARY_ERROR)
+  const compressedSize = readUint32Le(bytes, 18)
+  if (compressedSize < 1) throw new Error(PROTECTED_BINARY_ERROR)
+  const localHeaderEnd = ZIP_LOCAL_HEADER_MIN_BYTES + fileNameLen + extraLen
+  const dataEnd = localHeaderEnd + compressedSize
+  if (dataEnd > blob.size) throw new Error(PROTECTED_BINARY_ERROR)
+  const eocdOffset = findZipEndOfCentralDirectoryOffset(bytes)
+  if (eocdOffset < 0 || eocdOffset + ZIP_EOCD_SIZE > blob.size) {
+    throw new Error(PROTECTED_BINARY_ERROR)
+  }
+  const cdSize = readUint32Le(bytes, eocdOffset + 12)
+  const cdOffset = readUint32Le(bytes, eocdOffset + 16)
+  const cdEntries = readUint16Le(bytes, eocdOffset + 10)
+  if (cdEntries < 1 || cdSize < ZIP_CENTRAL_DIR_HEADER_SIZE + fileNameLen) {
+    throw new Error(PROTECTED_BINARY_ERROR)
+  }
+  if (cdOffset < dataEnd || cdOffset + cdSize > eocdOffset) {
+    throw new Error(PROTECTED_BINARY_ERROR)
+  }
+  if (
+    bytes[cdOffset] !== 0x50 ||
+    bytes[cdOffset + 1] !== 0x4b ||
+    bytes[cdOffset + 2] !== 0x01 ||
+    bytes[cdOffset + 3] !== 0x02
+  ) {
     throw new Error(PROTECTED_BINARY_ERROR)
   }
 }
@@ -225,10 +280,15 @@ export async function validateProtectedOleBlob(blob: Blob): Promise<void> {
   if (blob.size < OLE_MIN_BYTES) throw new Error(PROTECTED_BINARY_ERROR)
   const head = await readLeadingBytes(blob, OLE_MIN_BYTES)
   if (!bytesMatchPrefix(head, OLE_SIGNATURE)) throw new Error(PROTECTED_BINARY_ERROR)
-  const majorVersion = head[0x1a]! | (head[0x1b]! << 8)
+  const majorVersion = readUint16Le(head, 0x1a)
   if (majorVersion !== 3 && majorVersion !== 4) throw new Error(PROTECTED_BINARY_ERROR)
-  const byteOrder = head[0x1c]! | (head[0x1d]! << 8)
+  const byteOrder = readUint16Le(head, 0x1c)
   if (byteOrder !== 0xfffe) throw new Error(PROTECTED_BINARY_ERROR)
+  const sectorShift = readUint16Le(head, 0x1e)
+  const expectedSectorShift = majorVersion === 3 ? 9 : 12
+  if (sectorShift !== expectedSectorShift) throw new Error(PROTECTED_BINARY_ERROR)
+  const sectorSize = 1 << sectorShift
+  if (blob.size < OLE_MIN_BYTES + sectorSize) throw new Error(PROTECTED_BINARY_ERROR)
 }
 
 function looksLikeDownloadUrlJson(payload: unknown): boolean {

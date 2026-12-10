@@ -6,7 +6,7 @@ import {
   resolvePublishedTimeForWire,
   resolveRecruitTimesForWire,
   shouldEnforceMinuteStep,
-  shouldEnforceRecruitMinuteStep,
+  shouldEnforceRecruitEndpointMinuteStep,
 } from './posting-schedule-wire'
 
 describe('resolvePublishedTimeForWire', () => {
@@ -135,11 +135,27 @@ describe('shouldEnforceMinuteStep', () => {
   })
 })
 
-describe('shouldEnforceRecruitMinuteStep', () => {
-  it('skips when legacy seed unchanged', () => {
+describe('shouldEnforceRecruitEndpointMinuteStep', () => {
+  it('skips when endpoint seed unchanged', () => {
     expect(
-      shouldEnforceRecruitMinuteStep('edit', true, false, false, true),
+      shouldEnforceRecruitEndpointMinuteStep('edit', true, false, true),
     ).toBe(false)
+  })
+
+  it('enforces only changed endpoint when other keeps 23:59', () => {
+    expect(
+      shouldEnforceRecruitEndpointMinuteStep('edit', true, false, true),
+    ).toBe(false)
+    expect(
+      shouldEnforceRecruitEndpointMinuteStep('edit', true, true, false),
+    ).toBe(true)
+  })
+
+  it('enforces published-style legacy 23:59 on unchanged endpoint after sibling edit', () => {
+    expect(shouldEnforceMinuteStep('edit', true, false, true)).toBe(false)
+    expect(
+      shouldEnforceRecruitEndpointMinuteStep('edit', true, false, false),
+    ).toBe(true)
   })
 })
 

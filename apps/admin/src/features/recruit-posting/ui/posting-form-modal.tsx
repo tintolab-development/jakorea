@@ -58,7 +58,7 @@ import {
   resolvePublishedTimeForWire,
   resolveRecruitTimesForWire,
   shouldEnforceMinuteStep,
-  shouldEnforceRecruitMinuteStep,
+  shouldEnforceRecruitEndpointMinuteStep,
 } from '@/features/recruit-posting/lib/posting-schedule-wire'
 import './posting-form-modal.css'
 
@@ -150,6 +150,9 @@ export function RecruitPostingFormModal({
   const publishedSeedRef = useRef<string | null>(null)
   const recruitStartSeedRef = useRef<string | null>(null)
   const recruitEndSeedRef = useRef<string | null>(null)
+  const publishedOkSnapshotRef = useRef<string | null>(null)
+  const recruitStartOkSnapshotRef = useRef<string | null>(null)
+  const recruitEndOkSnapshotRef = useRef<string | null>(null)
 
   const initialMarkdown = useMemo(() => {
     if (!open) return ''
@@ -195,10 +198,19 @@ export function RecruitPostingFormModal({
       recruitStartSeedRef.current =
         recruitStart?.isValid() ? recruitStart.format('YYYY-MM-DD HH:mm') : null
       recruitEndSeedRef.current = recruitEnd?.isValid() ? recruitEnd.format('YYYY-MM-DD HH:mm') : null
-      setPublishedClockConfirmed(initial.publishedTime !== undefined)
+      const publishedHadTime = initial.publishedTime !== undefined
+      setPublishedClockConfirmed(publishedHadTime)
+      publishedOkSnapshotRef.current =
+        publishedHadTime && published?.isValid() ? published.format('YYYY-MM-DD HH:mm') : null
       const apiRecruitPair = readApiHadRecruitTimePair(initial)
       setRecruitStartClockConfirmed(apiRecruitPair)
       setRecruitEndClockConfirmed(apiRecruitPair)
+      recruitStartOkSnapshotRef.current =
+        apiRecruitPair && recruitStart?.isValid()
+          ? recruitStart.format('YYYY-MM-DD HH:mm')
+          : null
+      recruitEndOkSnapshotRef.current =
+        apiRecruitPair && recruitEnd?.isValid() ? recruitEnd.format('YYYY-MM-DD HH:mm') : null
       setIsPublic(initial.isPublic)
       setStatus(toFormStatus(initial.status))
       setTitle(initial.title)
@@ -212,8 +224,11 @@ export function RecruitPostingFormModal({
       recruitStartSeedRef.current = null
       recruitEndSeedRef.current = null
       setPublishedClockConfirmed(false)
+      publishedOkSnapshotRef.current = null
       setRecruitStartClockConfirmed(false)
       setRecruitEndClockConfirmed(false)
+      recruitStartOkSnapshotRef.current = null
+      recruitEndOkSnapshotRef.current = null
       setIsPublic(true)
       setStatus('recruiting')
       setTitle('')
@@ -276,6 +291,55 @@ export function RecruitPostingFormModal({
     setAttachments(prev => prev.filter((_, i) => i !== index))
   }, [])
 
+  const handlePublishedAtChange = useCallback((value: Dayjs | null) => {
+    setPublishedAt(value)
+    if (!value?.isValid()) {
+      setPublishedClockConfirmed(false)
+      publishedOkSnapshotRef.current = null
+      return
+    }
+    const nextLabel = value.format('YYYY-MM-DD HH:mm')
+    if (
+      publishedOkSnapshotRef.current != null &&
+      nextLabel !== publishedOkSnapshotRef.current
+    ) {
+      setPublishedClockConfirmed(false)
+      publishedOkSnapshotRef.current = null
+    }
+  }, [])
+
+  const handleRecruitRangeChange = useCallback((dates: [Dayjs | null, Dayjs | null] | null) => {
+    const nextStart = dates?.[0] ?? null
+    const nextEnd = dates?.[1] ?? null
+    setRecruitRange([nextStart, nextEnd])
+    if (!nextStart) {
+      setRecruitStartClockConfirmed(false)
+      recruitStartOkSnapshotRef.current = null
+    } else {
+      const nextStartLabel = nextStart.format('YYYY-MM-DD HH:mm')
+      if (
+        recruitStartOkSnapshotRef.current != null &&
+        nextStartLabel !== recruitStartOkSnapshotRef.current
+      ) {
+        setRecruitStartClockConfirmed(false)
+        recruitStartOkSnapshotRef.current = null
+      }
+    }
+    if (!nextEnd) {
+      setRecruitEndClockConfirmed(false)
+      recruitEndOkSnapshotRef.current = null
+    } else {
+      const nextEndLabel = nextEnd.format('YYYY-MM-DD HH:mm')
+      if (
+        recruitEndOkSnapshotRef.current != null &&
+        nextEndLabel !== recruitEndOkSnapshotRef.current
+      ) {
+        setRecruitEndClockConfirmed(false)
+        recruitEndOkSnapshotRef.current = null
+      }
+    }
+  }, [])
+
   const handleSubmit = useCallback(() => {
     const linkFormatAlert = careerPostingLinkUrlFormatAlert(linkUrl)
     if (linkFormatAlert) {
@@ -310,21 +374,26 @@ export function RecruitPostingFormModal({
         showAlert(REQUIRED_FIELDS_INCOMPLETE_ALERT)
         return
       }
-      const recruitUnchanged =
-        isSameDateTimeSeed(recruitStart, recruitStartSeedRef.current) &&
-        isSameDateTimeSeed(recruitEnd, recruitEndSeedRef.current)
-      const enforceRecruitMinute = shouldEnforceRecruitMinuteStep(
+      const apiHadRecruitPair = readApiHadRecruitTimePair(initial ?? {})
+      const recruitStartUnchanged = isSameDateTimeSeed(recruitStart, recruitStartSeedRef.current)
+      const recruitEndUnchanged = isSameDateTimeSeed(recruitEnd, recruitEndSeedRef.current)
+      const enforceRecruitStartMinute = shouldEnforceRecruitEndpointMinuteStep(
         mode,
-        readApiHadRecruitTimePair(initial ?? {}),
+        apiHadRecruitPair,
         recruitStartClockConfirmed,
+        recruitStartUnchanged,
+      )
+      const enforceRecruitEndMinute = shouldEnforceRecruitEndpointMinuteStep(
+        mode,
+        apiHadRecruitPair,
         recruitEndClockConfirmed,
-        recruitUnchanged,
+        recruitEndUnchanged,
       )
       const startMinute = recruitStart.minute()
       const endMinute = recruitEnd.minute()
       if (
-        enforceRecruitMinute &&
-        ((startMinute !== 0 && startMinute !== 30) || (endMinute !== 0 && endMinute !== 30))
+        (enforceRecruitStartMinute && startMinute !== 0 && startMinute !== 30) ||
+        (enforceRecruitEndMinute && endMinute !== 0 && endMinute !== 30)
       ) {
         showAlert({
           title: '입력 확인',
@@ -556,8 +625,12 @@ export function RecruitPostingFormModal({
                   }}
                   format="YYYY.MM.DD HH:mm"
                   value={publishedAt}
-                  onChange={v => setPublishedAt(v)}
-                  onOk={() => setPublishedClockConfirmed(true)}
+                  onChange={handlePublishedAtChange}
+                  onOk={value => {
+                    setPublishedClockConfirmed(true)
+                    publishedOkSnapshotRef.current =
+                      value?.isValid() ? value.format('YYYY-MM-DD HH:mm') : null
+                  }}
                   placeholder="게시일시를 선택해 주세요"
                 />
               </div>
@@ -593,17 +666,17 @@ export function RecruitPostingFormModal({
                     value={recruitRange}
                     placeholder={['시작일시', '종료일시']}
                     allowClear
-                    onChange={dates => {
-                      if (!dates || (!dates[0] && !dates[1])) {
-                        setRecruitRange([null, null])
-                        setRecruitStartClockConfirmed(false)
-                        setRecruitEndClockConfirmed(false)
-                        return
-                      }
-                      setRecruitRange([dates[0] ?? null, dates[1] ?? null])
+                    onChange={handleRecruitRangeChange}
+                    onStartOk={value => {
+                      setRecruitStartClockConfirmed(true)
+                      recruitStartOkSnapshotRef.current =
+                        value?.isValid() ? value.format('YYYY-MM-DD HH:mm') : null
                     }}
-                    onStartOk={() => setRecruitStartClockConfirmed(true)}
-                    onEndOk={() => setRecruitEndClockConfirmed(true)}
+                    onEndOk={value => {
+                      setRecruitEndClockConfirmed(true)
+                      recruitEndOkSnapshotRef.current =
+                        value?.isValid() ? value.format('YYYY-MM-DD HH:mm') : null
+                    }}
                   />
                 </div>
               ) : null}
