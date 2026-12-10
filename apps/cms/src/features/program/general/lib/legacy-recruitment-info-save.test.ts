@@ -87,6 +87,15 @@ describe('JA-45 legacy scoped recruitment information', () => {
     expect(plan({ applicationEndDate: '2026-06-30' }, { applicationEndDate: '' }).ok).toBe(false)
   })
 
+  it('treats the same Seoul end date as unchanged and rejects an end date before the row start', () => {
+    expect(plan({ applicationEndDate: '2026-06-30T14:59:59.999Z' }, { applicationEndDate: '2026-06-30' })).toEqual({ ok: true, body: null })
+    // 참여 행 시작 2026-05-01 09:00 KST
+    expect(plan({ applicationEndDate: '2026-06-30' }, { applicationEndDate: '2026-04-30' }).ok).toBe(false)
+    expect(plan({ applicationEndDate: '2026-06-30' }, { applicationEndDate: '2026-05-01' })).toEqual({
+      ok: true, body: { recruitmentType: 'PARTICIPANT', endAt: '2026-05-01', expectedRevision: 5 },
+    })
+  })
+
   it('rejects protected values rather than silently discarding them', () => {
     for (const key of ['applicationStartDate', 'instructorApplicationStartDate', 'attachmentFileNames', 'additionalContentHtml', 'targetLevels', 'teacherTrainingEnabled', 'instructorContactPhone']) {
       expect(plan({ [key]: 'old' }, { [key]: 'new' }).ok).toBe(false)

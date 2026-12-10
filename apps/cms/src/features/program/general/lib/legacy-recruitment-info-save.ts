@@ -35,6 +35,13 @@ function dateMs(value: unknown) {
   return Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(value) ? value + 'T00:00:00+09:00' : value)
 }
 
+/** 서울 달력 날짜(YYYY-MM-DD). 날짜 전용 값은 서울 00:00으로 읽는다. */
+function seoulYmd(value: unknown): string | null {
+  const ms = dateMs(value)
+  if (!Number.isFinite(ms)) return null
+  return new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' })
+}
+
 function programVersion(program: Program): string | null {
   // 원격 GET의 마이크로초 정밀도 토큰을 그대로 사용한다.
   if (typeof program.updatedAt !== 'string' || !Number.isFinite(Date.parse(program.updatedAt))) return null
@@ -160,12 +167,18 @@ export function buildLegacyRecruitmentInfoSavePlan(args: {
     else clearFields.push(wire)
   }
   // 모집 시작 뒤에도 종료일은 일반 프로그램과 같이 수정한다(시작일은 화면에서 잠금).
+  // 서울 날짜(YYYY-MM-DD)로 보내 그날 23:59:59.999까지 포함되게 하고, 같은 날짜면 보내지 않는다.
   if (changed(fields.end)) {
-    const end = values[fields.end]
-    if (typeof end !== 'string' || !end.trim() || !Number.isFinite(dateMs(end))) {
-      return { ok: false, message: '모집 종료일을 확인해 주세요.' }
+    const endYmd = seoulYmd(values[fields.end])
+    if (endYmd == null) return { ok: false, message: '모집 종료일을 확인해 주세요.' }
+    if (endYmd !== seoulYmd(session.defaults[fields.end])) {
+      const row = addressedRows(program, session.audience)[0]
+      const startYmd = seoulYmd(row?.startAt)
+      if (startYmd != null && endYmd < startYmd) {
+        return { ok: false, message: '모집 종료일은 모집 시작일 이후로 선택해 주세요.' }
+      }
+      body.endAt = endYmd
     }
-    body.endAt = end
   }
   if (changed(fields.published)) {
     const value = values[fields.published]
