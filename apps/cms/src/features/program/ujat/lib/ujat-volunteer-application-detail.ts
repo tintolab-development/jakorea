@@ -2,7 +2,11 @@ import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { fetchVolunteerApplicationDetailRemote } from '@/features/program/general/api/applications-api-client'
 import { mapVolunteerInterviewAssignmentFromWire } from '@/features/program/general/api/adapters/general-applications-adapters'
-import { formatAssignedInterviewFromIso } from '@/features/program/ujat/api/applications-adapters'
+import {
+  formatAssignedInterviewFromIso,
+  pickUjatInterviewEvaluationRemark,
+} from '@/features/program/ujat/api/applications-adapters'
+import type { Screening } from '@/shared/api/generated/dashboard/schemas/screening'
 import { queryKeys as ujatQueryKeys } from '@/features/program/ujat/api/query-keys'
 import { readVolunteerApplicationAttachments } from '@/features/program/general/lib/volunteer-application-evidence'
 import type { VolunteerApplicationEvidenceAttachment } from '@/features/program/general/model/volunteer-applicant'
@@ -168,6 +172,20 @@ export function applyUjatVolunteerApplicationDetail(
   return { ...next, scheduleChangeCancelCount }
 }
 
+/**
+ * 면접 평가 비고 — 목록 응답 `interviewEvaluations`에는 비고가 없어서 상세 `screening`에서 읽는다.
+ * 평가 행이 있으면 가장 최근에 저장된 행의 비고, 없으면 서버 대표 비고. `screening`이 없으면 기존 값을 둔다.
+ */
+export function resolveUjatInterviewEvaluationRemarkFromDetail(
+  screening: Screening | null | undefined,
+  fallback: string | undefined
+): string | undefined {
+  if (!screening) return fallback
+  const evaluations = screening.interviewEvaluations ?? []
+  if (evaluations.length > 0) return pickUjatInterviewEvaluationRemark(evaluations)
+  return screening.interviewEvaluationRemark?.trim() || undefined
+}
+
 /** UJAT 봉사자 상세 — 공용 volunteer-applications 상세의 ujat projection·첨부 */
 export function useUjatVolunteerApplicationDetailEnrichment(
   row: UjatVolunteerApplicantRow,
@@ -198,6 +216,10 @@ export function useUjatVolunteerApplicationDetailEnrichment(
     )
     return {
       ...enriched,
+      interviewEvaluationRemark: resolveUjatInterviewEvaluationRemarkFromDetail(
+        dto.screening,
+        enriched.interviewEvaluationRemark
+      ),
       interviewAssignmentStatus:
         assignment === 'waiting' || assignment === 'not_required'
           ? enriched.interviewAssignmentStatus
