@@ -4,7 +4,7 @@
  */
 
 import { AdminFieldFrame } from '@jakorea/admin-ui'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import dayjs, { type Dayjs } from 'dayjs'
 import type {
   RecruitPosting,
@@ -52,6 +52,12 @@ import {
   validateGeneralAttachmentBatch,
 } from '@/shared/lib/attachment-policy'
 
+import {
+  readApiHadRecruitTimePair,
+  resolvePublishedTimeForWire,
+  resolveRecruitTimesForWire,
+  shouldEnforceMinuteStep,
+} from '@/features/recruit-posting/lib/posting-schedule-wire'
 import './posting-form-modal.css'
 
 const ATTACH_GUIDE = withAttachmentFilenameGuide([ATTACHMENT_MULTI_GENERAL_GUIDE_LINE])
@@ -92,6 +98,23 @@ function parseDayjs(value: string | undefined | null): Dayjs | null {
   return d.isValid() ? d : null
 }
 
+function parseDayjsFromDateAndOptionalTime(
+  dateYmd: string | undefined | null,
+  timeHms: string | undefined,
+): Dayjs | null {
+  if (!dateYmd) return null
+  const dateOnly = dateYmd.trim().slice(0, 10)
+  if (!timeHms) return parseDayjs(dateOnly)
+  const combined = `${dateOnly}T${timeHms.trim()}`
+  const d = dayjs(combined)
+  return d.isValid() ? d : parseDayjs(dateOnly)
+}
+
+function isSameDateTimeSeed(value: Dayjs | null, seed: string | null): boolean {
+  if (!value?.isValid() || !seed) return false
+  return value.format('YYYY-MM-DD HH:mm') === seed
+}
+
 /** 시안 2432:39720 내용 에디터 높이 */
 const EDITOR_MIN_HEIGHT_PX = 200
 
@@ -119,6 +142,11 @@ export function RecruitPostingFormModal({
   const [linkUrl, setLinkUrl] = useState('')
   const [attachments, setAttachments] = useState<RecruitPostingAttachment[]>([])
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
+  const [publishedClockConfirmed, setPublishedClockConfirmed] = useState(false)
+  const [recruitClockConfirmed, setRecruitClockConfirmed] = useState(false)
+  const publishedSeedRef = useRef<string | null>(null)
+  const recruitStartSeedRef = useRef<string | null>(null)
+  const recruitEndSeedRef = useRef<string | null>(null)
 
   const initialMarkdown = useMemo(() => {
     if (!open) return ''
@@ -151,8 +179,21 @@ export function RecruitPostingFormModal({
 
   const resetFromInitial = useCallback(() => {
     if (mode === 'edit' && initial) {
-      setPublishedAt(parseDayjs(initial.publishedAt))
-      setRecruitRange([parseDayjs(initial.recruitStart), parseDayjs(initial.recruitEnd)])
+      const published = parseDayjsFromDateAndOptionalTime(initial.publishedAt, initial.publishedTime)
+      const recruitStart = parseDayjsFromDateAndOptionalTime(
+        initial.recruitStart,
+        initial.recruitStartTime,
+      )
+      const recruitEnd = parseDayjsFromDateAndOptionalTime(initial.recruitEnd, initial.recruitEndTime)
+      setPublishedAt(published)
+      setRecruitRange([recruitStart, recruitEnd])
+      publishedSeedRef.current =
+        published?.isValid() ? published.format('YYYY-MM-DD HH:mm') : null
+      recruitStartSeedRef.current =
+        recruitStart?.isValid() ? recruitStart.format('YYYY-MM-DD HH:mm') : null
+      recruitEndSeedRef.current = recruitEnd?.isValid() ? recruitEnd.format('YYYY-MM-DD HH:mm') : null
+      setPublishedClockConfirmed(initial.publishedTime !== undefined)
+      setRecruitClockConfirmed(readApiHadRecruitTimePair(initial))
       setIsPublic(initial.isPublic)
       setStatus(toFormStatus(initial.status))
       setTitle(initial.title)
@@ -162,6 +203,11 @@ export function RecruitPostingFormModal({
     } else {
       setPublishedAt(null)
       setRecruitRange([null, null])
+      publishedSeedRef.current = null
+      recruitStartSeedRef.current = null
+      recruitEndSeedRef.current = null
+      setPublishedClockConfirmed(false)
+      setRecruitClockConfirmed(false)
       setIsPublic(true)
       setStatus('recruiting')
       setTitle('')
@@ -235,8 +281,14 @@ export function RecruitPostingFormModal({
       showAlert(REQUIRED_FIELDS_INCOMPLETE_ALERT)
       return
     }
+    const enforcePublishedMinute = shouldEnforceMinuteStep(
+      mode,
+      initial?.publishedTime !== undefined,
+      publishedClockConfirmed,
+      isSameDateTimeSeed(publishedAt, publishedSeedRef.current),
+    )
     const publishedMinute = publishedAt.minute()
-    if (publishedMinute !== 0 && publishedMinute !== 30) {
+    if (enforcePublishedMinute && publishedMinute !== 0 && publishedMinute !== 30) {
       showAlert({
         title: '입력 확인',
         content: '게시일시 분은 00분 또는 30분만 선택할 수 있습니다.',
@@ -252,9 +304,19 @@ export function RecruitPostingFormModal({
         showAlert(REQUIRED_FIELDS_INCOMPLETE_ALERT)
         return
       }
+      const enforceRecruitMinute = shouldEnforceMinuteStep(
+        mode,
+        readApiHadRecruitTimePair(initial ?? {}),
+        recruitClockConfirmed,
+        isSameDateTimeSeed(recruitStart, recruitStartSeedRef.current) &&
+          isSameDateTimeSeed(recruitEnd, recruitEndSeedRef.current),
+      )
       const startMinute = recruitStart.minute()
       const endMinute = recruitEnd.minute()
-      if ((startMinute !== 0 && startMinute !== 30) || (endMinute !== 0 && endMinute !== 30)) {
+      if (
+        enforceRecruitMinute &&
+        ((startMinute !== 0 && startMinute !== 30) || (endMinute !== 0 && endMinute !== 30))
+      ) {
         showAlert({
           title: '입력 확인',
           content: '모집 기간 분은 00분 또는 30분만 선택할 수 있습니다.',
@@ -321,14 +383,37 @@ export function RecruitPostingFormModal({
       return
     }
 
+    const scheduleContext = {
+      mode,
+      apiHadPublishedTime: initial?.publishedTime !== undefined,
+      publishedClockConfirmed,
+      apiHadRecruitTimePair: readApiHadRecruitTimePair(initial ?? {}),
+      recruitClockConfirmed,
+    }
+    const publishedTime = resolvePublishedTimeForWire(
+      { hour: publishedAt.hour(), minute: publishedAt.minute() },
+      scheduleContext,
+    )
+    const recruitTimes =
+      recruitPeriodRequired && recruitStart && recruitEnd
+        ? resolveRecruitTimesForWire(
+            { hour: recruitStart.hour(), minute: recruitStart.minute() },
+            { hour: recruitEnd.hour(), minute: recruitEnd.minute() },
+            scheduleContext,
+          )
+        : {}
+
     onSubmit({
       title: t,
       contentMarkdown: contentHtml,
       isPublic,
       status: submitStatus,
       publishedAt: publishedAt.format('YYYY-MM-DD'),
+      publishedTime,
       recruitStart: recruitStartYmd,
       recruitEnd: recruitEndYmd,
+      recruitStartTime: recruitTimes.recruitStartTime,
+      recruitEndTime: recruitTimes.recruitEndTime,
       authorName: author.authorName,
       attachments,
       buttonLabel,
@@ -349,6 +434,8 @@ export function RecruitPostingFormModal({
     showAlert,
     mode,
     initial,
+    publishedClockConfirmed,
+    recruitClockConfirmed,
     meQueryEnabled,
     meQuery.data?.name,
     meQuery.status,
@@ -438,6 +525,7 @@ export function RecruitPostingFormModal({
                   format="YYYY.MM.DD HH:mm"
                   value={publishedAt}
                   onChange={v => setPublishedAt(v)}
+                  onOk={() => setPublishedClockConfirmed(true)}
                   placeholder="게시일시를 선택해 주세요"
                 />
               </div>
@@ -480,6 +568,7 @@ export function RecruitPostingFormModal({
                       }
                       setRecruitRange([dates[0] ?? null, dates[1] ?? null])
                     }}
+                    onOk={() => setRecruitClockConfirmed(true)}
                   />
                 </div>
               ) : null}

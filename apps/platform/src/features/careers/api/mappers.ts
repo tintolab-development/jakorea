@@ -165,7 +165,9 @@ export function mapPublicCareerGuide(
   const titleLines = splitPreservedLines(response.mainText).filter(Boolean)
   const descriptionKo = splitPreservedLines(response.subTextKo).filter(Boolean)
   const descriptionEn =
-    typeof response.subTextEn === 'string' ? response.subTextEn.replace(/\n/g, ' ').trim() : ''
+    typeof response.subTextEn === 'string'
+      ? response.subTextEn.replace(/\r\n/g, '\n').trim()
+      : ''
 
   const fallbackById = new Map(fallback.thriveValues.map(item => [item.id, item]))
   const cultureSorted = [...(response.cultureItems ?? [])].sort(
@@ -240,13 +242,33 @@ export function formatCareerDateWithWeekday(value: string | undefined | null): s
 }
 
 /** 시작·종료가 둘 다 유효할 때만. CTA 시안: `2026년 5월 15일 ~ 6월 15일`. */
+function formatLocalClockFromHms(timeHms: string): string {
+  const match = /^(\d{1,2}):(\d{2})/.exec(timeHms.trim())
+  if (!match) return ''
+  return `${Number(match[1])}:${match[2]}`
+}
+
 export function formatCareerRecruitPeriodLabel(
   start: string | undefined | null,
-  end: string | undefined | null
+  end: string | undefined | null,
+  startTime?: string | null,
+  endTime?: string | null,
 ): string {
   const startLabel = formatCareerDateWithWeekday(start)
   const endLabel = formatCareerDateWithWeekday(end)
   if (!startLabel || !endLabel) return ''
+  const hasStartTime = Boolean(typeof startTime === 'string' && startTime.trim())
+  const hasEndTime = Boolean(typeof endTime === 'string' && endTime.trim())
+  if (!hasStartTime && !hasEndTime) {
+    return formatDisplayDateRangeCompact(start, end, { empty: '' })
+  }
+  if (hasStartTime || hasEndTime) {
+    const startClock = hasStartTime ? formatLocalClockFromHms(startTime!) : ''
+    const endClock = hasEndTime ? formatLocalClockFromHms(endTime!) : ''
+    const left = startClock ? `${startLabel} ${startClock}` : startLabel
+    const right = endClock ? `${endLabel} ${endClock}` : endLabel
+    return `${left} ~ ${right}`
+  }
   return formatDisplayDateRangeCompact(start, end, { empty: '' })
 }
 
@@ -329,7 +351,12 @@ export function mapPublicCareerPostingDetail(
     statusLabel: STATUS_LABEL[status],
     publishedAtLabel,
     publishedAtDetailLabel: formatCareerPublishedAtDetailLabel(publishedAt || publishedOn),
-    recruitPeriodLabel: formatCareerRecruitPeriodLabel(item.recruitStart, item.recruitEnd),
+    recruitPeriodLabel: formatCareerRecruitPeriodLabel(
+      item.recruitStart,
+      item.recruitEnd,
+      item.recruitStartTime,
+      item.recruitEndTime,
+    ),
     content: typeof item.body === 'string' ? item.body : '',
     contentFormat: 'html',
     viewCount,

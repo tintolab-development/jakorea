@@ -1,7 +1,10 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { axiosInstance } from '@/shared/instance/axios-instance'
 import { readApiErrorMessage } from '@/shared/lib/api-error-message'
-import { toRuleDownloadFileName } from '@/shared/lib/sanitize-download-file-name'
+import {
+  sanitizeDownloadFileName,
+  toRuleDownloadFileName,
+} from '@/shared/lib/sanitize-download-file-name'
 
 function resolveAttachmentUrl(assetId: number | null | undefined, byAsset: string, fallback: string) {
   return assetId != null && assetId > 0 ? byAsset : fallback
@@ -114,16 +117,68 @@ async function hydrateAxiosBlobError(error: unknown): Promise<unknown> {
   return error
 }
 
-function saveBlob(blob: Blob, fileName: string): void {
-  const objectUrl = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = objectUrl
-  a.download = toRuleDownloadFileName(fileName)
-  a.rel = 'noopener noreferrer'
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0)
+const PDF_SIGNATURE = [0x25, 0x50, 0x44, 0x46] as const
+const OLE_SIGNATURE = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1] as const
+const MAX_SIGNATURE_PROBE_BYTES = 16
+const MAX_TEXT_PROBE_BYTES = 512
+const BLOB_REVOKE_DELAY_MS = 1000
+
+export type ProtectedAttachmentBinaryKind = 'pdf' | 'zip' | 'ole' | 'text' | 'unknown'
+
+function bytesMatchPrefix(bytes: Uint8Array, signature: readonly number[]): boolean {
+  if (bytes.length < signature.length) return false
+  return signature.every((value, index) => bytes[index] === value)
+}
+
+/** ZIP local/empty/spanned 헤더 (PK만으로 통과하지 않음) */
+export function isZipLocalFileHeader(bytes: Uint8Array): boolean {
+  if (bytes.length < 4) return false
+  if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) return false
+  const marker = bytes[2]
+  const marker2 = bytes[3]
+  return (
+    (marker === 0x03 && marker2 === 0x04) ||
+    (marker === 0x05 && marker2 === 0x06) ||
+    (marker === 0x07 && marker2 === 0x08)
+  )
+}
+
+export function classifyProtectedAttachmentBytes(bytes: Uint8Array): ProtectedAttachmentBinaryKind {
+  if (bytesMatchPrefix(bytes, PDF_SIGNATURE)) return 'pdf'
+  if (isZipLocalFileHeader(bytes)) return 'zip'
+  if (bytesMatchPrefix(bytes, OLE_SIGNATURE)) return 'ole'
+  const head = bytes[0]
+  if (head === 0x7b || head === 0x5b || head === 0x3c) return 'text'
+  return 'unknown'
+}
+
+export function isAcceptedProtectedAttachmentKind(
+  kind: ProtectedAttachmentBinaryKind,
+): kind is 'pdf' | 'zip' | 'ole' {
+  return kind === 'pdf' || kind === 'zip' || kind === 'ole'
+}
+
+function assertMimeCompatibleWithKind(mime: string, kind: ProtectedAttachmentBinaryKind): void {
+  const type = mime.toLowerCase().split(';')[0]?.trim() ?? ''
+  if (!type || type === 'application/octet-stream' || type === '*/*') return
+  if (kind === 'pdf' && type.includes('pdf')) return
+  if (kind === 'zip' && (type.includes('zip') || type === 'application/x-zip-compressed')) return
+  if (
+    kind === 'ole' &&
+    (type.includes('spreadsheet') || type.includes('excel') || type.includes('ms-excel'))
+  ) {
+    return
+  }
+  if (kind === 'text' && (type.includes('json') || type.includes('html') || type.includes('text'))) {
+    return
+  }
+  throw new Error('암호화된 파일을 받지 못했습니다.')
+}
+
+async function readLeadingBytes(blob: Blob, maxBytes: number): Promise<Uint8Array> {
+  const slice = blob.slice(0, maxBytes)
+  const buffer = await slice.arrayBuffer()
+  return new Uint8Array(buffer)
 }
 
 function looksLikeDownloadUrlJson(payload: unknown): boolean {
@@ -132,22 +187,7 @@ function looksLikeDownloadUrlJson(payload: unknown): boolean {
   return typeof downloadUrl === 'string' && downloadUrl.trim().length > 0
 }
 
-async function throwIfJsonErrorBlob(payload: Blob, status: number): Promise<void> {
-  const type = payload.type.toLowerCase()
-  if (type.includes('pdf') || type.includes('zip') || type.includes('spreadsheet') || type.includes('excel')) {
-    return
-  }
-  const text = await blobToText(payload)
-  const trimmed = text.trim()
-  if (!type.includes('json') && !trimmed.startsWith('{') && !trimmed.startsWith('[')) {
-    return
-  }
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(trimmed) as unknown
-  } catch {
-    return
-  }
+function throwAxiosErrorFromParsedJson(parsed: unknown, status: number): never {
   if (looksLikeDownloadUrlJson(parsed)) {
     throw new Error('암호화된 파일을 받지 못했습니다.')
   }
@@ -160,6 +200,88 @@ async function throwIfJsonErrorBlob(payload: Blob, status: number): Promise<void
     config: error.config ?? ({ headers: {} } as InternalAxiosRequestConfig),
   }
   throw error
+}
+
+async function throwIfErrorTextPayload(text: string, status: number): Promise<void> {
+  const trimmed = text.trim()
+  if (!trimmed) return
+  const lowered = trimmed.slice(0, 32).toLowerCase()
+  if (lowered.startsWith('<!doctype') || lowered.startsWith('<html')) {
+    throw new Error('암호화된 파일을 받지 못했습니다.')
+  }
+  if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) return
+  try {
+    throwAxiosErrorFromParsedJson(JSON.parse(trimmed) as unknown, status)
+  } catch (error) {
+    if (error instanceof AxiosError || error instanceof Error) throw error
+  }
+}
+
+export async function assertProtectedAttachmentBinary(
+  blob: Blob,
+  status: number,
+): Promise<ProtectedAttachmentBinaryKind> {
+  if (!isBlobLike(blob) || blob.size < 1) {
+    throw new Error('암호화된 파일을 받지 못했습니다.')
+  }
+  const head = await readLeadingBytes(blob, MAX_TEXT_PROBE_BYTES)
+  const kind = classifyProtectedAttachmentBytes(head.slice(0, MAX_SIGNATURE_PROBE_BYTES))
+  if (kind === 'ole' && head.length < OLE_SIGNATURE.length) {
+    throw new Error('암호화된 파일을 받지 못했습니다.')
+  }
+  if (kind === 'zip' && head.length < 4) {
+    throw new Error('암호화된 파일을 받지 못했습니다.')
+  }
+  if (isAcceptedProtectedAttachmentKind(kind)) {
+    assertMimeCompatibleWithKind(blob.type, kind)
+    return kind
+  }
+  const text = new TextDecoder().decode(head).trimStart()
+  await throwIfErrorTextPayload(text, status)
+  throw new Error('암호화된 파일을 받지 못했습니다.')
+}
+
+/** ZIP fallback: 원본 확장자 뒤에 .zip (예: foo.pdf → foo.pdf.zip, .zip.zip 금지) */
+export function alignProtectedZipDownloadFileName(fileName: string): string {
+  const trimmed = fileName.trim() || 'download'
+  if (/\.zip$/i.test(trimmed)) return trimmed
+  return `${trimmed}.zip`
+}
+
+export function resolveProtectedDownloadFileName(
+  header: string | undefined,
+  fallbackFileName: string,
+  kind: ProtectedAttachmentBinaryKind,
+): string {
+  const fromHeader = fileNameFromContentDisposition(header, '')
+  const raw = (fromHeader || fallbackFileName).trim() || 'download'
+  const ruled = raw.startsWith('[JA Korea]') ? raw : toRuleDownloadFileName(raw)
+  return kind === 'zip' ? alignProtectedZipDownloadFileName(ruled) : ruled
+}
+
+function saveBlob(blob: Blob, fileName: string): void {
+  const objectUrl = URL.createObjectURL(blob)
+  let revoked = false
+  const revoke = () => {
+    if (revoked) return
+    revoked = true
+    URL.revokeObjectURL(objectUrl)
+  }
+  try {
+    const a = document.createElement('a')
+    a.href = objectUrl
+    a.download = fileName.startsWith('[JA Korea]')
+      ? sanitizeDownloadFileName(fileName)
+      : toRuleDownloadFileName(fileName)
+    a.rel = 'noopener noreferrer'
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    window.setTimeout(revoke, BLOB_REVOKE_DELAY_MS)
+  } catch (error) {
+    revoke()
+    throw error
+  }
 }
 
 /** POST { password } 암호화 blob 저장. GET/downloadUrl 새 탭 없음. */
@@ -181,17 +303,13 @@ export async function downloadHomepageProtectedAttachment(input: {
       transformResponse: [data => data],
     })
     const blob = response.data
-    if (!isBlobLike(blob) || blob.size < 1) {
-      throw new Error('암호화된 파일을 받지 못했습니다.')
-    }
-    await throwIfJsonErrorBlob(blob, response.status)
-    saveBlob(
-      blob,
-      fileNameFromContentDisposition(
-        contentDispositionHeader(response.headers),
-        input.fallbackFileName.trim() || 'download'
-      )
+    const kind = await assertProtectedAttachmentBinary(blob, response.status)
+    const fileName = resolveProtectedDownloadFileName(
+      contentDispositionHeader(response.headers),
+      input.fallbackFileName,
+      kind,
     )
+    saveBlob(blob, fileName)
   } catch (error) {
     throw await hydrateAxiosBlobError(error)
   }

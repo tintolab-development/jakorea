@@ -182,6 +182,21 @@ assert.deepEqual(view.hero.descriptionKo, [
 assert.equal(view.hero.imageUrl, sample.bannerImageUrl)
 assert.match(view.hero.imageUrl, /careers-hero\.png/)
 
+const enLineBreaks = mapPublicCareerGuide(
+  {
+    ...sample,
+    subTextEn: 'Line one\r\nLine two\n\nLine three',
+  },
+  fallback,
+)
+assert.equal(enLineBreaks.hero.descriptionEn, 'Line one\nLine two\n\nLine three')
+
+const enSingleLine = mapPublicCareerGuide(
+  { ...sample, subTextEn: 'Single line copy' },
+  fallback,
+)
+assert.equal(enSingleLine.hero.descriptionEn, 'Single line copy')
+
 assert.equal(view.thriveValues.length, 4)
 assert.equal(view.thriveValues[0]?.id, 'impact')
 assert.equal(view.thriveValues[0]?.title, 'Make an Impact')
@@ -376,6 +391,14 @@ assert.equal(
   '2026년 1월 16일 오전 12:00',
 )
 assert.equal(
+  formatCareerPublishedAtDetailLabel('2026-12-09T15:00:00Z'),
+  '2026년 12월 10일 오전 12:00',
+)
+assert.equal(
+  formatCareerPublishedAtDetailLabel('2026-12-10T00:00:00'),
+  '2026년 12월 10일 오전 12:00',
+)
+assert.equal(
   formatCareerRecruitPeriodLabel('2026-04-03', '2026-11-20'),
   '2026년 4월 3일 ~ 11월 20일',
 )
@@ -384,6 +407,10 @@ assert.equal(
   '2026년 5월 15일 ~ 6월 15일',
 )
 assert.equal(formatCareerRecruitPeriodLabel('2026-04-03', undefined), '')
+assert.equal(
+  formatCareerRecruitPeriodLabel('2026-04-03', '2026-11-20', '09:00:00', '18:00:00'),
+  '2026년 4월 3일(금) 9:00 ~ 2026년 11월 20일(금) 18:00',
+)
 
 const detailSample: PublicCareerPostingDetail = {
   id: 1,
@@ -441,6 +468,13 @@ const detailFromPublishedAt = mapPublicCareerPostingDetail({
 })
 assert.equal(detailFromPublishedAt?.publishedAtLabel, '2026년 5월 8일')
 assert.equal(detailFromPublishedAt?.publishedAtDetailLabel, '2026년 5월 8일 오후 3:00')
+
+const detailSeoulMidnight = mapPublicCareerPostingDetail({
+  ...detailSample,
+  publishedOn: '2026-12-10',
+  publishedAt: '2026-12-09T15:00:00Z',
+})
+assert.equal(detailSeoulMidnight?.publishedAtDetailLabel, '2026년 12월 10일 오전 12:00')
 assert.equal(detail?.attachments[0]?.fileUrl, 'https://example.test/file.pdf')
 assert.equal(
   mapPublicCareerPostingDetail({

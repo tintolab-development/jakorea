@@ -8,12 +8,16 @@ import type {
   RecruitPostingCreateInput,
   RecruitPostingUpdateInput,
 } from '../../../entities/recruit-posting/model/types.ts'
+import type { CareerPostingAdminDetail } from '../../../shared/api/generated/careers/schemas/careerPostingAdminDetail.ts'
+import type { CareerPostingLocalTimeFields } from './career-posting-local-time-wire.ts'
 import {
   mapCareerPostingAdminDetail,
   mapCareerPostingAdminItem,
   toCareerPostingCreateRequest,
   toCareerPostingUpdateRequest,
 } from './mappers.ts'
+
+type CareerPostingAdminDetailFixture = CareerPostingAdminDetail & CareerPostingLocalTimeFields
 
 const baseInput: RecruitPostingCreateInput = {
   title: '교육사업팀 프로그램 매니저 채용',
@@ -188,5 +192,94 @@ const listItem = mapCareerPostingAdminItem({
 })
 assert.equal(listItem?.buttonLabel, '')
 assert.equal(listItem?.linkUrl, '')
+
+const withTimes = toCareerPostingCreateRequest(
+  {
+    ...baseInput,
+    publishedTime: '12:30:00',
+    recruitStartTime: '09:00:00',
+    recruitEndTime: '18:00:00',
+  },
+  [],
+)
+assert.equal(withTimes.publishedTime, '12:30:00')
+assert.equal(withTimes.recruitStartTime, '09:00:00')
+assert.equal(withTimes.recruitEndTime, '18:00:00')
+
+const timeMapped = mapCareerPostingAdminDetail({
+  id: 30,
+  status: 'RECRUITING',
+  title: '시각 저장',
+  isPublic: true,
+  authorName: '인사팀',
+  publishedOn: '2026-05-08',
+  publishedTime: '12:30:00',
+  recruitStart: '2026-04-03',
+  recruitStartTime: '09:00:00',
+  recruitEnd: '2026-11-20',
+  recruitEndTime: '18:00:00',
+  version: 1,
+  body: '',
+} as CareerPostingAdminDetailFixture)
+assert.equal(timeMapped?.publishedTime, '12:30:00')
+assert.equal(timeMapped?.recruitStartTime, '09:00:00')
+assert.equal('publishedTime' in (mapCareerPostingAdminDetail({
+  id: 31,
+  status: 'RECRUITING',
+  title: '레거시',
+  isPublic: true,
+  authorName: '인사팀',
+  publishedOn: '2026-05-08',
+  recruitStart: '2026-04-03',
+  recruitEnd: '2026-11-20',
+  version: 1,
+  body: '',
+}) ?? {}), false)
+
+const updateOmitTime = toCareerPostingUpdateRequest(
+  { ...baseInput, id: '12' },
+  2,
+)
+assert.equal('publishedTime' in updateOmitTime, false)
+const updateWithTime = toCareerPostingUpdateRequest(
+  { ...baseInput, id: '12', publishedTime: '09:30:00' },
+  2,
+)
+assert.equal(updateWithTime.publishedTime, '09:30:00')
+
+const midnightWire = toCareerPostingUpdateRequest(
+  { ...baseInput, id: '12', publishedTime: '00:00:00' },
+  2,
+)
+assert.equal(midnightWire.publishedTime, '00:00:00')
+
+const pairedRecruit = toCareerPostingCreateRequest(
+  {
+    ...baseInput,
+    publishedTime: '12:30:00',
+    recruitStartTime: '00:00:00',
+    recruitEndTime: '18:00:00',
+  },
+  [],
+)
+assert.equal(pairedRecruit.recruitStartTime, '00:00:00')
+assert.equal(pairedRecruit.recruitEndTime, '18:00:00')
+
+const legacyTitleOnly = toCareerPostingUpdateRequest({ ...baseInput, id: '12', title: '제목만' }, 2)
+assert.equal('publishedTime' in legacyTitleOnly, false)
+assert.equal('recruitStartTime' in legacyTitleOnly, false)
+
+const precisionTimes = toCareerPostingUpdateRequest(
+  {
+    ...baseInput,
+    id: '12',
+    publishedTime: '23:59:00',
+    recruitStartTime: '23:59:00',
+    recruitEndTime: '23:59:00',
+  },
+  7,
+)
+assert.equal(precisionTimes.publishedTime, '23:59:00')
+assert.equal(precisionTimes.recruitEndTime, '23:59:00')
 
 console.log('recruit-posting mappers selfcheck: ok')

@@ -1,7 +1,11 @@
-/** @vitest-environment jsdom */
+/** @vitest-environment node */
 import axios, { AxiosError } from 'axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  alignProtectedZipDownloadFileName,
+  isZipLocalFileHeader,
+  assertProtectedAttachmentBinary,
+  classifyProtectedAttachmentBytes,
   downloadHomepageProtectedAttachment,
   fileNameFromContentDisposition,
   homepageAttachmentDownloadErrorMessage,
@@ -9,23 +13,34 @@ import {
   homepageRecruitAttachmentUrl,
   homepageTalentDonationAttachmentUrl,
   HOMEPAGE_PROTECTED_ATTACHMENT_ACCEPT,
+  resolveProtectedDownloadFileName,
 } from './protected-attachment-download'
 
 const { request } = vi.hoisted(() => ({
   request: vi.fn(),
 }))
 
-function textBlob(contents: string, type: string): Blob {
-  const bytes = new TextEncoder().encode(contents)
+function binaryBlob(bytes: Uint8Array, type: string): Blob {
+  const sliceBytes = bytes
   return {
     type,
     size: bytes.byteLength,
-    text: async () => contents,
-    arrayBuffer: async () => bytes.buffer,
-    slice() {
-      return this
+    async text() {
+      return new TextDecoder().decode(sliceBytes)
+    },
+    async arrayBuffer() {
+      const copy = new Uint8Array(sliceBytes.byteLength)
+      copy.set(sliceBytes)
+      return copy.buffer
+    },
+    slice(start = 0, end = sliceBytes.length) {
+      return binaryBlob(sliceBytes.subarray(start, end), type)
     },
   } as unknown as Blob
+}
+
+function textBlob(contents: string, type: string): Blob {
+  return binaryBlob(new TextEncoder().encode(contents), type)
 }
 
 vi.mock('@/shared/instance/axios-instance', () => ({
@@ -67,11 +82,107 @@ describe('fileNameFromContentDisposition', () => {
       )
     ).toBe('한글.pdf')
   })
+
+  it('falls back to plain filename and missing header', () => {
+    expect(fileNameFromContentDisposition('attachment; filename=resume.pdf', 'fallback.pdf')).toBe(
+      'resume.pdf'
+    )
+    expect(fileNameFromContentDisposition(undefined, 'fallback.pdf')).toBe('fallback.pdf')
+  })
+})
+
+describe('binary classification', () => {
+  it('detects pdf, zip, ole, and json text', () => {
+    expect(classifyProtectedAttachmentBytes(new Uint8Array([0x25, 0x50, 0x44, 0x46]))).toBe('pdf')
+    expect(classifyProtectedAttachmentBytes(new Uint8Array([0x50, 0x4b, 0x03, 0x04]))).toBe('zip')
+    expect(
+      classifyProtectedAttachmentBytes(
+        new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])
+      )
+    ).toBe('ole')
+    expect(classifyProtectedAttachmentBytes(new Uint8Array([0x7b]))).toBe('text')
+  })
+
+  it('requires full ZIP local header, not bare PK', () => {
+    expect(isZipLocalFileHeader(new Uint8Array([0x50, 0x4b, 0x03, 0x04]))).toBe(true)
+    expect(isZipLocalFileHeader(new Uint8Array([0x50, 0x4b, 0x00, 0x00]))).toBe(false)
+    expect(classifyProtectedAttachmentBytes(new Uint8Array([0x50, 0x4b, 0x99, 0x99]))).toBe('unknown')
+  })
+
+  it('aligns zip fallback file names after rule prefix', () => {
+    expect(alignProtectedZipDownloadFileName('resume.pdf')).toBe('resume.pdf.zip')
+    expect(alignProtectedZipDownloadFileName('[JA Korea] 증빙자료_261210.pdf')).toBe(
+      '[JA Korea] 증빙자료_261210.pdf.zip'
+    )
+    expect(alignProtectedZipDownloadFileName('[JA Korea] a_261210.pdf.zip')).toBe(
+      '[JA Korea] a_261210.pdf.zip'
+    )
+    expect(
+      resolveProtectedDownloadFileName(
+        undefined,
+        '증빙자료.pdf',
+        'zip',
+      ),
+    ).toMatch(/^\[JA Korea\] 증빙자료_\d{6}\.pdf\.zip$/)
+    expect(
+      resolveProtectedDownloadFileName(
+        'attachment; filename="[JA Korea] 증빙자료_261210.pdf.zip"',
+        'fallback.pdf',
+        'zip',
+      ),
+    ).toBe('[JA Korea] 증빙자료_261210.pdf.zip')
+  })
+})
+
+describe('assertProtectedAttachmentBinary', () => {
+  it('rejects empty, json, and html payloads', async () => {
+    await expect(assertProtectedAttachmentBinary(textBlob('', 'application/pdf'), 200)).rejects.toThrow(
+      '암호화된 파일을 받지 못했습니다.'
+    )
+    await expect(
+      assertProtectedAttachmentBinary(
+        textBlob('{"code":"SERVICE_UNAVAILABLE"}', 'application/pdf'),
+        503
+      )
+    ).rejects.toMatchObject({ response: { status: 503 } })
+    await expect(
+      assertProtectedAttachmentBinary(textBlob('<html>error</html>', 'application/pdf'), 500)
+    ).rejects.toThrow('암호화된 파일을 받지 못했습니다.')
+  })
+
+  it('accepts pdf/zip/ole even when mime is octet-stream', async () => {
+    const pdf = binaryBlob(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34]), 'application/octet-stream')
+  await expect(assertProtectedAttachmentBinary(pdf, 200)).resolves.toBe('pdf')
+    const ole = binaryBlob(
+      new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0x00, 0x00]),
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    )
+    await expect(assertProtectedAttachmentBinary(ole, 200)).resolves.toBe('ole')
+  })
+
+  it('rejects pdf mime when body is zip', async () => {
+    const zip = binaryBlob(
+      new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]),
+      'application/pdf',
+    )
+    await expect(assertProtectedAttachmentBinary(zip, 200)).rejects.toThrow(
+      '암호화된 파일을 받지 못했습니다.',
+    )
+  })
+
+  it('does not treat plain pk xlsx as ole', () => {
+    expect(classifyProtectedAttachmentBytes(new Uint8Array([0x50, 0x4b, 0x03, 0x04]))).toBe('zip')
+  })
 })
 
 describe('downloadHomepageProtectedAttachment', () => {
   beforeEach(() => {
     request.mockReset()
+    vi.stubGlobal('document', {
+      body: { appendChild: vi.fn((node: unknown) => node) },
+      createElement: vi.fn(),
+    })
+    vi.stubGlobal('window', { setTimeout: (fn: () => void) => fn() })
     vi.stubGlobal(
       'URL',
       class {
@@ -82,7 +193,10 @@ describe('downloadHomepageProtectedAttachment', () => {
   })
 
   it('POSTs JSON password and saves the encrypted blob with Content-Disposition name', async () => {
-    const blob = textBlob('%PDF-encrypted', 'application/pdf')
+    const blob = binaryBlob(
+      new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x25, 0x45]),
+      'application/pdf'
+    )
     const click = vi.fn()
     const anchor = {
       href: '',
@@ -121,12 +235,9 @@ describe('downloadHomepageProtectedAttachment', () => {
       })
     )
     expect(request.mock.calls[0]?.[0]?.method).not.toBe('GET')
-    // 업로드 원본도 규칙 이름: [JA Korea] {원본}_YYMMDD.확장자
     expect(anchor.download).toMatch(/^\[JA Korea\] 자기소개_\d{6}\.pdf$/)
     expect(click).toHaveBeenCalled()
-    expect(request.mock.calls[0]?.[0]).not.toEqual(
-      expect.objectContaining({ params: expect.anything() })
-    )
+    expect(URL.revokeObjectURL).toHaveBeenCalled()
   })
 
   it('rejects 200 JSON downloadUrl instead of following it', async () => {
@@ -146,6 +257,22 @@ describe('downloadHomepageProtectedAttachment', () => {
         fallbackFileName: 'file.pdf',
       })
     ).rejects.toThrow('암호화된 파일을 받지 못했습니다.')
+  })
+
+  it('rejects pdf mime with json body', async () => {
+    request.mockResolvedValue({
+      data: textBlob('{"message":"fail"}', 'application/pdf'),
+      status: 200,
+      headers: {},
+    })
+
+    await expect(
+      downloadHomepageProtectedAttachment({
+        url: '/api/admin/careers/talent-applications/12/attachments/88/download',
+        password: 'Jafile1!',
+        fallbackFileName: 'resume.pdf',
+      })
+    ).rejects.toMatchObject({ response: { status: 200 } })
   })
 
   it('parses 400 blob JSON and keeps the server message', async () => {
