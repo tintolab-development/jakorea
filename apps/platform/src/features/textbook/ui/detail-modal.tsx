@@ -385,6 +385,7 @@ export function DetailModal({ open, content, loading = false, onClose }: DetailM
                     {content.modalTags.map(tag => (
                       <span key={tag.label} className={styles.tagSlot}>
                         <PFCategoryBadge
+                          className={styles.targetBadge}
                           size="small"
                           iconVariant="primary"
                           icon={

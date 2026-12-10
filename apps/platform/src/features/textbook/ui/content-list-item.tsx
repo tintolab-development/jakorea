@@ -100,6 +100,7 @@ export function ContentListItem({ content, onClick }: ContentListItemProps) {
             {listTags.map(tag => (
               <span key={tag.label} className={styles.tagSlot}>
                 <PFCategoryBadge
+                  className={styles.targetBadge}
                   size="large"
                   variant="secondary"
                   iconVariant="secondary"
