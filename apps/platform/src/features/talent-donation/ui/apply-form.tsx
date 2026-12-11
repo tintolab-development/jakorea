@@ -57,7 +57,9 @@ import {
   checkTalentApplyPeriodLive,
   collectTalentApplyFieldErrors,
   hasTalentApplyFieldErrors,
+  isTalentApplyPhoneRepeatedDigits,
   talentApplyBirthDateMessage,
+  TALENT_APPLY_REPEATED_PHONE_MESSAGE,
   type TalentApplyFieldErrors,
 } from '../lib/validate-apply-form'
 import styles from './apply-form.module.css'
@@ -261,6 +263,10 @@ export function TalentDonationApplyForm() {
   const birthDateErrorMessage = talentApplyBirthDateMessage(values.birthDate)
   const periodLive = checkTalentApplyPeriodLive(values.periodStart, values.periodEnd)
   const periodErrorMessage = periodLive.message
+  const repeatedPhoneMessage =
+    values.phone.trim() && isTalentApplyPhoneRepeatedDigits(values.phone)
+      ? TALENT_APPLY_REPEATED_PHONE_MESSAGE
+      : null
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -406,11 +412,16 @@ export function TalentDonationApplyForm() {
                 width="100%"
                 placeholder={PH.phone}
                 value={values.phone}
-                error={Boolean(errors.phone)}
+                error={Boolean(errors.phone) || Boolean(repeatedPhoneMessage)}
                 onValueChange={handlePhoneChange}
                 inputMode="tel"
                 autoComplete="tel"
               />
+              {repeatedPhoneMessage ? (
+                <PFText as="p" typo="bd-sm-rg" color="error" className={styles.fieldErrorText}>
+                  {repeatedPhoneMessage}
+                </PFText>
+              ) : null}
             </div>
 
             <div className={styles.field}>
