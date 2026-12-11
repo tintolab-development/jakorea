@@ -8,6 +8,7 @@ import {
   HERO_TITLE_LINES,
 } from '../lib/constants'
 import { buildTalentSponsorshipView, type TalentSponsorshipView } from '../lib/overlay'
+import { toTalentAttachmentFields } from '../lib/talent-attachment-fields'
 import {
   createPublicTalentApplication,
   fetchPublicTalentIntro,
@@ -72,14 +73,12 @@ export function useCreatePublicTalentApplication() {
       if (!isHomepageApiConfigured()) {
         throw new Error('신청 서비스를 사용할 수 없습니다. 잠시 후 다시 시도해 주세요.')
       }
-      const uploadedIds = await uploadTalentApplicationAttachments(input.attachmentFiles ?? [])
-      const attachmentAssetIds =
-        uploadedIds.length > 0 ? uploadedIds : input.body.attachmentAssetIds
-      const attachmentAssetId = attachmentAssetIds?.[0] ?? input.body.attachmentAssetId
+      const uploadedAttachments = await uploadTalentApplicationAttachments(
+        input.attachmentFiles ?? [],
+      )
       return createPublicTalentApplication({
         ...input.body,
-        ...(attachmentAssetId != null ? { attachmentAssetId } : {}),
-        ...(attachmentAssetIds && attachmentAssetIds.length > 0 ? { attachmentAssetIds } : {}),
+        ...toTalentAttachmentFields(uploadedAttachments),
         privacyAgreed: true,
       })
     },

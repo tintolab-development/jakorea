@@ -7,6 +7,7 @@ import type {
   PublicTalentApplicationCreateRequest,
   PublicTalentApplicationCreateResponse,
   PublicTalentIntroResponse,
+  UploadedTalentAttachment,
 } from './types'
 
 type SkipAuthConfig = InternalAxiosRequestConfig & {
@@ -75,28 +76,35 @@ async function confirmTalentAttachment(
   )
 }
 
-/** 선택 첨부 — prepare → PUT uploadUrl → confirm → assetId */
-export async function uploadTalentApplicationAttachment(file: File): Promise<number> {
+/** 선택 첨부 — prepare → PUT uploadUrl → confirm → capability pair */
+export async function uploadTalentApplicationAttachment(
+  file: File,
+): Promise<UploadedTalentAttachment> {
   return withFileUploadOverlay(() => uploadPreparedTalentApplicationAttachment(file))
 }
 
-export async function uploadTalentApplicationAttachments(files: File[]): Promise<number[]> {
+export async function uploadTalentApplicationAttachments(
+  files: File[],
+): Promise<UploadedTalentAttachment[]> {
   if (files.length === 0) return []
   return withFileUploadOverlay(async () => {
-    const ids: number[] = []
+    const uploaded: UploadedTalentAttachment[] = []
     for (const file of files) {
-      ids.push(await uploadPreparedTalentApplicationAttachment(file))
+      uploaded.push(await uploadPreparedTalentApplicationAttachment(file))
     }
-    return ids
+    return uploaded
   })
 }
 
-async function uploadPreparedTalentApplicationAttachment(file: File): Promise<number> {
+async function uploadPreparedTalentApplicationAttachment(
+  file: File,
+): Promise<UploadedTalentAttachment> {
   const prepared = await prepareTalentAttachment(file)
   const assetId = prepared.assetId
   const version = prepared.version
+  const uploadToken = prepared.uploadToken?.trim()
   const uploadUrl = prepared.uploadUrl
-  if (assetId == null || version == null || !uploadUrl) {
+  if (assetId == null || version == null || !uploadToken || !uploadUrl) {
     throw new Error('첨부 업로드 준비에 실패했습니다.')
   }
 
@@ -115,8 +123,8 @@ async function uploadPreparedTalentApplicationAttachment(file: File): Promise<nu
     throw new Error(`첨부 업로드에 실패했습니다. (${uploadRes.status})`)
   }
 
-  await confirmTalentAttachment(assetId, version, prepared.uploadToken ?? '')
-  return assetId
+  await confirmTalentAttachment(assetId, version, uploadToken)
+  return { assetId, uploadToken }
 }
 
 /** POST /api/public/sponsorship/talent-applications — 인증 불필요 */
