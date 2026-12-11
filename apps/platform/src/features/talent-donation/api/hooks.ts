@@ -7,6 +7,7 @@ import {
   HERO_DESCRIPTION_LINES,
   HERO_TITLE_LINES,
 } from '../lib/constants'
+import { HERO_IMAGE_URL } from '../lib/hero-image'
 import { buildTalentSponsorshipView, type TalentSponsorshipView } from '../lib/overlay'
 import { toTalentAttachmentFields } from '../lib/talent-attachment-fields'
 import {
@@ -48,11 +49,13 @@ export function usePublicTalentSponsorshipView(): TalentSponsorshipView & {
       return buildTalentSponsorshipView(undefined, {
         fallbackTitleLines: HERO_TITLE_LINES,
         fallbackDescriptionLines: HERO_DESCRIPTION_LINES,
+        fallbackHeroImageUrl: HERO_IMAGE_URL,
       })
     }
     return buildTalentSponsorshipView(query.data, {
       fallbackTitleLines: HERO_TITLE_LINES,
       fallbackDescriptionLines: HERO_DESCRIPTION_LINES,
+      fallbackHeroImageUrl: HERO_IMAGE_URL,
     })
   }, [query.data, query.isError, remote])
 
