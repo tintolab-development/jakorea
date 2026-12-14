@@ -35,6 +35,11 @@
   word-break: keep-all;
 }
 
+.description,
+.programDescription {
+  white-space: pre-line;
+}
+
 .description {
   font-size: 16px;
   line-height: 1.6;

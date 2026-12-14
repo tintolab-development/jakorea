@@ -23,6 +23,7 @@ import {
 import { impactStoriesQueryKeys } from '@/features/impact-stories/api/query-keys'
 import { IMPACT_STORIES_CHANGED_EVENT } from '@/features/impact-stories/api/store'
 import { isPinLimitError } from '@/features/impact-stories/lib/pin-limits'
+import { resolvePinnedCountExcludingSelf } from '@/features/impact-stories/lib/pinned-count-query'
 import { impactStoryMutationFailureAlert } from '@/features/impact-stories/lib/mutation-failure-alert'
 import { CategoryManagementModal } from '@/features/impact-stories/ui/category-management-modal'
 import { StoryFormModal, type StoryFormValues } from '@/features/impact-stories/ui/story-form-modal'
@@ -271,10 +272,11 @@ export function ImpactStoriesPage() {
   }, [applySearch])
 
   const openCreate = useCallback(() => {
+    void pinCountQuery.refetch()
     setFormMode('create')
     setEditing(null)
     setFormOpen(true)
-  }, [])
+  }, [pinCountQuery])
 
   const goDetail = useCallback(
     (story: ImpactStory) => {
@@ -352,10 +354,10 @@ export function ImpactStoriesPage() {
   )
 
   const formLoading = createMutation.isPending || updateMutation.isPending
-  const pinnedExcludingSelf =
-    formMode === 'edit' && editing?.isPinned
-      ? Math.max(0, (pinCountQuery.data ?? 0) - 1)
-      : (pinCountQuery.data ?? 0)
+  const pinnedExcludingSelf = resolvePinnedCountExcludingSelf(
+    pinCountQuery,
+    formMode === 'edit' && Boolean(editing?.isPinned),
+  )
 
   const columns: ColumnsType<ImpactStory> = useMemo(
     () => [

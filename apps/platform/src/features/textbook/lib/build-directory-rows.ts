@@ -1,7 +1,7 @@
-import type { EducationLevelKey } from '@/shared/lib'
-import type { DirectoryRow, TextbookContent } from '../model/types'
+import type { EducationLevelKey } from '../../../shared/lib/education-level-colors.ts'
+import type { DirectoryRow, TextbookContent, TextbookLevelEntry } from '../model/types'
 
-type DirectoryTextbook = Pick<TextbookContent, 'id' | 'title' | 'levels'>
+type DirectoryTextbook = Pick<TextbookContent, 'id' | 'title' | 'levelEntries'>
 
 /** 상단 디렉터리 노출 순서 — 교급 순, 안내사항은 맨 끝 */
 const DIRECTORY_LEVEL_ORDER: Record<EducationLevelKey, number> = {
@@ -20,10 +20,11 @@ const DIRECTORY_LEVEL_ORDER: Record<EducationLevelKey, number> = {
 export function buildDirectoryRows(items: readonly DirectoryTextbook[]): DirectoryRow[] {
   return items
     .flatMap(item =>
-      item.levels.map(level => ({
-        id: `${item.id}-${level}`,
+      item.levelEntries.map((entry: TextbookLevelEntry) => ({
+        id: `${item.id}-${entry.key}`,
         titles: [item.title],
-        levels: [level],
+        levels: [entry.key],
+        levelDisplayNames: [entry.displayName],
         contentId: item.id,
       })),
     )

@@ -1,7 +1,12 @@
 import type { InternalAxiosRequestConfig } from 'axios'
 import { axiosClient } from '@/shared/api/axios-instance'
 import type { PublicTextbookListQuery } from '../lib/list-query'
-import type { PublicTextbookDetail, PublicTextbookListPage } from './types'
+import { parsePublicEducationOverviewPayload } from './parse-public-education-overview.ts'
+import type {
+  PublicEducationOverviewResponse,
+  PublicTextbookDetail,
+  PublicTextbookListPage,
+} from './types'
 
 type SkipAuthConfig = InternalAxiosRequestConfig & {
   skipAuth?: boolean
@@ -25,6 +30,7 @@ const SKIP_AUTH: SkipAuthConfig = {
 } as SkipAuthConfig
 
 const TEXTBOOKS_PATH = '/api/public/education/textbooks'
+const EDUCATION_OVERVIEW_PATH = '/api/public/education/overview'
 
 function emptyTextbookPage(query: PublicTextbookListQuery): PublicTextbookListPage {
   return {
@@ -34,6 +40,18 @@ function emptyTextbookPage(query: PublicTextbookListQuery): PublicTextbookListPa
     size: query.size,
     totalPages: 0,
   }
+}
+
+/** GET /api/public/education/overview — 인증 불필요 */
+export async function fetchPublicEducationOverview(
+  signal?: AbortSignal,
+): Promise<PublicEducationOverviewResponse> {
+  const { data } = await axiosClient.get<unknown>(EDUCATION_OVERVIEW_PATH, {
+    ...SKIP_AUTH,
+    signal,
+  })
+  const unwrapped = unwrapEnvelope<unknown>(data)
+  return parsePublicEducationOverviewPayload(unwrapped)
 }
 
 /** GET /api/public/education/textbooks — 인증 불필요. 필터·정렬·페이지는 쿼리 SSOT. */

@@ -16,6 +16,7 @@ import { DEFAULT_AUTHOR } from '@/features/impact-stories/api/store'
 import { shouldUseImpactStoriesRemoteApi } from '@/features/impact-stories/api/capabilities'
 import { useStoryWysiwygEditor } from '@/features/impact-stories/hooks/use-story-wysiwyg-editor'
 import { IMPACT_STORY_PIN_MAX } from '@/features/impact-stories/lib/pin-limits'
+import { canEnableNewStoryPin } from '@/features/impact-stories/lib/pinned-count-query'
 import {
   getRemoteRichTextBodyError,
   isEmptyAdminHtml,
@@ -79,8 +80,8 @@ type Props = {
   mode: 'create' | 'edit'
   initial?: ImpactStory | null
   categories: ImpactStoryCategory[]
-  /** 현재 고정 건수 (본인 제외). 핀 상한 검증용 */
-  pinnedCountExcludingSelf?: number
+  /** 현재 고정 건수 (본인 제외). null이면 조회 실패·로딩 — 신규 고정 불가 */
+  pinnedCountExcludingSelf?: number | null
   confirmLoading?: boolean
   deleteLoading?: boolean
   onCancel: () => void
@@ -93,7 +94,7 @@ export function StoryFormModal({
   mode,
   initial,
   categories,
-  pinnedCountExcludingSelf = 0,
+  pinnedCountExcludingSelf = null,
   confirmLoading,
   deleteLoading,
   onCancel,
@@ -274,12 +275,23 @@ export function StoryFormModal({
       showAlert({ title: '입력 확인', content: bodyError })
       return
     }
-    if (isPinned && pinnedCountExcludingSelf >= IMPACT_STORY_PIN_MAX) {
-      showAlert({
-        title: '상단 고정 제한',
-        content: `상단 고정 게시글은 최대 ${IMPACT_STORY_PIN_MAX}개까지 설정 가능합니다.`,
-      })
-      return
+    const wasPinned = mode === 'edit' && Boolean(initial?.isPinned)
+    const pinningNewly = isPinned && !wasPinned
+    if (pinningNewly) {
+      if (pinnedCountExcludingSelf === null) {
+        showAlert({
+          title: '상단 고정 확인 불가',
+          content: '고정 게시글 수를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+        })
+        return
+      }
+      if (pinnedCountExcludingSelf >= IMPACT_STORY_PIN_MAX) {
+        showAlert({
+          title: '상단 고정 제한',
+          content: `상단 고정 게시글은 최대 ${IMPACT_STORY_PIN_MAX}개까지 설정 가능합니다.`,
+        })
+        return
+      }
     }
     onSubmit({
       categoryId,
@@ -310,6 +322,8 @@ export function StoryFormModal({
 
   const titleText = mode === 'edit' ? '게시글 수정' : '게시글 등록'
   const submitLabel = mode === 'edit' ? '저장' : '등록'
+  const wasPinned = mode === 'edit' && Boolean(initial?.isPinned)
+  const pinEnableBlocked = !wasPinned && !canEnableNewStoryPin(pinnedCountExcludingSelf)
 
   return (
     <>
@@ -412,7 +426,7 @@ export function StoryFormModal({
                     <CmsRadio size="medium" value="off">
                       고정 안 함
                     </CmsRadio>
-                    <CmsRadio size="medium" value="on">
+                    <CmsRadio size="medium" value="on" disabled={!wasPinned && pinEnableBlocked}>
                       고정
                     </CmsRadio>
                   </CmsRadioGroup>

@@ -1,3 +1,9 @@
+export type PublicEducationOverviewResponse = {
+  introText?: string | null
+  businessFields?: PublicTextbookBusinessField[]
+  targets?: PublicTextbookTarget[]
+}
+
 export type PublicTextbookBusinessField = {
   id?: number
   fieldCode?: string
