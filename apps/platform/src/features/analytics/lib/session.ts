@@ -72,7 +72,9 @@ function sessionFromResponse(
   // Use the request start rather than the response arrival to avoid overestimating cookie age.
   const expiresAt = daily
     ? Math.min(requestedAt + seconds * 1000, nextKstMidnight(requestedAt))
-    : requestedAt + Math.min(seconds, LEGACY_TTL_SECONDS) * 1000
+    // A legacy cookie can survive the approved midnight OFF -> ON cutover.
+    // Re-negotiate at the boundary even when its 30-minute TTL has not elapsed.
+    : Math.min(requestedAt + Math.min(seconds, LEGACY_TTL_SECONDS) * 1000, nextKstMidnight(requestedAt))
   if (expiresAt <= Date.now()) return null
   return { mode: daily ? 'daily' : 'legacy', expiresAt }
 }
