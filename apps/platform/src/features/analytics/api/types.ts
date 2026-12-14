@@ -2,4 +2,5 @@
 export type VisitorSessionResponse = {
   counted?: boolean
   ttlSeconds?: number
+  confirmationRequired?: boolean
 }
