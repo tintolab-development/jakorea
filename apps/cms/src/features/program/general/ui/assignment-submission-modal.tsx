@@ -7,11 +7,11 @@ import { useCallback, useMemo, useState } from 'react'
 import { ContentModal } from '@/shared/ui/content-modal'
 import { CmsButton } from '@/shared/ui'
 import { FilterTableLayout } from '@/shared/components/filter-table-layout'
-import { AssignmentPreviewModal } from './assignment-preview-modal'
 import type { Application } from '@/types/domain'
 import type { SchoolDetailStudentRow } from '../model/school-detail-types'
 import {
   type AssignmentSubmissionDetail,
+  type AssignmentSubmissionFileItem,
   type AssignmentSubmissionTableRow,
   type AssignmentTeamRoleKey,
 } from '../model/school-detail-types'
@@ -21,6 +21,7 @@ import {
   updateAssignmentSubmissionTeamRole,
 } from '../lib/school-detail'
 import { downloadFormSubmissionFileRemote } from '@/features/user/api/member-program-history-api-client'
+import { downloadAdminFile } from '@/shared/lib/admin-file-upload'
 import { getMemberApiErrorMessage } from '@/features/user/api/get-member-api-error'
 import { useCmsAlert } from '@/shared/ui/cms-alert-modal-provider'
 import { handleError } from '@/shared/utils/error-handler'
@@ -87,11 +88,6 @@ export function AssignmentSubmissionModal({
     return null
   }, [open, student, schoolId, application, userName, programTitle, assignmentRoleRevision, remoteDetail])
 
-  const [previewOpen, setPreviewOpen] = useState(false)
-  /** 미리보기 대상 회차 — 서버 회차가 없으면 null(회차 표기 생략) */
-  const [previewRound, setPreviewRound] = useState<number | null>(null)
-  const [previewFileIds, setPreviewFileIds] = useState<number[]>([])
-  const [previewDownloading, setPreviewDownloading] = useState(false)
   const [openTeamRoleDropdownRowId, setOpenTeamRoleDropdownRowId] = useState<string | null>(null)
   const [feedbackMode, setFeedbackMode] = useState<UjatFeedbackModalMode | null>(null)
   const [feedbackTarget, setFeedbackTarget] = useState<AssignmentSubmissionTableRow | null>(null)
@@ -103,41 +99,48 @@ export function AssignmentSubmissionModal({
     onCancel()
   }, [onCancel])
 
-  const openPreview = useCallback((record: AssignmentSubmissionTableRow) => {
-    setPreviewRound(record.roundNumber)
-    setPreviewFileIds(record.submissionFileIds ?? [])
-    setPreviewOpen(true)
-  }, [])
-
   const openFeedback = useCallback((record: AssignmentSubmissionTableRow) => {
     setFeedbackTarget(record)
     setFeedbackMode('write')
   }, [])
 
-  const handlePreviewDownload = useCallback(async () => {
-    const fileId = previewFileIds[0]
-    if (fileId == null) {
-      showAlert({
-        title: '안내',
-        content: '다운로드할 과제 파일 정보가 없습니다.',
-      })
-      return
-    }
-    setPreviewDownloading(true)
-    try {
-      await downloadFormSubmissionFileRemote(
-        fileId,
-        previewRound != null ? `과제_${previewRound}회차` : '과제'
-      )
-    } catch (error) {
-      showAlert({
-        title: '안내',
-        content: getMemberApiErrorMessage(error, '과제 파일 다운로드에 실패했습니다.'),
-      })
-    } finally {
-      setPreviewDownloading(false)
-    }
-  }, [previewFileIds, previewRound, showAlert])
+  /** 제출 파일 이름 클릭 — 프로그램 참여자 상세와 같이 미리보기 없이 바로 내려받는다 */
+  const handleDownloadSubmissionFile = useCallback(
+    async (item: AssignmentSubmissionFileItem, row: AssignmentSubmissionTableRow) => {
+      if (item.downloadable === false) {
+        showAlert({ title: '안내', content: '이 과제는 다운로드할 수 없습니다.' })
+        return
+      }
+      try {
+        if (item.fileObjectId != null) {
+          await downloadAdminFile({ fileObjectId: item.fileObjectId, fileName: item.fileName })
+          return
+        }
+        if (item.submissionFileId != null) {
+          await downloadFormSubmissionFileRemote(
+            item.submissionFileId,
+            row.roundNumber != null ? `과제_${row.roundNumber}회차` : '과제'
+          )
+          return
+        }
+        showAlert({ title: '안내', content: '다운로드할 과제 파일 정보가 없습니다.' })
+      } catch (error) {
+        handleError(error, { context: 'assignmentSubmissionModal.downloadFile' })
+        showAlert({
+          title: '안내',
+          content: getMemberApiErrorMessage(error, '과제 파일 다운로드에 실패했습니다.'),
+        })
+      }
+    },
+    [showAlert]
+  )
+
+  const downloadSubmissionFileFromCell = useCallback(
+    (item: AssignmentSubmissionFileItem, row: AssignmentSubmissionTableRow) => {
+      void handleDownloadSubmissionFile(item, row)
+    },
+    [handleDownloadSubmissionFile]
+  )
 
   const handleAssignmentTeamRoleChange = useCallback(
     (rowId: string, newRole: AssignmentTeamRoleKey) => {
@@ -193,7 +196,7 @@ export function AssignmentSubmissionModal({
     openTeamRoleDropdownRowId,
     onTeamRoleDropdownOpenChange: handleTeamRoleDropdownOpenChange,
     onTeamRoleChange: handleAssignmentTeamRoleChange,
-    onOpenPreview: openPreview,
+    onDownloadFile: downloadSubmissionFileFromCell,
     onOpenFeedback: openFeedback,
   })
 
@@ -267,18 +270,6 @@ export function AssignmentSubmissionModal({
           ) : null}
         </div>
       </ContentModal>
-      {detail && (
-        <AssignmentPreviewModal
-          open={previewOpen}
-          onCancel={() => setPreviewOpen(false)}
-          studentName={detail.studentName}
-          roundNumber={previewRound}
-          onDownload={
-            previewFileIds.length > 0 ? () => void handlePreviewDownload() : undefined
-          }
-          downloadLoading={previewDownloading}
-        />
-      )}
       <UjatAssignmentFeedbackModal
         open={feedbackMode != null}
         onCancel={() => {

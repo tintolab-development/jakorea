@@ -271,6 +271,25 @@ export type AssignmentSubmissionRowStatusKey =
   | 'scheduled'
   | 'none'
 
+/** 과제 제출 파일 한 건 — 이름을 누르면 바로 내려받는다(미리보기 없음) */
+export type AssignmentSubmissionFileItem = {
+  kind: 'file'
+  fileName: string
+  fileObjectId?: number
+  /** `files[]`가 없을 때 `submissionFileIds[]`로만 받은 파일 */
+  submissionFileId?: number
+  /** 서버가 `false`를 주면 다운로드 막음 */
+  downloadable?: boolean
+}
+
+export type AssignmentSubmissionLinkItem = {
+  kind: 'link'
+  label: string
+  href: string
+}
+
+export type AssignmentSubmissionItem = AssignmentSubmissionFileItem | AssignmentSubmissionLinkItem
+
 export interface AssignmentSubmissionTableRow {
   id: string
   /** 회차 번호. 서버가 주지 않으면 null — 행 순서로 만들지 않는다 */
@@ -287,6 +306,8 @@ export interface AssignmentSubmissionTableRow {
   canViewAssignment: boolean
   /** REQ-010 — BE `submissionFileIds[]` 연동 시 단건 download */
   submissionFileIds?: number[]
+  /** 「제출 파일」 칸에 보여 줄 파일·링크 (프로그램 참여자 상세와 같은 방식) */
+  submissionItems?: AssignmentSubmissionItem[]
   /** Wave11 POST feedback — form response id (없으면 CTA 비노출) */
   formResponseId?: number
 }
