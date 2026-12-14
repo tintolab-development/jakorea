@@ -180,6 +180,7 @@ function cloneOrg(data: FooterOrgInfo): FooterOrgInfoSaveInput {
     logoFileName: data.logoFileName,
     logoAssetId: data.logoAssetId,
     logoFile: null,
+    version: data.version,
   }
 }
 
@@ -287,6 +288,7 @@ export function FooterOrgInfoSection() {
   )
 
   const handleSave = useCallback(async () => {
+    if (saveMutation.isPending) return
     const text = textDraftRef.current
     if (!draft || !text) return
     if (

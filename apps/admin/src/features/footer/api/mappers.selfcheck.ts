@@ -23,6 +23,7 @@ const org = toFooterOrganizationUpdateRequest(
     organizationDescription: '',
     logoUrl: 'https://cdn.example.test/logo.png',
     logoAssetId: 12,
+    version: 3,
   },
   3,
   12,

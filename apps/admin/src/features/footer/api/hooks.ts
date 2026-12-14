@@ -18,6 +18,7 @@ import {
   saveFooterTopMenusService,
   setFooterRelatedLogoActiveService,
   setFooterTopMenuActiveService,
+  type SaveFooterTopMenusOptions,
 } from './service'
 
 function adminKey() {
@@ -85,9 +86,12 @@ export function useSetFooterTopMenuActive() {
 export function useSaveFooterTopMenus() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (patches: FooterTopMenuPatch[]) => {
+    mutationFn: (input: FooterTopMenuPatch[] | SaveFooterTopMenusOptions) => {
       const cached = queryClient.getQueryData<FooterAdminDoc>(adminKey())?.topMenus
-      return saveFooterTopMenusService(patches, cached)
+      if (Array.isArray(input)) {
+        return saveFooterTopMenusService({ patches: input, cachedRows: cached })
+      }
+      return saveFooterTopMenusService({ ...input, cachedRows: input.cachedRows ?? cached })
     },
     retry: false,
     onSuccess: (menus: FooterTopMenu[]) => {
@@ -107,10 +111,7 @@ export function useFooterOrgInfo(enabled = true) {
 export function useSaveFooterOrgInfo() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: FooterOrgInfoSaveInput) => {
-      const cached = queryClient.getQueryData<FooterAdminDoc>(adminKey())?.orgInfo
-      return saveFooterOrgInfoService(input, cached)
-    },
+    mutationFn: (input: FooterOrgInfoSaveInput) => saveFooterOrgInfoService(input),
     retry: false,
     onSuccess: (orgInfo: FooterOrgInfo) => {
       patchAdminCache(queryClient, { orgInfo })
@@ -161,10 +162,7 @@ export function useSetFooterRelatedLogoActive() {
 export function useSaveFooterRelatedLogo() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: FooterRelatedLogoSaveInput) => {
-      const cached = queryClient.getQueryData<FooterAdminDoc>(adminKey())?.relatedLogos
-      return saveFooterRelatedLogoService(input, cached)
-    },
+    mutationFn: (input: FooterRelatedLogoSaveInput) => saveFooterRelatedLogoService(input),
     retry: false,
     onSuccess: (updated: FooterRelatedLogo) => {
       const prev = queryClient.getQueryData<FooterAdminDoc>(adminKey())

@@ -7,6 +7,7 @@ import { DetailInfoForm } from '@jakorea/form-template-runtime'
 import '@jakorea/form-template-runtime/detail-info-form.css'
 import type { SiteInfo, SiteInfoSaveInput } from '@/entities/site-info/model/types'
 import { useSaveSiteInfo } from '@/features/site-info/api/hooks'
+import { mapCommonRemoteMutationFailure } from '@/shared/lib/api-error-message'
 import {
   REQUIRED_FIELDS_INCOMPLETE_ALERT,
   CmsButton,
@@ -81,6 +82,7 @@ function toSaveInput(data: DraftState): SiteInfoSaveInput {
     faviconFileName: data.faviconFileName,
     faviconAssetId: data.faviconFile ? undefined : data.faviconAssetId,
     faviconFile: data.faviconFile,
+    version: data.version,
   }
 }
 
@@ -301,6 +303,7 @@ export function SiteInfoFormCard({ data }: Props) {
   }, [])
 
   const handleSave = useCallback(async () => {
+    if (saveMutation.isPending) return
     const siteName = textDraftRef.current.siteName
     const siteDescription = textDraftRef.current.siteDescription
     if (!siteName.trim()) {
@@ -328,10 +331,13 @@ export function SiteInfoFormCard({ data }: Props) {
         showAlert(REQUIRED_FIELDS_INCOMPLETE_ALERT)
         return
       }
-      showAlert({
-        title: '저장 실패',
-        content: '사이트 정보 저장에 실패했습니다. 다시 시도해 주세요.',
-      })
+      const common = mapCommonRemoteMutationFailure(error)
+      showAlert(
+        common ?? {
+          title: '저장 실패',
+          content: '사이트 정보 저장에 실패했습니다. 다시 시도해 주세요.',
+        },
+      )
     }
   }, [draft, saveMutation, showAlert])
 

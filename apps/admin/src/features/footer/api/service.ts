@@ -18,6 +18,7 @@ import {
   toFooterOrganizationUpdateRequest,
   toFooterPartnerOrderRequest,
   toFooterPartnerUpdateRequest,
+  feIdToPartnerId,
 } from './mappers'
 import { uploadFooterLogoAsset, uploadFooterPartnerLogoAsset } from './upload-footer-assets'
 
@@ -103,13 +104,27 @@ export async function setFooterTopMenuActiveService(
   return mapFooterMenusToDomain(updated)
 }
 
+export type SaveFooterTopMenusOptions = {
+  patches: FooterTopMenuPatch[]
+  cachedRows?: FooterTopMenu[]
+  /** 링크 일괄 저장 시 편집 시작 7행 스냅샷(version·내부 링크 보존) */
+  baselineRows?: FooterTopMenu[]
+}
+
 export async function saveFooterTopMenusService(
-  patches: FooterTopMenuPatch[],
-  cachedRows?: FooterTopMenu[],
+  input: SaveFooterTopMenusOptions | FooterTopMenuPatch[],
+  cachedRowsLegacy?: FooterTopMenu[],
 ): Promise<FooterTopMenu[]> {
-  const current = await resolveCurrentMenus(cachedRows)
+  const options: SaveFooterTopMenusOptions = Array.isArray(input)
+    ? { patches: input, cachedRows: cachedRowsLegacy }
+    : input
+  const { patches, cachedRows, baselineRows } = options
+  const base =
+    baselineRows && baselineRows.length === 7
+      ? baselineRows
+      : await resolveCurrentMenus(cachedRows)
   const patchMap = new Map(patches.map(p => [p.id, p]))
-  const next = current.map(row => {
+  const next = base.map(row => {
     const patch = patchMap.get(row.id)
     if (!patch) return row
     return {
@@ -125,33 +140,26 @@ export async function getFooterOrgInfoService(): Promise<FooterOrgInfo> {
   return (await getFooterAdminService()).orgInfo
 }
 
-async function resolveOrgLogoAssetId(
-  current: FooterOrgInfo,
-  input: FooterOrgInfoSaveInput,
-): Promise<number> {
+async function resolveOrgLogoAssetId(input: FooterOrgInfoSaveInput): Promise<number> {
   if (input.logoFile) {
     return uploadFooterLogoAsset(input.logoFile)
   }
   if (input.logoAssetId != null) {
     return input.logoAssetId
   }
-  if (current.logoAssetId != null && input.logoUrl.trim()) {
-    return current.logoAssetId
+  if (input.logoUrl.trim()) {
+    throw new Error('기관 로고는 필수입니다. 이미지를 등록해 주세요.')
   }
   throw new Error('기관 로고는 필수입니다. 이미지를 등록해 주세요.')
 }
 
-export async function saveFooterOrgInfoService(
-  input: FooterOrgInfoSaveInput,
-  cached?: FooterOrgInfo,
-): Promise<FooterOrgInfo> {
-  const current = cached ?? (await getFooterAdminService()).orgInfo
-  const logoAssetId = await resolveOrgLogoAssetId(current, input)
+export async function saveFooterOrgInfoService(input: FooterOrgInfoSaveInput): Promise<FooterOrgInfo> {
+  const logoAssetId = await resolveOrgLogoAssetId(input)
   if (logoAssetId == null) {
     throw new Error('LOGO_REQUIRED')
   }
   const updated = await siteApi().updateOrganization(
-    toFooterOrganizationUpdateRequest(input, current.version, logoAssetId),
+    toFooterOrganizationUpdateRequest(input, input.version, logoAssetId),
   )
   return mapFooterOrganizationToDomain(updated)
 }
@@ -191,7 +199,6 @@ export async function setFooterRelatedLogoActiveService(
 }
 
 async function resolvePartnerLogoAssetId(
-  current: FooterRelatedLogo,
   input: FooterRelatedLogoSaveInput,
 ): Promise<number | undefined> {
   if (input.logoFile) {
@@ -199,9 +206,6 @@ async function resolvePartnerLogoAssetId(
   }
   if (input.logoAssetId != null) {
     return input.logoAssetId
-  }
-  if (current.logoAssetId != null && input.logoUrl.trim()) {
-    return current.logoAssetId
   }
   if (!input.logoUrl.trim()) {
     return undefined
@@ -211,24 +215,24 @@ async function resolvePartnerLogoAssetId(
 
 export async function saveFooterRelatedLogoService(
   input: FooterRelatedLogoSaveInput,
-  cachedRows?: FooterRelatedLogo[],
 ): Promise<FooterRelatedLogo> {
-  const current = await resolveCurrentPartners(cachedRows)
-  const row = current.find(item => item.id === input.id)
-  if (!row) throw new Error(`Footer partner not found: ${input.id}`)
-  const logoAssetId = await resolvePartnerLogoAssetId(row, input)
+  const partnerId = input.partnerId ?? feIdToPartnerId(input.id)
+  const logoAssetId = await resolvePartnerLogoAssetId(input)
   const next: FooterRelatedLogo = {
-    ...row,
+    id: input.id,
+    partnerId,
+    sortOrder: 0,
     isActive: input.isActive,
     name: input.name,
     linkUrl: input.linkUrl,
     logoUrl: input.logoUrl,
     logoFileName: input.logoFileName,
     logoAssetId,
+    version: input.version,
     hasContent: Boolean(input.name.trim() || input.logoUrl.trim()),
   }
   const updated = await siteApi().updatePartner(
-    row.partnerId,
+    partnerId,
     toFooterPartnerUpdateRequest(next, logoAssetId),
   )
   const mapped = mapFooterPartnerToDomain(updated)

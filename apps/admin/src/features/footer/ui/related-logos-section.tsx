@@ -76,6 +76,8 @@ export function FooterRelatedLogosSection() {
       try {
         await saveMutation.mutateAsync({
           id: editing.id,
+          partnerId: editing.partnerId,
+          version: editing.version,
           isActive: values.isActive,
           name: values.name,
           linkUrl: values.linkUrl,

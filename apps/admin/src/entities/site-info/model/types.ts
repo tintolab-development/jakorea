@@ -30,4 +30,6 @@ export type SiteInfoSaveInput = {
   faviconFileName?: string
   faviconAssetId?: number
   faviconFile?: File | null
+  /** 편집 시작 시점 낙관적 잠금 — remote PUT 필수 */
+  version: number
 }

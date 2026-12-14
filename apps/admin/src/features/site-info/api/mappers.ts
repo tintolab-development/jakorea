@@ -27,8 +27,8 @@ export function toSiteSettingsUpdateRequest(
 ): SiteSettingsUpdateRequest {
   return {
     siteName: input.siteName.trim(),
-    // 빈 소개글·없는 asset id는 요청에서 빠진다. 서버는 생략을 null로 받아 기존 값을 지운다.
     seoMetaDescription: input.siteDescription.trimEnd() || undefined,
+    // 빈 소개글은 서버 정책에 따라 null 처리될 수 있으므로 validation은 폼에서 수행한다.
     ogAssetId,
     faviconAssetId,
     version,

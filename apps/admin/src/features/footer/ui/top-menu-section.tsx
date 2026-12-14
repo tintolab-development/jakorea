@@ -19,6 +19,7 @@ import {
   CMS_TABLE_USAGE_COL_CLASS,
   TABLE_COLUMN_WIDTHS,
 } from '@/shared/constants/table'
+import { mapCommonRemoteMutationFailure } from '@/shared/lib/api-error-message'
 import {
   REQUIRED_FIELDS_INCOMPLETE_ALERT,
   CmsButton,
@@ -77,6 +78,7 @@ export function FooterTopMenuSection() {
   const rows = useMemo(() => listQuery.data ?? [], [listQuery.data])
   const [isEditing, setIsEditing] = useState(false)
   const linkDraftRef = useRef<Record<string, string>>({})
+  const editSnapshotRef = useRef<FooterTopMenu[]>([])
 
   const handleLinkDraftChange = useCallback((id: string, value: string) => {
     linkDraftRef.current = { ...linkDraftRef.current, [id]: value }
@@ -109,23 +111,28 @@ export function FooterTopMenuSection() {
   )
 
   const handleStartEdit = useCallback(() => {
+    editSnapshotRef.current = rows.map(row => ({ ...row }))
     linkDraftRef.current = buildLinkDraft(rows)
     setIsEditing(true)
   }, [rows])
 
   const handleCancelEdit = useCallback(() => {
+    editSnapshotRef.current = []
     linkDraftRef.current = {}
     setIsEditing(false)
   }, [])
 
   const handleSave = useCallback(async () => {
+    if (saveMutation.isPending) return
+    const snapshot = editSnapshotRef.current
+    if (snapshot.length !== 7) return
     try {
       const linkDraft = linkDraftRef.current
-      const payload = rows.map(row => ({
+      const payload = snapshot.map(row => ({
         id: row.id,
         linkUrl: linkDraft[row.id] ?? row.linkUrl,
       }))
-      const missingExternalUrl = rows.some((row, index) => {
+      const missingExternalUrl = snapshot.some((row, index) => {
         if (row.isInternal || !row.isActive) return false
         return !payload[index]?.linkUrl.trim()
       })
@@ -133,17 +140,21 @@ export function FooterTopMenuSection() {
         showAlert(REQUIRED_FIELDS_INCOMPLETE_ALERT)
         return
       }
-      await saveMutation.mutateAsync(payload)
+      await saveMutation.mutateAsync({ patches: payload, baselineRows: snapshot })
+      editSnapshotRef.current = []
       linkDraftRef.current = {}
       setIsEditing(false)
       showSaveCompletedAlert()
-    } catch {
-      showAlert({
-        title: '저장 실패',
-        content: '상단 노출 메뉴 저장에 실패했습니다. 다시 시도해 주세요.',
-      })
+    } catch (error) {
+      const common = mapCommonRemoteMutationFailure(error)
+      showAlert(
+        common ?? {
+          title: '저장 실패',
+          content: '상단 노출 메뉴 저장에 실패했습니다. 다시 시도해 주세요.',
+        },
+      )
     }
-  }, [rows, saveMutation, showAlert])
+  }, [saveMutation, showAlert])
 
   const columns = useMemo<ColumnsType<FooterTopMenu>>(
     () => [

@@ -59,6 +59,8 @@ export type FooterOrgInfoSaveInput = {
   logoFileName?: string
   logoAssetId?: number
   logoFile?: File | null
+  /** 편집 시작 시점 낙관적 잠금 */
+  version: number
 }
 
 /** 유관기관 로고 — 고정 슬롯 4개 */
@@ -80,6 +82,7 @@ export type FooterRelatedLogo = {
 
 export type FooterRelatedLogoSaveInput = {
   id: string
+  partnerId: number
   isActive: boolean
   name: string
   linkUrl: string
@@ -87,6 +90,8 @@ export type FooterRelatedLogoSaveInput = {
   logoFileName?: string
   logoAssetId?: number
   logoFile?: File | null
+  /** 모달 진입 시점 행 version */
+  version: number
 }
 
 /** remote GET bundle / 공유 캐시 */
