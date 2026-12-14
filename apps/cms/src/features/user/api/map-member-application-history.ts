@@ -78,10 +78,18 @@ export function mapMemberApplicationHistoryItem(
     reviewedAt: item.approvedAt ?? item.rejectedAt ?? undefined,
     createdAt: item.submittedAt ?? now,
     updatedAt: item.approvedAt ?? item.rejectedAt ?? item.submittedAt ?? now,
+    // 「과제 제출 내역」 [내역 보기] 활성 — 목록 응답 값. enrollment-summary가 값을 주면 그쪽이 덮어쓴다.
+    ...(typeof item.hasAssignmentSubmission === 'boolean'
+      ? { hasAssignmentSubmission: item.hasAssignmentSubmission }
+      : {}),
     customFields: {
       ...(item.programName?.trim() ? { programName: item.programName.trim() } : {}),
       ...(applicationId != null ? { memberApplicationId: applicationId } : {}),
       ...(participantId != null ? { participantId } : {}),
+      // 과제 일괄 다운로드(assignment-files/download)의 applicationType에 서버 원값을 그대로 돌려준다.
+      ...(item.applicationType?.trim()
+        ? { memberApplicationType: item.applicationType.trim().toUpperCase() }
+        : {}),
     },
   }
 }
