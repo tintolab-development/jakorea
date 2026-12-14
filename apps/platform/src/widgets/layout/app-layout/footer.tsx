@@ -90,13 +90,13 @@ function PartnerLogoImage({
 
 export function Footer() {
   const footer = useSiteFooter()
-  const relatedSites = useFooterRelatedSites()
   const privacyNotice = useTermsViewModal()
   const relatedSitesListId = useId()
   const relatedSitesRef = useRef<HTMLDivElement>(null)
   const relatedSitesTriggerRef = useRef<HTMLButtonElement>(null)
   const relatedSitesListRef = useRef<HTMLUListElement>(null)
   const [isRelatedSitesOpen, setIsRelatedSitesOpen] = useState(false)
+  const relatedSites = useFooterRelatedSites(isRelatedSitesOpen)
   const [scrollThumbTop, setScrollThumbTop] = useState(0)
   const [showScrollThumb, setShowScrollThumb] = useState(false)
 
@@ -216,13 +216,7 @@ export function Footer() {
               aria-haspopup="listbox"
               aria-expanded={isRelatedSitesOpen}
               aria-controls={isRelatedSitesOpen ? relatedSitesListId : undefined}
-              onClick={() => {
-                setIsRelatedSitesOpen(open => {
-                  const next = !open
-                  if (next) void relatedSites.ensureLoaded()
-                  return next
-                })
-              }}
+              onClick={() => setIsRelatedSitesOpen(open => !open)}
             >
               <span className={styles.relatedSitesLabel}>관련 사이트 보기</span>
               {/* 시안: 모바일은 입력칸 화살표 20, PC는 토글 화살표 16 */}

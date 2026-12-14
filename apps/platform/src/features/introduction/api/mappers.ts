@@ -6,7 +6,6 @@
 
 import type { AchievementRecordItem, HistoryYearData } from '../lib/achievement-data.ts'
 import type { GlobalValueItem } from '../lib/global-value-data.ts'
-import { buildWorldwideLinksByCode } from '../lib/footer-related-sites.ts'
 import {
   JA_WORLDWIDE_GLOBAL_LINK,
   JA_WORLDWIDE_STAT,
@@ -28,6 +27,7 @@ import type {
   PublicHistoryResponse,
   PublicIntroductionResponse,
   PublicOrganizationResponse,
+  PublicWorldwideLinkResponse,
   PublicWorldwideResponse,
 } from './types.ts'
 
@@ -133,7 +133,12 @@ function mapGlobalValues(rows: readonly PublicGlobalValueResponse[] | undefined)
 function mapWorldwide(
   row: PublicWorldwideResponse | undefined,
 ): IntroductionWorldwideContent {
-  const byCode = buildWorldwideLinksByCode(row?.links)
+  const links = row?.links ?? []
+  const byCode = new Map<string, PublicWorldwideLinkResponse>()
+  for (const link of links) {
+    const code = asText(link.linkCode).toUpperCase()
+    if (code) byCode.set(code, link)
+  }
 
   const worldwide = byCode.get('JA_WORLDWIDE')
   const globalLinkHref =

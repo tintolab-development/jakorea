@@ -1,51 +1,23 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { isHomepageApiConfigured } from '@/shared/lib/api-remote-env'
 import {
   footerRelatedSitesPlaceholder,
   mapWorldwideLinksToFooterRelatedSites,
-  type FooterRelatedSiteItem,
 } from '../lib/footer-related-sites.ts'
 import { publicOrganizationQueryOptions } from './hooks.ts'
 
-export type FooterRelatedSitesLoadState = 'idle' | 'loading' | 'ready' | 'error'
-
-export function useFooterRelatedSites() {
+/** 관련 사이트 열기 시에만 조회하며 기관소개와 동일한 캐시 정책을 사용한다. */
+export function useFooterRelatedSites(isOpen: boolean) {
   const remote = isHomepageApiConfigured()
-  const queryClient = useQueryClient()
-  const [items, setItems] = useState<FooterRelatedSiteItem[]>(() => footerRelatedSitesPlaceholder())
-  const [loadState, setLoadState] = useState<FooterRelatedSitesLoadState>('idle')
-  const inflightRef = useRef<Promise<void> | null>(null)
+  const query = useQuery({
+    ...publicOrganizationQueryOptions(),
+    enabled: remote && isOpen,
+  })
 
-  const ensureLoaded = useCallback(async () => {
-    if (!remote) {
-      setItems(footerRelatedSitesPlaceholder())
-      setLoadState('error')
-      return
-    }
-    if (inflightRef.current) {
-      await inflightRef.current
-      return
-    }
+  // 갱신 중이거나 오류가 나면 이전 URL을 클릭할 수 없도록 한다.
+  const items = remote && query.isSuccess && !query.isFetching
+    ? mapWorldwideLinksToFooterRelatedSites(query.data.worldwide?.links)
+    : footerRelatedSitesPlaceholder()
 
-    const run = async () => {
-      setLoadState(prev => (prev === 'ready' ? prev : 'loading'))
-      try {
-        const options = publicOrganizationQueryOptions()
-        const data = await queryClient.fetchQuery(options)
-        setItems(mapWorldwideLinksToFooterRelatedSites(data.worldwide?.links))
-        setLoadState('ready')
-      } catch {
-        setItems(footerRelatedSitesPlaceholder())
-        setLoadState('error')
-      }
-    }
-
-    inflightRef.current = run().finally(() => {
-      inflightRef.current = null
-    })
-    await inflightRef.current
-  }, [queryClient, remote])
-
-  return { items, loadState, ensureLoaded }
+  return { items }
 }
