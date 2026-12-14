@@ -13,6 +13,7 @@ import {
   type MemberConsentCrimeDraftSnapshot,
   type MemberRegisterConsentWriteSnapshots,
 } from '@/features/user/shared/lib/member-register-consent-write-snapshot'
+import { CloseOnHistoryBackScope, useCloseOnHistoryBack } from '@/shared/hooks/use-close-on-history-back'
 import { CmsButton, ContentModal } from '@/shared/ui'
 import './member-register-modal.css'
 
@@ -34,6 +35,7 @@ export function MemberRegisterModal({
   const [formKey, setFormKey] = useState(0)
   const [consentWriteSnapshots, setConsentWriteSnapshots] =
     useState<MemberRegisterConsentWriteSnapshots>(createEmptyMemberRegisterConsentWriteSnapshots)
+  useCloseOnHistoryBack(open, onClose)
 
   useEffect(() => {
     if (open) {
@@ -63,47 +65,49 @@ export function MemberRegisterModal({
   )
 
   return (
-    <ContentModal
-      open={open}
-      title="회원 신규 등록"
-      onCancel={onClose}
-      width={1200}
-      titleBodyGap="section"
-      className="member-register-modal"
-      footer={
-        <>
-          <CmsButton
-            variant="secondary"
-            size="medium"
-            type="button"
-            onClick={onClose}
-            disabled={loading}
-          >
-            취소
-          </CmsButton>
-          <CmsButton
-            variant="primary"
-            size="medium"
-            type="submit"
-            form={FORM_ID}
-            loading={loading}
-            disabled={loading} >
-            신규 등록
-          </CmsButton>
-        </>
-      }
-    >
-      <AddUserIndividual
-        key={formKey}
-        formId={FORM_ID}
-        hideActions
-        onSubmit={onSubmit}
+    <CloseOnHistoryBackScope value>
+      <ContentModal
+        open={open}
+        title="회원 신규 등록"
         onCancel={onClose}
-        loading={loading}
-        consentWriteSnapshots={consentWriteSnapshots}
-        onSaveConsentAgreementSnapshot={handleSaveConsentAgreementSnapshot}
-        onSaveConsentCrimeSnapshot={handleSaveConsentCrimeSnapshot}
-      />
-    </ContentModal>
+        width={1200}
+        titleBodyGap="section"
+        className="member-register-modal"
+        footer={
+          <>
+            <CmsButton
+              variant="secondary"
+              size="medium"
+              type="button"
+              onClick={onClose}
+              disabled={loading}
+            >
+              취소
+            </CmsButton>
+            <CmsButton
+              variant="primary"
+              size="medium"
+              type="submit"
+              form={FORM_ID}
+              loading={loading}
+              disabled={loading} >
+              신규 등록
+            </CmsButton>
+          </>
+        }
+      >
+        <AddUserIndividual
+          key={formKey}
+          formId={FORM_ID}
+          hideActions
+          onSubmit={onSubmit}
+          onCancel={onClose}
+          loading={loading}
+          consentWriteSnapshots={consentWriteSnapshots}
+          onSaveConsentAgreementSnapshot={handleSaveConsentAgreementSnapshot}
+          onSaveConsentCrimeSnapshot={handleSaveConsentCrimeSnapshot}
+        />
+      </ContentModal>
+    </CloseOnHistoryBackScope>
   )
 }

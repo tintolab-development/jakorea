@@ -33,6 +33,7 @@ import { CmsInput } from '@/shared/ui/cms-input'
 import type { CmsInputProps } from '@/shared/ui/cms-input'
 import { CmsSelect } from '@/shared/ui/cms-select'
 import { FieldSearchIcon } from '@/shared/ui/icons'
+import { useCloseOnHistoryBackInScope } from '@/shared/hooks/use-close-on-history-back'
 import './school-search.css'
 
 export const SCHOOL_SEARCH_PAGE_SIZE = 10
@@ -290,6 +291,7 @@ export function SchoolSearch({
     setKeywordValidationError(null)
     resetResults()
   }, [lockedLevel, resetResults])
+  useCloseOnHistoryBackInScope(open, closeModal)
 
   const openModal = useCallback(() => {
     if (disabled) return

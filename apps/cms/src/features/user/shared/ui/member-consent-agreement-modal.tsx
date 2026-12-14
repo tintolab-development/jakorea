@@ -1,5 +1,6 @@
 import { ModalCloseIcon } from '@/shared/ui/icons'
 import { FullscreenSpinner } from '@/shared/ui/fullscreen-spinner'
+import { useCloseOnHistoryBack } from '@/shared/hooks/use-close-on-history-back'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   buildAgreementConsentFillParagraphBodyOptions,
@@ -101,6 +102,7 @@ export function MemberConsentAgreementModal({
   onComplete,
 }: MemberConsentAgreementModalProps) {
   const { showAlert } = useCmsAlert()
+  useCloseOnHistoryBack(open, onClose)
   const agreementConfig = useMemo(() => resolveAgreementWritingFormConfig(templateId), [templateId])
   const [draft, setDraft] = useState<WritingFormDraft | null>(null)
   const [isDraftLoading, setIsDraftLoading] = useState(false)

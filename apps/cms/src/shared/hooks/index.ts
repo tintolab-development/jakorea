@@ -22,6 +22,11 @@ export type {
 export { useListFilters } from './use-list-filters'
 export type { UseListFiltersOptions, UseListFiltersReturn, FilterConfig } from './use-list-filters'
 export { useModalState } from './use-modal-state'
+export {
+  CloseOnHistoryBackScope,
+  useCloseOnHistoryBack,
+  useCloseOnHistoryBackInScope,
+} from './use-close-on-history-back'
 export type { UseModalStateOptions, UseModalStateReturn } from './use-modal-state'
 export { useBreadcrumb } from './use-breadcrumb'
 export type { UseBreadcrumbReturn } from './use-breadcrumb'
