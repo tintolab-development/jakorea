@@ -1,5 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
+import { usePostViewMetric } from '@/features/analytics'
 import { platformQueryKeys } from '@/shared/api/query-keys'
 import { isHomepageApiConfigured } from '@/shared/lib/api-remote-env'
 import { getQueryRetryHttpStatus, queryRetryDelay, shouldRetryQuery } from '@/shared/lib/query-retry'
@@ -218,7 +219,7 @@ export function useNoticeDetail(id: string | null): NoticeDetailQuery {
     refetch: refetchDetail,
   } = detailQuery
 
-  return useMemo(() => {
+  const result = useMemo(() => {
     const refetch = () => {
       void refetchDetail()
     }
@@ -314,4 +315,13 @@ export function useNoticeDetail(id: string | null): NoticeDetailQuery {
     refetchDetail,
     remote,
   ])
+
+  // Count only a real, successful remote detail, not a route or fallback payload.
+  usePostViewMetric(
+    'JA_KOREA_NOTICE_DETAIL_VIEW',
+    enabled && detailQuery.isSuccess && result.status === 'ready' && result.data
+      ? detailPayload?.id
+      : undefined,
+  )
+  return result
 }

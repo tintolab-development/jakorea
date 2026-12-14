@@ -70,6 +70,12 @@ export function isProxiedAggregationDownloadUrl(url: string): boolean {
   return path.startsWith('/api/')
 }
 
+/** Only this server-source endpoint requires analytics cookie confirmation. */
+export function isTransparencyReportAggregationDownloadUrl(url?: string): boolean {
+  return typeof url === 'string'
+    && TRANSPARENCY_REPORT_DOWNLOAD_PATH.test(toApiRequestPath(url).split('?')[0] ?? '')
+}
+
 function appendReportFilenameRule(apiPath: string): string {
   const question = apiPath.indexOf('?')
   const pathOnly = question >= 0 ? apiPath.slice(0, question) : apiPath

@@ -47,7 +47,7 @@ describe('platform textbook', () => {
       description: '교재 설명',
       unitCount: 4,
       unitSessionText: '30분 수업기준 4차시 교육',
-      level: 'middle',
+      levelEntries: [{ key: 'middle', displayName: '중학생' }],
       tags: ['중학생', '진로·취업'],
       modalTags: [
         { label: '중학생', icon: 'target' },

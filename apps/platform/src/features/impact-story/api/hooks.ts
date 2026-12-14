@@ -1,5 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
+import { usePostViewMetric } from '@/features/analytics'
 import { platformQueryKeys } from '@/shared/api/query-keys'
 import { isHomepageApiConfigured } from '@/shared/lib/api-remote-env'
 import { getQueryRetryHttpStatus, queryRetryDelay, shouldRetryQuery } from '@/shared/lib/query-retry'
@@ -315,7 +316,7 @@ export function useImpactStoryDetail(id: string | null): ImpactStoryDetailQuery 
     refetch: refetchDetail,
   } = detailQuery
 
-  return useMemo(() => {
+  const result = useMemo(() => {
     const refetch = () => {
       void refetchDetail()
     }
@@ -426,4 +427,13 @@ export function useImpactStoryDetail(id: string | null): ImpactStoryDetailQuery 
     refetchDetail,
     remote,
   ])
+
+  // Count only a real, successful remote detail, not a route or fallback payload.
+  usePostViewMetric(
+    'IMPACT_STORY_DETAIL_VIEW',
+    enabled && detailQuery.isSuccess && result.status === 'ready' && result.data
+      ? detailPayload?.id
+      : undefined,
+  )
+  return result
 }

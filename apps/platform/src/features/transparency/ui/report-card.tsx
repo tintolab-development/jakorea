@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import jaLogoGrayCompactUrl from '@/shared/assets/brand/ja-logo-gray-compact.svg'
 import { useRemoteThumbnailUrl } from '@/shared/hooks'
-import { downloadTransparencyReportAttachment } from '../lib/download-report-attachment'
+import { downloadTransparencyReportWithSession } from '../lib/download-report-with-session'
 import { PFText } from '@/shared/ui'
 import downloadPrimary20Url from '../image/icon/download-primary-20.svg'
 import type { TransparencyReport, TransparencyReportType } from '../model/types'
@@ -28,7 +28,7 @@ function DownloadButton({
       className={styles.downloadButton}
       aria-label={`${title} 다운로드`}
       onClick={() => {
-        downloadTransparencyReportAttachment(fileName, downloadUrl)
+        void downloadTransparencyReportWithSession(fileName, downloadUrl)
       }}
     >
       <img
