@@ -103,6 +103,10 @@
   word-break: keep-all;
 }
 
+.methodTitle {
+  white-space: pre-line;
+}
+
 .stories {
   display: flex;
   width: 100%;

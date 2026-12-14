@@ -7,8 +7,8 @@ import {
   STORIES_SECTION_EYEBROW,
   type MethodCardContent,
   type MethodCardId,
-  type StoryContent,
 } from '../lib/constants'
+import type { TalentStoryView } from '../lib/overlay'
 import { STORY_IMAGE_URLS } from '../lib/content-images'
 import styles from './method-section.module.css'
 
@@ -49,10 +49,10 @@ function StoryBlock({
   story,
   href,
 }: {
-  story: StoryContent
+  story: TalentStoryView
   href: string | null
 }) {
-  const imageUrl = STORY_IMAGE_URLS[story.id]
+  const imageUrl = story.thumbnailUrl ?? STORY_IMAGE_URLS[story.id]
   const layoutClass =
     story.layout === 'mediaFirst' ? styles.storyMediaFirst : styles.storyTextFirst
 
