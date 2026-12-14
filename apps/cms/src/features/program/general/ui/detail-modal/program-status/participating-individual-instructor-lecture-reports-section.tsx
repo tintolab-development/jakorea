@@ -25,6 +25,7 @@ import { useProgramProgressRemoteEnabledForSurface } from '@/features/program/1c
 
 import { ButtonDownloadIcon } from '@/shared/ui/icons/ButtonIcons'
 import {
+  buildLectureReportFileName,
   buildLectureReportPreviewContext,
   type LectureReportPreviewContext,
 } from '@/features/program/general/lib/build-lecture-report-issuance-preview'
@@ -137,7 +138,7 @@ export function ParticipatingIndividualInstructorLectureReportsSection({
     accessLog: { downloadKind: 'PROGRAM_LECTURE_REPORT_EXPORT', containedPiiTypes: ['NAME'] },
     columns: excelColumns,
     data: rows,
-    filename: `강의보고서_제출현황_${instructor.instructorName}`,
+    filename: `강의보고서 제출현황_${instructor.instructorName}`,
   })
 
   const handleViewReport = useCallback(
@@ -165,7 +166,7 @@ export function ParticipatingIndividualInstructorLectureReportsSection({
       try {
         await downloadGeneralProgramLectureReportFiles(
           row.fileObjectIds,
-          `강의보고서_${row.reportId ?? row.id}`
+          buildLectureReportFileName(instructor.instructorName, row.submittedAt)
         )
       } catch (error) {
         showAlert({
@@ -176,7 +177,7 @@ export function ParticipatingIndividualInstructorLectureReportsSection({
         setViewDownloadingId(null)
       }
     },
-    [remoteEnabled, showAlert]
+    [instructor.instructorName, remoteEnabled, showAlert]
   )
 
   const columns = useMemo(

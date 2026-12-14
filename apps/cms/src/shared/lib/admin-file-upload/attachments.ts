@@ -368,6 +368,19 @@ const DOWNLOAD_EXTENSION_BY_MIME: Record<string, string> = {
   'image/heic': 'heic',
   'image/heif': 'heif',
   'application/pdf': 'pdf',
+  'application/x-hwp': 'hwp',
+  'application/haansofthwp': 'hwp',
+  'application/vnd.hancom.hwp': 'hwp',
+  'application/haansofthwpx': 'hwpx',
+  'application/vnd.hancom.hwpx': 'hwpx',
+  'application/msword': 'doc',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+  'application/vnd.ms-excel': 'xls',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+  'application/vnd.ms-powerpoint': 'ppt',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx',
+  'application/zip': 'zip',
+  'application/x-zip-compressed': 'zip',
 }
 
 /** 이름에 확장자가 없을 때만 파일 형식(MIME)으로 확장자를 붙인다. 모르는 형식이면 그대로 둔다. */
