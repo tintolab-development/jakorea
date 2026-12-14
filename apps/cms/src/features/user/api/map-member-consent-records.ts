@@ -130,13 +130,6 @@ function formatConsentedAt(iso: string | undefined): string | undefined {
   return parsed.format('YYYY.MM.DD HH:mm:ss')
 }
 
-function formatConsentDate(iso: string | undefined): string | undefined {
-  if (!iso?.trim()) return undefined
-  const parsed = dayjs(iso)
-  if (!parsed.isValid()) return iso
-  return parsed.format('YYYY.MM.DD')
-}
-
 function agreementToFieldValue(
   agreement: AgreementOverlay,
   label: string
@@ -145,7 +138,7 @@ function agreementToFieldValue(
   const agreedAtDisplay = formatConsentedAt(agreement.agreedAt)
 
   if (DOCUMENT_LABELS.has(label)) {
-    /** 동의서형 항목은 모두 기간제 — Summary status=EXPIRED면 「동의 만료」 + 만료일 */
+    /** 동의서형 항목은 모두 기간제 — Summary status=EXPIRED면 「동의 만료」 + 만료 일시 (시안: 동의·철회와 같은 YYYY.MM.DD HH:mm:ss) */
     const expired = agreement.expired === true
     return {
       type: 'document',
@@ -154,7 +147,7 @@ function agreementToFieldValue(
       consentStatus: agreement.consentStatus,
       allItemsAgreed: agreement.allItemsAgreed,
       ...(expired
-        ? { expired: true, expiredAtDisplay: formatConsentDate(agreement.expiresAt) }
+        ? { expired: true, expiredAtDisplay: formatConsentedAt(agreement.expiresAt) }
         : {}),
       ...(agreement.withdrawnAt
         ? { withdrawnAtDisplay: formatConsentedAt(agreement.withdrawnAt) }

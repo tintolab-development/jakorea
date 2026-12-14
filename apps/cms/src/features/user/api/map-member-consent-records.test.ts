@@ -312,7 +312,7 @@ describe('applyMemberConsentToSchema', () => {
             consentStatus: 'PARTIAL',
             allItemsAgreed: true,
             expired: true,
-            expiresAt: '2026-10-31T03:00:00Z',
+            expiresAt: '2026-10-31T12:00:00',
             filledDocumentUnavailableReason: 'CONSENT_EXPIRED',
           }),
         ],
@@ -322,7 +322,7 @@ describe('applyMemberConsentToSchema', () => {
         type: 'document',
         agreed: false,
         expired: true,
-        expiredAtDisplay: '2026.10.31',
+        expiredAtDisplay: '2026.10.31 12:00:00',
         filledDocumentUnavailableReason: 'CONSENT_EXPIRED',
       })
       expect(value && 'agreedAtDisplay' in value ? value.agreedAtDisplay : undefined).toBeUndefined()
