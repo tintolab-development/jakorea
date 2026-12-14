@@ -10,13 +10,14 @@ import {
   type VisitorStatsUnit,
 } from '@/entities/visitor-stats/model/types'
 import { useVisitorStats, useVisitorStatsFilterOptions } from '@/features/visitor-stats/api/hooks'
+import { defaultVisitorDayRange } from '@/features/visitor-stats/lib/default-day-range'
 import {
   VisitorStatsFilterCard,
   type VisitorStatsPendingFilters,
 } from '@/features/visitor-stats/ui/filter-card'
 import { VisitorStatsSummaryBar } from '@/features/visitor-stats/ui/summary-bar'
 import { VisitorStatsTable } from '@/features/visitor-stats/ui/stats-table'
-import { CmsTextTabs, FilterTableLayout } from '@/shared/ui'
+import { CmsTextTabs, FilterTableLayout, useCmsAlert } from '@/shared/ui'
 import type { CmsSelectMultipleOption } from '@/shared/ui'
 
 import './page.css'
@@ -55,6 +56,7 @@ const MONTH_LABELS = [
 
 export function VisitorsStatsPage() {
   const filterOptions = useVisitorStatsFilterOptions()
+  const { showAlert } = useCmsAlert()
   const [unit, setUnit] = useState<VisitorStatsUnit>('year')
   const [pending, setPending] = useState<VisitorStatsPendingFilters>(EMPTY_FILTER)
   const [applied, setApplied] = useState<VisitorStatsQuery>(DEFAULT_APPLIED)
@@ -76,21 +78,35 @@ export function VisitorsStatsPage() {
   )
 
   const handleSearch = useCallback(() => {
+    if (unit === 'day' && Boolean(pending.from) !== Boolean(pending.to)) {
+      showAlert({
+        title: '기간 선택',
+        content: '시작일과 종료일을 모두 선택한 뒤 조회해 주세요.',
+      })
+      return
+    }
+    const filters = unit === 'day' && !pending.from && !pending.to
+      ? { ...pending, ...defaultVisitorDayRange() }
+      : pending
+    if (filters !== pending) setPending(filters)
     setApplied({
       unit,
-      years: [...pending.years],
-      months: [...pending.months],
-      from: pending.from,
-      to: pending.to,
+      years: [...filters.years],
+      months: [...filters.months],
+      from: filters.from,
+      to: filters.to,
     })
-  }, [pending, unit])
+  }, [pending, unit, showAlert])
 
   const handleTabChange = useCallback((next: VisitorStatsUnit) => {
+    const filters = next === 'day'
+      ? { ...EMPTY_FILTER, ...defaultVisitorDayRange() }
+      : EMPTY_FILTER
     setUnit(next)
-    setPending(EMPTY_FILTER)
+    setPending(filters)
     setApplied({
       unit: next,
-      ...EMPTY_FILTER,
+      ...filters,
     })
   }, [])
 
