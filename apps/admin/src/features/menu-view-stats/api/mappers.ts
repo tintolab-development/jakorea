@@ -202,10 +202,11 @@ function buildSectionSpecs(): Record<MenuViewTabId, SectionSpec[]> {
         section: {
           id: 'impact-main',
           title: '임팩트 스토리',
-          metric: { kind: 'simple', entryViews: 0 },
+          metric: { kind: 'entry-posts', entryViews: 0, postViews: 0 },
         },
         codes: {
           entry: ['IMPACT_STORY_HOME_VIEW', 'IMPACT_STORY_LIST_VIEW'],
+          posts: ['IMPACT_STORY_DETAIL_VIEW'],
         },
       },
     ],

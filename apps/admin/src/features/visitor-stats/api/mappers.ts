@@ -13,6 +13,7 @@ import type { VisitorStatistics } from '@/shared/api/generated/statistics/schema
 import type { VisitorStatisticsMetadata } from '@/shared/api/generated/statistics/schemas/visitorStatisticsMetadata'
 import type { VisitorsParams } from '@/shared/api/generated/statistics/schemas/visitorsParams'
 import { VisitorsUnit } from '@/shared/api/generated/statistics/schemas/visitorsUnit'
+import { defaultVisitorDayRange } from '../lib/default-day-range'
 
 function pad2(n: number): string {
   return String(n).padStart(2, '0')
@@ -124,13 +125,20 @@ function monthBounds(years: string[], months: string[]): { from: string; to: str
 
 /**
  * 도메인 필터 → visitors GET params.
- * from/to는 metadata minDate/maxDate(없으면 availableYears 구간)로 클램프.
+ * 연/월은 metadata 범위로 제한하며, 일별은 선택한 검색 기간을 그대로 조회한다.
  */
 export function toVisitorsParams(
   query: VisitorStatsQuery,
   bounds: VisitorStatsMetadata,
 ): VisitorsParams {
   const unit = toApiUnit(query.unit)
+  // 일별 검색 기간은 사용자 선택을 그대로 전달한다. 데이터가 없는 기간도 조회 가능해야 한다.
+  if (query.unit === 'day') {
+    if (query.from && query.to) return { unit, from: query.from, to: query.to }
+    if (query.from) return { unit, from: query.from, to: addDays(query.from, 365) }
+    if (query.to) return { unit, from: addDays(query.to, -365), to: query.to }
+    return { unit, ...defaultVisitorDayRange() }
+  }
   const fallback = defaultRange(bounds)
   let from = fallback.from
   let to = fallback.to
@@ -148,18 +156,6 @@ export function toVisitorsParams(
       from = selected.from
       to = selected.to
     }
-  } else if (query.from && query.to) {
-    from = query.from
-    to = query.to
-  } else if (query.from) {
-    from = query.from
-    to = addDays(query.from, 365)
-  } else if (query.to) {
-    to = query.to
-    from = addDays(query.to, -365)
-  } else if (fallback.to) {
-    to = fallback.to
-    from = addDays(fallback.to, -365)
   }
 
   const clamped = clampToBounds(from, to, bounds)
