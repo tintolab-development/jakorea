@@ -82,6 +82,32 @@ describe('mapIndividualMemberDetailToUser', () => {
     }
   }
 
+  it('guardianInfo를 보호자 정보로 매핑한다 (만 14세 미만 본인 가입)', () => {
+    const user = mapIndividualMemberDetailToUser(
+      baseIndividualDetail({
+        guardianInfo: {
+          guardianName: ' 최지원 ',
+          relation: '부',
+          phone: '010-****-5124',
+          consentStatus: 'CONSENTED',
+          consentedAt: '2026-12-14T06:00:17.052784Z',
+        },
+      })
+    )
+
+    expect(user.guardianInfo).toEqual({
+      guardianName: '최지원',
+      relation: '부',
+      phone: '010-****-5124',
+      consentStatus: 'CONSENTED',
+      consentedAt: '2026-12-14T06:00:17.052784Z',
+    })
+  })
+
+  it('guardianInfo가 없으면 보호자 정보를 두지 않는다', () => {
+    expect(mapIndividualMemberDetailToUser(baseIndividualDetail()).guardianInfo).toBeUndefined()
+  })
+
   it('NOT_ENROLLED이면 schoolEnrollmentStatus와 소속(일반)만 매핑한다', () => {
     const user = mapIndividualMemberDetailToUser(
       baseIndividualDetail({

@@ -641,6 +641,18 @@ export function mapIndividualMemberDetailToUser(
     user.id1365 = external1365Id
   }
 
+  /** 만 14세 미만 본인 가입 — 회원 상세 「보호자 정보」 (응답 `guardianInfo`) */
+  const guardianInfo = detail.guardianInfo
+  if (guardianInfo) {
+    user.guardianInfo = {
+      guardianName: guardianInfo.guardianName?.trim() || undefined,
+      relation: guardianInfo.relation?.trim() || undefined,
+      phone: guardianInfo.phone?.trim() || undefined,
+      consentStatus: guardianInfo.consentStatus?.trim() || undefined,
+      consentedAt: guardianInfo.consentedAt || undefined,
+    }
+  }
+
   const schoolName = detail.schoolName?.trim()
   const affiliationName = detail.affiliationName?.trim()
   const grade = pickTrimmed((detail as { grade?: string }).grade)
