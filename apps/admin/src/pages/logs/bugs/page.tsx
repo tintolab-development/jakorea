@@ -11,6 +11,8 @@ import { useBugIssueLogsList, useExportBugIssueLogs } from '@/features/bug-issue
 import { logExcelExportFailureAlert } from '@/features/logs/shared/lib/log-excel-export-alert'
 import { formatLogDateTime } from '@/features/logs/shared/lib/format-datetime'
 import { logListRowNumber } from '@/features/logs/shared/lib/list-page'
+import { LogListAccessDenied } from '@/features/logs/shared/ui/log-list-access-denied'
+import { isAdminForbidden } from '@/features/system-inbox/lib/http-status'
 import {
   FILTER_CONTROL_MAX_WIDTH_PX,
   FILTER_CONTROL_WIDE_FIELD_WIDTH_PX,
@@ -141,12 +143,14 @@ export function BugIssueLogPage() {
     resetKey: JSON.stringify(appliedFilter),
   })
 
+  const forbidden = isAdminForbidden(listQuery.error)
+
   const handleExcel = useCallback(() => {
-    if (exportMutation.isPending) return
+    if (forbidden || exportMutation.isPending) return
     void exportMutation.mutateAsync(appliedFilter).catch((error: unknown) => {
       showAlert(logExcelExportFailureAlert(error))
     })
-  }, [appliedFilter, exportMutation, showAlert])
+  }, [appliedFilter, exportMutation, forbidden, showAlert])
 
   const columns = useMemo<ColumnsType<BugIssueLog>>(
     () => [
@@ -185,6 +189,10 @@ export function BugIssueLogPage() {
     ],
     [total]
   )
+
+  if (forbidden) {
+    return <LogListAccessDenied />
+  }
 
   return (
     <div className="log-list-page">

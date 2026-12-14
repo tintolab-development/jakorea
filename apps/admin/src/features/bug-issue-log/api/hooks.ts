@@ -17,6 +17,8 @@ export function useBugIssueLogsList(filter: BugIssueListFilter) {
   return useAdminInfiniteList({
     queryKey: bugIssueLogQueryKeys.list(source(), filter),
     isRemote: shouldUseBugIssueLogRemoteApi(),
+    staleTime: 0,
+    retry: false,
     fetchPage: page => listBugIssueLogsPageService(filter, page),
   })
 }
