@@ -129,12 +129,12 @@ export function injectSiteOg(html, settings, publicOrigin) {
   }
   next = next.replace(
     /<title>[\s\S]*?<\/title>/i,
-    `<title>${escapeAttr(settings.siteName)}</title>`,
+    () => `<title>${escapeAttr(settings.siteName)}</title>`,
   )
   const block = buildHeadTags(settings, publicOrigin)
     .map(tag => `    ${tag}\n`)
     .join('')
-  return next.replace(/([ \t]*)<\/head>/i, `${block}$1</head>`)
+  return next.replace(/([ \t]*)<\/head>/i, (_match, indent) => `${block}${indent}</head>`)
 }
 
 async function main() {
