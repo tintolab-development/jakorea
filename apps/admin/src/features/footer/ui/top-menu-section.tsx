@@ -19,6 +19,7 @@ import {
   CMS_TABLE_USAGE_COL_CLASS,
   TABLE_COLUMN_WIDTHS,
 } from '@/shared/constants/table'
+import { mapCommonRemoteMutationFailure } from '@/shared/lib/api-error-message'
 import {
   REQUIRED_FIELDS_INCOMPLETE_ALERT,
   CmsButton,
@@ -76,56 +77,95 @@ export function FooterTopMenuSection() {
 
   const rows = useMemo(() => listQuery.data ?? [], [listQuery.data])
   const [isEditing, setIsEditing] = useState(false)
+  const [editRows, setEditRows] = useState<FooterTopMenu[]>([])
   const linkDraftRef = useRef<Record<string, string>>({})
+  const editSnapshotRef = useRef<FooterTopMenu[] | null>(null)
+  const inFlightRef = useRef(false)
+  const isBusy = reorderMutation.isPending || setActiveMutation.isPending || saveMutation.isPending
+
+  const replaceEditSnapshot = useCallback((next: FooterTopMenu[]) => {
+    const snapshot = next.map(row => ({ ...row }))
+    editSnapshotRef.current = snapshot
+    setEditRows(snapshot)
+  }, [])
 
   const handleLinkDraftChange = useCallback((id: string, value: string) => {
     linkDraftRef.current = { ...linkDraftRef.current, [id]: value }
   }, [])
 
+  const runImmediateAction = useCallback(
+    async (
+      mutate: (baselineRows: FooterTopMenu[]) => Promise<FooterTopMenu[]>,
+      failure: { title: string; content: string },
+    ) => {
+      if (inFlightRef.current) return
+      const editingSnapshot = editSnapshotRef.current
+      const baselineRows = editingSnapshot ?? rows
+      if (baselineRows.length !== 7) return
+      inFlightRef.current = true
+      try {
+        const updated = await mutate(baselineRows)
+        // Only our successful PUT may advance the edit baseline. Never use query/refetch data here.
+        if (editingSnapshot) replaceEditSnapshot(updated)
+      } catch (error) {
+        showAlert(mapCommonRemoteMutationFailure(error) ?? failure)
+        // Reset optimistic drag order without rebasing the draft onto another administrator's data.
+        if (editingSnapshot) replaceEditSnapshot(editingSnapshot)
+        await listQuery.refetch()
+      } finally {
+        inFlightRef.current = false
+      }
+    },
+    [listQuery, replaceEditSnapshot, rows, showAlert]
+  )
+
   const handleRowsReorder = useCallback(
     (reordered: FooterTopMenu[]) => {
-      void reorderMutation.mutateAsync(reordered.map(r => r.id)).catch(() => {
-        showAlert({
-          title: '순서 변경 실패',
-          content: '메뉴 순서 저장에 실패했습니다. 목록을 다시 불러옵니다.',
-        })
-        void listQuery.refetch()
-      })
+      void runImmediateAction(
+        baselineRows => reorderMutation.mutateAsync({ orderedIds: reordered.map(r => r.id), baselineRows }),
+        { title: '순서 변경 실패', content: '메뉴 순서 저장에 실패했습니다. 목록을 다시 불러옵니다.' },
+      )
     },
-    [listQuery, reorderMutation, showAlert]
+    [reorderMutation, runImmediateAction]
   )
 
   const handleToggleActive = useCallback(
     (id: string, isActive: boolean) => {
-      void setActiveMutation.mutateAsync({ id, isActive }).catch(() => {
-        showAlert({
-          title: '사용 여부 변경 실패',
-          content: '사용 여부 변경에 실패했습니다. 다시 시도해 주세요.',
-        })
-        void listQuery.refetch()
-      })
+      void runImmediateAction(
+        baselineRows => setActiveMutation.mutateAsync({ id, isActive, baselineRows }),
+        { title: '사용 여부 변경 실패', content: '사용 여부 변경에 실패했습니다. 다시 시도해 주세요.' },
+      )
     },
-    [listQuery, setActiveMutation, showAlert]
+    [runImmediateAction, setActiveMutation]
   )
 
   const handleStartEdit = useCallback(() => {
+    if (inFlightRef.current || rows.length !== 7) return
+    replaceEditSnapshot(rows)
     linkDraftRef.current = buildLinkDraft(rows)
     setIsEditing(true)
-  }, [rows])
+  }, [replaceEditSnapshot, rows])
 
   const handleCancelEdit = useCallback(() => {
+    if (inFlightRef.current) return
+    editSnapshotRef.current = null
     linkDraftRef.current = {}
+    setEditRows([])
     setIsEditing(false)
   }, [])
 
   const handleSave = useCallback(async () => {
+    if (inFlightRef.current) return
+    const snapshot = editSnapshotRef.current
+    if (!snapshot || snapshot.length !== 7) return
+    inFlightRef.current = true
     try {
       const linkDraft = linkDraftRef.current
-      const payload = rows.map(row => ({
+      const payload = snapshot.map(row => ({
         id: row.id,
         linkUrl: linkDraft[row.id] ?? row.linkUrl,
       }))
-      const missingExternalUrl = rows.some((row, index) => {
+      const missingExternalUrl = snapshot.some((row, index) => {
         if (row.isInternal || !row.isActive) return false
         return !payload[index]?.linkUrl.trim()
       })
@@ -133,17 +173,25 @@ export function FooterTopMenuSection() {
         showAlert(REQUIRED_FIELDS_INCOMPLETE_ALERT)
         return
       }
-      await saveMutation.mutateAsync(payload)
+      await saveMutation.mutateAsync({ patches: payload, baselineRows: snapshot })
+      editSnapshotRef.current = null
       linkDraftRef.current = {}
+      setEditRows([])
       setIsEditing(false)
       showSaveCompletedAlert()
-    } catch {
-      showAlert({
-        title: '저장 실패',
-        content: '상단 노출 메뉴 저장에 실패했습니다. 다시 시도해 주세요.',
-      })
+    } catch (error) {
+      const common = mapCommonRemoteMutationFailure(error)
+      showAlert(
+        common ?? {
+          title: '저장 실패',
+          content: '상단 노출 메뉴 저장에 실패했습니다. 다시 시도해 주세요.',
+        },
+      )
+      await listQuery.refetch()
+    } finally {
+      inFlightRef.current = false
     }
-  }, [rows, saveMutation, showAlert])
+  }, [listQuery, saveMutation, showAlert])
 
   const columns = useMemo<ColumnsType<FooterTopMenu>>(
     () => [
@@ -172,6 +220,7 @@ export function FooterTopMenuSection() {
         render: (_v, record) => (
           <Switch
             checked={record.isActive}
+            disabled={isBusy}
             onChange={checked => handleToggleActive(record.id, checked)}
             aria-label={`${record.name} 사용 여부`}
           />
@@ -223,7 +272,7 @@ export function FooterTopMenuSection() {
         },
       },
     ],
-    [handleLinkDraftChange, handleToggleActive, isEditing]
+    [handleLinkDraftChange, handleToggleActive, isBusy, isEditing]
   )
 
   return (
@@ -243,7 +292,7 @@ export function FooterTopMenuSection() {
                 size="h40"
                 type="button"
                 onClick={handleCancelEdit}
-                disabled={saveMutation.isPending}
+                disabled={isBusy}
               >
                 취소
               </CmsButton>
@@ -252,6 +301,7 @@ export function FooterTopMenuSection() {
                 size="h40"
                 type="button"
                 loading={saveMutation.isPending}
+                disabled={isBusy}
                 onClick={() => {
                   void handleSave()
                 }}
@@ -265,7 +315,7 @@ export function FooterTopMenuSection() {
               size="h40"
               type="button"
               onClick={handleStartEdit}
-              disabled={listQuery.isLoading || rows.length === 0}
+              disabled={isBusy || listQuery.isLoading || rows.length !== 7}
             >
               수정
             </CmsButton>
@@ -275,9 +325,10 @@ export function FooterTopMenuSection() {
       <div className="footer-section__table-scroll">
         <FooterSortableTable
           className="footer-top-menu-table"
-          rows={rows}
+          rows={isEditing ? editRows : rows}
           columns={columns}
           loading={listQuery.isLoading}
+          disabled={isBusy}
           onRowsReorder={handleRowsReorder}
         />
       </div>

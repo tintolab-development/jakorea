@@ -27,7 +27,7 @@ export function toSiteSettingsUpdateRequest(
 ): SiteSettingsUpdateRequest {
   return {
     siteName: input.siteName.trim(),
-    // 빈 소개글·없는 asset id는 요청에서 빠진다. 서버는 생략을 null로 받아 기존 값을 지운다.
+    // BE #69: 소개글과 두 이미지 asset ID는 저장 시 필수(기존 조회의 null은 허용).
     seoMetaDescription: input.siteDescription.trimEnd() || undefined,
     ogAssetId,
     faviconAssetId,

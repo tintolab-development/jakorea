@@ -6,7 +6,6 @@ import type {
   FooterRelatedLogo,
   FooterRelatedLogoSaveInput,
   FooterTopMenu,
-  FooterTopMenuPatch,
 } from '@/entities/footer/model/types'
 import { footerQueryKeys } from './query-keys'
 import {
@@ -18,6 +17,7 @@ import {
   saveFooterTopMenusService,
   setFooterRelatedLogoActiveService,
   setFooterTopMenuActiveService,
+  type SaveFooterTopMenusOptions,
 } from './service'
 
 function adminKey() {
@@ -57,10 +57,8 @@ export function useFooterTopMenusList(enabled = true) {
 export function useReorderFooterTopMenus() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (orderedIds: string[]) => {
-      const cached = queryClient.getQueryData<FooterAdminDoc>(adminKey())?.topMenus
-      return reorderFooterTopMenusService(orderedIds, cached)
-    },
+    mutationFn: ({ orderedIds, baselineRows }: { orderedIds: string[]; baselineRows: FooterTopMenu[] }) =>
+      reorderFooterTopMenusService(orderedIds, baselineRows),
     retry: false,
     onSuccess: (menus: FooterTopMenu[]) => {
       patchAdminCache(queryClient, { topMenus: menus })
@@ -71,10 +69,8 @@ export function useReorderFooterTopMenus() {
 export function useSetFooterTopMenuActive() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) => {
-      const cached = queryClient.getQueryData<FooterAdminDoc>(adminKey())?.topMenus
-      return setFooterTopMenuActiveService(id, isActive, cached)
-    },
+    mutationFn: ({ id, isActive, baselineRows }: { id: string; isActive: boolean; baselineRows: FooterTopMenu[] }) =>
+      setFooterTopMenuActiveService(id, isActive, baselineRows),
     retry: false,
     onSuccess: (menus: FooterTopMenu[]) => {
       patchAdminCache(queryClient, { topMenus: menus })
@@ -85,10 +81,7 @@ export function useSetFooterTopMenuActive() {
 export function useSaveFooterTopMenus() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (patches: FooterTopMenuPatch[]) => {
-      const cached = queryClient.getQueryData<FooterAdminDoc>(adminKey())?.topMenus
-      return saveFooterTopMenusService(patches, cached)
-    },
+    mutationFn: (input: SaveFooterTopMenusOptions) => saveFooterTopMenusService(input),
     retry: false,
     onSuccess: (menus: FooterTopMenu[]) => {
       patchAdminCache(queryClient, { topMenus: menus })
@@ -107,10 +100,7 @@ export function useFooterOrgInfo(enabled = true) {
 export function useSaveFooterOrgInfo() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: FooterOrgInfoSaveInput) => {
-      const cached = queryClient.getQueryData<FooterAdminDoc>(adminKey())?.orgInfo
-      return saveFooterOrgInfoService(input, cached)
-    },
+    mutationFn: (input: FooterOrgInfoSaveInput) => saveFooterOrgInfoService(input),
     retry: false,
     onSuccess: (orgInfo: FooterOrgInfo) => {
       patchAdminCache(queryClient, { orgInfo })
@@ -161,10 +151,7 @@ export function useSetFooterRelatedLogoActive() {
 export function useSaveFooterRelatedLogo() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: FooterRelatedLogoSaveInput) => {
-      const cached = queryClient.getQueryData<FooterAdminDoc>(adminKey())?.relatedLogos
-      return saveFooterRelatedLogoService(input, cached)
-    },
+    mutationFn: (input: FooterRelatedLogoSaveInput) => saveFooterRelatedLogoService(input),
     retry: false,
     onSuccess: (updated: FooterRelatedLogo) => {
       const prev = queryClient.getQueryData<FooterAdminDoc>(adminKey())

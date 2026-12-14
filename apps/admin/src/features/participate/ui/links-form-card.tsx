@@ -3,14 +3,16 @@
  * 조회↔수정: 동일 CmsInput + readOnly · 빈 링크는 empty 문구
  */
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { DetailInfoForm } from '@jakorea/form-template-runtime'
 import '@jakorea/form-template-runtime/detail-info-form.css'
 import type { ParticipateMenuLinks } from '@/entities/participate/model/types'
 import { useSaveParticipateMenuLinks } from '@/features/participate/api/hooks'
 import { participateQueryKeys } from '@/features/participate/api/query-keys'
+import { buildParticipateMenuLinksSavePayload } from '@/features/participate/lib/build-links-save-payload'
 import { EMPTY_LINK_LABEL } from '@/features/participate/api/store'
+import { mapCommonRemoteMutationFailure } from '@/shared/lib/api-error-message'
 import { CmsButton, CmsInput, showUpdateCompletedAlert, useCmsAlert } from '@/shared/ui'
 
 import './links-form-card.css'
@@ -84,6 +86,8 @@ export function ParticipateLinksFormCard({ data }: Props) {
   const saveMutation = useSaveParticipateMenuLinks()
   const [isEditing, setIsEditing] = useState(false)
   const [draft, setDraft] = useState<Draft>(() => cloneDraft(data))
+  const editSnapshotRef = useRef<ParticipateMenuLinks | null>(null)
+  const inFlightRef = useRef(false)
 
   useEffect(() => {
     if (isEditing) return
@@ -91,32 +95,43 @@ export function ParticipateLinksFormCard({ data }: Props) {
   }, [data, isEditing])
 
   const handleEdit = useCallback(() => {
+    editSnapshotRef.current = { ...data }
     setDraft(cloneDraft(data))
     setIsEditing(true)
   }, [data])
 
   const handleCancel = useCallback(() => {
+    if (inFlightRef.current) return
+    editSnapshotRef.current = null
     setDraft(cloneDraft(data))
     setIsEditing(false)
   }, [data])
 
   const handleSave = useCallback(async () => {
+    if (inFlightRef.current || saveMutation.isPending) return
+    const snapshot = editSnapshotRef.current
+    if (!snapshot) return
+    inFlightRef.current = true
     try {
-      await saveMutation.mutateAsync({
-        ...data,
-        onlineLearningUrl: draft.onlineLearningUrl,
-        alumniUrl: draft.alumniUrl,
-      })
+      await saveMutation.mutateAsync(
+        buildParticipateMenuLinksSavePayload(snapshot, draft),
+      )
+      editSnapshotRef.current = null
       setIsEditing(false)
       showUpdateCompletedAlert()
-    } catch {
-      showAlert({
-        title: '저장 실패',
-        content: '메뉴 연결 링크 저장에 실패했습니다. 다시 시도해 주세요.',
-      })
-      void queryClient.invalidateQueries({ queryKey: participateQueryKeys.all })
+    } catch (error) {
+      const common = mapCommonRemoteMutationFailure(error)
+      showAlert(
+        common ?? {
+          title: '저장 실패',
+          content: '메뉴 연결 링크 저장에 실패했습니다. 다시 시도해 주세요.',
+        },
+      )
+      await queryClient.invalidateQueries({ queryKey: participateQueryKeys.all })
+    } finally {
+      inFlightRef.current = false
     }
-  }, [data, draft, queryClient, saveMutation, showAlert])
+  }, [draft, queryClient, saveMutation, showAlert])
 
   return (
     <div
@@ -146,6 +161,7 @@ export function ParticipateLinksFormCard({ data }: Props) {
                 size="medium"
                 type="button"
                 loading={saveMutation.isPending}
+                disabled={saveMutation.isPending}
                 onClick={() => {
                   void handleSave()
                 }} >
