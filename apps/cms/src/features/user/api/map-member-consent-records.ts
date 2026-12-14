@@ -224,18 +224,6 @@ function consentIndexKeys(consentType: string | undefined, label?: string): stri
   return [...new Set(keys)]
 }
 
-function lookupConsentIndex<T>(
-  map: Map<string, T>,
-  consentType: string | undefined,
-  label?: string
-): T | undefined {
-  for (const key of consentIndexKeys(consentType, label)) {
-    const hit = map.get(key)
-    if (hit) return hit
-  }
-  return undefined
-}
-
 function readTermsConsentRecordId(row: TermsAgreementRow): number | undefined {
   const value = (row as TermsAgreementRow & { consentRecordId?: number | null }).consentRecordId
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined
@@ -252,16 +240,46 @@ function toConsentRecordDocumentMeta(record: MemberConsentRecordResponse): Parti
   }
 }
 
+function isApplicableConsentSummary(summary: AdminMemberConsentSummary): boolean {
+  if (summary.applicable === false) return false
+  return (summary.status ?? '').trim().toUpperCase() !== 'NOT_APPLICABLE'
+}
+
+/**
+ * 같은 키(유형·표시 라벨)에 Summary가 둘 이상이면 해당되는 쪽을 남긴다.
+ * 예: 만 14세 미만은 `PRIVACY_COLLECTION`=NOT_APPLICABLE, `CHILD_PRIVACY_COLLECTION`=AGREED —
+ * 둘 다 「개인정보 수집·이용 동의」 칸이므로 아동 동의 값을 써야 한다.
+ */
 function buildConsentSummaryTypeMap(
   summaries: AdminMemberConsentSummary[]
 ): Map<string, AdminMemberConsentSummary> {
   const map = new Map<string, AdminMemberConsentSummary>()
   for (const row of summaries) {
     for (const key of consentIndexKeys(row.consentType)) {
+      const existing = map.get(key)
+      if (existing && isApplicableConsentSummary(existing) && !isApplicableConsentSummary(row)) {
+        continue
+      }
       map.set(key, row)
     }
   }
   return map
+}
+
+/** 유형 키 → 라벨 키 순으로 찾되, 해당 없음(NOT_APPLICABLE)보다 해당되는 Summary를 우선한다 */
+function lookupConsentSummary(
+  map: Map<string, AdminMemberConsentSummary>,
+  consentType: string | undefined,
+  label: string
+): AdminMemberConsentSummary | undefined {
+  let fallback: AdminMemberConsentSummary | undefined
+  for (const key of consentIndexKeys(consentType, label)) {
+    const hit = map.get(key)
+    if (!hit) continue
+    if (isApplicableConsentSummary(hit)) return hit
+    fallback ??= hit
+  }
+  return fallback
 }
 
 function buildTermsAgreementLabelMap(
@@ -415,7 +433,7 @@ function buildLabelMapFromSummaries(
     for (const field of row.fields) {
       if (field.value.type === 'empty_half' || !field.label.trim()) continue
       const typeKey = resolveCanonicalTermsTypeForLabel(field.label)
-      const summary = lookupConsentIndex(summaryMap, typeKey, field.label)
+      const summary = lookupConsentSummary(summaryMap, typeKey, field.label)
       if (!summary) continue
       labelMap.set(field.label, toSummaryOverlay(summary))
     }
