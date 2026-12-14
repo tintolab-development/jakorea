@@ -17,6 +17,8 @@ export function useMemberLoginLogsList(filter: MemberLoginListFilter) {
   return useAdminInfiniteList({
     queryKey: memberLoginLogQueryKeys.list(source(), filter),
     isRemote: shouldUseMemberLoginLogRemoteApi(),
+    staleTime: 0,
+    retry: false,
     fetchPage: page => listMemberLoginLogsPageService(filter, page),
   })
 }
