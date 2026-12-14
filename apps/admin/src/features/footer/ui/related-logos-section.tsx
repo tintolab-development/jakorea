@@ -2,7 +2,7 @@
  * 푸터 — 유관기관 로고 배너
  */
 
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { Switch } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import type { FooterRelatedLogo } from '@/entities/footer/model/types'
@@ -43,6 +43,7 @@ export function FooterRelatedLogosSection() {
 
   const rows = useMemo(() => listQuery.data ?? [], [listQuery.data])
   const [editing, setEditing] = useState<FooterRelatedLogo | null>(null)
+  const inFlightRef = useRef(false)
 
   const handleRowsReorder = useCallback(
     (reordered: FooterRelatedLogo[]) => {
@@ -72,7 +73,8 @@ export function FooterRelatedLogosSection() {
 
   const handleSubmit = useCallback(
     async (values: RelatedLogoFormValues) => {
-      if (!editing) return
+      if (!editing || inFlightRef.current || saveMutation.isPending) return
+      inFlightRef.current = true
       try {
         await saveMutation.mutateAsync({
           id: editing.id,
@@ -90,9 +92,12 @@ export function FooterRelatedLogosSection() {
         showSaveCompletedAlert()
       } catch (error) {
         showAlert(footerRelatedLogoSaveFailureAlert(error))
+        await listQuery.refetch()
+      } finally {
+        inFlightRef.current = false
       }
     },
-    [editing, saveMutation, showAlert]
+    [editing, listQuery, saveMutation, showAlert]
   )
 
   const columns = useMemo<ColumnsType<FooterRelatedLogo>>(
@@ -214,7 +219,9 @@ export function FooterRelatedLogosSection() {
         open={Boolean(editing)}
         initial={editing}
         confirmLoading={saveMutation.isPending}
-        onCancel={() => setEditing(null)}
+        onCancel={() => {
+          if (!inFlightRef.current) setEditing(null)
+        }}
         onSubmit={values => {
           void handleSubmit(values)
         }}

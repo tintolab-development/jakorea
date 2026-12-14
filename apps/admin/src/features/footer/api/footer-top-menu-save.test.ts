@@ -41,10 +41,8 @@ describe('saveFooterTopMenusService baselineRows', () => {
   })
 
   it('baselineRows가 있으면 캐시/GET 없이 스냅샷 version으로 PUT한다', async () => {
-    const cached = BASELINE.map(row => ({ ...row, version: row.version + 100 }))
     await saveFooterTopMenusService({
       patches: [{ id: 'footer-menu-terms', linkUrl: 'https://changed.test' }],
-      cachedRows: cached,
       baselineRows: BASELINE,
     })
 

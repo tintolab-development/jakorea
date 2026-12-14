@@ -30,11 +30,11 @@ export async function getFooterAdminService(): Promise<FooterAdminDoc> {
   return mapFooterAdminResponseToDomain(await siteApi().get12())
 }
 
-async function resolveCurrentMenus(cached?: FooterTopMenu[]): Promise<FooterTopMenu[]> {
-  if (cached && cached.length === 7) {
-    return [...cached].sort((a, b) => a.sortOrder - b.sortOrder)
+function requireMenuSnapshot(rows: FooterTopMenu[]): FooterTopMenu[] {
+  if (rows.length !== 7 || new Set(rows.map(row => row.id)).size !== 7) {
+    throw new Error('Footer menus require a complete seven-row snapshot')
   }
-  return (await getFooterAdminService()).topMenus
+  return [...rows].sort((a, b) => a.sortOrder - b.sortOrder)
 }
 
 async function resolveCurrentPartners(cached?: FooterRelatedLogo[]): Promise<FooterRelatedLogo[]> {
@@ -82,9 +82,9 @@ export async function listFooterTopMenusService(): Promise<FooterTopMenu[]> {
 
 export async function reorderFooterTopMenusService(
   orderedIds: string[],
-  cachedRows?: FooterTopMenu[],
+  baselineRows: FooterTopMenu[],
 ): Promise<FooterTopMenu[]> {
-  const current = await resolveCurrentMenus(cachedRows)
+  const current = requireMenuSnapshot(baselineRows)
   const next = orderMenusByIds(current, orderedIds)
   const updated = await siteApi().updateMenus(toFooterMenusUpdateRequest(next))
   return mapFooterMenusToDomain(updated)
@@ -93,9 +93,9 @@ export async function reorderFooterTopMenusService(
 export async function setFooterTopMenuActiveService(
   id: string,
   isActive: boolean,
-  cachedRows?: FooterTopMenu[],
+  baselineRows: FooterTopMenu[],
 ): Promise<FooterTopMenu[]> {
-  const current = await resolveCurrentMenus(cachedRows)
+  const current = requireMenuSnapshot(baselineRows)
   const index = current.findIndex(row => row.id === id)
   if (index < 0) throw new Error(`Footer top menu not found: ${id}`)
   const next = [...current]
@@ -106,23 +106,14 @@ export async function setFooterTopMenuActiveService(
 
 export type SaveFooterTopMenusOptions = {
   patches: FooterTopMenuPatch[]
-  cachedRows?: FooterTopMenu[]
-  /** 링크 일괄 저장 시 편집 시작 7행 스냅샷(version·내부 링크 보존) */
-  baselineRows?: FooterTopMenu[]
+  /** 링크 일괄 저장 시 편집 기준 7행 스냅샷(version·내부 링크 보존) */
+  baselineRows: FooterTopMenu[]
 }
 
 export async function saveFooterTopMenusService(
-  input: SaveFooterTopMenusOptions | FooterTopMenuPatch[],
-  cachedRowsLegacy?: FooterTopMenu[],
+  { patches, baselineRows }: SaveFooterTopMenusOptions,
 ): Promise<FooterTopMenu[]> {
-  const options: SaveFooterTopMenusOptions = Array.isArray(input)
-    ? { patches: input, cachedRows: cachedRowsLegacy }
-    : input
-  const { patches, cachedRows, baselineRows } = options
-  const base =
-    baselineRows && baselineRows.length === 7
-      ? baselineRows
-      : await resolveCurrentMenus(cachedRows)
+  const base = requireMenuSnapshot(baselineRows)
   const patchMap = new Map(patches.map(p => [p.id, p]))
   const next = base.map(row => {
     const patch = patchMap.get(row.id)
@@ -146,9 +137,6 @@ async function resolveOrgLogoAssetId(input: FooterOrgInfoSaveInput): Promise<num
   }
   if (input.logoAssetId != null) {
     return input.logoAssetId
-  }
-  if (input.logoUrl.trim()) {
-    throw new Error('기관 로고는 필수입니다. 이미지를 등록해 주세요.')
   }
   throw new Error('기관 로고는 필수입니다. 이미지를 등록해 주세요.')
 }

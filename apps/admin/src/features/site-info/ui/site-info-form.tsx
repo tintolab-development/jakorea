@@ -266,6 +266,7 @@ function ImageEditField({
 export function SiteInfoFormCard({ data }: Props) {
   const { showAlert } = useCmsAlert()
   const saveMutation = useSaveSiteInfo()
+  const inFlightRef = useRef(false)
   const [isEditing, setIsEditing] = useState(false)
   const [draft, setDraft] = useState<DraftState>(() => cloneInfo(data))
   const [nameError, setNameError] = useState<string | undefined>()
@@ -284,6 +285,7 @@ export function SiteInfoFormCard({ data }: Props) {
   }, [data])
 
   const handleCancel = useCallback(() => {
+    if (inFlightRef.current) return
     textDraftRef.current = { siteName: data.siteName, siteDescription: data.siteDescription }
     setDraft(cloneInfo(data))
     setNameError(undefined)
@@ -303,7 +305,7 @@ export function SiteInfoFormCard({ data }: Props) {
   }, [])
 
   const handleSave = useCallback(async () => {
-    if (saveMutation.isPending) return
+    if (inFlightRef.current || saveMutation.isPending) return
     const siteName = textDraftRef.current.siteName
     const siteDescription = textDraftRef.current.siteDescription
     if (!siteName.trim()) {
@@ -322,6 +324,7 @@ export function SiteInfoFormCard({ data }: Props) {
       return
     }
     setNameError(undefined)
+    inFlightRef.current = true
     try {
       await saveMutation.mutateAsync(toSaveInput({ ...draft, siteName, siteDescription }))
       setIsEditing(false)
@@ -338,6 +341,8 @@ export function SiteInfoFormCard({ data }: Props) {
           content: '사이트 정보 저장에 실패했습니다. 다시 시도해 주세요.',
         },
       )
+    } finally {
+      inFlightRef.current = false
     }
   }, [draft, saveMutation, showAlert])
 

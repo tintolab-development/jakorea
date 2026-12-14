@@ -87,6 +87,7 @@ export function ParticipateLinksFormCard({ data }: Props) {
   const [isEditing, setIsEditing] = useState(false)
   const [draft, setDraft] = useState<Draft>(() => cloneDraft(data))
   const editSnapshotRef = useRef<ParticipateMenuLinks | null>(null)
+  const inFlightRef = useRef(false)
 
   useEffect(() => {
     if (isEditing) return
@@ -100,15 +101,17 @@ export function ParticipateLinksFormCard({ data }: Props) {
   }, [data])
 
   const handleCancel = useCallback(() => {
+    if (inFlightRef.current) return
     editSnapshotRef.current = null
     setDraft(cloneDraft(data))
     setIsEditing(false)
   }, [data])
 
   const handleSave = useCallback(async () => {
-    if (saveMutation.isPending) return
+    if (inFlightRef.current || saveMutation.isPending) return
     const snapshot = editSnapshotRef.current
     if (!snapshot) return
+    inFlightRef.current = true
     try {
       await saveMutation.mutateAsync(
         buildParticipateMenuLinksSavePayload(snapshot, draft),
@@ -124,7 +127,9 @@ export function ParticipateLinksFormCard({ data }: Props) {
           content: '메뉴 연결 링크 저장에 실패했습니다. 다시 시도해 주세요.',
         },
       )
-      void queryClient.invalidateQueries({ queryKey: participateQueryKeys.all })
+      await queryClient.invalidateQueries({ queryKey: participateQueryKeys.all })
+    } finally {
+      inFlightRef.current = false
     }
   }, [draft, queryClient, saveMutation, showAlert])
 
@@ -156,6 +161,7 @@ export function ParticipateLinksFormCard({ data }: Props) {
                 size="medium"
                 type="button"
                 loading={saveMutation.isPending}
+                disabled={saveMutation.isPending}
                 onClick={() => {
                   void handleSave()
                 }} >
