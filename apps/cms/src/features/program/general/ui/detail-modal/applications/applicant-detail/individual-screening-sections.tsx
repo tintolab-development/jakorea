@@ -10,14 +10,13 @@ import {
 import { openPortal1365Main } from '@/shared/constants/external-urls'
 import '@/features/program/general/ui/detail-modal/applications/volunteer-screening/detail.css'
 
+/** 1365 ID가 없어도(「-」) 바로가기는 항상 노출 — 회원 상세와 같은 `- | [1365 바로가기]` */
 export function IndividualApplicantId1365Cell({ id1365 }: { id1365: string }) {
-  if (!id1365.trim() || id1365 === '-') {
-    return <>-</>
-  }
+  const label = id1365.trim() || '-'
 
   return (
     <span className="general-volunteer-applicant-basic-info__id1365-cell">
-      <span>{id1365}</span>
+      <span>{label}</span>
       <DetailInfoForm.InputsSeparator />
       <CmsButton variant="secondary" type="button" size="h32" onClick={openPortal1365Main}>
         1365 바로가기
