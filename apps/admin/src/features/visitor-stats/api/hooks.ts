@@ -33,7 +33,8 @@ export function useVisitorStats(query: VisitorStatsQuery) {
     queryKey: visitorStatsQueryKeys.stats(dataSource, query),
     queryFn: () => getVisitorStatsService(query, metadataQuery.data!),
     enabled: Boolean(metadataQuery.data),
-    staleTime: dataSource === 'remote' ? 30_000 : Number.POSITIVE_INFINITY,
+    // 검색 조건을 재선택해도 원격 통계는 최신 값을 조회한다.
+    staleTime: dataSource === 'remote' ? 0 : Number.POSITIVE_INFINITY,
     retry: dataSource === 'remote' ? 1 : false,
   })
 }

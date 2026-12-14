@@ -143,6 +143,7 @@ export function MenuViewsStatsPage() {
   })
 
   const statsQuery = useMenuViewStats(appliedPeriod)
+  const { refetch: refetchStats } = statsQuery
 
   const canSearch = isCompletePeriod(pendingFilters.periodRange)
 
@@ -174,8 +175,14 @@ export function MenuViewsStatsPage() {
       })
       return
     }
-    applySearch()
-  }, [applySearch, canSearch, showAlert])
+    const [from, to] = pendingFilters.periodRange ?? []
+    if (appliedPeriod && from?.format('YYYY-MM-DD') === appliedPeriod.from &&
+      to?.format('YYYY-MM-DD') === appliedPeriod.to) {
+      void refetchStats({ cancelRefetch: false })
+    } else {
+      applySearch()
+    }
+  }, [applySearch, canSearch, showAlert, pendingFilters.periodRange, appliedPeriod, refetchStats])
 
   const handleTabChange = useCallback(
     (key: MenuViewTabId) => {
@@ -191,8 +198,9 @@ export function MenuViewsStatsPage() {
         },
         { replace: true }
       )
+      if (appliedPeriod) void refetchStats({ cancelRefetch: false })
     },
-    [setSearchParams]
+    [setSearchParams, appliedPeriod, refetchStats]
   )
 
   const sections = statsQuery.data?.sectionsByTab[activeTab] ?? []

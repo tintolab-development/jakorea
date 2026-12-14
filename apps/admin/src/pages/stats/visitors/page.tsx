@@ -11,6 +11,7 @@ import {
 } from '@/entities/visitor-stats/model/types'
 import { useVisitorStats, useVisitorStatsFilterOptions } from '@/features/visitor-stats/api/hooks'
 import { defaultVisitorDayRange } from '@/features/visitor-stats/lib/default-day-range'
+import { visitorStatsQueryKeys } from '@/features/visitor-stats/api/query-keys'
 import {
   VisitorStatsFilterCard,
   type VisitorStatsPendingFilters,
@@ -62,6 +63,7 @@ export function VisitorsStatsPage() {
   const [applied, setApplied] = useState<VisitorStatsQuery>(DEFAULT_APPLIED)
 
   const statsQuery = useVisitorStats(applied)
+  const { refetch: refetchStats } = statsQuery
 
   const yearOptions = useMemo<CmsSelectMultipleOption[]>(
     () => filterOptions.years.map(y => ({ value: y, label: y })),
@@ -89,14 +91,22 @@ export function VisitorsStatsPage() {
       ? { ...pending, ...defaultVisitorDayRange() }
       : pending
     if (filters !== pending) setPending(filters)
-    setApplied({
+    const next: VisitorStatsQuery = {
       unit,
       years: [...filters.years],
       months: [...filters.months],
       from: filters.from,
       to: filters.to,
-    })
-  }, [pending, unit, showAlert])
+    }
+    const sameQuery =
+      JSON.stringify(visitorStatsQueryKeys.stats('remote', next)) ===
+      JSON.stringify(visitorStatsQueryKeys.stats('remote', applied))
+    if (sameQuery && !filterOptions.isLoading && !filterOptions.isError) {
+      void refetchStats({ cancelRefetch: false })
+    } else {
+      setApplied(next)
+    }
+  }, [pending, unit, showAlert, applied, filterOptions.isLoading, filterOptions.isError, refetchStats])
 
   const handleTabChange = useCallback((next: VisitorStatsUnit) => {
     const filters = next === 'day'
