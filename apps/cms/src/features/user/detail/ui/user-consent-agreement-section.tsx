@@ -80,7 +80,7 @@ export interface UserConsentAgreementSectionProps {
 }
 
 const DEFAULT_CAPTION =
-  '초상권 및 교육진행자 관련 동의서에 동의하지 않은 경우 프로그램 신청·참여 또는 교육진행자 활동이 제한될 수 있습니다. 마케팅 정보 수신 동의 여부는 서비스 이용과 무관합니다.'
+  '각 항목의 동의 현황과 해당 일시를 확인할 수 있으며, 미동의 항목은 일시가 표시되지 않습니다.'
 
 export function resolveUserConsentAgreementPreset(
   user: Pick<User, 'role' | 'instructorMemberProfile' | 'affiliatedSchoolUserId'>
