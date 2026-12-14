@@ -8,6 +8,7 @@
  * - 계좌번호는 마스킹 응답값만 쓴다.
  */
 import dayjs from 'dayjs'
+import { formatAsiaSeoulYymmdd } from '@/features/settlement-management/api/account-payments/settlement-form-download'
 import type {
   Line,
   SettlementApplicationDocumentResponse,
@@ -123,6 +124,7 @@ export function buildReceiptSettlementDocumentFileName(
 ): string {
   const name = text(document.basicInfo?.name)
   const submitted = document.submittedAt ? dayjs(document.submittedAt) : null
-  const date = submitted?.isValid() ? submitted.format('YYMMDD') : ''
-  return ['[JA Korea] 정산 신청서', name, date].filter(Boolean).join('_')
+  // 제출일(서울 기준). 없으면 날짜를 지어내지 않고 뺀다.
+  const date = submitted?.isValid() ? formatAsiaSeoulYymmdd(submitted.toDate()) : ''
+  return ['[JA Korea] 정산 신청서', name.replace(/[/\\]/g, ','), date].filter(Boolean).join('_')
 }

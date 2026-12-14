@@ -130,7 +130,7 @@ export function useInstitutionAssignmentTabModel({
     accessLog: { downloadKind: 'PROGRAM_INSTITUTION_ASSIGNMENT_EXPORT', containedPiiTypes: ['NAME'] },
     columns: ASSIGNMENT_EXCEL_COLUMNS,
     data: excelRows,
-    filename: `${detail.institutionName}_교육_배정_및_진행_현황`,
+    filename: `${detail.institutionName}_교육 배정 및 진행 현황`,
   })
 
   return {

@@ -336,7 +336,7 @@ export function UjatEducationProgressVolunteerAssignmentProgressTab({
     accessLog: { downloadKind: 'PROGRAM_PERSON_ASSIGNMENT_EXPORT', containedPiiTypes: ['NAME'] },
     columns: ASSIGNMENT_PROGRESS_EXPORT_COLUMNS,
     data: exportRows,
-    filename: '교육_배정_및_진행_현황',
+    filename: '교육 배정 및 진행 현황',
     selectedRowKeys,
   })
 

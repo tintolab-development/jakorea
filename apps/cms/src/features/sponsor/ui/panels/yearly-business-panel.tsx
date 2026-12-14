@@ -217,7 +217,7 @@ export function YearlyBusinessPanel({
     accessLog: { downloadKind: 'SPONSOR_DONATION_EXPORT', containedPiiTypes: [] },
     columns: excelColumns,
     data: tableRows,
-    filename: '연도별_후원금',
+    filename: '연도별 후원금',
   })
 
   return (

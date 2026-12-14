@@ -79,5 +79,5 @@ export function resolveSchoolDetailAttendanceWorkbookFilename(schoolName?: strin
 }
 
 function sanitizeAttendanceExcelFilename(value: string): string {
-  return value.replace(/[\\/:*?"<>|]/g, '').trim()
+  return value.replace(/[/\\]/g, ',').replace(/[:*?"<>|]/g, '').trim()
 }

@@ -41,6 +41,6 @@ export function buildProgressAttendanceSessionExcelRows(
 }
 
 export function resolveProgressAttendanceSessionExcelFilename(sessionTitle: string): string {
-  const sanitized = sessionTitle.replace(/[\\/:*?"<>|]/g, '_').trim()
+  const sanitized = sessionTitle.replace(/[/\\]/g, ',').replace(/[:*?"<>|]/g, '_').trim()
   return `출석관리_${sanitized}`
 }

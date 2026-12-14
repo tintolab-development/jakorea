@@ -56,7 +56,6 @@ import './member-consent-document-view-modal.css'
 
 const MEMBER_CONSENT_VIEW_MODAL_Z_INDEX = 1200
 const REVEAL_REASON_MODAL_Z_INDEX = 1300
-const DEFAULT_CRIME_DOWNLOAD_FILENAME = '성범죄_경력조회_동의서.pdf'
 const NO_SUBMITTED_CONSENT_MESSAGE = '제출된 동의서를 불러올 수 없습니다.'
 const CRIME_SNAPSHOT_UNAVAILABLE_MESSAGE =
   '제출된 성범죄 경력조회 동의서 원본을 불러올 수 없습니다.'
@@ -448,9 +447,14 @@ function resolveConsentFileDownloadKind(consentType: string | undefined): Protec
   }
 }
 
+/** 동의서 다운로드 기본 이름(확장자 제외) — `{문서명}_{대상자명}`, 대상자명이 없으면 문서명만 */
+function consentDownloadBaseName(title: string, memberName: string | undefined): string {
+  return memberName ? `${title}_${memberName}` : title
+}
+
 /** 다운로드 파일명 — 암호 걸린 PDF, 이미지 원본은 AES ZIP */
-function consentFileDownloadName(modalTitle: string, blob: Blob): string {
-  const base = modalTitle.trim() || '동의서'
+function consentFileDownloadName(modalTitle: string, blob: Blob, memberName: string | undefined): string {
+  const base = consentDownloadBaseName(modalTitle.trim() || '동의서', memberName)
   const type = blob.type.toLowerCase()
   if (type.includes('zip')) return `${base}.zip`
   return `${base}.pdf`
@@ -479,6 +483,7 @@ export function MemberConsentDocumentViewModal({
   isProgramOwner,
   onClose,
 }: MemberConsentDocumentViewModalProps) {
+  const memberName = memberUser?.name?.trim() || undefined
   const mutation = useConsentFilledDocumentMutation()
   const { showAlert } = useCmsAlert()
   const { runProtectedDownload, filePasswordModal } = useProtectedFileDownload()
@@ -819,7 +824,7 @@ export function MemberConsentDocumentViewModal({
             reason: MEMBER_CONSENT_VIEW_AUTO_PRIVACY_REASON,
             password,
           })
-          await downloadBlob(blob, consentFileDownloadName(modalTitle, blob))
+          await downloadBlob(blob, consentFileDownloadName(modalTitle, blob, memberName))
         } catch (error) {
           showAlert({
             title: '안내',
@@ -833,6 +838,7 @@ export function MemberConsentDocumentViewModal({
     canDownloadSensitiveFile,
     consentType,
     fileSource?.downloadEndpoint,
+    memberName,
     modalTitle,
     runProtectedDownload,
     showAlert,
@@ -840,7 +846,9 @@ export function MemberConsentDocumentViewModal({
 
   const handleCrimeProtectedDownload = useCallback(() => {
     if (!canDownloadSensitiveFile || memberId == null || !consentType?.trim()) return
-    const filename = filled?.evidenceOriginalFileName?.trim() || DEFAULT_CRIME_DOWNLOAD_FILENAME
+    const filename =
+      filled?.evidenceOriginalFileName?.trim() ||
+      `${consentDownloadBaseName(modalTitle.trim() || '성범죄 경력조회 동의서', memberName)}.pdf`
     runProtectedDownload({
       kind: 'SEX_OFFENSE_CONSENT',
       zIndex: REVEAL_REASON_MODAL_Z_INDEX + 20,
@@ -873,6 +881,8 @@ export function MemberConsentDocumentViewModal({
     consentType,
     filled,
     memberId,
+    memberName,
+    modalTitle,
     runProtectedDownload,
     showAlert,
   ])
@@ -881,7 +891,7 @@ export function MemberConsentDocumentViewModal({
     if (!canDownloadSensitiveFile || filled == null) return
     const filename =
       filled.evidenceOriginalFileName?.trim() ||
-      `${modalTitle.trim() || '행정정보_공동이용_동의서'}.pdf`
+      `${consentDownloadBaseName(modalTitle.trim() || '행정정보 공동이용 동의서', memberName)}.pdf`
     runProtectedDownload({
       kind: 'ADMINISTRATIVE_INFO_CONSENT',
       zIndex: REVEAL_REASON_MODAL_Z_INDEX + 20,
@@ -905,7 +915,7 @@ export function MemberConsentDocumentViewModal({
         }
       },
     })
-  }, [canDownloadSensitiveFile, filled, modalTitle, runProtectedDownload, showAlert])
+  }, [canDownloadSensitiveFile, filled, memberName, modalTitle, runProtectedDownload, showAlert])
 
   const reasonModal = reasonOpen ? (
     <UserPersonalInfoRevealConfirmModal
@@ -976,7 +986,10 @@ export function MemberConsentDocumentViewModal({
           modalTitle={modalTitle}
           objectUrl={null}
           mimeType={null}
-          fileName={filled?.evidenceOriginalFileName?.trim() || DEFAULT_CRIME_DOWNLOAD_FILENAME}
+          fileName={
+            filled?.evidenceOriginalFileName?.trim() ||
+            `${consentDownloadBaseName(modalTitle.trim() || '성범죄 경력조회 동의서', memberName)}.pdf`
+          }
           isLoading={isLoading}
           loadFailed={loadFailed || remoteUnavailable}
           emptyMessage={CRIME_SNAPSHOT_UNAVAILABLE_MESSAGE}

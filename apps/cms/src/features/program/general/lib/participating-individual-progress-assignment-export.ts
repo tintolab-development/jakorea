@@ -39,6 +39,6 @@ export function buildProgressAssignmentSessionExcelRows(
 }
 
 export function resolveProgressAssignmentSessionExcelFilename(sessionTitle: string): string {
-  const sanitized = sessionTitle.replace(/[\\/:*?"<>|]/g, '_').trim()
+  const sanitized = sessionTitle.replace(/[/\\]/g, ',').replace(/[:*?"<>|]/g, '_').trim()
   return `과제관리_${sanitized}`
 }

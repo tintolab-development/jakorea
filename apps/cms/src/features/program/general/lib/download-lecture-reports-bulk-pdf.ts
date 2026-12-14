@@ -17,7 +17,7 @@ export function filterLectureReportBulkPdfRows<
 }
 
 export function normalizeLectureReportPdfFileName(fileName: string): string {
-  const sanitized = fileName.replace(/[\\/:*?"<>|]+/g, '_').trim() || '강의보고서'
+  const sanitized = fileName.replace(/[/\\]/g, ',').replace(/[:*?"<>|]+/g, '_').trim() || '강의보고서'
   return sanitized.toLowerCase().endsWith('.pdf') ? sanitized : `${sanitized}.pdf`
 }
 
