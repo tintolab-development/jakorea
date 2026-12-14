@@ -204,8 +204,18 @@ export const INSTRUCTOR_ROLE_LABELS: Record<InstructorRoleKey, string> = {
   assistant: '일반 강사',
 }
 
-/** 강의 출석 내역 모달: 회차별 출석 상태 (명세: docs/design/lecture-attendance-modal-spec.md) */
-export type LectureAttendanceStatusKey = 'attended' | 'absent' | 'late' | 'excused' | 'not_held'
+/**
+ * 강의 출석 내역 모달: 회차별 출석 상태 (명세: docs/design/lecture-attendance-modal-spec.md)
+ * `not_recorded` — 강의는 끝났으나 출결 기록 없음(BE `NOT_RECORDED`). 시안 출석 현황 미기록 「-」.
+ * 진행 회차에는 포함, 출석 건수에는 미포함.
+ */
+export type LectureAttendanceStatusKey =
+  | 'attended'
+  | 'absent'
+  | 'late'
+  | 'excused'
+  | 'not_held'
+  | 'not_recorded'
 
 export interface LectureAttendanceSession {
   /**
@@ -245,6 +255,7 @@ export const LECTURE_ATTENDANCE_STATUS_LABELS: Record<LectureAttendanceStatusKey
   late: '지각',
   excused: '사유 불참',
   not_held: '강의 미진행',
+  not_recorded: '-',
 }
 
 /** 과제·설문 제출 내역 모달: 팀 역할 (팀장 1명 제한은 UI에서 전환 시 처리) */

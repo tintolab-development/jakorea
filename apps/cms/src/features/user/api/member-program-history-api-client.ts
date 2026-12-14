@@ -18,7 +18,11 @@ import {
 const membersApi = getJAKoreaCMSBackendAPIMembersSubset()
 
 export interface MemberLectureAttendanceSessionResponse {
-  roundNumber?: number
+  /** 회차 번호. 사전교육은 0 */
+  roundNumber?: number | null
+  /** 출석 정정 행 식별용 schedule PK */
+  scheduleId?: number | null
+  /** ATTENDED · ABSENT · LATE · EXCUSED · NOT_HELD · NOT_RECORDED · WITHDRAWN */
   status?: string
 }
 
