@@ -31,16 +31,58 @@ export function resolvePortalConsentPreviewSource(input: {
   consentType?: string
   documentId?: number | null
   signupFilledDocumentAvailable?: boolean | null
+  agreed?: boolean
 }): PortalConsentPreviewSource {
-  if (hasValidConsentDocumentId(input.documentId)) return 'document'
+  const hasDocument = hasValidConsentDocumentId(input.documentId)
+  if (hasDocument && input.agreed !== false) return 'document'
   if (readSignupFilledDocumentAvailable(input.consentType, input.signupFilledDocumentAvailable)) {
     return 'signup-filled'
   }
+  if (hasDocument && input.agreed === true) return 'document'
   return 'unavailable'
+}
+
+/** 철회·만료·최초 미동의는 가입 작성본이 있어도 열람하지 않는다. */
+export function isPortalConsentFilledViewBlocked(input: {
+  status?: string
+  expired?: boolean
+}): boolean {
+  const status = (input.status ?? '').trim().toUpperCase()
+  if (input.expired === true || status === 'EXPIRED' || status === 'WITHDRAWN') return true
+  if (status === 'NOT_AGREED' || status === 'NOT_APPLICABLE') return true
+  return false
+}
+
+/**
+ * 전자서명 문서는 기존처럼 동의 상태에서만 연다.
+ * 가입 작성본은 동의 효력(agreed/reconsent)과 분리하되 철회·만료·최초 미동의는 막는다.
+ */
+export function canViewPortalConsentDocument(input: {
+  consentType?: string
+  documentId?: number | null
+  signupFilledDocumentAvailable?: boolean | null
+  agreed?: boolean
+  status?: string
+  expired?: boolean
+}): boolean {
+  if (isPortalConsentFilledViewBlocked(input)) return false
+  return resolvePortalConsentPreviewSource(input) !== 'unavailable'
 }
 
 export function isPortraitConsentContentUnavailable(error: unknown): boolean {
   if (readApiErrorCode(error) === PORTRAIT_CONSENT_CONTENT_UNAVAILABLE_CODE) return true
   if (!isAxiosError(error)) return false
   return error.response?.status === 410
+}
+
+/** 가입 작성본 GET 본문. templateCode + 실제 WritingFormDraft schemaJson 이 있어야 유효하다. */
+export function isValidPortalSignupFilledDocument(payload: unknown): boolean {
+  if (payload == null || typeof payload !== 'object' || Array.isArray(payload)) return false
+  const rec = payload as { templateCode?: unknown; schemaJson?: unknown }
+  const templateCode = typeof rec.templateCode === 'string' ? rec.templateCode.trim() : ''
+  if (!templateCode) return false
+  const schema = rec.schemaJson
+  if (schema == null || typeof schema !== 'object' || Array.isArray(schema)) return false
+  const paragraphs = (schema as { paragraphs?: unknown }).paragraphs
+  return Array.isArray(paragraphs) && paragraphs.length > 0
 }

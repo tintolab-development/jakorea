@@ -406,6 +406,7 @@ describe('member detail consent file view (signed PDF · uploaded original)', ()
       consentRecordId: 12,
       memberId: 701,
       consentType: 'PORTRAIT_RIGHTS',
+      templateCode: 'agreement-portrait',
       schemaJson: writingFormDraftToSchemaJson(draft),
     })
     renderModal({
@@ -418,6 +419,7 @@ describe('member detail consent file view (signed PDF · uploaded original)', ()
       signupFilledDocumentAvailable: true,
       signedPdfAvailable: false,
       originalAvailable: false,
+      memberUser: { name: 'CURRENT_MEMBER_NAME_XYZ' },
     })
     await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1))
     expect(mutateAsync.mock.calls[0]?.[0]).toMatchObject({
@@ -428,8 +430,132 @@ describe('member detail consent file view (signed PDF · uploaded original)', ()
         '/api/admin/users/701/consent-records/PORTRAIT_RIGHTS/filled-document?consentRecordId=12',
     })
     await waitFor(() => expect(document.body.textContent).toContain(marker))
+    expect(document.body.textContent).not.toContain('CURRENT_MEMBER_NAME_XYZ')
     expect(fetchConsentDocumentViewBlobRemote).not.toHaveBeenCalled()
     expect(loadConsentSignedSignatureBlobRemote).not.toHaveBeenCalled()
+  })
+
+  it('does not apply a previous filled-document response after the modal is closed and reopened', async () => {
+    const firstDraft = createAgreementPortraitDraft()
+    const secondDraft = createAgreementPortraitDraft()
+    const explainerOf = (draft: ReturnType<typeof createAgreementPortraitDraft>, marker: string) => {
+      const explainer = draft.paragraphs.find(
+        p => p.kind === 'single_item' && p.variant === 'agreement_explanation_text'
+      )
+      if (explainer?.kind === 'single_item' && explainer.variant === 'agreement_explanation_text') {
+        explainer.bodyText = marker
+      }
+    }
+    explainerOf(firstDraft, 'FIRST_SIGNUP_FILLED')
+    explainerOf(secondDraft, 'SECOND_SIGNUP_FILLED')
+    let resolveFirst: (value: unknown) => void = () => undefined
+    mutateAsync.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          resolveFirst = resolve
+        })
+    )
+    mutateAsync.mockResolvedValueOnce({
+      schemaJson: writingFormDraftToSchemaJson(secondDraft),
+      templateCode: 'agreement-portrait',
+    })
+    const first = renderModal({
+      templateId: 'agreement-portrait',
+      consentType: 'PORTRAIT_RIGHTS',
+      filledDocumentAvailable: true,
+      filledDocumentRevealEndpoint: '/filled?consentRecordId=12',
+      consentRecordId: 12,
+      signupFilledDocumentAvailable: true,
+      signedPdfAvailable: false,
+      originalAvailable: false,
+    })
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1))
+    first.unmount()
+    renderModal({
+      templateId: 'agreement-portrait',
+      consentType: 'PORTRAIT_RIGHTS',
+      filledDocumentAvailable: true,
+      filledDocumentRevealEndpoint: '/filled?consentRecordId=12',
+      consentRecordId: 12,
+      signupFilledDocumentAvailable: true,
+      signedPdfAvailable: false,
+      originalAvailable: false,
+    })
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(2))
+    resolveFirst({
+      schemaJson: writingFormDraftToSchemaJson(firstDraft),
+      templateCode: 'agreement-portrait',
+    })
+    await waitFor(() => expect(document.body.textContent).toContain('SECOND_SIGNUP_FILLED'))
+    expect(document.body.textContent).not.toContain('FIRST_SIGNUP_FILLED')
+  })
+
+  it('does not apply the previous member filled document after memberId changes', async () => {
+    const firstDraft = createAgreementPortraitDraft()
+    const secondDraft = createAgreementPortraitDraft()
+    const explainerOf = (draft: ReturnType<typeof createAgreementPortraitDraft>, marker: string) => {
+      const explainer = draft.paragraphs.find(
+        p => p.kind === 'single_item' && p.variant === 'agreement_explanation_text'
+      )
+      if (explainer?.kind === 'single_item' && explainer.variant === 'agreement_explanation_text') {
+        explainer.bodyText = marker
+      }
+    }
+    explainerOf(firstDraft, 'MEMBER_701_FILLED')
+    explainerOf(secondDraft, 'MEMBER_802_FILLED')
+    let resolveFirst: (value: unknown) => void = () => undefined
+    mutateAsync.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          resolveFirst = resolve
+        })
+    )
+    mutateAsync.mockResolvedValueOnce({
+      schemaJson: writingFormDraftToSchemaJson(secondDraft),
+      templateCode: 'agreement-portrait',
+    })
+    const view = renderModal({
+      templateId: 'agreement-portrait',
+      consentType: 'PORTRAIT_RIGHTS',
+      filledDocumentAvailable: true,
+      filledDocumentRevealEndpoint: '/filled?consentRecordId=12',
+      consentRecordId: 12,
+      signupFilledDocumentAvailable: true,
+      signedPdfAvailable: false,
+      originalAvailable: false,
+      memberId: 701,
+    })
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1))
+    view.rerender(
+      <MemoryRouter>
+        <QueryClientProvider
+          client={new QueryClient({ defaultOptions: { mutations: { retry: false, gcTime: 0 } } })}
+        >
+          <MemberConsentDocumentViewModal
+            open
+            memberId={802}
+            templateId="agreement-portrait"
+            membersRemote
+            modalTitle="Mock consent"
+            onClose={vi.fn()}
+            consentType="PORTRAIT_RIGHTS"
+            filledDocumentAvailable
+            filledDocumentRevealEndpoint="/filled?consentRecordId=12"
+            consentRecordId={12}
+            signupFilledDocumentAvailable
+            signedPdfAvailable={false}
+            originalAvailable={false}
+          />
+        </QueryClientProvider>
+      </MemoryRouter>
+    )
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(2))
+    resolveFirst({
+      schemaJson: writingFormDraftToSchemaJson(firstDraft),
+      templateCode: 'agreement-portrait',
+    })
+    await waitFor(() => expect(document.body.textContent).toContain('MEMBER_802_FILLED'))
+    expect(document.body.textContent).not.toContain('MEMBER_701_FILLED')
   })
 
   it('does not request anything and shows the existing empty message when no file is available', async () => {

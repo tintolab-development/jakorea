@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   isPortraitSignupFilledDocumentViewable,
+  isPortraitSignupFilledViewBlocked,
   readSignupFilledDocumentAvailable,
   shouldUseMemberConsentFileViewMode,
 } from './portrait-signup-filled-document'
@@ -13,6 +14,18 @@ describe('readSignupFilledDocumentAvailable', () => {
     expect(readSignupFilledDocumentAvailable('PORTRAIT_RIGHTS', undefined)).toBe(false)
     expect(readSignupFilledDocumentAvailable('PAYMENT_STATEMENT_CONSENT', true)).toBe(false)
     expect(readSignupFilledDocumentAvailable(undefined, true)).toBe(false)
+  })
+})
+
+describe('isPortraitSignupFilledViewBlocked', () => {
+  it('blocks withdrawn, expired, and initial not-agreed', () => {
+    expect(isPortraitSignupFilledViewBlocked({ status: 'WITHDRAWN' })).toBe(true)
+    expect(isPortraitSignupFilledViewBlocked({ status: 'EXPIRED' })).toBe(true)
+    expect(isPortraitSignupFilledViewBlocked({ expired: true })).toBe(true)
+    expect(isPortraitSignupFilledViewBlocked({ status: 'NOT_AGREED' })).toBe(true)
+    expect(isPortraitSignupFilledViewBlocked({ status: 'POLICY_UPDATED' })).toBe(false)
+    expect(isPortraitSignupFilledViewBlocked({ status: 'SIGNATURE_REQUIRED' })).toBe(false)
+    expect(isPortraitSignupFilledViewBlocked({ status: 'SIGNED' })).toBe(false)
   })
 })
 

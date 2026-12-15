@@ -36,4 +36,6 @@ export interface MemberPortalConsentSummary {
   withdrawBlocked?: boolean;
   /** withdrawBlocked=true일 때의 사유 코드. 현재 값은 PORTAL_CONSENT_WITHDRAWAL_ACTIVE_PROGRAM_EXISTS 하나이며, false이면 null. */
   withdrawBlockedReason?: string | null;
+  /** 회원 단위 PORTRAIT_RIGHTS에만 true/false를 반환하고 다른 유형에서는 생략합니다. 프로그램 단위 조회에는 false입니다. 현재 가입 작성본의 메타데이터가 유효한지 표시하며 실제 조회에서 복호화·해시를 검사합니다. 동의 효력·참여 자격·전자서명 PDF와 별개입니다. */
+  signupFilledDocumentAvailable?: boolean | null;
 }

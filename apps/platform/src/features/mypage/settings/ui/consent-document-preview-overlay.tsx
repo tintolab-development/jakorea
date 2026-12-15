@@ -39,7 +39,9 @@ import {
 } from '../lib/split-consent-draft-pages'
 import type { SettingsConsentItem } from '../lib/consent-catalog'
 import {
+  isPortalConsentFilledViewBlocked,
   isPortraitConsentContentUnavailable,
+  isValidPortalSignupFilledDocument,
   resolvePortalConsentPreviewSource,
 } from '../lib/portrait-signup-filled-document'
 import { ConsentDocumentA4Page } from './consent-document-a4-page'
@@ -220,7 +222,7 @@ export function ConsentDocumentPreviewOverlay({
         revokePreviewObjectUrls(previous)
         return []
       })
-      setSubmittedAtRaw(item.agreedAt)
+      setSubmittedAtRaw(item.submittedAt?.trim() || item.agreedAt)
       setPaymentBasicInfo(undefined)
       setSignatureDisplayName('')
       setSignatureImageSrc(previous => {
@@ -247,8 +249,16 @@ export function ConsentDocumentPreviewOverlay({
 
       try {
         let detail: PortalConsentDocumentDetail | null = null
+        let fetchedRemoteDocument = false
         if (isRemoteSession) {
           const previewSource = resolvePortalConsentPreviewSource(item)
+          if (
+            previewSource === 'signup-filled' &&
+            isPortalConsentFilledViewBlocked(item)
+          ) {
+            setLoadFailedAlert(NO_SUBMITTED_DOCUMENT_ALERT)
+            return
+          }
           if (previewSource === 'unavailable') {
             if (fallbackDraft != null && !isCrimeConsentTemplate(templateId)) {
               applyLocalDraftFallback()
@@ -257,19 +267,24 @@ export function ConsentDocumentPreviewOverlay({
             setLoadFailedAlert(NO_SUBMITTED_DOCUMENT_ALERT)
             return
           }
+          fetchedRemoteDocument = true
           if (previewSource === 'signup-filled') {
             const payload = await fetchPortalPortraitSignupFilledDocument(abort.signal)
             if (cancelled) return
+            if (!isValidPortalSignupFilledDocument(payload)) {
+              setLoadFailedAlert(NO_SUBMITTED_DOCUMENT_ALERT)
+              return
+            }
             detail = signupFilledPayloadToDocumentDetail(payload)
             setIsSubmittedDocument(true)
             setIsSignupFilledPreview(true)
-            setSubmittedAtRaw(item.agreedAt)
+            setSubmittedAtRaw(item.submittedAt?.trim() || item.agreedAt)
           } else {
             detail = await fetchPortalConsentDocument(item.documentId!, abort.signal)
             if (cancelled) return
             setIsSubmittedDocument(true)
             setIsSignupFilledPreview(false)
-            setSubmittedAtRaw(detail.signedAt?.trim() || item.agreedAt)
+            setSubmittedAtRaw(detail.signedAt?.trim() || item.submittedAt?.trim() || item.agreedAt)
             setPaymentBasicInfo(readPaymentBasicInfoFromConsentDetail(detail))
             const signature = await loadConsentPreviewSignature({
               signatureFields: detail.signatureFields,
@@ -324,7 +339,11 @@ export function ConsentDocumentPreviewOverlay({
           allowTemplateSeedFallback: !isRemoteSession && fallbackDraft == null,
         })
         if (resolved == null) {
-          if (fallbackDraft != null && !isCrimeConsentTemplate(templateId)) {
+          if (
+            !fetchedRemoteDocument &&
+            fallbackDraft != null &&
+            !isCrimeConsentTemplate(templateId)
+          ) {
             applyLocalDraftFallback()
             return
           }

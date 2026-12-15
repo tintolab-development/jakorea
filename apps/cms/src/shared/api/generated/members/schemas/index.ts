@@ -984,6 +984,8 @@ export * from './memberPortalOrganizationApplicationSnapshot';
 export * from './memberPortalProgramSummary';
 export * from './memberPortalSignatureProfileRequest';
 export * from './memberPortalSignatureProfileResponse';
+export * from './memberPortalSignupPortraitFilledDocument';
+export * from './memberPortalSignupPortraitFilledDocumentSchemaJson';
 export * from './memberPortalSingleUseDownloadResponse';
 export * from './memberPortalTeacherAssignment';
 export * from './memberPortalTeacherAssignmentItem';

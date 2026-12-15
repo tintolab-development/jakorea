@@ -49,6 +49,8 @@ export type SettingsConsentItem = {
    * 참여 자격·동의 상태 계산에 쓰지 않는다.
    */
   signupFilledDocumentAvailable?: boolean
+  /** 서버 agreedAt — 카드 배지와 분리된 제출 당시 일시. 동의 효력이 꺼져도 작성본 미리보기에만 쓴다. */
+  submittedAt?: string
 }
 
 export type BasicConsentAudience = {

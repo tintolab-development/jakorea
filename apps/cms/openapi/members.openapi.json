@@ -48008,6 +48008,11 @@
             "description": "withdrawBlocked=true일 때의 사유 코드. 현재 값은 PORTAL_CONSENT_WITHDRAWAL_ACTIVE_PROGRAM_EXISTS 하나이며, false이면 null.",
             "example": "PORTAL_CONSENT_WITHDRAWAL_ACTIVE_PROGRAM_EXISTS",
             "nullable": true
+          },
+          "signupFilledDocumentAvailable": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "회원 단위 PORTRAIT_RIGHTS에만 true/false를 반환하고 다른 유형에서는 생략합니다. 프로그램 단위 조회에는 false입니다. 현재 가입 작성본의 메타데이터가 유효한지 표시하며 실제 조회에서 복호화·해시를 검사합니다. 동의 효력·참여 자격·전자서명 PDF와 별개입니다."
           }
         }
       },
@@ -48992,6 +48997,11 @@
             "description": "originalAvailable=true일 때만 값이 있다. 민감 파일 relay(POST, 사유·파일 암호 필수, SENSITIVE_FILE_DOWNLOAD).",
             "example": "/api/admin/files/2056932/sensitive-downloads",
             "nullable": true
+          },
+          "signupFilledDocumentAvailable": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "MemberPortalConsentSummary.signupFilledDocumentAvailable과 동일합니다. true이고 filledDocumentAvailable=true이며 filledDocumentRevealEndpoint가 있을 때 기존 관리자 권한·사유 검사를 거쳐 가입 작성본을 조회합니다."
           }
         }
       },
@@ -64380,6 +64390,31 @@
             "format": "int64",
             "minimum": 1,
             "description": "강사 정산 신청서 ID. 지급조서 확인 라인(rowType=SETTLEMENT_APPLICATION)의 settlementApplicationId"
+          }
+        }
+      },
+      "MemberPortalSignupPortraitFilledDocument": {
+        "type": "object",
+        "description": "회원 본인이 가입 당시 제출한 초상권 작성본. 전자서명 PDF나 서명 메타데이터가 아닙니다.",
+        "required": [
+          "templateCode",
+          "schemaJson"
+        ],
+        "properties": {
+          "templateVersionId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "제출 당시 양식 버전 ID. 이전 작성본은 null일 수 있습니다."
+          },
+          "templateCode": {
+            "type": "string",
+            "example": "agreement-portrait"
+          },
+          "schemaJson": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "제출 당시 WritingFormDraft JSON 객체. 최신 양식이나 현재 회원정보로 재구성하지 않습니다."
           }
         }
       }

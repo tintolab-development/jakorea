@@ -6,11 +6,106 @@ import {
   resolveConsentSummaryStatusLabel,
   resolveTermsTypeToConsentLabel,
 } from './map-member-consent-records'
-import { CONSENT_PRESET_SCHEMA } from '@/features/user/detail/ui/user-consent-agreement-section'
 import type { TermsAgreementRow } from '@/shared/api/generated/members/schemas/termsAgreementRow'
+
+type ConsentRowSchema = {
+  rowType: 'single' | 'double'
+  fields: Array<{
+    label: string
+    labelWidth: 180
+    fullRow?: boolean
+    value:
+      | {
+          type: 'remote_consent'
+          agreed: boolean
+          agreedAtDisplay?: string
+        }
+      | {
+          type: 'document'
+          agreed: boolean
+          agreedAtDisplay?: string
+        }
+  }>
+  block?: 'documents'
+}
 import type { AdminMemberConsentSummary } from '@/shared/api/generated/members/schemas/adminMemberConsentSummary'
 
-const individualSchema = CONSENT_PRESET_SCHEMA.individual
+const SAMPLE_AGREED_AT_DISPLAY = '2026.01.15 09:15:42'
+const CONSENT_LABEL_WIDTH = 180 as const
+
+function remoteField(label: string, agreed = true): ConsentRowSchema['fields'][number] {
+  return {
+    label,
+    labelWidth: CONSENT_LABEL_WIDTH,
+    value: { type: 'remote_consent', agreed, agreedAtDisplay: SAMPLE_AGREED_AT_DISPLAY },
+  }
+}
+
+function documentField(
+  label: string,
+  agreed = false,
+  fullRow = false
+): ConsentRowSchema['fields'][number] {
+  return {
+    label,
+    labelWidth: CONSENT_LABEL_WIDTH,
+    ...(fullRow ? { fullRow: true } : {}),
+    value: {
+      type: 'document',
+      agreed,
+      ...(agreed ? { agreedAtDisplay: SAMPLE_AGREED_AT_DISPLAY } : {}),
+    },
+  }
+}
+
+const TERMS_AND_PRIVACY_ROW: ConsentRowSchema = {
+  rowType: 'double',
+  fields: [remoteField('서비스 이용약관'), remoteField('개인정보 수집·이용 동의')],
+}
+
+const MARKETING_AND_PORTRAIT_ROW: ConsentRowSchema = {
+  rowType: 'double',
+  fields: [remoteField('마케팅 제공 동의', false), documentField('초상권 수집·이용 동의', true)],
+}
+
+const TEACHER_INFO_AND_MARKETING_ROW: ConsentRowSchema = {
+  rowType: 'double',
+  fields: [remoteField('교사 및 기관 정보 동의'), remoteField('마케팅 제공 동의', false)],
+}
+
+const PORTRAIT_FULL_ROW: ConsentRowSchema = {
+  rowType: 'single',
+  fields: [documentField('초상권 수집·이용 동의', true, true)],
+}
+
+const PAYMENT_AND_EDUCATOR_ROW: ConsentRowSchema = {
+  rowType: 'double',
+  block: 'documents',
+  fields: [documentField('지급조서 사전 동의서'), documentField('교육진행자 서약서')],
+}
+
+const ADMIN_AND_CRIME_ROW: ConsentRowSchema = {
+  rowType: 'double',
+  block: 'documents',
+  fields: [documentField('행정정보 공동이용 동의서'), documentField('성범죄경력 조회 동의서')],
+}
+
+const individualSchema: ConsentRowSchema[] = [
+  TERMS_AND_PRIVACY_ROW,
+  MARKETING_AND_PORTRAIT_ROW,
+  PAYMENT_AND_EDUCATOR_ROW,
+  ADMIN_AND_CRIME_ROW,
+]
+
+const schoolTeacherSchema: ConsentRowSchema[] = [
+  TERMS_AND_PRIVACY_ROW,
+  TEACHER_INFO_AND_MARKETING_ROW,
+  PORTRAIT_FULL_ROW,
+  PAYMENT_AND_EDUCATOR_ROW,
+  ADMIN_AND_CRIME_ROW,
+]
+
+const instructorSchema: ConsentRowSchema[] = individualSchema
 
 describe('resolveTermsTypeToConsentLabel', () => {
   it('PRIVACY_COLLECTION·ADMINISTRATIVE_JOINT을 UI 라벨로 매핑한다', () => {
@@ -71,7 +166,6 @@ describe('applyTermsAgreementsToSchema', () => {
   })
 
   it('교사 preset(시안 4427:48695)은 교사 및 기관 정보 동의·동의서 4종을 포함한다', () => {
-    const schoolTeacherSchema = CONSENT_PRESET_SCHEMA.school_teacher
     const rows = applyTermsAgreementsToSchema(schoolTeacherSchema, [
       { termsType: 'TEACHER_INFO_COLLECTION', agreed: true },
       { termsType: 'PAYMENT_STATEMENT', agreed: true },
@@ -86,7 +180,6 @@ describe('applyTermsAgreementsToSchema', () => {
   })
 
   it('등록 canonical termsType(상세 조회)을 동의 상태로 반영한다', () => {
-    const instructorSchema = CONSENT_PRESET_SCHEMA.instructor_only
     const rows = applyTermsAgreementsToSchema(instructorSchema, [
       { termsType: 'SERVICE_TERMS', agreed: true },
       { termsType: 'PRIVACY_COLLECTION', agreed: true },
@@ -783,6 +876,54 @@ describe('applyMemberConsentToSchema', () => {
       ],
     })
     expect(fieldValue(rows, '지급조서 사전 동의서')).toMatchObject({ documentViewable: false })
+  })
+
+  it('POLICY_UPDATED 초상권은 가입 작성본이면 PDF 없이도 「동의서 보기」를 보인다', () => {
+    const rows = applyMemberConsentToSchema(individualSchema, {
+      consentSummaries: [
+        summary({
+          consentType: 'PORTRAIT_RIGHTS',
+          status: 'POLICY_UPDATED',
+          reconsentRequired: true,
+          documentId: null,
+          signedPdfAvailable: false,
+          originalAvailable: false,
+          filledDocumentAvailable: true,
+          filledDocumentRevealEndpoint:
+            '/api/admin/users/1/consent-records/PORTRAIT_RIGHTS/filled-document?consentRecordId=8',
+          signupFilledDocumentAvailable: true,
+        }),
+      ],
+    })
+    expect(fieldValue(rows, '초상권 수집·이용 동의')).toMatchObject({
+      documentViewable: true,
+      signupFilledDocumentAvailable: true,
+    })
+  })
+
+  it('동의 효력이 꺼져도 가입 작성본 네 조건이면 「동의서 보기」를 보인다', () => {
+    const rows = applyMemberConsentToSchema(individualSchema, {
+      consentSummaries: [
+        summary({
+          consentType: 'PORTRAIT_RIGHTS',
+          status: 'SIGNATURE_REQUIRED',
+          agreed: false,
+          reconsentRequired: true,
+          documentId: null,
+          signedPdfAvailable: false,
+          filledDocumentAvailable: true,
+          filledDocumentRevealEndpoint:
+            '/api/admin/users/1/consent-records/PORTRAIT_RIGHTS/filled-document?consentRecordId=8',
+          signupFilledDocumentAvailable: true,
+        }),
+      ],
+    })
+    const value = fieldValue(rows, '초상권 수집·이용 동의')
+    expect(value).toMatchObject({
+      agreed: false,
+      documentViewable: true,
+      signupFilledDocumentAvailable: true,
+    })
   })
 
   it('최초 미동의는 가입 작성본 메타가 있어도 「동의서 보기」를 숨긴다', () => {

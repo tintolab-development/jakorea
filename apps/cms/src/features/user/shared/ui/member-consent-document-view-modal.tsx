@@ -269,6 +269,7 @@ function MemberConsentAgreementDocumentView({
   loadFailed,
   memberUser,
   signatureImageSrc,
+  preserveSubmittedOriginal = false,
   canDownloadFile,
   onDownloadFile,
   onClose,
@@ -283,11 +284,20 @@ function MemberConsentAgreementDocumentView({
   loadFailed: boolean
   memberUser?: Omit<User, 'password'>
   signatureImageSrc?: string | null
+  /** 가입 작성본 — 현재 회원명·서명 이미지·최신 양식을 합성하지 않는다 */
+  preserveSubmittedOriginal?: boolean
   canDownloadFile: boolean
   onDownloadFile: () => void
   onClose: () => void
 }) {
-  const agreementConfig = useMemo(() => resolveAgreementWritingFormConfig(templateId), [templateId])
+  const submittedTemplateId =
+    preserveSubmittedOriginal && filled?.templateCode?.trim()
+      ? filled.templateCode.trim()
+      : templateId
+  const agreementConfig = useMemo(
+    () => resolveAgreementWritingFormConfig(submittedTemplateId),
+    [submittedTemplateId]
+  )
   const submittedDraft = useMemo(
     () => filledSchemaToDraft(filled?.schemaJson),
     [filled?.schemaJson]
@@ -298,10 +308,11 @@ function MemberConsentAgreementDocumentView({
   )
 
   const paymentValues = isSyntheticPreview ? synthetic?.paymentBasicInfo : submittedPayment
-  const participantName =
-    (isSyntheticPreview ? synthetic?.participantName : undefined)?.trim() ||
-    memberUser?.name?.trim() ||
-    undefined
+  const participantName = preserveSubmittedOriginal
+    ? undefined
+    : (isSyntheticPreview ? synthetic?.participantName : undefined)?.trim() ||
+      memberUser?.name?.trim() ||
+      undefined
 
   const paragraphBodyOptions = useMemo(() => {
     const base = agreementConfig?.paragraphBodyOptions
@@ -316,7 +327,8 @@ function MemberConsentAgreementDocumentView({
         ? { agreementSystemParticipantName: participantName }
         : {}),
     }
-    const showSubmittedSignatureStack = !isSyntheticPreview && filled != null
+    const showSubmittedSignatureStack =
+      !isSyntheticPreview && filled != null && !preserveSubmittedOriginal
     if (!showSubmittedSignatureStack) return withCommon
     const signatureSrc = signatureImageSrc?.trim() ?? ''
     const savedAt = filled.savedAt?.trim()
@@ -336,17 +348,18 @@ function MemberConsentAgreementDocumentView({
     isSyntheticPreview,
     participantName,
     paymentValues,
+    preserveSubmittedOriginal,
     signatureImageSrc,
   ])
 
   const displayDraft = useMemo((): WritingFormDraft | null => {
     if (isSyntheticPreview) return synthetic?.draft ?? null
     if (submittedDraft == null) return null
-    if (templateId === 'agreement-notice') {
+    if (submittedTemplateId === 'agreement-notice') {
       return restoreAgreementNoticeFilledDocumentDraft(submittedDraft)
     }
     return submittedDraft
-  }, [isSyntheticPreview, synthetic?.draft, submittedDraft, templateId])
+  }, [isSyntheticPreview, synthetic?.draft, submittedDraft, submittedTemplateId])
 
   const showEmpty = !isLoading && (loadFailed || displayDraft == null)
   const emptyMessage = loadFailed
@@ -506,6 +519,7 @@ export function MemberConsentDocumentViewModal({
   /** 서명본·작성본 메타 기준 성범죄 원본 파일 존재 여부 — 「문서 다운로드」 활성 조건 */
   const [crimeOriginalAvailable, setCrimeOriginalAvailable] = useState(false)
   const requestedDocumentKeyRef = useRef<string | null>(null)
+  const loadGenerationRef = useRef(0)
 
   const signupFilledViewable = isPortraitSignupFilledDocumentViewable({
     consentType,
@@ -585,8 +599,8 @@ export function MemberConsentDocumentViewModal({
   const loadFile = useCallback(
     (reason: string) => {
       if (fileSource == null) return
-      const requestKey = `file:${fileSource.viewEndpoint}:${reason}`
-      if (requestedDocumentKeyRef.current === requestKey) return
+      const generation = ++loadGenerationRef.current
+      const requestKey = `file:${generation}:${fileSource.viewEndpoint}:${reason}`
       requestedDocumentKeyRef.current = requestKey
       setFileLoading(true)
       setLoadFailed(false)
@@ -623,8 +637,8 @@ export function MemberConsentDocumentViewModal({
   const loadFilledDocument = useCallback(
     (reason: string) => {
       if (memberId == null || !consentType?.trim()) return
-      const requestKey = `filled:${memberId}:${consentType.trim()}:${consentRecordId ?? 'current'}:${reason}`
-      if (requestedDocumentKeyRef.current === requestKey) return
+      const generation = ++loadGenerationRef.current
+      const requestKey = `filled:${generation}:${memberId}:${consentType.trim()}:${consentRecordId ?? 'current'}:${filledDocumentRevealEndpoint?.trim() ?? ''}:${reason}`
       requestedDocumentKeyRef.current = requestKey
       setFilled(null)
       setSignatureImageSrc(current => {
@@ -695,8 +709,8 @@ export function MemberConsentDocumentViewModal({
   const loadCrimeOriginal = useCallback(
     (reason: string) => {
       if (memberId == null || !consentType?.trim()) return
-      const requestKey = `crime:${memberId}:${consentType.trim()}:${consentRecordId ?? 'current'}:${reason}`
-      if (requestedDocumentKeyRef.current === requestKey) return
+      const generation = ++loadGenerationRef.current
+      const requestKey = `crime:${generation}:${memberId}:${consentType.trim()}:${consentRecordId ?? 'current'}:${reason}`
       requestedDocumentKeyRef.current = requestKey
       setCrimeLoading(true)
       setLoadFailed(false)
@@ -730,6 +744,7 @@ export function MemberConsentDocumentViewModal({
 
   useEffect(() => {
     if (!open) {
+      loadGenerationRef.current += 1
       setFilled(null)
       setLoadFailed(false)
       setReasonOpen(false)
@@ -1031,8 +1046,9 @@ export function MemberConsentDocumentViewModal({
         isSyntheticPreview={false}
         isLoading={isLoading}
         loadFailed={loadFailed || remoteUnavailable}
-        memberUser={memberUser}
-        signatureImageSrc={signatureImageSrc}
+        memberUser={signupFilledViewable ? undefined : memberUser}
+        signatureImageSrc={signupFilledViewable ? null : signatureImageSrc}
+        preserveSubmittedOriginal={signupFilledViewable}
         canDownloadFile={canDownloadSensitiveFile}
         onDownloadFile={handleNoticeProtectedDownload}
         onClose={handleClose}

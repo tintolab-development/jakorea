@@ -5,6 +5,7 @@ import {
   formatConsentDate,
 } from './map-consents.ts'
 import { canWithdrawConsent } from './consent-withdraw.ts'
+import { canViewPortalConsentDocument } from './portrait-signup-filled-document.ts'
 import { filterBasicConsentItemsByAudience } from './consent-visibility.ts'
 
 assert.equal(formatConsentAgreedAt('2026-07-03T09:23:45'), '2026.07.03 09:23')
@@ -392,6 +393,32 @@ assert.equal(
   portraitMissingSignupFilled.basicItems.find(item => item.id === 'portrait')
     ?.signupFilledDocumentAvailable,
   false,
+)
+
+const portraitReconsent = buildConsentItemsFromSummaries([
+  {
+    consentType: 'PORTRAIT_RIGHTS',
+    agreed: false,
+    reconsentRequired: true,
+    status: 'POLICY_UPDATED',
+    documentId: null,
+    signupFilledDocumentAvailable: true,
+    agreedAt: '2026-09-01T10:00:00',
+  },
+])
+const portraitReconsentItem = portraitReconsent.basicItems.find(item => item.id === 'portrait')
+assert.equal(portraitReconsentItem?.agreed, false)
+assert.equal(portraitReconsentItem?.submittedAt, '2026.09.01 10:00')
+assert.equal(
+  canViewPortalConsentDocument({
+    consentType: portraitReconsentItem?.consentType,
+    documentId: portraitReconsentItem?.documentId,
+    signupFilledDocumentAvailable: portraitReconsentItem?.signupFilledDocumentAvailable,
+    agreed: portraitReconsentItem?.agreed,
+    status: portraitReconsentItem?.status,
+    expired: portraitReconsentItem?.expired,
+  }),
+  true,
 )
 
 console.log('map-consents.selfcheck: ok')

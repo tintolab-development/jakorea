@@ -487,7 +487,7 @@ function ConsentDocumentRow({
     <ConsentStatusValue
       status={statusLabel}
       action={
-        agreed && showDocumentButton ? (
+        showDocumentButton ? (
           <CmsButton variant="secondary" size="h32" onClick={open} disabled={!open}>
             동의서 보기
           </CmsButton>
@@ -516,18 +516,23 @@ function resolveConsentFieldView(
       /**
        * 권한 설정 V1.2 — 열람 권한이 없어도 「동의서 보기」는 숨기지 않고, 누르면 접근 불가 안내.
        * 민감 동의서(성범죄·행정정보, 원칙 9)는 열람 가능 역할이 아니면 같은 안내(ctx.openDocumentForLabel에서 판정).
+       * 가입 초상권 작성본은 동의 효력과 분리해 documentViewable만으로 연다.
        */
+      const canOpenSubmittedDocument =
+        value.documentViewable === true || (value.agreed && value.documentViewable !== false)
       return (
         <ConsentDocumentRow
           agreed={value.agreed}
-          showDocumentButton={value.documentViewable !== false}
+          showDocumentButton={canOpenSubmittedDocument}
           agreedAtDisplay={value.agreedAtDisplay}
           statusLabel={resolveConsentFieldStatusLabel(value, fieldLabel)}
           expired={value.expired}
           expiredAtDisplay={value.expiredAtDisplay}
           withdrawnAtDisplay={value.withdrawnAtDisplay}
           onOpenDocument={
-            value.agreed ? () => ctx.openDocumentForLabel(fieldLabel, value) : undefined
+            canOpenSubmittedDocument
+              ? () => ctx.openDocumentForLabel(fieldLabel, value)
+              : undefined
           }
         />
       )

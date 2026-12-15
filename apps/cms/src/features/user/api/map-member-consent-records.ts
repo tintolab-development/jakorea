@@ -10,6 +10,7 @@ import { CONSENT_LABEL_TO_EDITABLE_TERMS_TYPE } from '@/features/user/api/member
 import { normalizeTermsTypeAliasGroup } from '@/features/user/api/terms-document-type-alias'
 import {
   isPortraitSignupFilledDocumentViewable,
+  isPortraitSignupFilledViewBlocked,
   readSignupFilledDocumentAvailable,
 } from '@/features/user/shared/lib/portrait-signup-filled-document'
 import dayjs from 'dayjs'
@@ -391,9 +392,7 @@ export function resolveConsentSummaryStatusLabel(
 function readSummarySignupFilledDocumentAvailable(
   summary: AdminMemberConsentSummary
 ): boolean | null | undefined {
-  return (
-    summary as AdminMemberConsentSummary & { signupFilledDocumentAvailable?: boolean | null }
-  ).signupFilledDocumentAvailable
+  return summary.signupFilledDocumentAvailable
 }
 
 function toSummaryOverlay(summary: AdminMemberConsentSummary): AgreementOverlay {
@@ -426,11 +425,14 @@ function toSummaryOverlay(summary: AdminMemberConsentSummary): AgreementOverlay 
       summary.consentType,
       readSummarySignupFilledDocumentAvailable(summary)
     ),
-    /** filled/signedDocumentAvailable은 노출 판단에 쓰지 않는다 (BE 회신 1번). 가입 초상권 작성본만 예외. */
+    /** filled/signedDocumentAvailable은 노출 판단에 쓰지 않는다 (BE 회신 1번). 가입 초상권 작성본은 동의 효력과 분리. */
     documentViewable:
-      agreed &&
-      (summary.signedPdfAvailable === true ||
-        summary.originalAvailable === true ||
+      (agreed && (summary.signedPdfAvailable === true || summary.originalAvailable === true)) ||
+      (!isPortraitSignupFilledViewBlocked({
+        status: summary.status,
+        expired,
+        withdrawn,
+      }) &&
         isPortraitSignupFilledDocumentViewable({
           consentType: summary.consentType,
           signupFilledDocumentAvailable: readSummarySignupFilledDocumentAvailable(summary),

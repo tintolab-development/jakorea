@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {
   isPortraitConsentContentUnavailable,
+  isValidPortalSignupFilledDocument,
   readSignupFilledDocumentAvailable,
   resolvePortalConsentPreviewSource,
 } from './portrait-signup-filled-document.ts'
@@ -89,5 +90,14 @@ assert.equal(
   }),
   false,
 )
+
+assert.equal(
+  isValidPortalSignupFilledDocument({
+    templateCode: 'agreement-portrait',
+    schemaJson: { paragraphs: [{ id: 'p1' }] },
+  }),
+  true,
+)
+assert.equal(isValidPortalSignupFilledDocument({ templateCode: 'agreement-portrait' }), false)
 
 console.log('portrait-signup-filled-document.selfcheck: ok')

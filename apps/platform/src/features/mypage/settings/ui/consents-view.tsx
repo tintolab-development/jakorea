@@ -51,7 +51,7 @@ import {
   formatConsentAgreedAt,
   SETTINGS_CONSENT_TYPE_BY_ID,
 } from '../lib/map-consents'
-import { resolvePortalConsentPreviewSource } from '../lib/portrait-signup-filled-document'
+import { canViewPortalConsentDocument } from '../lib/portrait-signup-filled-document'
 import {
   isSettingsDocumentConsentItemId,
   settingsConsentItemIdToWriteKey,
@@ -286,7 +286,7 @@ function ConsentStatusBadge({
   )
 }
 
-function ConsentCard({
+export function ConsentCard({
   item,
   marketingAgreed,
   showRequirementLabel = true,
@@ -327,6 +327,17 @@ function ConsentCard({
       pending: withdrawPending,
     })
   const isCrimeDocument = item.id === 'sexOffenseCheck'
+  const canViewSubmittedDocument =
+    onViewDocument != null &&
+    !isCrimeDocument &&
+    canViewPortalConsentDocument({
+      consentType: item.consentType,
+      documentId: item.documentId,
+      signupFilledDocumentAvailable: item.signupFilledDocumentAvailable,
+      agreed,
+      status: item.status,
+      expired: item.expired,
+    })
   const cardClassName = [
     styles.card,
     item.required ? styles.cardRequired : styles.cardOptional,
@@ -442,13 +453,12 @@ function ConsentCard({
             >
               동의서 다운로드
             </PFButton>
-          ) : onViewDocument != null &&
-            resolvePortalConsentPreviewSource(item) !== 'unavailable' ? (
+          ) : canViewSubmittedDocument ? (
             <PFButton
               size="medium"
               variant="tertiary"
               className={styles.actionButton}
-              onClick={() => onViewDocument(item)}
+              onClick={() => onViewDocument?.(item)}
             >
               동의서 확인
             </PFButton>
@@ -466,10 +476,21 @@ function ConsentCard({
 
       {item.kind === 'document' && !agreed ? (
         <div className={styles.actions}>
+          {canViewSubmittedDocument ? (
+            <PFButton
+              size="medium"
+              variant="tertiary"
+              className={styles.actionButton}
+              onClick={() => onViewDocument?.(item)}
+            >
+              동의서 확인
+            </PFButton>
+          ) : null}
           <PFButton
             size="medium"
             variant="primary"
-            width="100%"
+            width={canViewSubmittedDocument ? undefined : '100%'}
+            className={canViewSubmittedDocument ? styles.actionButton : undefined}
             onClick={() => onWriteDocument?.(item)}
           >
             {notAgreedWriteLabel}

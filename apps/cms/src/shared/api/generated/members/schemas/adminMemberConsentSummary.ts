@@ -88,4 +88,6 @@ export interface AdminMemberConsentSummary {
   originalViewEndpoint?: string | null;
   /** originalAvailable=true일 때만 값이 있다. 민감 파일 relay(POST, 사유·파일 암호 필수, SENSITIVE_FILE_DOWNLOAD). */
   originalDownloadEndpoint?: string | null;
+  /** MemberPortalConsentSummary.signupFilledDocumentAvailable과 동일합니다. true이고 filledDocumentAvailable=true이며 filledDocumentRevealEndpoint가 있을 때 기존 관리자 권한·사유 검사를 거쳐 가입 작성본을 조회합니다. */
+  signupFilledDocumentAvailable?: boolean | null;
 }

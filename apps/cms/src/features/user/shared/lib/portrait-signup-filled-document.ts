@@ -24,6 +24,19 @@ export function isPortraitSignupFilledDocumentViewable(input: {
   )
 }
 
+/** 철회·만료·최초 미동의는 가입 작성본 메타가 있어도 열람하지 않는다. */
+export function isPortraitSignupFilledViewBlocked(input: {
+  status?: string | null
+  expired?: boolean
+  withdrawn?: boolean
+}): boolean {
+  const status = (input.status ?? '').trim().toUpperCase()
+  if (input.withdrawn === true || status === 'WITHDRAWN') return true
+  if (input.expired === true || status === 'EXPIRED') return true
+  if (status === 'NOT_AGREED' || status === 'NOT_APPLICABLE') return true
+  return false
+}
+
 /**
  * 회원 상세 Summary는 signedPdf/original을 boolean으로 넘기므로 기존에는 항상 fileMode였다.
  * 실제 파일이 있으면 PDF/원본 경로를 유지하고, 가입 초상권 작성본만 fileMode를 건너뛴다.
