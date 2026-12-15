@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   DOCUMENT_ATTACHMENT_FORMATS_LABEL,
+  documentAttachmentExtension,
   resolveDocumentAttachmentContentType,
   validateDocumentAttachmentType,
 } from '../src/shared/lib/document-attachment-policy'
@@ -50,6 +51,22 @@ describe('validateDocumentAttachmentType', () => {
     expect(validateDocumentAttachmentType(file('file.hwp', 'application/zip'))).not.toBeNull()
     expect(validateDocumentAttachmentType(file('file.docx', 'application/msword'))).not.toBeNull()
   })
+
+  it('rejects names without a real last-dot extension even when MIME is allowed', () => {
+    expect(documentAttachmentExtension('pdf')).toBeUndefined()
+    expect(documentAttachmentExtension('docx')).toBeUndefined()
+    expect(documentAttachmentExtension('.pdf')).toBeUndefined()
+    expect(documentAttachmentExtension('file.')).toBeUndefined()
+    expect(documentAttachmentExtension('report.PDF')).toBe('pdf')
+    expect(documentAttachmentExtension('constructor')).toBeUndefined()
+    expect(documentAttachmentExtension('file.constructor')).toBe('constructor')
+
+    expect(validateDocumentAttachmentType(file('pdf', 'application/pdf'))).not.toBeNull()
+    expect(validateDocumentAttachmentType(file('docx', 'application/msword'))).not.toBeNull()
+    expect(validateDocumentAttachmentType(file('constructor', 'image/jpeg'))).not.toBeNull()
+    expect(validateDocumentAttachmentType(file('file.constructor', 'image/jpeg'))).not.toBeNull()
+    expect(validateDocumentAttachmentType(file('file.toString', 'application/pdf'))).not.toBeNull()
+  })
 })
 
 describe('resolveDocumentAttachmentContentType', () => {
@@ -64,6 +81,13 @@ describe('resolveDocumentAttachmentContentType', () => {
     expect(resolveDocumentAttachmentContentType(file('a.jpg', 'image/jpeg'))).toBe('image/jpeg')
     expect(resolveDocumentAttachmentContentType(file('note.hwp', 'application/vnd.hancom.hwp'))).toBe(
       'application/vnd.hancom.hwp',
+    )
+  })
+
+  it('does not resolve a prototype property name as an extension', () => {
+    expect(resolveDocumentAttachmentContentType(file('pdf', ''))).toBe('application/octet-stream')
+    expect(resolveDocumentAttachmentContentType(file('file.constructor', ''))).toBe(
+      'application/octet-stream',
     )
   })
 })
