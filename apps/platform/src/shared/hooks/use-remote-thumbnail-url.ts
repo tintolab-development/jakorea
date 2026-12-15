@@ -87,16 +87,17 @@ export function useRemoteThumbnailUrl(
   options?: RemoteThumbnailUrlOptions,
 ): string | undefined {
   const treatLegacyCardSizeAsPlaceholder = options?.treatLegacyCardSizeAsPlaceholder ?? true
+  const treatLoadErrorAsMissing = options?.treatLoadErrorAsMissing ?? false
   const [placeholderUrl, setPlaceholderUrl] = useState<string | null>(null)
 
   useEffect(
     () =>
       observeRemoteThumbnailUrl(
         url,
-        { treatLegacyCardSizeAsPlaceholder },
+        { treatLegacyCardSizeAsPlaceholder, treatLoadErrorAsMissing },
         setPlaceholderUrl,
       ),
-    [treatLegacyCardSizeAsPlaceholder, url],
+    [treatLegacyCardSizeAsPlaceholder, treatLoadErrorAsMissing, url],
   )
 
   return resolveRemoteThumbnailUrl(url, placeholderUrl)
