@@ -2,16 +2,8 @@
  * 소셜 링크 mutation 실패 알림 매핑
  */
 
-import { SocialLinkMinActiveError } from '@/entities/social-link/model/types'
-import {
-  type AdminMutationAlert,
-  isMinActiveRequiredError,
-  readApiErrorMessage,
-} from '@/shared/lib/api-error-message'
-import { minActiveRequiredAlert } from '@/shared/lib/min-active-guard'
+import { type AdminMutationAlert, readApiErrorMessage } from '@/shared/lib/api-error-message'
 import { mapAdminMutationAlert } from '@/shared/ui'
-
-const MIN_ACTIVE_ALERT = minActiveRequiredAlert('소셜 링크는')
 
 export function socialLinkMutationFailureAlert(
   error: unknown,
@@ -20,14 +12,6 @@ export function socialLinkMutationFailureAlert(
 ): AdminMutationAlert {
   const common = mapAdminMutationAlert(error)
   if (common) return common
-
-  if (
-    error instanceof SocialLinkMinActiveError ||
-    (error as Error)?.name === 'SocialLinkMinActiveError' ||
-    isMinActiveRequiredError(error)
-  ) {
-    return { ...MIN_ACTIVE_ALERT }
-  }
 
   const message = readApiErrorMessage(error) ?? ''
   if (/externalUrl|external url|https?:\/\//i.test(message) && /invalid|형식|url/i.test(message)) {

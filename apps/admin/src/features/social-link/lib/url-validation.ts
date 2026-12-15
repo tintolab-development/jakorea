@@ -35,3 +35,17 @@ export function socialLinkUrlFormatAlert(channelNames: string[]) {
 export function socialLinkUrlRequiredAlert(_channelNames: string[]) {
   return REQUIRED_FIELDS_INCOMPLETE_ALERT
 }
+
+export function validateSocialLinkDraftSave(rows: LinkRow[]) {
+  const missingRequired = findChannelsWithMissingUrl(rows)
+  if (missingRequired.length > 0) {
+    return socialLinkUrlRequiredAlert(missingRequired)
+  }
+
+  const invalidFormat = findInvalidHttpLinkChannels(rows)
+  if (invalidFormat.length > 0) {
+    return socialLinkUrlFormatAlert(invalidFormat)
+  }
+
+  return null
+}
