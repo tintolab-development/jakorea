@@ -6,6 +6,12 @@ import { useCallback, useMemo } from 'react'
 import type { Dayjs } from 'dayjs'
 import { CmsDataTable } from '@/shared/ui/cms-data-table'
 import type { ColumnsType } from 'antd/es/table'
+import { formatFileDownloadClassification } from '@/entities/file-download-log/lib/format-classification'
+import {
+  formatFileDownloadReviewRequired,
+  formatLogNullableCount,
+} from '@/entities/file-download-log/lib/format-count'
+import { formatFileDownloadDeliveryStage } from '@/entities/file-download-log/lib/format-delivery-stage'
 import type {
   FileDownloadListFilter,
   FileDownloadLog,
@@ -102,16 +108,33 @@ function rangeAsPicker(period: PendingDateRange): [Dayjs | null, Dayjs | null] {
   return [period[0] ?? null, period[1] ?? null]
 }
 
-/** Figma 237:16282 — No. 80 · 파일명 618 · 사용자/일시/IP 각 280 */
+/** Figma 237:16282 기본 열 + B03 분류·점검 열 */
 const COL = {
   no: TABLE_COLUMN_WIDTHS.index,
-  fileName: 618,
-  userName: 280,
-  downloadedAt: 280,
-  ip: 280,
+  fileName: 280,
+  userName: 140,
+  downloadedAt: 180,
+  ip: 140,
+  classification: 180,
+  delivery: 160,
+  containedPii: 220,
+  exportedRowCount: 110,
+  subjectCount: 110,
+  review: 110,
 } as const
 
-const TABLE_SCROLL_X = COL.no + COL.fileName + COL.userName + COL.downloadedAt + COL.ip
+const TABLE_SCROLL_X =
+  COL.no +
+  COL.fileName +
+  COL.userName +
+  COL.downloadedAt +
+  COL.ip +
+  COL.classification +
+  COL.delivery +
+  COL.containedPii +
+  COL.exportedRowCount +
+  COL.subjectCount +
+  COL.review
 
 export function FileDownloadLogPage() {
   const { showAlert } = useCmsAlert()
@@ -216,6 +239,52 @@ export function FileDownloadLogPage() {
         key: 'ip',
         width: COL.ip,
         render: (v: string) => displayLogField(v),
+      },
+      {
+        title: '개인정보 분류',
+        dataIndex: 'classificationStatus',
+        key: 'classificationStatus',
+        width: COL.classification,
+        ellipsis: true,
+        render: (v: string | null) => formatFileDownloadClassification(v),
+      },
+      {
+        title: '처리 단계',
+        dataIndex: 'deliveryStage',
+        key: 'deliveryStage',
+        width: COL.delivery,
+        ellipsis: true,
+        render: (v: string | null) => formatFileDownloadDeliveryStage(v),
+      },
+      {
+        title: '포함 개인정보',
+        dataIndex: 'containedPiiLabel',
+        key: 'containedPiiLabel',
+        width: COL.containedPii,
+        ellipsis: true,
+        className: 'log-list-page__col--left',
+        render: (v: string) => displayLogField(v),
+      },
+      {
+        title: '출력 행 수',
+        dataIndex: 'exportedRowCount',
+        key: 'exportedRowCount',
+        width: COL.exportedRowCount,
+        render: (v: number | null) => formatLogNullableCount(v),
+      },
+      {
+        title: '대상 건수',
+        dataIndex: 'subjectCount',
+        key: 'subjectCount',
+        width: COL.subjectCount,
+        render: (v: number | null) => formatLogNullableCount(v),
+      },
+      {
+        title: '점검',
+        dataIndex: 'reviewRequired',
+        key: 'reviewRequired',
+        width: COL.review,
+        render: (v: boolean) => formatFileDownloadReviewRequired(v),
       },
     ],
     [total]

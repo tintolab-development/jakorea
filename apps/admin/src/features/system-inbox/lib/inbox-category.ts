@@ -12,9 +12,14 @@ const MATCHING_NOTIFICATION_TYPES: ReadonlySet<string> = new Set([
   'TALENT_APPLICATION',
 ])
 
+/** 개인정보 다운로드 점검은 시스템 알림. 신청·매칭 4종과 분리한다. */
+const SYSTEM_NOTIFICATION_TYPES: ReadonlySet<string> = new Set(['PRIVACY_DOWNLOAD_REVIEW'])
+
 export function resolveSystemInboxCategory(
   notificationType: string | null | undefined,
 ): SystemInboxCategory {
   const key = notificationType?.trim().toUpperCase() ?? ''
-  return MATCHING_NOTIFICATION_TYPES.has(key) ? 'matching' : 'system'
+  if (MATCHING_NOTIFICATION_TYPES.has(key)) return 'matching'
+  if (SYSTEM_NOTIFICATION_TYPES.has(key) || key.length === 0) return 'system'
+  return 'system'
 }

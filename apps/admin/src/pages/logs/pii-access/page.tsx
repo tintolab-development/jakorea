@@ -6,7 +6,14 @@ import { useCallback, useMemo } from 'react'
 import type { Dayjs } from 'dayjs'
 import { CmsDataTable } from '@/shared/ui/cms-data-table'
 import type { ColumnsType } from 'antd/es/table'
-import type { PiiAccessListFilter, PiiAccessLog } from '@/entities/pii-access-log/model/types'
+import { formatPiiAccessAction } from '@/entities/pii-access-log/lib/format-action'
+import {
+  PII_ACCESS_ACTION_LABELS,
+  PII_ACCESS_ACTIONS,
+  type PiiAccessAction,
+  type PiiAccessListFilter,
+  type PiiAccessLog,
+} from '@/entities/pii-access-log/model/types'
 import { useExportPiiAccessLogs, usePiiAccessLogsList } from '@/features/pii-access-log/api/hooks'
 import { displayLogField } from '@/features/logs/shared/lib/display-log-field'
 import { logExcelExportFailureAlert } from '@/features/logs/shared/lib/log-excel-export-alert'
@@ -34,6 +41,7 @@ import {
   CmsButton,
   CmsDateRangePicker,
   AdminFilterTextInput,
+  CmsSelect,
   useCmsAlert,
   FilterTableLayout,
   ExcelButton,
@@ -45,6 +53,8 @@ type PendingFilters = {
   targetName: string
   purpose: string
   accessorName: string
+  action: PiiAccessAction | ''
+  targetType: string
   range: PendingDateRange
 }
 
@@ -52,10 +62,17 @@ const INITIAL_PENDING: PendingFilters = {
   targetName: '',
   purpose: '',
   accessorName: '',
+  action: '',
+  targetType: '',
   range: null,
 }
 
 const rangeSyncRef: UrlDateRangePendingSyncRef = { hadCompleteInUrl: false }
+
+function parseAction(raw: string | null): PiiAccessAction | '' {
+  if (!raw) return ''
+  return (PII_ACCESS_ACTIONS as readonly string[]).includes(raw) ? (raw as PiiAccessAction) : ''
+}
 
 function parseApplied(searchParams: URLSearchParams): PiiAccessListFilter {
   const filter: PiiAccessListFilter = {}
@@ -65,6 +82,10 @@ function parseApplied(searchParams: URLSearchParams): PiiAccessListFilter {
   if (purpose) filter.purpose = purpose
   const accessorName = (searchParams.get('pii_admin') ?? '').trim()
   if (accessorName) filter.accessorName = accessorName
+  const action = parseAction(searchParams.get('pii_action'))
+  if (action) filter.action = action
+  const targetType = (searchParams.get('pii_ttype') ?? '').trim()
+  if (targetType) filter.targetType = targetType
   const from = searchParams.get('pii_from')
   const to = searchParams.get('pii_to')
   if (from) filter.from = from
@@ -95,6 +116,19 @@ const searchSyncRules: readonly TableSearchParamRule<PendingFilters>[] = [
     transform: v => String(v).trim(),
   },
   {
+    kind: 'param',
+    filterKey: 'action',
+    paramKey: 'pii_action',
+    condition: f => f.action !== '',
+  },
+  {
+    kind: 'param',
+    filterKey: 'targetType',
+    paramKey: 'pii_ttype',
+    condition: f => f.targetType.trim().length > 0,
+    transform: v => String(v).trim(),
+  },
+  {
     kind: 'apply',
     apply: (nextParams, f) => {
       applyDateRangeToSearchParams(nextParams, f.range, 'pii_from', 'pii_to')
@@ -107,14 +141,31 @@ function rangeAsPicker(period: PendingDateRange): [Dayjs | null, Dayjs | null] {
   return [period[0] ?? null, period[1] ?? null]
 }
 
+const ACTION_OPTIONS = PII_ACCESS_ACTIONS.map(value => ({
+  value,
+  label: PII_ACCESS_ACTION_LABELS[value],
+}))
+
 const COL = {
   no: TABLE_COLUMN_WIDTHS.index,
+  action: 160,
+  targetType: 160,
   targetName: 120,
-  purpose: 260,
+  purpose: 220,
   accessorName: 140,
   accessedAt: 180,
   ip: 140,
 } as const
+
+const TABLE_SCROLL_X =
+  COL.no +
+  COL.action +
+  COL.targetType +
+  COL.targetName +
+  COL.purpose +
+  COL.accessorName +
+  COL.accessedAt +
+  COL.ip
 
 export function PiiAccessLogPage() {
   const { showAlert } = useCmsAlert()
@@ -138,6 +189,8 @@ export function PiiAccessLogPage() {
       const targetName = searchParams.get('pii_target') ?? ''
       const purpose = searchParams.get('pii_purpose') ?? ''
       const accessorName = searchParams.get('pii_admin') ?? ''
+      const action = parseAction(searchParams.get('pii_action'))
+      const targetType = searchParams.get('pii_ttype') ?? ''
       const from = searchParams.get('pii_from')
       const to = searchParams.get('pii_to')
 
@@ -149,11 +202,13 @@ export function PiiAccessLogPage() {
           prev: prev.range,
         }) as PendingDateRange
 
-        const next: PendingFilters = { targetName, purpose, accessorName, range }
+        const next: PendingFilters = { targetName, purpose, accessorName, action, targetType, range }
         if (
           prev.targetName === next.targetName &&
           prev.purpose === next.purpose &&
           prev.accessorName === next.accessorName &&
+          prev.action === next.action &&
+          prev.targetType === next.targetType &&
           pendingDateRangeTupleEqual(prev.range, next.range)
         ) {
           return prev
@@ -193,7 +248,22 @@ export function PiiAccessLogPage() {
         render: (_v, _r, index) => logListRowNumber(total, 0, index),
       },
       {
-        title: '조회 대상',
+        title: '처리 유형',
+        dataIndex: 'action',
+        key: 'action',
+        width: COL.action,
+        render: (v: string | null) => formatPiiAccessAction(v),
+      },
+      {
+        title: '대상 유형',
+        dataIndex: 'targetType',
+        key: 'targetType',
+        width: COL.targetType,
+        ellipsis: true,
+        render: (v: string | null) => displayLogField(v),
+      },
+      {
+        title: '대상',
         dataIndex: 'targetName',
         key: 'targetName',
         width: COL.targetName,
@@ -201,7 +271,7 @@ export function PiiAccessLogPage() {
         render: (v: string) => displayLogField(v),
       },
       {
-        title: '조회 목적',
+        title: '목적',
         dataIndex: 'purpose',
         key: 'purpose',
         width: COL.purpose,
@@ -209,7 +279,7 @@ export function PiiAccessLogPage() {
         render: (v: string) => displayLogField(v),
       },
       {
-        title: '조회자명',
+        title: '처리자명',
         dataIndex: 'accessorName',
         key: 'accessorName',
         width: COL.accessorName,
@@ -245,6 +315,34 @@ export function PiiAccessLogPage() {
         filter={
           <div className="admin-filter-area">
             <div className="admin-filter-area__fields">
+              <div className="admin-filter-area__field admin-filter-area__field--control">
+                <span className="admin-filter-area__label">처리 유형</span>
+                <CmsSelect
+                  inputSize="medium"
+                  width={FILTER_CONTROL_MAX_WIDTH_PX}
+                  withAllOption
+                  value={pendingFilters.action}
+                  onChange={value =>
+                    setPendingFilters(prev => ({
+                      ...prev,
+                      action: (value as PiiAccessAction | '') ?? '',
+                    }))
+                  }
+                  options={ACTION_OPTIONS}
+                  placeholder="전체"
+                />
+              </div>
+              <div className="admin-filter-area__field admin-filter-area__field--control">
+                <span className="admin-filter-area__label">대상 유형</span>
+                <AdminFilterTextInput
+                  inputSize="medium"
+                  width={FILTER_CONTROL_MAX_WIDTH_PX}
+                  placeholder="대상 유형을 입력해 주세요"
+                  value={pendingFilters.targetType}
+                  onChange={value => patchPendingFilters(prev => ({ ...prev, targetType: value }))}
+                  onPressEnter={applySearch}
+                />
+              </div>
               <div className="admin-filter-area__field admin-filter-area__field--control">
                 <span className="admin-filter-area__label">조회 목적</span>
                 <AdminFilterTextInput
@@ -314,9 +412,7 @@ export function PiiAccessLogPage() {
           dataSource={rows}
           loading={listQuery.isLoading}
           pagination={false}
-          scroll={{
-            x: COL.no + COL.targetName + COL.purpose + COL.accessorName + COL.accessedAt + COL.ip,
-          }}
+          scroll={{ x: TABLE_SCROLL_X }}
         />
         <AdminInfiniteTableFooter
           sentinelRef={sentinelRef}

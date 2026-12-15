@@ -6,7 +6,9 @@ import { useCallback, useMemo } from 'react'
 import type { Dayjs } from 'dayjs'
 import { CmsDataTable } from '@/shared/ui/cms-data-table'
 import type { ColumnsType } from 'antd/es/table'
+import { formatBugIssueSource } from '@/entities/bug-issue-log/lib/format-source'
 import type { BugIssueListFilter, BugIssueLog } from '@/entities/bug-issue-log/model/types'
+import { displayLogField } from '@/features/logs/shared/lib/display-log-field'
 import { useBugIssueLogsList, useExportBugIssueLogs } from '@/features/bug-issue-log/api/hooks'
 import { logExcelExportFailureAlert } from '@/features/logs/shared/lib/log-excel-export-alert'
 import { formatLogDateTime } from '@/features/logs/shared/lib/format-datetime'
@@ -86,10 +88,15 @@ function rangeAsPicker(period: PendingDateRange): [Dayjs | null, Dayjs | null] {
 
 const COL = {
   no: TABLE_COLUMN_WIDTHS.index,
-  errorMessage: 800,
+  source: 120,
+  screenPath: 220,
+  errorMessage: 560,
   userName: 140,
   occurredAt: 180,
 } as const
+
+const TABLE_SCROLL_X =
+  COL.no + COL.source + COL.screenPath + COL.errorMessage + COL.userName + COL.occurredAt
 
 export function BugIssueLogPage() {
   const { showAlert } = useCmsAlert()
@@ -162,6 +169,22 @@ export function BugIssueLogPage() {
         render: (_v, _r, index) => logListRowNumber(total, 0, index),
       },
       {
+        title: '출처',
+        dataIndex: 'source',
+        key: 'source',
+        width: COL.source,
+        render: (v: string | null) => formatBugIssueSource(v),
+      },
+      {
+        title: '화면 경로',
+        dataIndex: 'screenPath',
+        key: 'screenPath',
+        width: COL.screenPath,
+        ellipsis: true,
+        className: 'log-list-page__col--left',
+        render: (v: string | null) => displayLogField(v),
+      },
+      {
         title: '에러 메시지',
         dataIndex: 'errorMessage',
         key: 'errorMessage',
@@ -169,6 +192,7 @@ export function BugIssueLogPage() {
         minWidth: COL.errorMessage,
         className: 'log-list-page__col--left log-list-page__col--error',
         ellipsis: true,
+        render: (v: string) => displayLogField(v),
       },
       {
         title: '사용자명',
@@ -177,6 +201,7 @@ export function BugIssueLogPage() {
         width: COL.userName,
         className: 'log-list-page__col--user',
         ellipsis: true,
+        render: (v: string) => displayLogField(v),
       },
       {
         title: '발생일시',
@@ -259,9 +284,7 @@ export function BugIssueLogPage() {
           dataSource={rows}
           loading={listQuery.isLoading}
           pagination={false}
-          scroll={{
-            x: COL.no + COL.errorMessage + COL.userName + COL.occurredAt,
-          }}
+          scroll={{ x: TABLE_SCROLL_X }}
         />
         <AdminInfiniteTableFooter
           sentinelRef={sentinelRef}

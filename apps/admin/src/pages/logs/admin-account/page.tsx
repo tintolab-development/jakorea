@@ -7,6 +7,11 @@ import type { Dayjs } from 'dayjs'
 import { CmsDataTable } from '@/shared/ui/cms-data-table'
 import type { ColumnsType } from 'antd/es/table'
 import { formatAdminAccountActionLabel } from '@/entities/admin-account-log/lib/format-action-label'
+import { formatAdminAccountRecordType } from '@/entities/admin-account-log/lib/format-record-type'
+import {
+  formatAdminAccountChangePair,
+  formatAdminAccountStringList,
+} from '@/entities/admin-account-log/lib/format-string-list'
 import {
   ADMIN_ACCOUNT_ACTION_LABELS,
   ADMIN_ACCOUNT_ACTION_TYPES,
@@ -55,6 +60,8 @@ import '@/features/logs/shared/ui/log-list-layout.css'
 type PendingFilters = {
   name: string
   loginId: string
+  targetName: string
+  targetLoginId: string
   actionType: AdminAccountActionType | ''
   range: PendingDateRange
 }
@@ -62,6 +69,8 @@ type PendingFilters = {
 const INITIAL_PENDING: PendingFilters = {
   name: '',
   loginId: '',
+  targetName: '',
+  targetLoginId: '',
   actionType: '',
   range: null,
 }
@@ -81,6 +90,10 @@ function parseApplied(searchParams: URLSearchParams): AdminAccountListFilter {
   if (name) filter.name = name
   const loginId = (searchParams.get('aa_id') ?? '').trim()
   if (loginId) filter.loginId = loginId
+  const targetName = (searchParams.get('aa_tname') ?? '').trim()
+  if (targetName) filter.targetName = targetName
+  const targetLoginId = (searchParams.get('aa_tid') ?? '').trim()
+  if (targetLoginId) filter.targetLoginId = targetLoginId
   const actionType = parseActionType(searchParams.get('aa_action'))
   if (actionType) filter.actionType = actionType
   const from = searchParams.get('aa_from')
@@ -103,6 +116,20 @@ const searchSyncRules: readonly TableSearchParamRule<PendingFilters>[] = [
     filterKey: 'loginId',
     paramKey: 'aa_id',
     condition: f => f.loginId.trim().length > 0,
+    transform: v => String(v).trim(),
+  },
+  {
+    kind: 'param',
+    filterKey: 'targetName',
+    paramKey: 'aa_tname',
+    condition: f => f.targetName.trim().length > 0,
+    transform: v => String(v).trim(),
+  },
+  {
+    kind: 'param',
+    filterKey: 'targetLoginId',
+    paramKey: 'aa_tid',
+    condition: f => f.targetLoginId.trim().length > 0,
     transform: v => String(v).trim(),
   },
   {
@@ -132,11 +159,33 @@ const ACTION_OPTIONS = ADMIN_ACCOUNT_ACTION_TYPES.map(value => ({
 const COL = {
   no: TABLE_COLUMN_WIDTHS.index,
   name: 120,
-  loginId: 220,
+  loginId: 180,
+  targetName: 120,
+  targetLoginId: 180,
   action: 140,
+  recordType: 120,
+  changed: 160,
+  role: 160,
+  status: 160,
+  permissions: 200,
   processedAt: 180,
   ip: 140,
 } as const
+
+const TABLE_SCROLL_X =
+  COL.no +
+  COL.name +
+  COL.loginId +
+  COL.targetName +
+  COL.targetLoginId +
+  COL.action +
+  COL.recordType +
+  COL.changed +
+  COL.role +
+  COL.status +
+  COL.permissions +
+  COL.processedAt +
+  COL.ip
 
 export function AdminAccountLogPage() {
   const { showAlert } = useCmsAlert()
@@ -159,6 +208,8 @@ export function AdminAccountLogPage() {
     syncPendingFromUrl: ({ searchParams, setPendingFilters: setPending }) => {
       const name = searchParams.get('aa_name') ?? ''
       const loginId = searchParams.get('aa_id') ?? ''
+      const targetName = searchParams.get('aa_tname') ?? ''
+      const targetLoginId = searchParams.get('aa_tid') ?? ''
       const actionType = parseActionType(searchParams.get('aa_action'))
       const from = searchParams.get('aa_from')
       const to = searchParams.get('aa_to')
@@ -171,10 +222,12 @@ export function AdminAccountLogPage() {
           prev: prev.range,
         }) as PendingDateRange
 
-        const next: PendingFilters = { name, loginId, actionType, range }
+        const next: PendingFilters = { name, loginId, targetName, targetLoginId, actionType, range }
         if (
           prev.name === next.name &&
           prev.loginId === next.loginId &&
+          prev.targetName === next.targetName &&
+          prev.targetLoginId === next.targetLoginId &&
           prev.actionType === next.actionType &&
           pendingDateRangeTupleEqual(prev.range, next.range)
         ) {
@@ -215,7 +268,7 @@ export function AdminAccountLogPage() {
         render: (_v, _r, index) => logListRowNumber(total, 0, index),
       },
       {
-        title: '관리자명',
+        title: '처리자명',
         dataIndex: 'name',
         key: 'name',
         width: COL.name,
@@ -223,7 +276,7 @@ export function AdminAccountLogPage() {
         render: (v: string) => displayLogField(v),
       },
       {
-        title: '아이디',
+        title: '처리자 아이디',
         dataIndex: 'loginId',
         key: 'loginId',
         width: COL.loginId,
@@ -231,11 +284,68 @@ export function AdminAccountLogPage() {
         render: (v: string) => displayLogField(v),
       },
       {
+        title: '대상자명',
+        dataIndex: 'targetName',
+        key: 'targetName',
+        width: COL.targetName,
+        ellipsis: true,
+        render: (v: string | null) => displayLogField(v),
+      },
+      {
+        title: '대상자 아이디',
+        dataIndex: 'targetLoginId',
+        key: 'targetLoginId',
+        width: COL.targetLoginId,
+        ellipsis: true,
+        render: (v: string | null) => displayLogField(v),
+      },
+      {
         title: '내역',
         dataIndex: 'actionType',
         key: 'actionType',
         width: COL.action,
         render: (v: string) => formatAdminAccountActionLabel(v),
+      },
+      {
+        title: '기록 유형',
+        dataIndex: 'recordType',
+        key: 'recordType',
+        width: COL.recordType,
+        render: (v: string | null) => formatAdminAccountRecordType(v),
+      },
+      {
+        title: '변경 항목',
+        dataIndex: 'changedFields',
+        key: 'changedFields',
+        width: COL.changed,
+        ellipsis: true,
+        render: (_v, row) => formatAdminAccountStringList(row.changedFields),
+      },
+      {
+        title: '역할 전후',
+        key: 'role',
+        width: COL.role,
+        ellipsis: true,
+        render: (_v, row) => formatAdminAccountChangePair(row.beforeRoleCode, row.afterRoleCode),
+      },
+      {
+        title: '상태 전후',
+        key: 'status',
+        width: COL.status,
+        ellipsis: true,
+        render: (_v, row) => formatAdminAccountChangePair(row.beforeStatus, row.afterStatus),
+      },
+      {
+        title: '권한 전후',
+        key: 'permissions',
+        width: COL.permissions,
+        ellipsis: true,
+        className: 'log-list-page__col--left',
+        render: (_v, row) =>
+          formatAdminAccountChangePair(
+            formatAdminAccountStringList(row.beforeHomepagePermissions),
+            formatAdminAccountStringList(row.afterHomepagePermissions),
+          ),
       },
       {
         title: '처리일시',
@@ -285,6 +395,30 @@ export function AdminAccountLogPage() {
                   placeholder="아이디를 입력해 주세요"
                   value={pendingFilters.loginId}
                   onChange={value => patchPendingFilters(prev => ({ ...prev, loginId: value }))}
+                  onPressEnter={applySearch}
+                />
+              </div>
+              <div className="admin-filter-area__field admin-filter-area__field--control">
+                <span className="admin-filter-area__label">대상자명</span>
+                <AdminFilterTextInput
+                  inputSize="medium"
+                  width={FILTER_CONTROL_MAX_WIDTH_PX}
+                  placeholder="대상자명을 입력해 주세요"
+                  value={pendingFilters.targetName}
+                  onChange={value => patchPendingFilters(prev => ({ ...prev, targetName: value }))}
+                  onPressEnter={applySearch}
+                />
+              </div>
+              <div className="admin-filter-area__field admin-filter-area__field--control">
+                <span className="admin-filter-area__label">대상자 아이디</span>
+                <AdminFilterTextInput
+                  inputSize="medium"
+                  width={FILTER_CONTROL_MAX_WIDTH_PX}
+                  placeholder="대상자 아이디를 입력해 주세요"
+                  value={pendingFilters.targetLoginId}
+                  onChange={value =>
+                    patchPendingFilters(prev => ({ ...prev, targetLoginId: value }))
+                  }
                   onPressEnter={applySearch}
                 />
               </div>
@@ -352,9 +486,7 @@ export function AdminAccountLogPage() {
           dataSource={rows}
           loading={listQuery.isLoading}
           pagination={false}
-          scroll={{
-            x: COL.no + COL.name + COL.loginId + COL.action + COL.processedAt + COL.ip,
-          }}
+          scroll={{ x: TABLE_SCROLL_X }}
         />
         <AdminInfiniteTableFooter
           sentinelRef={sentinelRef}
