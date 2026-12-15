@@ -166,6 +166,8 @@ export type ConsentFieldValueSchema =
       statusLabel?: string
       /** false면 「동의서 보기」를 숨김 — 열 수 있는 서명 PDF·업로드 원본이 없음 (BE 회신 1번) */
       documentViewable?: boolean
+      /** 회원 단위 초상권 가입 작성본 열람 가능 */
+      signupFilledDocumentAvailable?: boolean
       consentType?: string
       /** 초상권 동의/부분 동의 라벨 전용 (`resolveConsentStatusDisplayLabel`) */
       allItemsAgreed?: boolean | null
@@ -677,6 +679,7 @@ type ActiveConsentView = {
   originalAvailable?: boolean
   originalViewEndpoint?: string
   originalDownloadEndpoint?: string
+  signupFilledDocumentAvailable?: boolean
 }
 
 type ActiveConsentWrite = {
@@ -743,6 +746,7 @@ export function UserConsentAgreementSection({
           originalAvailable: document.originalAvailable,
           originalViewEndpoint: document.originalViewEndpoint,
           originalDownloadEndpoint: document.originalDownloadEndpoint,
+          signupFilledDocumentAvailable: document.signupFilledDocumentAvailable,
         })
       }
     },
@@ -828,6 +832,7 @@ export function UserConsentAgreementSection({
           originalAvailable={activeView.originalAvailable}
           originalViewEndpoint={activeView.originalViewEndpoint}
           originalDownloadEndpoint={activeView.originalDownloadEndpoint}
+          signupFilledDocumentAvailable={activeView.signupFilledDocumentAvailable}
           documentAgreed={activeView.documentAgreed}
           memberUser={memberUser}
           onClose={() => setActiveView(null)}

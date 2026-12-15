@@ -29,6 +29,10 @@ import {
 } from '@/features/user/shared/lib/build-member-consent-agree-only-preview-draft'
 import { restoreAgreementNoticeFilledDocumentDraft } from '@/features/user/shared/lib/restore-agreement-notice-filled-document-draft'
 import {
+  isPortraitSignupFilledDocumentViewable,
+  shouldUseMemberConsentFileViewMode,
+} from '@/features/user/shared/lib/portrait-signup-filled-document'
+import {
   MEMBER_CONSENT_VIEW_AUTO_PRIVACY_REASON,
   memberConsentViewRequiresPrivacyReveal,
 } from '@/features/user/shared/lib/member-consent-view-privacy'
@@ -106,6 +110,8 @@ export interface MemberConsentDocumentViewModalProps {
   originalAvailable?: boolean
   originalViewEndpoint?: string
   originalDownloadEndpoint?: string
+  /** 회원 단위 초상권 가입 작성본 — fileMode와 작성본 경로 충돌 해소용 */
+  signupFilledDocumentAvailable?: boolean
   /** consent-records 메타 없을 때 filled-document API 시도 여부 */
   documentAgreed?: boolean
   /** 동의-only 미리보기 PII 주입용 */
@@ -474,6 +480,7 @@ export function MemberConsentDocumentViewModal({
   originalAvailable,
   originalViewEndpoint,
   originalDownloadEndpoint,
+  signupFilledDocumentAvailable,
   documentAgreed,
   memberUser,
   isProgramOwner,
@@ -500,11 +507,24 @@ export function MemberConsentDocumentViewModal({
   const [crimeOriginalAvailable, setCrimeOriginalAvailable] = useState(false)
   const requestedDocumentKeyRef = useRef<string | null>(null)
 
+  const signupFilledViewable = isPortraitSignupFilledDocumentViewable({
+    consentType,
+    signupFilledDocumentAvailable,
+    filledDocumentAvailable,
+    filledDocumentRevealEndpoint,
+  })
   /**
    * 회원 상세(Summary) — 서명 PDF 우선, 없으면 업로드 원본. 작성본·서명본 메타는 쓰지 않는다.
    * 프로그램 상세(consent-records)는 이 값을 주지 않으므로 기존 작성본 경로를 쓴다.
+   * 가입 초상권 작성본만 fileMode를 건너 기존 filled-document 경로를 연다.
    */
-  const fileMode = typeof signedPdfAvailable === 'boolean' || typeof originalAvailable === 'boolean'
+  const fileMode = shouldUseMemberConsentFileViewMode({
+    signedPdfAvailable,
+    signedPdfViewEndpoint,
+    originalAvailable,
+    originalViewEndpoint,
+    signupFilledViewable,
+  })
   const fileSource = useMemo(() => {
     if (signedPdfAvailable === true && signedPdfViewEndpoint?.trim()) {
       return {
@@ -623,32 +643,33 @@ export function MemberConsentDocumentViewModal({
         .then(async response => {
           if (requestedDocumentKeyRef.current !== requestKey) return
           setFilled(response)
-          if (!isCrime) {
-            try {
-              const blob = await loadConsentSignedSignatureBlobRemote({
-                memberId,
-                consentType: consentType.trim(),
-                reason,
-                consentRecordId,
-              })
-              if (requestedDocumentKeyRef.current !== requestKey) return
-              if (blob == null || blob.size < 1) return
-              setSignatureImageSrc(prev => {
-                if (prev) URL.revokeObjectURL(prev)
-                return URL.createObjectURL(blob)
-              })
-            } catch {
-              /* 서명 이미지는 선택 — filled 본문 보기를 막지 않음 */
-            }
+          if (isCrime) {
+            /**
+             * 성범죄 첨부 원본은 BE 정책상 파일 암호가 필요하고 암호화 파일로만 내려온다.
+             * 열람 단계에서는 원본을 받지 않고, 「문서 다운로드」(파일 암호 입력)에서만 받는다.
+             */
+            const hasOriginal = response.evidenceFileObjectId != null
+            setCrimeOriginalAvailable(hasOriginal)
+            if (!hasOriginal) setLoadFailed(true)
             return
           }
-          /**
-           * 성범죄 첨부 원본은 BE 정책상 파일 암호가 필요하고 암호화 파일로만 내려온다.
-           * 열람 단계에서는 원본을 받지 않고, 「문서 다운로드」(파일 암호 입력)에서만 받는다.
-           */
-          const hasOriginal = response.evidenceFileObjectId != null
-          setCrimeOriginalAvailable(hasOriginal)
-          if (!hasOriginal) setLoadFailed(true)
+          if (signupFilledViewable) return
+          try {
+            const blob = await loadConsentSignedSignatureBlobRemote({
+              memberId,
+              consentType: consentType.trim(),
+              reason,
+              consentRecordId,
+            })
+            if (requestedDocumentKeyRef.current !== requestKey) return
+            if (blob == null || blob.size < 1) return
+            setSignatureImageSrc(prev => {
+              if (prev) URL.revokeObjectURL(prev)
+              return URL.createObjectURL(blob)
+            })
+          } catch {
+            /* 서명 이미지는 선택 — filled 본문 보기를 막지 않음 */
+          }
         })
         .catch(error => {
           if (requestedDocumentKeyRef.current !== requestKey) return
@@ -658,7 +679,15 @@ export function MemberConsentDocumentViewModal({
           })
         })
     },
-    [consentRecordId, consentType, filledDocumentRevealEndpoint, isCrime, memberId, mutation]
+    [
+      consentRecordId,
+      consentType,
+      filledDocumentRevealEndpoint,
+      isCrime,
+      memberId,
+      mutation,
+      signupFilledViewable,
+    ]
   )
   const loadFilledDocumentRef = useRef(loadFilledDocument)
   loadFilledDocumentRef.current = loadFilledDocument

@@ -357,6 +357,25 @@ describe('member detail consent file view (signed PDF · uploaded original)', ()
     expect(fetchConsentSignedDocumentRemote).not.toHaveBeenCalled()
   })
 
+  it('prefers the signed PDF when signup filled metadata is also present', async () => {
+    fetchConsentDocumentViewBlobRemote.mockResolvedValue(
+      new Blob([new Uint8Array([1])], { type: 'application/pdf' })
+    )
+    renderModal({
+      templateId: 'agreement-portrait',
+      consentType: 'PORTRAIT_RIGHTS',
+      signedPdfAvailable: true,
+      signedPdfViewEndpoint: '/pdf/content',
+      signupFilledDocumentAvailable: true,
+      filledDocumentAvailable: true,
+      filledDocumentRevealEndpoint:
+        '/api/admin/users/701/consent-records/PORTRAIT_RIGHTS/filled-document?consentRecordId=12',
+    })
+    await waitFor(() => expect(fetchConsentDocumentViewBlobRemote).toHaveBeenCalledTimes(1))
+    expect(fetchConsentDocumentViewBlobRemote.mock.calls[0]?.[0]).toBe('/pdf/content')
+    expect(mutateAsync).not.toHaveBeenCalled()
+  })
+
   it('prefers the signed PDF when both files are available', async () => {
     fetchConsentDocumentViewBlobRemote.mockResolvedValue(
       new Blob([new Uint8Array([1])], { type: 'application/pdf' })
@@ -371,6 +390,46 @@ describe('member detail consent file view (signed PDF · uploaded original)', ()
     })
     await waitFor(() => expect(fetchConsentDocumentViewBlobRemote).toHaveBeenCalledTimes(1))
     expect(fetchConsentDocumentViewBlobRemote.mock.calls[0]?.[0]).toBe('/pdf/content')
+  })
+
+  it('loads the signup portrait filled document when PDF flags are false booleans', async () => {
+    const draft = createAgreementPortraitDraft()
+    const marker = 'MOCK_SIGNUP_PORTRAIT_FILLED_701'
+    const explainer = draft.paragraphs.find(
+      p => p.kind === 'single_item' && p.variant === 'agreement_explanation_text'
+    )
+    if (explainer?.kind === 'single_item' && explainer.variant === 'agreement_explanation_text') {
+      explainer.bodyText = marker
+    }
+    mutateAsync.mockResolvedValue({
+      filledDocumentId: 12,
+      consentRecordId: 12,
+      memberId: 701,
+      consentType: 'PORTRAIT_RIGHTS',
+      schemaJson: writingFormDraftToSchemaJson(draft),
+    })
+    renderModal({
+      templateId: 'agreement-portrait',
+      consentType: 'PORTRAIT_RIGHTS',
+      filledDocumentAvailable: true,
+      filledDocumentRevealEndpoint:
+        '/api/admin/users/701/consent-records/PORTRAIT_RIGHTS/filled-document?consentRecordId=12',
+      consentRecordId: 12,
+      signupFilledDocumentAvailable: true,
+      signedPdfAvailable: false,
+      originalAvailable: false,
+    })
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1))
+    expect(mutateAsync.mock.calls[0]?.[0]).toMatchObject({
+      memberId: 701,
+      consentType: 'PORTRAIT_RIGHTS',
+      consentRecordId: 12,
+      filledDocumentRevealEndpoint:
+        '/api/admin/users/701/consent-records/PORTRAIT_RIGHTS/filled-document?consentRecordId=12',
+    })
+    await waitFor(() => expect(document.body.textContent).toContain(marker))
+    expect(fetchConsentDocumentViewBlobRemote).not.toHaveBeenCalled()
+    expect(loadConsentSignedSignatureBlobRemote).not.toHaveBeenCalled()
   })
 
   it('does not request anything and shows the existing empty message when no file is available', async () => {

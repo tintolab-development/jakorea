@@ -44,6 +44,11 @@ export type PortalConsentSummary = {
    * 라벨(동의/부분 동의) 전용. 참여 여부 판단·요청 바디에 쓰지 않는다.
    */
   allItemsAgreed?: boolean | null
+  /**
+   * 회원 단위 PORTRAIT_RIGHTS 전용 — 회원가입 작성본 열람 가능 메타.
+   * 기존 서버에서 필드가 없으면 호출부가 false로 처리한다. 의미는 documentId/signed/agreed와 분리.
+   */
+  signupFilledDocumentAvailable?: boolean | null
 }
 
 /** PUT /api/portal/me/marketing-consent — PortalMarketingConsentUpdateRequest */
@@ -208,4 +213,23 @@ export async function fetchPortalConsentDocument(
     { signal },
   )
   return unwrapEnvelope<PortalConsentDocumentDetail>(res.data) ?? {}
+}
+
+/**
+ * GET /api/portal/me/consents/PORTRAIT_RIGHTS/filled-document
+ * 회원가입 초상권 작성본. memberId·consentRecordId·documentId를 보내지 않는다.
+ */
+export type PortalPortraitSignupFilledDocument = {
+  templateVersionId?: number | null
+  templateCode?: string | null
+  schemaJson?: unknown
+}
+
+export async function fetchPortalPortraitSignupFilledDocument(
+  signal?: AbortSignal,
+): Promise<PortalPortraitSignupFilledDocument> {
+  const res = await axiosClient.get(`${PORTAL_CONSENTS_PATH}/PORTRAIT_RIGHTS/filled-document`, {
+    signal,
+  })
+  return unwrapEnvelope<PortalPortraitSignupFilledDocument>(res.data) ?? {}
 }

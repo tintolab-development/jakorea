@@ -44,6 +44,11 @@ export type SettingsConsentItem = {
   signed?: boolean
   /** 서버 listed. boolean만 유지. null은 true로 올리지 않는다. */
   listed?: boolean
+  /**
+   * 회원 단위 PORTRAIT_RIGHTS — 회원가입 작성본 열람 가능.
+   * 참여 자격·동의 상태 계산에 쓰지 않는다.
+   */
+  signupFilledDocumentAvailable?: boolean
 }
 
 export type BasicConsentAudience = {

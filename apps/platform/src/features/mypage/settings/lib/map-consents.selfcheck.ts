@@ -357,4 +357,41 @@ assert.equal(
   null,
 )
 
+const portraitSignupFilled = buildConsentItemsFromSummaries([
+  {
+    consentType: 'PORTRAIT_RIGHTS',
+    agreed: true,
+    documentId: null,
+    signupFilledDocumentAvailable: true,
+    allItemsAgreed: true,
+  },
+  {
+    consentType: 'PAYMENT_STATEMENT_CONSENT',
+    agreed: true,
+    signupFilledDocumentAvailable: true,
+  },
+])
+assert.equal(
+  portraitSignupFilled.basicItems.find(item => item.id === 'portrait')?.signupFilledDocumentAvailable,
+  true,
+)
+assert.equal(
+  portraitSignupFilled.basicItems.find(item => item.id === 'portrait')?.documentId,
+  undefined,
+)
+assert.equal(
+  portraitSignupFilled.documentItems.find(item => item.id === 'paymentStatement')
+    ?.signupFilledDocumentAvailable,
+  false,
+)
+
+const portraitMissingSignupFilled = buildConsentItemsFromSummaries([
+  { consentType: 'PORTRAIT_RIGHTS', agreed: true, documentId: null },
+])
+assert.equal(
+  portraitMissingSignupFilled.basicItems.find(item => item.id === 'portrait')
+    ?.signupFilledDocumentAvailable,
+  false,
+)
+
 console.log('map-consents.selfcheck: ok')

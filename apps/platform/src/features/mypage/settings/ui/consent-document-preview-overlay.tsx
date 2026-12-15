@@ -12,7 +12,11 @@ import {
   isPlatformRateLimitedError,
 } from '@/shared/lib/platform-error-alert'
 import { useMypageMember } from '@/features/mypage/hooks/use-mypage-member'
-import { fetchPortalConsentDocument } from '../api/consents'
+import {
+  fetchPortalConsentDocument,
+  fetchPortalPortraitSignupFilledDocument,
+  type PortalConsentDocumentDetail,
+} from '../api/consents'
 import { fetchSubmittedCrimeConsentOriginal } from '../lib/download-submitted-crime-consent'
 import { renderCrimeConsentPdfToPageObjectUrls } from '../lib/render-crime-consent-preview-pages'
 import {
@@ -34,6 +38,10 @@ import {
   splitParagraphsIntoPages,
 } from '../lib/split-consent-draft-pages'
 import type { SettingsConsentItem } from '../lib/consent-catalog'
+import {
+  isPortraitConsentContentUnavailable,
+  resolvePortalConsentPreviewSource,
+} from '../lib/portrait-signup-filled-document'
 import { ConsentDocumentA4Page } from './consent-document-a4-page'
 import styles from './consent-document-preview-overlay.module.css'
 
@@ -47,9 +55,24 @@ const NO_SUBMITTED_DOCUMENT_ALERT: PlatformAlertCopy = {
 
 /** 불러오기 요청 실패 — 네트워크·요청 반복은 시안 공통 안내, 그 밖은 미리보기 실패 */
 function resolvePreviewLoadFailedAlert(error: unknown): PlatformAlertCopy {
+  if (isPortraitConsentContentUnavailable(error)) return NO_SUBMITTED_DOCUMENT_ALERT
   if (isPlatformNetworkError(error)) return PLATFORM_ALERT_COPY.networkError
   if (isPlatformRateLimitedError(error)) return PLATFORM_ALERT_COPY.rateLimited
   return LOAD_FAILED_ALERT
+}
+
+function signupFilledPayloadToDocumentDetail(
+  payload: Awaited<ReturnType<typeof fetchPortalPortraitSignupFilledDocument>>,
+): PortalConsentDocumentDetail {
+  const templateCode = payload.templateCode?.trim() || undefined
+  return {
+    schemaJson: payload.schemaJson,
+    filledDocument: {
+      templateVersionId: payload.templateVersionId ?? null,
+      templateCode,
+      schemaJson: payload.schemaJson,
+    },
+  }
 }
 const PREVIEW_NOTICE = '현재 화면은 미리보기 화면입니다.'
 
@@ -143,6 +166,8 @@ export function ConsentDocumentPreviewOverlay({
   const [signatureDisplayName, setSignatureDisplayName] = useState('')
   const [signatureImageSrc, setSignatureImageSrc] = useState<string | undefined>()
   const [isSubmittedDocument, setIsSubmittedDocument] = useState(false)
+  const [submittedTemplateId, setSubmittedTemplateId] = useState<string | undefined>()
+  const [isSignupFilledPreview, setIsSignupFilledPreview] = useState(false)
 
   const previewConfig = item ? resolveConsentDocumentPreviewConfig(item.id) : null
   const headerTitle = item ? buildConsentDocumentPreviewHeaderTitle(item.title) : ''
@@ -176,12 +201,15 @@ export function ConsentDocumentPreviewOverlay({
         return undefined
       })
       setIsSubmittedDocument(false)
+      setSubmittedTemplateId(undefined)
+      setIsSignupFilledPreview(false)
       setLoadFailedAlert(null)
       setIsLoading(false)
       return
     }
 
     let cancelled = false
+    const abort = new AbortController()
     const { templateId } = previewConfig
 
     const load = async () => {
@@ -200,9 +228,12 @@ export function ConsentDocumentPreviewOverlay({
         return undefined
       })
       setIsSubmittedDocument(false)
+      setSubmittedTemplateId(undefined)
+      setIsSignupFilledPreview(false)
 
       const applyLocalDraftFallback = () => {
         setIsSubmittedDocument(false)
+        setIsSignupFilledPreview(false)
         setDraft(fallbackDraft)
         setPaymentBasicInfo(fallbackPaymentBasicInfo)
         const localImage = fallbackSignatureImageSrc?.trim()
@@ -215,9 +246,10 @@ export function ConsentDocumentPreviewOverlay({
       }
 
       try {
-        let detail = null
+        let detail: PortalConsentDocumentDetail | null = null
         if (isRemoteSession) {
-          if (item.documentId == null) {
+          const previewSource = resolvePortalConsentPreviewSource(item)
+          if (previewSource === 'unavailable') {
             if (fallbackDraft != null && !isCrimeConsentTemplate(templateId)) {
               applyLocalDraftFallback()
               return
@@ -225,9 +257,18 @@ export function ConsentDocumentPreviewOverlay({
             setLoadFailedAlert(NO_SUBMITTED_DOCUMENT_ALERT)
             return
           }
-          detail = await fetchPortalConsentDocument(item.documentId)
-          if (!cancelled) {
+          if (previewSource === 'signup-filled') {
+            const payload = await fetchPortalPortraitSignupFilledDocument(abort.signal)
+            if (cancelled) return
+            detail = signupFilledPayloadToDocumentDetail(payload)
             setIsSubmittedDocument(true)
+            setIsSignupFilledPreview(true)
+            setSubmittedAtRaw(item.agreedAt)
+          } else {
+            detail = await fetchPortalConsentDocument(item.documentId!, abort.signal)
+            if (cancelled) return
+            setIsSubmittedDocument(true)
+            setIsSignupFilledPreview(false)
             setSubmittedAtRaw(detail.signedAt?.trim() || item.agreedAt)
             setPaymentBasicInfo(readPaymentBasicInfoFromConsentDetail(detail))
             const signature = await loadConsentPreviewSignature({
@@ -247,6 +288,7 @@ export function ConsentDocumentPreviewOverlay({
         if (cancelled) return
 
         const previewTemplateId = resolveConsentPreviewTemplateId(detail, templateId)
+        setSubmittedTemplateId(previewTemplateId)
 
         if (isCrimeConsentTemplate(previewTemplateId)) {
           // 제출 원본은 GET .../content로 받는다. detail.content는 약관 본문이라 주소로 쓰지 않는다.
@@ -300,6 +342,7 @@ export function ConsentDocumentPreviewOverlay({
     void load()
     return () => {
       cancelled = true
+      abort.abort()
     }
   }, [
     open,
@@ -327,9 +370,9 @@ export function ConsentDocumentPreviewOverlay({
   const signerName = isSubmittedDocument
     ? resolveConsentPreviewSignerName({
         draft,
-        paymentName: paymentBasicInfo?.nameKo,
-        memberName,
-        signatureDisplayName,
+        paymentName: isSignupFilledPreview ? undefined : paymentBasicInfo?.nameKo,
+        memberName: isSignupFilledPreview ? undefined : memberName,
+        signatureDisplayName: isSignupFilledPreview ? undefined : signatureDisplayName,
       })
     : ''
   const showClosingRecipient =
@@ -367,7 +410,7 @@ export function ConsentDocumentPreviewOverlay({
           <ConsentDocumentA4Page title={documentTitle} pageIndex={safePage - 1}>
             <div className={styles.previewForm}>
               <ConsentDocumentPreviewBody
-                templateId={previewConfig!.templateId}
+                templateId={submittedTemplateId ?? previewConfig!.templateId}
                 pageDraft={pageDraft}
                 titleNumberingParagraphs={allPageParagraphs}
                 submittedDateLabel={submittedDateLabel}

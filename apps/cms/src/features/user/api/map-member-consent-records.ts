@@ -8,6 +8,10 @@ import type {
 } from '@/features/user/detail/ui/user-consent-agreement-section'
 import { CONSENT_LABEL_TO_EDITABLE_TERMS_TYPE } from '@/features/user/api/member-basic-info-terms-patch'
 import { normalizeTermsTypeAliasGroup } from '@/features/user/api/terms-document-type-alias'
+import {
+  isPortraitSignupFilledDocumentViewable,
+  readSignupFilledDocumentAvailable,
+} from '@/features/user/shared/lib/portrait-signup-filled-document'
 import dayjs from 'dayjs'
 
 /** termsType / consentType → UI 라벨 */
@@ -105,6 +109,8 @@ type AgreementOverlay = {
   statusLabel?: string
   /** 「동의서 보기」 노출 — 동의 상태이고 서명 PDF·업로드 원본 중 하나라도 열 수 있을 때만 (BE 회신 1번) */
   documentViewable?: boolean
+  /** 회원 단위 초상권 가입 작성본 열람 가능 — 참여 자격 계산에 쓰지 않는다 */
+  signupFilledDocumentAvailable?: boolean
 }
 
 export function resolveTermsTypeToConsentLabel(type: string | undefined): string | undefined {
@@ -186,6 +192,9 @@ function agreementToFieldValue(
       ...(agreement.statusLabel ? { statusLabel: agreement.statusLabel } : {}),
       ...(agreement.documentViewable != null
         ? { documentViewable: agreement.documentViewable }
+        : {}),
+      ...(agreement.signupFilledDocumentAvailable === true
+        ? { signupFilledDocumentAvailable: true }
         : {}),
     }
   }
@@ -379,6 +388,14 @@ export function resolveConsentSummaryStatusLabel(
 }
 
 /** Summary 한 건 → 표시 값. 작성본·서명본 열람 메타도 BE가 고른 대표 기록 값만 쓴다 */
+function readSummarySignupFilledDocumentAvailable(
+  summary: AdminMemberConsentSummary
+): boolean | null | undefined {
+  return (
+    summary as AdminMemberConsentSummary & { signupFilledDocumentAvailable?: boolean | null }
+  ).signupFilledDocumentAvailable
+}
+
 function toSummaryOverlay(summary: AdminMemberConsentSummary): AgreementOverlay {
   const { agreed, expired, withdrawn } = resolveConsentSummaryStatusState(summary.status)
   return {
@@ -405,9 +422,21 @@ function toSummaryOverlay(summary: AdminMemberConsentSummary): AgreementOverlay 
     originalViewEndpoint: summary.originalViewEndpoint ?? undefined,
     originalDownloadEndpoint: summary.originalDownloadEndpoint ?? undefined,
     statusLabel: resolveConsentSummaryStatusLabel(summary),
-    /** filled/signedDocumentAvailable은 노출 판단에 쓰지 않는다 (BE 회신 1번) */
+    signupFilledDocumentAvailable: readSignupFilledDocumentAvailable(
+      summary.consentType,
+      readSummarySignupFilledDocumentAvailable(summary)
+    ),
+    /** filled/signedDocumentAvailable은 노출 판단에 쓰지 않는다 (BE 회신 1번). 가입 초상권 작성본만 예외. */
     documentViewable:
-      agreed && (summary.signedPdfAvailable === true || summary.originalAvailable === true),
+      agreed &&
+      (summary.signedPdfAvailable === true ||
+        summary.originalAvailable === true ||
+        isPortraitSignupFilledDocumentViewable({
+          consentType: summary.consentType,
+          signupFilledDocumentAvailable: readSummarySignupFilledDocumentAvailable(summary),
+          filledDocumentAvailable: summary.filledDocumentAvailable,
+          filledDocumentRevealEndpoint: summary.filledDocumentRevealEndpoint,
+        })),
   }
 }
 

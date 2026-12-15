@@ -51,6 +51,7 @@ import {
   formatConsentAgreedAt,
   SETTINGS_CONSENT_TYPE_BY_ID,
 } from '../lib/map-consents'
+import { resolvePortalConsentPreviewSource } from '../lib/portrait-signup-filled-document'
 import {
   isSettingsDocumentConsentItemId,
   settingsConsentItemIdToWriteKey,
@@ -441,16 +442,17 @@ function ConsentCard({
             >
               동의서 다운로드
             </PFButton>
-          ) : (
+          ) : onViewDocument != null &&
+            resolvePortalConsentPreviewSource(item) !== 'unavailable' ? (
             <PFButton
               size="medium"
               variant="tertiary"
               className={styles.actionButton}
-              onClick={() => onViewDocument?.(item)}
+              onClick={() => onViewDocument(item)}
             >
               동의서 확인
             </PFButton>
-          )}
+          ) : null}
           <PFButton
             size="medium"
             variant="primary"

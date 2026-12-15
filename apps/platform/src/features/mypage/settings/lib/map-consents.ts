@@ -6,6 +6,7 @@ import {
   type SettingsConsentItem,
   type SettingsConsentItemId,
 } from './consent-catalog.ts'
+import { readSignupFilledDocumentAvailable } from './portrait-signup-filled-document.ts'
 
 /** 화면 항목 ↔ 회원 동의 원장 canonical TERMS_TYPE */
 export const SETTINGS_CONSENT_TYPE_BY_ID: Record<SettingsConsentItemId, string> = {
@@ -154,6 +155,10 @@ export function buildConsentItemsFromSummaries(summaries: PortalConsentSummary[]
       expired,
       signed: summary.signed === true,
       listed: typeof summary.listed === 'boolean' ? summary.listed : undefined,
+      signupFilledDocumentAvailable: readSignupFilledDocumentAvailable(
+        consentType,
+        summary.signupFilledDocumentAvailable,
+      ),
     }
     const target = DOCUMENT_SECTION_IDS.has(meta.id) ? documentItems : basicItems
     if (seen.has(meta.id)) {

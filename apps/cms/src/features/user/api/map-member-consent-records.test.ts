@@ -124,7 +124,10 @@ describe('applyTermsAgreementsToSchema', () => {
 
 /** 관리자 /consents 응답 한 건 — 필수 필드 기본값 + 테스트별 덮어쓰기 */
 function summary(
-  overrides: Partial<AdminMemberConsentSummary> & Pick<AdminMemberConsentSummary, 'consentType'>
+  overrides: Partial<AdminMemberConsentSummary> &
+    Pick<AdminMemberConsentSummary, 'consentType'> & {
+      signupFilledDocumentAvailable?: boolean | null
+    }
 ): AdminMemberConsentSummary {
   return {
     title: overrides.consentType,
@@ -613,6 +616,36 @@ describe('applyMemberConsentToSchema', () => {
     expect(fieldValue(rows, '교육진행자 서약서')).toMatchObject({ documentViewable: true })
   })
 
+  it('철회·만료 초상권은 가입 작성본 메타가 있어도 「동의서 보기」를 숨긴다', () => {
+    const withdrawn = applyMemberConsentToSchema(individualSchema, {
+      consentSummaries: [
+        summary({
+          consentType: 'PORTRAIT_RIGHTS',
+          status: 'WITHDRAWN',
+          signupFilledDocumentAvailable: true,
+          filledDocumentAvailable: true,
+          filledDocumentRevealEndpoint: '/filled',
+          signedPdfAvailable: true,
+        }),
+      ],
+    })
+    const expired = applyMemberConsentToSchema(individualSchema, {
+      consentSummaries: [
+        summary({
+          consentType: 'PORTRAIT_RIGHTS',
+          status: 'EXPIRED',
+          expired: true,
+          signupFilledDocumentAvailable: true,
+          filledDocumentAvailable: true,
+          filledDocumentRevealEndpoint: '/filled',
+          signedPdfAvailable: true,
+        }),
+      ],
+    })
+    expect(fieldValue(withdrawn, '초상권 수집·이용 동의')).toMatchObject({ documentViewable: false })
+    expect(fieldValue(expired, '초상권 수집·이용 동의')).toMatchObject({ documentViewable: false })
+  })
+
   it('철회·만료 상태는 열 수 있는 PDF가 있어도 「동의서 보기」를 숨긴다', () => {
     const rows = applyMemberConsentToSchema(individualSchema, {
       consentSummaries: [
@@ -664,6 +697,111 @@ describe('applyMemberConsentToSchema', () => {
     const terms = fieldValue(rows, '서비스 이용약관')
     if (terms?.type !== 'remote_consent') throw new Error('Expected remote_consent value')
     expect(terms.withdrawnAtDisplay).toBeUndefined()
+  })
+
+  it('회원가입 초상권 작성본 메타가 모두 있으면 「동의서 보기」를 보인다', () => {
+    const rows = applyMemberConsentToSchema(individualSchema, {
+      consentSummaries: [
+        summary({
+          consentType: 'PORTRAIT_RIGHTS',
+          status: 'SIGNED',
+          agreed: true,
+          allItemsAgreed: true,
+          documentId: null,
+          signedPdfAvailable: false,
+          originalAvailable: false,
+          filledDocumentAvailable: true,
+          filledDocumentRevealEndpoint:
+            '/api/admin/users/190111/consent-records/PORTRAIT_RIGHTS/filled-document?consentRecordId=12',
+          currentConsentRecordId: 12,
+          signupFilledDocumentAvailable: true,
+        }),
+      ],
+    })
+    expect(fieldValue(rows, '초상권 수집·이용 동의')).toMatchObject({
+      agreed: true,
+      documentViewable: true,
+      signupFilledDocumentAvailable: true,
+      filledDocumentAvailable: true,
+      filledDocumentRevealEndpoint:
+        '/api/admin/users/190111/consent-records/PORTRAIT_RIGHTS/filled-document?consentRecordId=12',
+    })
+  })
+
+  it('부분 동의여도 가입 초상권 작성본이 있으면 「동의서 보기」를 보인다', () => {
+    const rows = applyMemberConsentToSchema(individualSchema, {
+      consentSummaries: [
+        summary({
+          consentType: 'PORTRAIT_RIGHTS',
+          status: 'SIGNED',
+          agreed: true,
+          consentStatus: 'PARTIAL',
+          allItemsAgreed: false,
+          signedPdfAvailable: false,
+          filledDocumentAvailable: true,
+          filledDocumentRevealEndpoint:
+            '/api/admin/users/1/consent-records/PORTRAIT_RIGHTS/filled-document?consentRecordId=3',
+          signupFilledDocumentAvailable: true,
+        }),
+      ],
+    })
+    expect(fieldValue(rows, '초상권 수집·이용 동의')).toMatchObject({
+      agreed: true,
+      documentViewable: true,
+      allItemsAgreed: false,
+    })
+  })
+
+  it('가입 작성본 필드가 없으면 초상권 「동의서 보기」를 열지 않는다', () => {
+    const rows = applyMemberConsentToSchema(individualSchema, {
+      consentSummaries: [
+        summary({
+          consentType: 'PORTRAIT_RIGHTS',
+          status: 'SIGNED',
+          agreed: true,
+          filledDocumentAvailable: true,
+          filledDocumentRevealEndpoint: '/filled',
+          signedPdfAvailable: false,
+        }),
+      ],
+    })
+    expect(fieldValue(rows, '초상권 수집·이용 동의')).toMatchObject({ documentViewable: false })
+  })
+
+  it('다른 유형의 signupFilledDocumentAvailable은 열람을 열지 않는다', () => {
+    const rows = applyMemberConsentToSchema(individualSchema, {
+      consentSummaries: [
+        summary({
+          consentType: 'PAYMENT_STATEMENT_CONSENT',
+          status: 'SIGNED',
+          agreed: true,
+          filledDocumentAvailable: true,
+          filledDocumentRevealEndpoint: '/filled-pay',
+          signedPdfAvailable: false,
+          signupFilledDocumentAvailable: true,
+        }),
+      ],
+    })
+    expect(fieldValue(rows, '지급조서 사전 동의서')).toMatchObject({ documentViewable: false })
+  })
+
+  it('최초 미동의는 가입 작성본 메타가 있어도 「동의서 보기」를 숨긴다', () => {
+    const rows = applyMemberConsentToSchema(individualSchema, {
+      consentSummaries: [
+        summary({
+          consentType: 'PORTRAIT_RIGHTS',
+          status: 'NOT_AGREED',
+          agreed: false,
+          signupFilledDocumentAvailable: true,
+          filledDocumentAvailable: true,
+          filledDocumentRevealEndpoint: '/filled',
+        }),
+      ],
+    })
+    expect(fieldValue(rows, '초상권 수집·이용 동의')).toMatchObject({
+      agreed: false,
+      documentViewable: false,
+    })
   })
 
   it('재동의 필요(POLICY_UPDATED)는 동의로 보고 열 수 있으면 「동의서 보기」를 보인다', () => {
