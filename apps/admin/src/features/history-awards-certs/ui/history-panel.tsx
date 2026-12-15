@@ -7,6 +7,7 @@ import type {
   HistoryCreateInput,
   HistoryItem,
   HistoryListFilter,
+  HistorySortKey,
   PublicFilterValue,
 } from '@/entities/history-awards-certs/model/types'
 import {
@@ -24,6 +25,11 @@ import {
   deleteFailureAlert,
 } from '@/features/history-awards-certs/lib/delete-guards'
 import { historyAwardsCertsListRowNo } from '@/features/history-awards-certs/lib/list-row-no'
+import {
+  HISTORY_LIST_SORT_OPTIONS,
+  parseHistorySortParam,
+  writeHistorySortParam,
+} from '@/features/history-awards-certs/lib/list-sort-filter'
 import { HistoryFormModal } from '@/features/history-awards-certs/ui/form-modal'
 import {
   FILTER_CONTROL_MAX_WIDTH_PX,
@@ -84,6 +90,7 @@ type HistoryPendingFilters = {
   month: string
   content: string
   created: PendingDateRange
+  sort: HistorySortKey
 }
 
 const INITIAL_PENDING: HistoryPendingFilters = {
@@ -92,6 +99,7 @@ const INITIAL_PENDING: HistoryPendingFilters = {
   month: '',
   content: '',
   created: null,
+  sort: 'event',
 }
 
 const createdSyncRef: UrlDateRangePendingSyncRef = { hadCompleteInUrl: false }
@@ -116,6 +124,8 @@ function parseApplied(searchParams: URLSearchParams): HistoryListFilter {
   const to = ymdFromParam(searchParams.get('h_cto'))
   if (from) filter.createdFrom = from
   if (to) filter.createdTo = to
+  const sort = parseHistorySortParam(searchParams.get('h_sort'))
+  if (sort === 'created') filter.sort = 'created'
   return filter
 }
 
@@ -151,6 +161,12 @@ const searchSyncRules: readonly TableSearchParamRule<HistoryPendingFilters>[] = 
       applyDateRangeToSearchParams(nextParams, f.created, 'h_cfrom', 'h_cto')
     },
   },
+  {
+    kind: 'apply',
+    apply: (nextParams, f) => {
+      writeHistorySortParam(nextParams, f.sort)
+    },
+  },
 ]
 
 function periodAsPickerValue(period: PendingDateRange): [Dayjs | null, Dayjs | null] {
@@ -168,6 +184,7 @@ export function HistoryPanel() {
     applied: appliedFilter,
     applySearch,
     hasActiveFilters,
+    patchSearchParams,
   } = useListFilterUrl<HistoryPendingFilters, HistoryListFilter>({
     initialPending: INITIAL_PENDING,
     paramConfig: searchSyncRules,
@@ -179,6 +196,7 @@ export function HistoryPanel() {
       const content = searchParams.get('h_q') ?? ''
       const from = searchParams.get('h_cfrom')
       const to = searchParams.get('h_cto')
+      const sort = parseHistorySortParam(searchParams.get('h_sort'))
 
       setPending(prev => {
         const created = resolvePendingDateRangeFromUrl({
@@ -194,12 +212,14 @@ export function HistoryPanel() {
           month,
           content,
           created,
+          sort,
         }
         if (
           prev.isPublic === next.isPublic &&
           prev.year === next.year &&
           prev.month === next.month &&
           prev.content === next.content &&
+          prev.sort === next.sort &&
           pendingDateRangeTupleEqual(prev.created, next.created)
         ) {
           return prev
@@ -235,6 +255,17 @@ export function HistoryPanel() {
     applySearch()
     setSelectedRowKeys([])
   }, [applySearch])
+
+  const handleSortChange = useCallback(
+    (sort: HistorySortKey) => {
+      setPendingFilters(prev => ({ ...prev, sort }))
+      setSelectedRowKeys([])
+      patchSearchParams(params => {
+        writeHistorySortParam(params, sort)
+      })
+    },
+    [patchSearchParams, setPendingFilters],
+  )
 
   const handleTogglePublic = useCallback(
     (id: string, isPublic: boolean) => {
@@ -448,6 +479,16 @@ export function HistoryPanel() {
                   value={pendingFilters.content}
                   onChange={value => patchPendingFilters(prev => ({ ...prev, content: value }))}
                   onPressEnter={handleSearch}
+                />
+              </div>
+              <div className="admin-filter-area__field admin-filter-area__field--control">
+                <p className="admin-filter-area__label">정렬</p>
+                <CmsSelect
+                  inputSize="medium"
+                  width={FILTER_CONTROL_MAX_WIDTH_PX}
+                  value={pendingFilters.sort}
+                  onChange={v => handleSortChange((v as HistorySortKey) ?? 'event')}
+                  options={HISTORY_LIST_SORT_OPTIONS}
                 />
               </div>
               <div className="admin-filter-area__field admin-filter-area__field--date-range">

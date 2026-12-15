@@ -7,6 +7,7 @@ import type {
   AwardCreateInput,
   AwardItem,
   AwardListFilter,
+  AwardSortKey,
   PublicFilterValue,
 } from '@/entities/history-awards-certs/model/types'
 import {
@@ -24,6 +25,11 @@ import {
   deleteFailureAlert,
 } from '@/features/history-awards-certs/lib/delete-guards'
 import { historyAwardsCertsListRowNo } from '@/features/history-awards-certs/lib/list-row-no'
+import {
+  AWARD_LIST_SORT_OPTIONS,
+  parseAwardSortParam,
+  writeAwardSortParam,
+} from '@/features/history-awards-certs/lib/list-sort-filter'
 import { AwardFormModal } from '@/features/history-awards-certs/ui/form-modal'
 import {
   FILTER_CONTROL_MAX_WIDTH_PX,
@@ -67,6 +73,7 @@ type AwardPendingFilters = {
   organization: string
   awarded: PendingDateRange
   created: PendingDateRange
+  sort: AwardSortKey
 }
 
 const INITIAL_PENDING: AwardPendingFilters = {
@@ -75,6 +82,7 @@ const INITIAL_PENDING: AwardPendingFilters = {
   organization: '',
   awarded: null,
   created: null,
+  sort: 'date',
 }
 
 const awardedSyncRef: UrlDateRangePendingSyncRef = { hadCompleteInUrl: false }
@@ -102,6 +110,8 @@ function parseApplied(searchParams: URLSearchParams): AwardListFilter {
   const createdTo = ymdFromParam(searchParams.get('a_cto'))
   if (createdFrom) filter.createdFrom = createdFrom
   if (createdTo) filter.createdTo = createdTo
+  const sort = parseAwardSortParam(searchParams.get('a_sort'))
+  if (sort === 'created') filter.sort = 'created'
   return filter
 }
 
@@ -133,6 +143,12 @@ const searchSyncRules: readonly TableSearchParamRule<AwardPendingFilters>[] = [
       applyDateRangeToSearchParams(nextParams, f.created, 'a_cfrom', 'a_cto')
     },
   },
+  {
+    kind: 'apply',
+    apply: (nextParams, f) => {
+      writeAwardSortParam(nextParams, f.sort)
+    },
+  },
 ]
 
 function periodAsPickerValue(period: PendingDateRange): [Dayjs | null, Dayjs | null] {
@@ -150,6 +166,7 @@ export function AwardPanel() {
     applied: appliedFilter,
     applySearch,
     hasActiveFilters,
+    patchSearchParams,
   } = useListFilterUrl<AwardPendingFilters, AwardListFilter>({
     initialPending: INITIAL_PENDING,
     paramConfig: searchSyncRules,
@@ -162,6 +179,7 @@ export function AwardPanel() {
       const aTo = searchParams.get('a_ato')
       const cFrom = searchParams.get('a_cfrom')
       const cTo = searchParams.get('a_cto')
+      const sort = parseAwardSortParam(searchParams.get('a_sort'))
 
       setPending(prev => {
         const awarded = resolvePendingDateRangeFromUrl({
@@ -183,11 +201,13 @@ export function AwardPanel() {
           organization,
           awarded,
           created,
+          sort,
         }
         if (
           prev.isPublic === next.isPublic &&
           prev.title === next.title &&
           prev.organization === next.organization &&
+          prev.sort === next.sort &&
           pendingDateRangeTupleEqual(prev.awarded, next.awarded) &&
           pendingDateRangeTupleEqual(prev.created, next.created)
         ) {
@@ -224,6 +244,17 @@ export function AwardPanel() {
     applySearch()
     setSelectedRowKeys([])
   }, [applySearch])
+
+  const handleSortChange = useCallback(
+    (sort: AwardSortKey) => {
+      setPendingFilters(prev => ({ ...prev, sort }))
+      setSelectedRowKeys([])
+      patchSearchParams(params => {
+        writeAwardSortParam(params, sort)
+      })
+    },
+    [patchSearchParams, setPendingFilters],
+  )
 
   const handleTogglePublic = useCallback(
     (id: string, isPublic: boolean) => {
@@ -446,6 +477,16 @@ export function AwardPanel() {
                   }
                   placeholder={['시작일', '종료일']}
                   allowClear
+                />
+              </div>
+              <div className="admin-filter-area__field admin-filter-area__field--control">
+                <p className="admin-filter-area__label">정렬</p>
+                <CmsSelect
+                  inputSize="medium"
+                  width={FILTER_CONTROL_MAX_WIDTH_PX}
+                  value={pendingFilters.sort}
+                  onChange={v => handleSortChange((v as AwardSortKey) ?? 'date')}
+                  options={AWARD_LIST_SORT_OPTIONS}
                 />
               </div>
               <div className="admin-filter-area__field admin-filter-area__field--date-range">
