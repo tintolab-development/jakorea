@@ -46,23 +46,23 @@ export function writeCertSortParam(params: URLSearchParams, sort: CertSortKey): 
   else params.delete('c_sort')
 }
 
-export function consumePreserveDraftSearchFlag(flag: { current: boolean }): boolean {
-  if (!flag.current) return false
-  flag.current = false
-  return true
-}
-
 export function pendingWithUrlSortOnly<T extends { sort: S }, S>(prev: T, sort: S): T {
   return prev.sort === sort ? prev : { ...prev, sort }
 }
 
-/** 정렬만 바꿀 때 미적용 검색 초안을 유지하고, URL sync가 초안을 덮지 않게 표시한다. */
-export function applyPendingSortChange<T extends { sort: S }, S>(
-  prev: T,
-  sort: S,
-  preserveDraftFlag: { current: boolean },
-): T {
-  if (prev.sort === sort) return prev
-  preserveDraftFlag.current = true
-  return { ...prev, sort }
+/**
+ * 직전 URL 대비 정렬 파라미터만 바뀌었는지.
+ * 초기 진입·뒤로가기로 검색 조건이 바뀐 경우에는 false 로 전체 동기화한다.
+ */
+export function isSortOnlySearchParamsChange(
+  previousQuery: string | null,
+  nextParams: URLSearchParams,
+  sortParamKey: string,
+): boolean {
+  if (previousQuery == null) return false
+  const previous = new URLSearchParams(previousQuery)
+  const next = new URLSearchParams(nextParams.toString())
+  previous.delete(sortParamKey)
+  next.delete(sortParamKey)
+  return previous.toString() === next.toString()
 }

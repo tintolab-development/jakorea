@@ -27,8 +27,7 @@ import {
 import { historyAwardsCertsListRowNo } from '@/features/history-awards-certs/lib/list-row-no'
 import {
   AWARD_LIST_SORT_OPTIONS,
-  applyPendingSortChange,
-  consumePreserveDraftSearchFlag,
+  isSortOnlySearchParamsChange,
   parseAwardSortParam,
   pendingWithUrlSortOnly,
   writeAwardSortParam,
@@ -161,7 +160,7 @@ function periodAsPickerValue(period: PendingDateRange): [Dayjs | null, Dayjs | n
 
 export function AwardPanel() {
   const { showAlert } = useCmsAlert()
-  const preserveDraftSearchRef = useRef(false)
+  const previousSearchQueryRef = useRef<string | null>(null)
 
   const {
     pendingFilters,
@@ -177,7 +176,9 @@ export function AwardPanel() {
     parseApplied,
     syncPendingFromUrl: ({ searchParams, setPendingFilters: setPending }) => {
       const sort = parseAwardSortParam(searchParams.get('a_sort'))
-      if (consumePreserveDraftSearchFlag(preserveDraftSearchRef)) {
+      const previousQuery = previousSearchQueryRef.current
+      previousSearchQueryRef.current = searchParams.toString()
+      if (isSortOnlySearchParamsChange(previousQuery, searchParams, 'a_sort')) {
         setPending(prev => pendingWithUrlSortOnly(prev, sort))
         return
       }
@@ -259,7 +260,7 @@ export function AwardPanel() {
 
   const handleSortChange = useCallback(
     (sort: AwardSortKey) => {
-      setPendingFilters(prev => applyPendingSortChange(prev, sort, preserveDraftSearchRef))
+      setPendingFilters(prev => pendingWithUrlSortOnly(prev, sort))
       setSelectedRowKeys([])
       patchSearchParams(params => {
         writeAwardSortParam(params, sort)
