@@ -53,7 +53,9 @@ function StoryBlock({
   story: TalentStoryView
   href: string | null
 }) {
-  const remoteThumbnailUrl = useRemoteThumbnailUrl(story.thumbnailUrl)
+  const remoteThumbnailUrl = useRemoteThumbnailUrl(story.thumbnailUrl?.trim() || undefined, {
+    treatLegacyCardSizeAsPlaceholder: false,
+  })
   const imageUrl = remoteThumbnailUrl ?? defaultThumbnailUrl
   const layoutClass =
     story.layout === 'mediaFirst' ? styles.storyMediaFirst : styles.storyTextFirst
