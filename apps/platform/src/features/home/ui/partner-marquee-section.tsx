@@ -68,7 +68,7 @@ function PartnerHeader() {
   return (
     <div className={styles.header}>
       <p className={styles.eyebrow}>Our Partners in Education</p>
-      <h2 className={styles.title}>배움에 함께하는 후원 기업들</h2>
+      <h2 className={styles.title}>배움에 함께하는 파트너들</h2>
     </div>
   )
 }
