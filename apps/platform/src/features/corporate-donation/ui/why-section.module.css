@@ -85,14 +85,11 @@
   padding-left: var(--spacing-4);
 }
 
-.cardTitle {
-  white-space: pre-wrap;
-}
-
 .cardTitle,
 .cardDescription {
   margin: 0;
   word-break: keep-all;
+  white-space: pre-wrap;
 }
 
 .media {

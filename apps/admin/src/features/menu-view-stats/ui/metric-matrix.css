@@ -62,8 +62,14 @@
   box-sizing: border-box;
 }
 
+.mvs-metric-form .detail-info-form__row--double {
+  flex-wrap: nowrap;
+}
+
 .mvs-metric-form .detail-info-form__row--double > .detail-info-form__field {
-  flex: 1 1 50%;
+  flex: 1 1 0;
+  width: 50%;
+  max-width: 50%;
   min-width: 0;
 }
 
