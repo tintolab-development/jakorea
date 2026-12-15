@@ -15,4 +15,15 @@ describe('history-awards-certs list mappers sort', () => {
     expect(toAwardListParams({ sort: 'created' }).sort).toBe('CREATED_AT')
     expect(toCertListParams({ sort: 'created' }).sort).toBe('CREATED_AT')
   })
+
+  it('keeps search filters when created sort is applied', () => {
+    expect(
+      toHistoryListParams({ content: '연혁검색', year: 2024, month: 5, sort: 'created' }),
+    ).toMatchObject({
+      keyword: '연혁검색',
+      year: 2024,
+      month: 5,
+      sort: 'CREATED_AT',
+    })
+  })
 })

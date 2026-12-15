@@ -55,8 +55,8 @@ export function useUpdateHistory() {
     mutationFn: ({ id, input }: { id: string; input: HistoryCreateInput }) =>
       service.updateHistoryService(id, input, collectInfiniteCachedRows<HistoryItem>(qc, listsKey)),
     retry: false,
-    onSuccess: data => {
-      patchInfiniteListRow(qc, listsKey, data)
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: listsKey })
     },
   })
 }
@@ -118,8 +118,8 @@ export function useUpdateAward() {
     mutationFn: ({ id, input }: { id: string; input: AwardCreateInput }) =>
       service.updateAwardService(id, input, collectInfiniteCachedRows<AwardItem>(qc, listsKey)),
     retry: false,
-    onSuccess: data => {
-      patchInfiniteListRow(qc, listsKey, data)
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: listsKey })
     },
   })
 }
@@ -181,8 +181,8 @@ export function useUpdateCert() {
     mutationFn: ({ id, input }: { id: string; input: CertCreateInput }) =>
       service.updateCertService(id, input, collectInfiniteCachedRows<CertItem>(qc, listsKey)),
     retry: false,
-    onSuccess: data => {
-      patchInfiniteListRow(qc, listsKey, data)
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: listsKey })
     },
   })
 }

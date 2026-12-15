@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type Key } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type Key } from 'react'
 import { Switch } from 'antd'
 import { CmsDataTable } from '@/shared/ui/cms-data-table'
 import type { ColumnsType } from 'antd/es/table'
@@ -27,7 +27,10 @@ import {
 import { historyAwardsCertsListRowNo } from '@/features/history-awards-certs/lib/list-row-no'
 import {
   CERT_LIST_SORT_OPTIONS,
+  applyPendingSortChange,
+  consumePreserveDraftSearchFlag,
   parseCertSortParam,
+  pendingWithUrlSortOnly,
   writeCertSortParam,
 } from '@/features/history-awards-certs/lib/list-sort-filter'
 import { CertFormModal } from '@/features/history-awards-certs/ui/form-modal'
@@ -158,6 +161,7 @@ function periodAsPickerValue(period: PendingDateRange): [Dayjs | null, Dayjs | n
 
 export function CertPanel() {
   const { showAlert } = useCmsAlert()
+  const preserveDraftSearchRef = useRef(false)
 
   const {
     pendingFilters,
@@ -172,6 +176,11 @@ export function CertPanel() {
     paramConfig: searchSyncRules,
     parseApplied,
     syncPendingFromUrl: ({ searchParams, setPendingFilters: setPending }) => {
+      const sort = parseCertSortParam(searchParams.get('c_sort'))
+      if (consumePreserveDraftSearchFlag(preserveDraftSearchRef)) {
+        setPending(prev => pendingWithUrlSortOnly(prev, sort))
+        return
+      }
       const isPublic = parsePublic(searchParams.get('c_public'))
       const content = searchParams.get('c_content') ?? ''
       const organization = searchParams.get('c_org') ?? ''
@@ -179,7 +188,6 @@ export function CertPanel() {
       const certTo = searchParams.get('c_cto')
       const crFrom = searchParams.get('c_crfrom')
       const crTo = searchParams.get('c_crto')
-      const sort = parseCertSortParam(searchParams.get('c_sort'))
 
       setPending(prev => {
         const certified = resolvePendingDateRangeFromUrl({
@@ -240,6 +248,10 @@ export function CertPanel() {
 
   useInvalidateOnWindowEvent(CERT_CHANGED_EVENT, historyAwardsCertsQueryKeys.cert.lists())
 
+  useEffect(() => {
+    setSelectedRowKeys([])
+  }, [appliedFilter])
+
   const handleSearch = useCallback(() => {
     applySearch()
     setSelectedRowKeys([])
@@ -247,7 +259,7 @@ export function CertPanel() {
 
   const handleSortChange = useCallback(
     (sort: CertSortKey) => {
-      setPendingFilters(prev => ({ ...prev, sort }))
+      setPendingFilters(prev => applyPendingSortChange(prev, sort, preserveDraftSearchRef))
       setSelectedRowKeys([])
       patchSearchParams(params => {
         writeCertSortParam(params, sort)

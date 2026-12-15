@@ -45,3 +45,24 @@ export function writeCertSortParam(params: URLSearchParams, sort: CertSortKey): 
   if (sort === 'created') params.set('c_sort', 'created')
   else params.delete('c_sort')
 }
+
+export function consumePreserveDraftSearchFlag(flag: { current: boolean }): boolean {
+  if (!flag.current) return false
+  flag.current = false
+  return true
+}
+
+export function pendingWithUrlSortOnly<T extends { sort: S }, S>(prev: T, sort: S): T {
+  return prev.sort === sort ? prev : { ...prev, sort }
+}
+
+/** 정렬만 바꿀 때 미적용 검색 초안을 유지하고, URL sync가 초안을 덮지 않게 표시한다. */
+export function applyPendingSortChange<T extends { sort: S }, S>(
+  prev: T,
+  sort: S,
+  preserveDraftFlag: { current: boolean },
+): T {
+  if (prev.sort === sort) return prev
+  preserveDraftFlag.current = true
+  return { ...prev, sort }
+}

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type Key } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type Key } from 'react'
 import { Switch } from 'antd'
 import { CmsDataTable } from '@/shared/ui/cms-data-table'
 import type { ColumnsType } from 'antd/es/table'
@@ -27,7 +27,10 @@ import {
 import { historyAwardsCertsListRowNo } from '@/features/history-awards-certs/lib/list-row-no'
 import {
   HISTORY_LIST_SORT_OPTIONS,
+  applyPendingSortChange,
+  consumePreserveDraftSearchFlag,
   parseHistorySortParam,
+  pendingWithUrlSortOnly,
   writeHistorySortParam,
 } from '@/features/history-awards-certs/lib/list-sort-filter'
 import { HistoryFormModal } from '@/features/history-awards-certs/ui/form-modal'
@@ -176,6 +179,7 @@ function periodAsPickerValue(period: PendingDateRange): [Dayjs | null, Dayjs | n
 
 export function HistoryPanel() {
   const { showAlert } = useCmsAlert()
+  const preserveDraftSearchRef = useRef(false)
 
   const {
     pendingFilters,
@@ -190,13 +194,17 @@ export function HistoryPanel() {
     paramConfig: searchSyncRules,
     parseApplied,
     syncPendingFromUrl: ({ searchParams, setPendingFilters: setPending }) => {
+      const sort = parseHistorySortParam(searchParams.get('h_sort'))
+      if (consumePreserveDraftSearchFlag(preserveDraftSearchRef)) {
+        setPending(prev => pendingWithUrlSortOnly(prev, sort))
+        return
+      }
       const isPublic = parsePublic(searchParams.get('h_public'))
       const year = searchParams.get('h_year') ?? ''
       const month = searchParams.get('h_month') ?? ''
       const content = searchParams.get('h_q') ?? ''
       const from = searchParams.get('h_cfrom')
       const to = searchParams.get('h_cto')
-      const sort = parseHistorySortParam(searchParams.get('h_sort'))
 
       setPending(prev => {
         const created = resolvePendingDateRangeFromUrl({
@@ -251,6 +259,10 @@ export function HistoryPanel() {
 
   useInvalidateOnWindowEvent(HISTORY_CHANGED_EVENT, historyAwardsCertsQueryKeys.history.lists())
 
+  useEffect(() => {
+    setSelectedRowKeys([])
+  }, [appliedFilter])
+
   const handleSearch = useCallback(() => {
     applySearch()
     setSelectedRowKeys([])
@@ -258,7 +270,7 @@ export function HistoryPanel() {
 
   const handleSortChange = useCallback(
     (sort: HistorySortKey) => {
-      setPendingFilters(prev => ({ ...prev, sort }))
+      setPendingFilters(prev => applyPendingSortChange(prev, sort, preserveDraftSearchRef))
       setSelectedRowKeys([])
       patchSearchParams(params => {
         writeHistorySortParam(params, sort)

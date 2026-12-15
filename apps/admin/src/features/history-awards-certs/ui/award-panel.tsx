@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type Key } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type Key } from 'react'
 import { Switch } from 'antd'
 import { CmsDataTable } from '@/shared/ui/cms-data-table'
 import type { ColumnsType } from 'antd/es/table'
@@ -27,7 +27,10 @@ import {
 import { historyAwardsCertsListRowNo } from '@/features/history-awards-certs/lib/list-row-no'
 import {
   AWARD_LIST_SORT_OPTIONS,
+  applyPendingSortChange,
+  consumePreserveDraftSearchFlag,
   parseAwardSortParam,
+  pendingWithUrlSortOnly,
   writeAwardSortParam,
 } from '@/features/history-awards-certs/lib/list-sort-filter'
 import { AwardFormModal } from '@/features/history-awards-certs/ui/form-modal'
@@ -158,6 +161,7 @@ function periodAsPickerValue(period: PendingDateRange): [Dayjs | null, Dayjs | n
 
 export function AwardPanel() {
   const { showAlert } = useCmsAlert()
+  const preserveDraftSearchRef = useRef(false)
 
   const {
     pendingFilters,
@@ -172,6 +176,11 @@ export function AwardPanel() {
     paramConfig: searchSyncRules,
     parseApplied,
     syncPendingFromUrl: ({ searchParams, setPendingFilters: setPending }) => {
+      const sort = parseAwardSortParam(searchParams.get('a_sort'))
+      if (consumePreserveDraftSearchFlag(preserveDraftSearchRef)) {
+        setPending(prev => pendingWithUrlSortOnly(prev, sort))
+        return
+      }
       const isPublic = parsePublic(searchParams.get('a_public'))
       const title = searchParams.get('a_title') ?? ''
       const organization = searchParams.get('a_org') ?? ''
@@ -179,7 +188,6 @@ export function AwardPanel() {
       const aTo = searchParams.get('a_ato')
       const cFrom = searchParams.get('a_cfrom')
       const cTo = searchParams.get('a_cto')
-      const sort = parseAwardSortParam(searchParams.get('a_sort'))
 
       setPending(prev => {
         const awarded = resolvePendingDateRangeFromUrl({
@@ -240,6 +248,10 @@ export function AwardPanel() {
 
   useInvalidateOnWindowEvent(AWARD_CHANGED_EVENT, historyAwardsCertsQueryKeys.award.lists())
 
+  useEffect(() => {
+    setSelectedRowKeys([])
+  }, [appliedFilter])
+
   const handleSearch = useCallback(() => {
     applySearch()
     setSelectedRowKeys([])
@@ -247,7 +259,7 @@ export function AwardPanel() {
 
   const handleSortChange = useCallback(
     (sort: AwardSortKey) => {
-      setPendingFilters(prev => ({ ...prev, sort }))
+      setPendingFilters(prev => applyPendingSortChange(prev, sort, preserveDraftSearchRef))
       setSelectedRowKeys([])
       patchSearchParams(params => {
         writeAwardSortParam(params, sort)
