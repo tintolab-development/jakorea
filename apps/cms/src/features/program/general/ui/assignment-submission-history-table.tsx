@@ -98,8 +98,7 @@ function renderSubmissionItems(
 
 function renderSubmissionCell(
   record: AssignmentSubmissionTableRow,
-  onDownloadFile: (item: AssignmentSubmissionFileItem, row: AssignmentSubmissionTableRow) => void,
-  onOpenFeedback?: (row: AssignmentSubmissionTableRow) => void
+  onDownloadFile: (item: AssignmentSubmissionFileItem, row: AssignmentSubmissionTableRow) => void
 ) {
   if (record.lectureProgress === 'scheduled' || record.submissionStatus === 'none') {
     return '-'
@@ -114,22 +113,12 @@ function renderSubmissionCell(
   }
 
   const hasSubmissionItems = (record.submissionItems?.length ?? 0) > 0
-  const showFeedback =
-    onOpenFeedback != null && record.formResponseId != null && Number.isFinite(record.formResponseId)
 
-  if (record.submissionStatus === 'submitted' && (hasSubmissionItems || showFeedback)) {
+  // 회원 상세 과제 제출 내역은 조회 전용 — [피드백 작성] 없음
+  if (record.submissionStatus === 'submitted' && hasSubmissionItems) {
     return (
       <div className="assignment-submission-history-table__cell-actions">
-        {hasSubmissionItems ? (
-          renderSubmissionItems(record, onDownloadFile)
-        ) : (
-          <span className={statusTextClassNames('completed')}>제출 완료</span>
-        )}
-        {showFeedback ? (
-          <AssignmentSubmissionCellActionButton onClick={() => onOpenFeedback(record)}>
-            피드백 작성
-          </AssignmentSubmissionCellActionButton>
-        ) : null}
+        {renderSubmissionItems(record, onDownloadFile)}
       </div>
     )
   }
@@ -147,7 +136,6 @@ export function useAssignmentSubmissionHistoryColumns(options: {
   onTeamRoleDropdownOpenChange: (rowId: string, open: boolean) => void
   onTeamRoleChange: (rowId: string, role: AssignmentTeamRoleKey) => void
   onDownloadFile: (item: AssignmentSubmissionFileItem, row: AssignmentSubmissionTableRow) => void
-  onOpenFeedback?: (row: AssignmentSubmissionTableRow) => void
 }): ColumnsType<AssignmentSubmissionHistoryTableRow> {
   const {
     isRemoteDetail,
@@ -155,7 +143,6 @@ export function useAssignmentSubmissionHistoryColumns(options: {
     onTeamRoleDropdownOpenChange,
     onTeamRoleChange,
     onDownloadFile,
-    onOpenFeedback,
   } = options
 
   return useMemo(
@@ -224,7 +211,7 @@ export function useAssignmentSubmissionHistoryColumns(options: {
         onHeaderCell: () => ({ className: CMS_DATA_TABLE_CELL_H40_ACTION_STACK_CLASS }),
         onCell: () => ({ className: CMS_DATA_TABLE_CELL_H40_ACTION_STACK_CLASS }),
         render: (_value, record) =>
-          renderSubmissionCell(record, onDownloadFile, onOpenFeedback),
+          renderSubmissionCell(record, onDownloadFile),
       },
       {
         title: '교육 진행 현황',
@@ -240,7 +227,6 @@ export function useAssignmentSubmissionHistoryColumns(options: {
     ],
     [
       isRemoteDetail,
-      onOpenFeedback,
       onDownloadFile,
       onTeamRoleChange,
       onTeamRoleDropdownOpenChange,

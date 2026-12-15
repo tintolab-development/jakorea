@@ -308,7 +308,7 @@ export interface AssignmentSubmissionTableRow {
   submissionFileIds?: number[]
   /** 「제출 파일」 칸에 보여 줄 파일·링크 (프로그램 참여자 상세와 같은 방식) */
   submissionItems?: AssignmentSubmissionItem[]
-  /** Wave11 POST feedback — form response id (없으면 CTA 비노출) */
+  /** form response id — 회원 상세 과제 제출 내역은 조회 전용이라 피드백 작성에 쓰지 않는다 */
   formResponseId?: number
 }
 
