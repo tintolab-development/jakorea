@@ -22,4 +22,14 @@ export interface FileDownloadLogItem {
   createdAt?: string;
   downloadKind?: string;
   containedPiiTypes?: string[];
+  /** LEGACY_UNVERIFIED, UNCLASSIFIED_CONTENT, UNCLASSIFIED_PRIVATE or SCHEMA_KNOWN. Unclassified is not "no PII". */
+  classificationStatus?: string;
+  /** LEGACY_UNKNOWN, PRESIGNED_URL_ISSUED or RESPONSE_PREPARED. Not browser download completion. */
+  deliveryStage?: string;
+  /** Output row count. Null is unknown; 0 is actually zero. */
+  exportedRowCount?: number | null;
+  /** Subject count. Distinct from exportedRowCount. Null is unknown. */
+  subjectCount?: number | null;
+  /** Privacy officer review candidate. Not notification-sent or review-completed. */
+  reviewRequired?: boolean;
 }

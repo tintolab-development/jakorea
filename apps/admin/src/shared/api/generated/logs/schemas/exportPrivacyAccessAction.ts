@@ -11,5 +11,8 @@ export type ExportPrivacyAccessAction = typeof ExportPrivacyAccessAction[keyof t
 
 export const ExportPrivacyAccessAction = {
   PII_READ: 'PII_READ',
+  PII_UNMASK: 'PII_UNMASK',
+  PII_UPDATE: 'PII_UPDATE',
+  PII_DELETE: 'PII_DELETE',
   PII_FILE_DOWNLOAD: 'PII_FILE_DOWNLOAD',
 } as const;

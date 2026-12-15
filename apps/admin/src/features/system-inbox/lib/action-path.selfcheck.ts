@@ -28,6 +28,11 @@ assert.equal(
 )
 assert.equal(fallbackInboxActionPath('CAREER_POSTING_DEADLINE', undefined), '/ja-korea/recruit/postings')
 assert.equal(fallbackInboxActionPath('UNKNOWN', 1), null)
+assert.equal(fallbackInboxActionPath('PRIVACY_DOWNLOAD_REVIEW', 17), '/logs/file-download')
+assert.equal(sanitizeInboxActionPath('/logs/file-download'), '/logs/file-download')
+assert.equal(sanitizeInboxActionPath('/logs/file-download/17'), null)
+assert.equal(sanitizeInboxActionPath('/logs/file-download?applicationId=17'), '/logs/file-download')
+assert.equal(sanitizeInboxActionPath('/%E0%A4%A'), null)
 
 assert.equal(
   sanitizeInboxActionPath('/ja-korea/recruit/applicants?applicationId=11'),
@@ -78,6 +83,14 @@ assert.equal(
     aggregateId: 44,
   }),
   '/ja-korea/recruit/postings?postingId=44',
+)
+assert.equal(
+  resolveInboxNavigationPath({
+    actionPath: '/logs/file-download',
+    notificationType: 'PRIVACY_DOWNLOAD_REVIEW',
+    aggregateId: 17,
+  }),
+  '/logs/file-download',
 )
 
 console.log('system-inbox action-path selfcheck: ok')

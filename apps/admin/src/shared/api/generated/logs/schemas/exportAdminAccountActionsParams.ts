@@ -9,6 +9,8 @@
 export type ExportAdminAccountActionsParams = {
 name?: string;
 loginId?: string;
+targetName?: string;
+targetLoginId?: string;
 actionType?: string;
 from?: string;
 to?: string;

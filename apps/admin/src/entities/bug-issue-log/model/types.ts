@@ -2,11 +2,15 @@
  * 버그/이슈 이력
  */
 
+export type BugIssueSource = 'SERVER' | 'CLIENT'
+
 export type BugIssueLog = {
   id: string
   errorMessage: string
   userName: string
   occurredAt: string
+  source: string | null
+  screenPath: string | null
 }
 
 export type BugIssueListFilter = {
