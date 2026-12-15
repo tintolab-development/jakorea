@@ -34,8 +34,13 @@ assert.deepEqual(created.attachmentAssetIds, [])
 assert.equal(created.thumbnailDistinctFromAttachments, false)
 assert.equal('attachmentAssetId' in created, false)
 
-assert.throws(() => toStoryCreateRequest(input, [], 0), /썸네일/)
+// The current UI resolves a real thumbnail or a legacy positive placeholder id.
+for (const invalidId of [0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+  assert.throws(() => toStoryCreateRequest(input, [], invalidId), /썸네일 자산 ID/)
+  assert.throws(() => toStoryUpdateRequest({ ...input, id: '9' }, 2, [], invalidId), /썸네일 자산 ID/)
+}
 assert.throws(() => toStoryCreateRequest(input, [41], 41), /서로 다른 파일/)
+assert.throws(() => toStoryUpdateRequest({ ...input, id: '9' }, 2, [41], 41), /서로 다른 파일/)
 
 const updated = toStoryUpdateRequest({ ...input, id: '9' }, 2, [77, 78], 41)
 assert.equal((updated as unknown as { thumbnailAssetId: number }).thumbnailAssetId, 41)
