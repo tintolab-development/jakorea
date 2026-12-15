@@ -52,6 +52,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Build workspace packages
+        run: pnpm --filter admin run build:workspace-deps && pnpm --filter platform run build:workspace-deps
+
       - name: Typecheck admin
         run: pnpm --filter admin typecheck
 
