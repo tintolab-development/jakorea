@@ -1,0 +1,83 @@
+name: Home admin QA round 4
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/admin/src/features/menu-view-stats/**'
+      - 'apps/platform/src/features/corporate-donation/**'
+      - 'apps/platform/tests/qa-round4-render.test.tsx'
+      - '.github/workflows/home-admin-qa-round4.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: home-admin-qa-round4-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  HUSKY: '0'
+  NODE_OPTIONS: --max-old-space-size=5120
+  VITE_API_BASE_URL: https://example.invalid
+  VITE_HOMEPAGE_API_BASE_URL: https://example.invalid
+  VITE_OAUTH_BACKEND_ORIGIN: https://example.invalid
+  VITE_PLATFORM_PUBLIC_ORIGIN: https://example.invalid
+  VITE_ADDRESS_API_KEY: ci-placeholder
+  VITE_NEIS_API_KEY: ci-placeholder
+  VITE_CAREER_NET_API_KEY: ci-placeholder
+
+jobs:
+  verify:
+    name: Admin and platform checks
+    if: github.event.pull_request.head.ref == 'fix/home-admin-qa-round4'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.3
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20.20.2
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build workspace packages
+        run: pnpm --filter admin run build:workspace-deps && pnpm --filter platform run build:workspace-deps
+
+      - name: Typecheck admin
+        run: pnpm --filter admin typecheck
+
+      - name: Typecheck platform
+        run: pnpm --filter platform typecheck
+
+      - name: Menu view stats tests
+        working-directory: apps/admin
+        run: pnpm exec vitest run src/features/menu-view-stats/api/mappers.impact.test.ts src/features/menu-view-stats/ui/metric-matrix.test.tsx
+
+      - name: Corporate description and talent thumbnail tests
+        run: pnpm --filter cms exec vitest run --environment node --config ../platform/vite.config.ts --root ../platform tests/qa-round4-render.test.tsx
+
+      - name: Lint admin stats tests
+        working-directory: apps/admin
+        run: pnpm exec eslint src/features/menu-view-stats/api/mappers.impact.test.ts src/features/menu-view-stats/ui/metric-matrix.test.tsx
+
+      - name: Lint platform overlay
+        working-directory: apps/platform
+        run: pnpm exec eslint src/features/corporate-donation/lib/overlay.ts
+
+      - name: Build admin
+        run: pnpm --filter admin build
+
+      - name: Build platform
+        run: pnpm --filter platform build
