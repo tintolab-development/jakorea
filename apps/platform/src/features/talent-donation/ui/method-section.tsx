@@ -8,8 +8,9 @@ import {
   type MethodCardContent,
   type MethodCardId,
 } from '../lib/constants'
+import defaultThumbnailUrl from '@/features/impact-story/image/illustration/card-default.png'
+import { useRemoteThumbnailUrl } from '@/shared/hooks'
 import type { TalentStoryView } from '../lib/overlay'
-import { STORY_IMAGE_URLS } from '../lib/content-images'
 import styles from './method-section.module.css'
 
 const METHOD_SURFACE_CLASS: Record<MethodCardId, string> = {
@@ -52,7 +53,11 @@ function StoryBlock({
   story: TalentStoryView
   href: string | null
 }) {
-  const imageUrl = story.thumbnailUrl ?? STORY_IMAGE_URLS[story.id]
+  const remoteThumbnailUrl = useRemoteThumbnailUrl(story.thumbnailUrl?.trim() || undefined, {
+    treatLegacyCardSizeAsPlaceholder: false,
+    treatLoadErrorAsMissing: true,
+  })
+  const imageUrl = remoteThumbnailUrl ?? defaultThumbnailUrl
   const layoutClass =
     story.layout === 'mediaFirst' ? styles.storyMediaFirst : styles.storyTextFirst
 
