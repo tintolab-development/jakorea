@@ -15,33 +15,38 @@ export const DOCUMENT_ATTACHMENT_HINT = formatMultiFileUploadHint(
 export const DOCUMENT_ATTACHMENT_ACCEPT =
   '.jpg,.jpeg,.png,.hwp,.hwpx,.xls,.xlsx,.pdf,.doc,.docx,image/jpeg,image/png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/x-hwp,application/haansofthwp,application/x-hwpx'
 
-const ALLOWED_MIME = new Set([
-  'image/jpeg',
-  'image/png',
-  'application/pdf',
-  'application/msword',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'application/vnd.ms-excel',
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  'application/x-hwp',
-  'application/haansofthwp',
-  'application/vnd.hancom.hwp',
-  'application/x-hwpx',
-  'application/vnd.hancom.hwpx',
-  'application/hwp+zip',
-])
+const MIME_ALIASES_BY_EXTENSION: Record<string, ReadonlySet<string>> = {
+  jpg: new Set(['image/jpeg']),
+  jpeg: new Set(['image/jpeg']),
+  png: new Set(['image/png']),
+  pdf: new Set(['application/pdf']),
+  hwp: new Set(['application/x-hwp', 'application/haansofthwp', 'application/vnd.hancom.hwp']),
+  hwpx: new Set(['application/x-hwpx', 'application/vnd.hancom.hwpx', 'application/hwp+zip']),
+  doc: new Set(['application/msword']),
+  docx: new Set(['application/vnd.openxmlformats-officedocument.wordprocessingml.document']),
+  xls: new Set(['application/vnd.ms-excel']),
+  xlsx: new Set(['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']),
+}
 
-const ALLOWED_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'hwp', 'hwpx', 'xls', 'xlsx', 'pdf', 'doc', 'docx'])
+function fileTypeInvalidAlert(): PlatformAlertCopy {
+  return buildFileTypeInvalidAlertCopy(DOCUMENT_ATTACHMENT_FORMATS_LABEL)
+}
+
+function isMissingBrowserMime(mime: string): boolean {
+  return mime.length === 0 || mime === 'application/octet-stream'
+}
 
 /**
- * 허용 형식이 아니면 「파일 형식이 맞지 않는 경우」 팝업 문구(Figma 14504-51207), 맞으면 null
+ * 허용 형식이 아니면 「파일 형식이 맞지 않는 경우」 팝업 문구(Figma 14504-51207), 맞으면 null.
+ * MIME만 허용 목록에 있고 확장자가 다른 경우(file.exe + application/pdf 등)도 선택 단계에서 거절한다.
  */
 export function validateDocumentAttachmentType(file: File): PlatformAlertCopy | null {
   const mime = file.type.trim().toLowerCase()
   const extension = file.name.split('.').pop()?.toLowerCase() ?? ''
-  if (!ALLOWED_MIME.has(mime) && !ALLOWED_EXTENSIONS.has(extension)) {
-    return buildFileTypeInvalidAlertCopy(DOCUMENT_ATTACHMENT_FORMATS_LABEL)
-  }
+  const allowedMimeForExtension = MIME_ALIASES_BY_EXTENSION[extension]
+  if (!allowedMimeForExtension) return fileTypeInvalidAlert()
+  if (isMissingBrowserMime(mime)) return null
+  if (!allowedMimeForExtension.has(mime)) return fileTypeInvalidAlert()
   return null
 }
 
