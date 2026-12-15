@@ -55,6 +55,7 @@ function StoryBlock({
 }) {
   const remoteThumbnailUrl = useRemoteThumbnailUrl(story.thumbnailUrl?.trim() || undefined, {
     treatLegacyCardSizeAsPlaceholder: false,
+    treatLoadErrorAsMissing: true,
   })
   const imageUrl = remoteThumbnailUrl ?? defaultThumbnailUrl
   const layoutClass =

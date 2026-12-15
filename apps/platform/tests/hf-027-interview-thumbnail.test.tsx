@@ -9,6 +9,7 @@ import {
   observeRemoteThumbnailUrl,
   resolveRemoteThumbnailUrl,
   type RemoteThumbnailImage,
+  type RemoteThumbnailUrlOptions,
 } from '../src/shared/hooks/use-remote-thumbnail-url'
 
 type TalentStoryHarness = {
@@ -49,6 +50,7 @@ function story(
 function createFakeImage() {
   const image: RemoteThumbnailImage = {
     onload: null,
+    onerror: null,
     src: '',
     naturalWidth: 0,
     naturalHeight: 0,
@@ -58,7 +60,7 @@ function createFakeImage() {
 
 function inspectUrl(
   url: string | undefined,
-  options: { treatLegacyCardSizeAsPlaceholder?: boolean },
+  options: RemoteThumbnailUrlOptions,
 ) {
   const images: RemoteThumbnailImage[] = []
   let placeholderUrl: string | null = null
@@ -85,10 +87,18 @@ function inspectUrl(
       image.naturalHeight = height
       image.onload?.call(image)
     },
+    failLast() {
+      const image = images.at(-1)
+      if (!image) throw new Error('image was not created')
+      image.onerror?.call(image)
+    },
   }
 }
 
-const INTERVIEW_OPTIONS = { treatLegacyCardSizeAsPlaceholder: false } as const
+const INTERVIEW_OPTIONS = {
+  treatLegacyCardSizeAsPlaceholder: false,
+  treatLoadErrorAsMissing: true,
+} as const
 
 describe('isNoThumbnailPlaceholderSize', () => {
   it('treats 1×1 as a placeholder for every caller', () => {
@@ -175,6 +185,54 @@ describe('observeRemoteThumbnailUrl after load', () => {
     newImage.naturalWidth = 640
     newImage.naturalHeight = 360
     newImage.onload?.call(newImage)
+    expect(resolveRemoteThumbnailUrl('https://cdn.example/new.jpg', placeholderUrl)).toBe(
+      'https://cdn.example/new.jpg',
+    )
+  })
+
+  it('treats interview load errors as missing without inspecting the default asset', () => {
+    const probe = inspectUrl('https://cdn.example/broken.jpg', INTERVIEW_OPTIONS)
+    probe.failLast()
+    expect(probe.resolved()).toBeUndefined()
+    expect(probe.images).toHaveLength(1)
+    expect(probe.images[0]?.src).toBe('https://cdn.example/broken.jpg')
+  })
+
+  it('does not treat load errors as missing for existing impact-story callers', () => {
+    const probe = inspectUrl('https://cdn.example/broken.jpg', {
+      treatLegacyCardSizeAsPlaceholder: true,
+    })
+    probe.failLast()
+    expect(probe.resolved()).toBe('https://cdn.example/broken.jpg')
+  })
+
+  it('ignores a cancelled previous error when the URL changes', () => {
+    let placeholderUrl: string | null = null
+    const images: RemoteThumbnailImage[] = []
+    const createImage = () => {
+      const image = createFakeImage()
+      images.push(image)
+      return image
+    }
+    const cancelOld = observeRemoteThumbnailUrl(
+      'https://cdn.example/old.jpg',
+      INTERVIEW_OPTIONS,
+      next => {
+        placeholderUrl = next
+      },
+      createImage,
+    )
+    cancelOld()
+    observeRemoteThumbnailUrl(
+      'https://cdn.example/new.jpg',
+      INTERVIEW_OPTIONS,
+      next => {
+        placeholderUrl = next
+      },
+      createImage,
+    )
+    images[0]?.onerror?.call(images[0])
+    expect(placeholderUrl).not.toBe('https://cdn.example/old.jpg')
     expect(resolveRemoteThumbnailUrl('https://cdn.example/new.jpg', placeholderUrl)).toBe(
       'https://cdn.example/new.jpg',
     )

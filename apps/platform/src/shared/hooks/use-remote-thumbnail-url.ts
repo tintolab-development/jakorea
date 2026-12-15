@@ -7,10 +7,17 @@ export type RemoteThumbnailUrlOptions = {
    * 재능기부 인터뷰처럼 실제 썸네일이 이 크기일 수 있으면 false.
    */
   treatLegacyCardSizeAsPlaceholder?: boolean
+  /**
+   * 원격 이미지 onerror 를 없음으로 볼지.
+   * 기본 false — 기존 호출부는 깨진 URL을 그대로 둔다.
+   * 인터뷰는 true 로 두어 card-default.png 로 내린다. 기본 이미지는 훅으로 다시 검사하지 않는다.
+   */
+  treatLoadErrorAsMissing?: boolean
 }
 
 export type RemoteThumbnailImage = {
   onload: ((this: RemoteThumbnailImage) => void) | null
+  onerror: ((this: RemoteThumbnailImage) => void) | null
   src: string
   naturalWidth: number
   naturalHeight: number
@@ -57,6 +64,10 @@ export function observeRemoteThumbnailUrl(
     if (isNoThumbnailPlaceholderSize(image.naturalWidth, image.naturalHeight, options)) {
       onPlaceholderUrl(url)
     }
+  }
+  image.onerror = () => {
+    if (cancelled) return
+    if (options?.treatLoadErrorAsMissing) onPlaceholderUrl(url)
   }
   image.src = url
   return () => {
