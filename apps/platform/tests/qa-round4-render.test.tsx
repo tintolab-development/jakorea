@@ -8,7 +8,7 @@ import {
   overlayCorporateProcessSteps,
   overlayCorporateWhyCards,
 } from '../src/features/corporate-donation/lib/overlay'
-import { STORY_IMAGE_URLS } from '../src/features/talent-donation/lib/content-images'
+import defaultThumbnailUrl from '../src/features/impact-story/image/illustration/card-default.png'
 import { overlayTalentStories } from '../src/features/talent-donation/lib/overlay'
 import whyStyles from '../src/features/corporate-donation/ui/why-section.module.css'
 import { WhySection } from '../src/features/corporate-donation/ui/why-section'
@@ -191,9 +191,9 @@ describe('QA round 4 homepage render', () => {
       </MemoryRouter>,
     )
     expect(html).toContain('src="https://cdn.example/interview-01.jpg"')
-    expect(html).toContain(`src="${STORY_IMAGE_URLS.lee_daehan}"`)
+    expect(html).toContain(`src="${defaultThumbnailUrl}"`)
     expect(html).toContain('href="/impact/13"')
     expect(html).toContain('href="/impact/11"')
-    expect(html).not.toContain(`src="${STORY_IMAGE_URLS.im_minjae}"`)
+    expect(html).not.toContain('src="https://cdn.example/interview-02.jpg"')
   })
 })
