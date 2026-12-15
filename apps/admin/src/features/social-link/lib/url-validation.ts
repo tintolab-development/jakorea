@@ -19,6 +19,11 @@ export function findInvalidHttpLinkChannels(rows: LinkRow[]): string[] {
     .map(row => row.name)
 }
 
+/** 공백만 있으면 미입력으로 본다. URL 저장 시 6채널 모두 필수. */
+export function findChannelsWithMissingUrl(rows: LinkRow[]): string[] {
+  return rows.filter(row => row.linkUrl.trim().length === 0).map(row => row.name)
+}
+
 export function socialLinkUrlFormatAlert(channelNames: string[]) {
   const targets = channelNames.join(', ')
   return {

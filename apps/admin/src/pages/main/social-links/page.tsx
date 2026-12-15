@@ -16,6 +16,7 @@ import { socialLinkQueryKeys } from '@/features/social-link/api/query-keys'
 import { SOCIAL_LINKS_CHANGED_EVENT } from '@/features/social-link/api/store'
 import { socialLinkMutationFailureAlert } from '@/features/social-link/lib/mutation-failure-alert'
 import {
+  findChannelsWithMissingUrl,
   findInvalidHttpLinkChannels,
   socialLinkUrlFormatAlert,
   socialLinkUrlRequiredAlert,
@@ -123,9 +124,7 @@ export function SocialLinksPage() {
       linkUrl: draftUrls[row.id] ?? row.linkUrl,
     }))
 
-    const missingRequired = draftRows
-      .filter(row => row.isActive && row.linkUrl.trim().length === 0)
-      .map(row => row.name)
+    const missingRequired = findChannelsWithMissingUrl(draftRows)
     if (missingRequired.length > 0) {
       showAlert(socialLinkUrlRequiredAlert(missingRequired))
       return
