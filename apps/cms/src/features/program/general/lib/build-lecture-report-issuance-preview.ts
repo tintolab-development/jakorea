@@ -435,6 +435,15 @@ export function buildLectureReportPreviewFileName(
   ctx: LectureReportPreviewContext,
   fallbackDate = new Date()
 ): string {
-  const date = parseSubmittedAt(ctx.content?.submittedAt) ?? fallbackDate
-  return `[JA Korea] ${LECTURE_REPORT_DOCUMENT_TITLE}_${ctx.instructor.instructorName.replace(/[/\\]/g, ',')}_${formatAsiaSeoulYymmdd(date)}`
+  return buildLectureReportFileName(ctx.instructor.instructorName, ctx.content?.submittedAt, fallbackDate)
+}
+
+/** 강의보고서 파일명(확장자 없음) — 발급 PDF·제출 파일 단건이 같은 규칙을 쓴다. */
+export function buildLectureReportFileName(
+  instructorName: string,
+  submittedAt: string | null | undefined,
+  fallbackDate = new Date()
+): string {
+  const date = parseSubmittedAt(submittedAt) ?? fallbackDate
+  return `[JA Korea] ${LECTURE_REPORT_DOCUMENT_TITLE}_${instructorName.replace(/[/\\]/g, ',')}_${formatAsiaSeoulYymmdd(date)}`
 }

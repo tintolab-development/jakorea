@@ -1,13 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Spin } from 'antd'
 import { useRegionAssignment } from './use-region-assignment'
 import { FilterTableToolbarButton } from '@/shared/ui'
 import { ConfirmModal } from '@/shared/ui/confirm-modal'
-import { getDefaultUjatEducationRegionKey } from '@/features/program/ujat/lib/ujat-education-regions'
-import { useUjatEducationRegions } from '@/features/program/ujat/hooks/use-ujat-education-regions'
-import type { UjatInstitutionApplicationRegionKey } from '../../application-institution/list/regions'
 import { UjatInstitutionApplicationRegionTabs } from '../../application-institution/list/region-tabs'
 import { UjatAssignmentAssignModal } from '../shared/assign-modal'
+import { useUjatProgressRegionSelection } from '../shared/use-region-selection'
 import type { EducationProgressHalfKey } from '../tabs'
 import { RegionAssignmentTable } from './assignment-table'
 import { RegionAssignmentDownloadModal } from './assignment-download-modal'
@@ -41,17 +39,14 @@ export function UjatEducationProgressRegionAssignmentSection({
   programId: string
   half: EducationProgressHalfKey
 }) {
-  const { regions: educationRegions } = useUjatEducationRegions()
-  const [activeRegion, setActiveRegion] = useState<UjatInstitutionApplicationRegionKey>(
-    getDefaultUjatEducationRegionKey
-  )
-
-  useEffect(() => {
-    if (educationRegions.length === 0) return
-    if (educationRegions.some(region => region.key === activeRegion)) return
-    const next = educationRegions[0]?.key?.trim()
-    if (next) setActiveRegion(next)
-  }, [activeRegion, educationRegions])
+  const {
+    options: regionOptions,
+    activeRegion,
+    setActiveRegion,
+    requestRegionKey,
+    regionsLoading,
+    regionsFailed,
+  } = useUjatProgressRegionSelection()
   const [directAssignModalOpen, setDirectAssignModalOpen] = useState(false)
   const [blockedDateModalOpen, setBlockedDateModalOpen] = useState(false)
   const [attendanceManagerModalOpen, setAttendanceManagerModalOpen] = useState(false)
@@ -61,8 +56,8 @@ export function UjatEducationProgressRegionAssignmentSection({
   const {
     tableData,
     tableVersion,
-    isLoading,
-    isError,
+    isLoading: isMatrixLoading,
+    isError: isMatrixError,
     isRemote,
     refetchMatrix,
     runAutoAssign,
@@ -71,7 +66,9 @@ export function UjatEducationProgressRegionAssignmentSection({
     saveAttendanceManagers,
     isSavingAttendanceManagers,
     isMutating,
-  } = useRegionAssignment(programId, half, activeRegion)
+  } = useRegionAssignment(programId, half, requestRegionKey)
+  const isLoading = regionsLoading || isMatrixLoading
+  const isError = regionsFailed || isMatrixError
 
   const [directAssignClassSlotId, setDirectAssignClassSlotId] = useState<string | undefined>()
 
@@ -204,6 +201,7 @@ export function UjatEducationProgressRegionAssignmentSection({
       <UjatInstitutionApplicationRegionTabs
         activeRegion={activeRegion}
         onChange={setActiveRegion}
+        options={regionOptions}
       />
 
       <div className="table-header-actions">

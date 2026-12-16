@@ -125,7 +125,6 @@ import { UjatSurveyEmptyState } from './ujat-survey-empty-state'
 import { UjatSurveyNoResponseState } from './ujat-survey-no-response-state'
 import { UjatSurveyPollResultsView } from './ujat-survey-poll-results-view'
 import { UjatSurveyRegisteredActions } from './ujat-survey-registered-actions'
-import { SurveyShareCopyToast } from '@/features/program/shared/ui/survey-management/survey-share-copy-toast'
 import {
   useGeneralProgramSurveyFormBindingMutations,
   useGeneralProgramSurveyResponses,
@@ -277,11 +276,6 @@ export function UjatSurveyManagementView({
   const [downloadingSatisfactionResults, setDownloadingSatisfactionResults] = useState(false)
   /** 설문 결과 PDF 생성 중 — CMS 공통 「PDF 생성 중…」 로더를 띄운다(엑셀은 버튼 로딩만). */
   const [exportingResultsPdf, setExportingResultsPdf] = useState(false)
-  const [shareToastOpen, setShareToastOpen] = useState(false)
-  const [shareToastLines, setShareToastLines] = useState<{ line1: string; line2: string }>(
-    UJAT_SATISFACTION_SHARE_TOAST_COPY
-  )
-  const shareToastTimerRef = useRef<number | null>(null)
   const satisfactionResultsExportRef = useRef<HTMLDivElement>(null)
   const [surveyTemplateEditOpen, setSurveyTemplateEditOpen] = useState(false)
   const [surveyTemplateEditId, setSurveyTemplateEditId] = useState<string | null>(null)
@@ -393,28 +387,13 @@ export function UjatSurveyManagementView({
     ]
   )
 
-  const showShareCopyToast = useCallback(
-    (lines: { line1: string; line2: string } = UJAT_SATISFACTION_SHARE_TOAST_COPY) => {
-      setShareToastLines(lines)
-      setShareToastOpen(true)
-      if (shareToastTimerRef.current != null) {
-        window.clearTimeout(shareToastTimerRef.current)
-      }
-      shareToastTimerRef.current = window.setTimeout(() => {
-        setShareToastOpen(false)
-        shareToastTimerRef.current = null
-      }, 4000)
+  /** 공유 링크 복사 후 안내 — 일반 프로그램과 같은 확인 팝업 */
+  const showShareCopiedAlert = useCallback(
+    (copy: { title: string; line1: string; line2: string }) => {
+      void showAlert({ title: copy.title, content: `${copy.line1}\n${copy.line2}` })
     },
-    []
+    [showAlert]
   )
-
-  useEffect(() => {
-    return () => {
-      if (shareToastTimerRef.current != null) {
-        window.clearTimeout(shareToastTimerRef.current)
-      }
-    }
-  }, [])
 
   const handleCloseSurveyTemplateEdit = useCallback(() => {
     setSurveyTemplateEditOpen(false)
@@ -950,7 +929,7 @@ export function UjatSurveyManagementView({
           return
         }
         void copyText(url)
-        showShareCopyToast(UJAT_SURVEY_POLL_SHARE_TOAST_COPY)
+        showShareCopiedAlert(UJAT_SURVEY_POLL_SHARE_TOAST_COPY)
       } catch (error) {
         handleError(error, { context: 'ujatSurveyShareLink' })
         void showAlert({
@@ -962,7 +941,7 @@ export function UjatSurveyManagementView({
         })
       }
     })()
-  }, [activeRegisteredSurvey, copyText, programId, showAlert, showShareCopyToast, surveysRemote])
+  }, [activeRegisteredSurvey, copyText, programId, showAlert, showShareCopiedAlert, surveysRemote])
 
   const handleDownloadPollResults = useCallback(
     async (format: SurveyResultsDownloadFormat) => {
@@ -1324,7 +1303,7 @@ export function UjatSurveyManagementView({
           return
         }
         void copyText(url)
-        showShareCopyToast()
+        showShareCopiedAlert(UJAT_SATISFACTION_SHARE_TOAST_COPY)
       } catch (error) {
         handleError(error, { context: 'ujatSatisfactionShareLink' })
         void showAlert({
@@ -1343,7 +1322,7 @@ export function UjatSurveyManagementView({
     programId,
     satisfactionAllSchedulesSelected,
     showAlert,
-    showShareCopyToast,
+    showShareCopiedAlert,
     surveysRemote,
   ])
 
@@ -2291,11 +2270,6 @@ export function UjatSurveyManagementView({
         copy={UJAT_SATISFACTION_DOWNLOAD_MODAL_COPY}
         onCancel={() => setSatisfactionDownloadModalOpen(false)}
         onDownload={handleDownloadSatisfactionResults}
-      />
-      <SurveyShareCopyToast
-        open={shareToastOpen}
-        line1={shareToastLines.line1}
-        line2={shareToastLines.line2}
       />
       {surveyTemplateEditId != null ? (
         <UjatSurveyTemplateEditModal

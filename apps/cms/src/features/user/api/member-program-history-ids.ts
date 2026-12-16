@@ -23,6 +23,20 @@ export function resolveMemberApplicationIdFromApplication(record: Application): 
   return parsed?.kind === 'application' ? parsed.numericId : undefined
 }
 
+const APPLICATION_TYPE_BY_SUBJECT: Record<Application['subjectType'], string> = {
+  student: 'INDIVIDUAL',
+  volunteer: 'VOLUNTEER',
+  instructor: 'INSTRUCTOR',
+  school: 'ORGANIZATION',
+}
+
+/** 신청 이력 응답의 `applicationType` 원값. 없으면 신청자 구분(subjectType)으로 정한다. */
+export function resolveMemberApplicationTypeFromApplication(record: Application): string {
+  const fromCustom = record.customFields?.memberApplicationType
+  if (typeof fromCustom === 'string' && fromCustom.trim()) return fromCustom.trim()
+  return APPLICATION_TYPE_BY_SUBJECT[record.subjectType] ?? 'INDIVIDUAL'
+}
+
 export function resolveParticipantIdFromHistoryRow(
   record: Application | UserHistory
 ): number | undefined {

@@ -178,3 +178,97 @@ describe('ParagraphDatePicker surface sync', () => {
     expect(document.querySelector('.paragraph-date-picker')).not.toBeNull()
   })
 })
+
+function openPickerAndFlushFrames(trigger: Element) {
+  const frames = new Map<number, FrameRequestCallback>()
+  let frameId = 0
+  const requestFrame = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation(callback => {
+    frames.set(++frameId, callback)
+    return frameId
+  })
+  const cancelFrame = vi.spyOn(globalThis, 'cancelAnimationFrame').mockImplementation(id => {
+    frames.delete(id)
+  })
+  try {
+    fireEvent.click(trigger)
+    for (let frame = 1; frame <= 4 && frames.size > 0; frame += 1) {
+      act(() => {
+        const pending = [...frames.values()]
+        frames.clear()
+        pending.forEach(callback => callback(frame * 16))
+      })
+    }
+  } finally {
+    requestFrame.mockRestore()
+    cancelFrame.mockRestore()
+  }
+}
+
+function currentMonthCell(day: number): HTMLButtonElement {
+  const cell = [
+    ...document.querySelectorAll<HTMLButtonElement>(
+      '.calendar-mini-cell:not(.calendar-mini-cell--other-month)'
+    ),
+  ].find(button => button.textContent === String(day))
+  if (!cell) throw new Error(`missing day ${day}`)
+  return cell
+}
+
+describe('ParagraphDatePicker lockedRangeEdge', () => {
+  const surface: [dayjs.Dayjs, dayjs.Dayjs] = [
+    dayjs('2026-12-10T00:00:00').startOf('day'),
+    dayjs('2026-12-20T00:00:00').endOf('day'),
+  ]
+
+  function renderLocked(edge: 'start' | 'end', onRangeChange: (range: [dayjs.Dayjs, dayjs.Dayjs]) => void) {
+    render(
+      <ParagraphDatePicker
+        mode="single"
+        presetMode="period"
+        preferPeriodModeInPopover
+        showTimeToggle={false}
+        suppressAutoTodayWhenEmpty
+        value={surface[0]}
+        appliedSurfaceRange={surface}
+        lockedRangeEdge={edge}
+        onChange={() => undefined}
+        onRangeChange={onRangeChange}
+      />
+    )
+    const trigger = document.querySelector('.paragraph-date-picker__trigger')
+    if (!trigger) throw new Error('missing trigger')
+    // 트리거는 잠금과 무관하게 기간 칸 하나로 그대로 보인다.
+    expect(trigger.getAttribute('aria-disabled')).toBe('false')
+    openPickerAndFlushFrames(trigger)
+    expect(screen.getByRole('dialog', { name: '날짜 선택' })).toBeTruthy()
+  }
+
+  it('시작 고정이면 시작일 칸이 비활성이고 시작일 이전은 고를 수 없으며 종료일만 바뀐다', () => {
+    const onRangeChange = vi.fn()
+    renderLocked('start', onRangeChange)
+    expect(screen.getByLabelText('시작일').hasAttribute('disabled')).toBe(true)
+    expect(screen.getByLabelText('종료일').hasAttribute('disabled')).toBe(false)
+    expect(currentMonthCell(5).getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(currentMonthCell(5))
+    fireEvent.click(currentMonthCell(24))
+    fireEvent.click(screen.getByRole('button', { name: '설정' }))
+    expect(onRangeChange).toHaveBeenCalledTimes(1)
+    const applied = onRangeChange.mock.calls[0]?.[0] as [dayjs.Dayjs, dayjs.Dayjs]
+    expect(applied[0].valueOf()).toBe(surface[0].valueOf())
+    expect(applied[1].format('YYYY-MM-DD')).toBe('2026-12-24')
+  })
+
+  it('종료 고정이면 종료일 칸이 비활성이고 종료일 이후는 고를 수 없으며 시작일만 바뀐다', () => {
+    const onRangeChange = vi.fn()
+    renderLocked('end', onRangeChange)
+    expect(screen.getByLabelText('종료일').hasAttribute('disabled')).toBe(true)
+    expect(screen.getByLabelText('시작일').hasAttribute('disabled')).toBe(false)
+    expect(currentMonthCell(25).getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(currentMonthCell(3))
+    fireEvent.click(screen.getByRole('button', { name: '설정' }))
+    expect(onRangeChange).toHaveBeenCalledTimes(1)
+    const applied = onRangeChange.mock.calls[0]?.[0] as [dayjs.Dayjs, dayjs.Dayjs]
+    expect(applied[0].format('YYYY-MM-DD')).toBe('2026-12-03')
+    expect(applied[1].valueOf()).toBe(surface[1].valueOf())
+  })
+})

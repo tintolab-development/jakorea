@@ -115,7 +115,7 @@ export function TrainedTeachersEducationJournalSection({
     }
     if (!isEducationJournalZipJobCompleted(job) || downloadedJobIdRef.current === bulkJobId) return
     downloadedJobIdRef.current = bulkJobId
-    void downloadTrainedTeacherEducationJournalZipJob(job, institutionId)
+    void downloadTrainedTeacherEducationJournalZipJob(job)
       .catch(() => {
         showAlert({
           title: '다운로드 실패',
@@ -123,7 +123,7 @@ export function TrainedTeachersEducationJournalSection({
         })
       })
       .finally(() => setBulkJobId(null))
-  }, [bulkJobId, institutionId, showAlert, zipJobQuery.data])
+  }, [bulkJobId, showAlert, zipJobQuery.data])
 
   /** 작업 상태 조회 실패(서버 오류·네트워크) — 폴링이 멈추므로 안내 후 버튼을 다시 누를 수 있게 푼다 */
   const zipJobQueryFailed = zipJobQuery.isError

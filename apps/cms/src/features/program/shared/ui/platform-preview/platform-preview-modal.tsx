@@ -15,7 +15,13 @@ import { CmsButton } from '@/shared/ui/cms-button'
 import '@/features/template/ui/modal/template-preview-modal.css'
 import './platform-preview-modal.css'
 
-const PREVIEW_VIEWPORT_WIDTH = 1600
+/** 시안(9706:155192): Platform 1920px 화면을 최대 1404px 폭으로 줄여 보인다 */
+const PREVIEW_VIEWPORT_WIDTH = 1920
+const PREVIEW_DISPLAY_MAX_WIDTH = 1404
+/** 내용 높이를 재기 전 첫 화면 높이 */
+const PREVIEW_INITIAL_VIEWPORT_HEIGHT = 1080
+/** 높이 측정이 어긋나 무한히 커지는 경우를 막는 상한 */
+const PREVIEW_MAX_CONTENT_HEIGHT = 30000
 
 const READY_TIMEOUT_MS = 8000
 
@@ -62,9 +68,11 @@ export function PlatformPreviewModal({
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const [loadState, setLoadState] = useState<LoadState>('loading')
   const [stageRef, stageSize] = useElementSize<HTMLDivElement>()
+  /** 시안처럼 페이지 전체를 보이도록 iframe 높이를 Platform 내용 높이에 맞춘다(본문이 스크롤). */
+  const [contentHeight, setContentHeight] = useState(PREVIEW_INITIAL_VIEWPORT_HEIGHT)
 
-  const scale = stageSize.width > 0 ? Math.min(1, stageSize.width / PREVIEW_VIEWPORT_WIDTH) : 1
-  const frameHeight = stageSize.height > 0 ? stageSize.height / scale : 0
+  const displayWidth = Math.min(PREVIEW_DISPLAY_MAX_WIDTH, stageSize.width)
+  const scale = displayWidth > 0 ? displayWidth / PREVIEW_VIEWPORT_WIDTH : 1
 
   const postPreview = useCallback(() => {
     const target = iframeRef.current?.contentWindow
@@ -73,8 +81,31 @@ export function PlatformPreviewModal({
   }, [message])
 
   useEffect(() => {
-    if (open) setLoadState('loading')
+    if (!open) return
+    setLoadState('loading')
+    setContentHeight(PREVIEW_INITIAL_VIEWPORT_HEIGHT)
   }, [open])
+
+  useEffect(() => {
+    if (!open || loadState !== 'ready') return
+    const doc = iframeRef.current?.contentDocument
+    const root = doc?.getElementById('root')
+    if (!root) return
+    // 문서 스크롤 높이(scrollHeight)는 화면 밖 팝업·변형된 요소까지 포함하고, 그 위치가 iframe 높이를 따라가면
+    // 키울수록 다시 늘어난다. 흐름 안의 페이지 내용(#root) 높이만 잰다.
+    // (#root·레이아웃의 화면 높이 기준 최소 높이는 Platform 미리보기 번들에서 꺼 둔다 — apps/platform/src/preview/preview.css)
+    const measure = () => {
+      const next = Math.min(
+        PREVIEW_MAX_CONTENT_HEIGHT,
+        Math.max(PREVIEW_INITIAL_VIEWPORT_HEIGHT, Math.ceil(root.getBoundingClientRect().height))
+      )
+      setContentHeight(prev => (Math.abs(prev - next) > 1 ? next : prev))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(root)
+    return () => observer.disconnect()
+  }, [open, loadState])
 
   useEffect(() => {
     if (!open) return
@@ -150,9 +181,9 @@ export function PlatformPreviewModal({
             ) : (
               <div
                 className="platform-preview-modal__frame-box"
-                style={{ width: PREVIEW_VIEWPORT_WIDTH * scale, height: stageSize.height }}
+                style={{ width: displayWidth, height: contentHeight * scale }}
               >
-                {open && frameHeight > 0 ? (
+                {open && displayWidth > 0 ? (
                   <iframe
                     ref={iframeRef}
                     title={title}
@@ -160,7 +191,7 @@ export function PlatformPreviewModal({
                     className="platform-preview-modal__frame"
                     style={{
                       width: PREVIEW_VIEWPORT_WIDTH,
-                      height: frameHeight,
+                      height: contentHeight,
                       transform: `scale(${scale})`,
                     }}
                     onError={() => setLoadState('failed')}

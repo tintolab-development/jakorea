@@ -1,7 +1,6 @@
-import { SocialLinkMinActiveError, type SocialLink, type SocialLinkUrlPatch } from '@/entities/social-link/model/types';
+import { type SocialLink, type SocialLinkUrlPatch } from '@/entities/social-link/model/types';
 import { getJAKoreaHomepageAdminAPIMainSubset } from '@/shared/api/generated/main/main-api';
 import type { SocialResponse } from '@/shared/api/generated/main/schemas/socialResponse';
-import { isLastActiveToggleOff } from '@/shared/lib/min-active-guard';
 import { mapSocialResponseToDomain, toSocialUpdateRequest } from './mappers';
 function mainApi() {
     return getJAKoreaHomepageAdminAPIMainSubset();
@@ -52,9 +51,6 @@ export async function setSocialLinkActiveService(id: string, isActive: boolean, 
     const index = current.findIndex(row => row.id === id);
     if (index < 0) {
         throw new Error(`Social link not found: ${id}`);
-    }
-    if (isLastActiveToggleOff(current, id, isActive)) {
-        throw new SocialLinkMinActiveError();
     }
     const next = current.map((row, i) => (i === index ? { ...row, isActive } : row));
     return putRemoteSocialLinks(next);

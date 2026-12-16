@@ -50,6 +50,11 @@
   background: var(--color-neutral-cool-50, #f5f7f7);
 }
 
+/* CMS 미리보기(iframe) — 높이를 내용에 맞추므로 화면 높이 기준 최소 높이를 끈다(app-layout.module.css 참고) */
+:global(html[data-platform-preview]) .page {
+  min-height: 0;
+}
+
 .back {
   width: 100%;
   margin-bottom: var(--spacing-40);

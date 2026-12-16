@@ -1,9 +1,9 @@
-import type { GeneralVolunteerApplicantRow } from '@/features/program/general/model/volunteer-applicant'
 import {
   buildVolunteerDocumentCancelApprovalMessage,
   resolveVolunteerDocumentCancelApprovalNotifyVariant,
   resolveVolunteerDocumentCancelApprovalReasonLabel,
   type VolunteerDocumentCancelApprovalNotifyVariant,
+  type VolunteerDocumentCancelApprovalSubject,
 } from '@/features/program/general/lib/volunteer-document-cancel-approval'
 import {
   PermissionModal,
@@ -13,14 +13,14 @@ import '@/features/program/shared/ui/detail-modal/components/instructor-bulk-app
 
 export type GeneralVolunteerDocumentCancelApprovalModalProps = {
   open: boolean
-  volunteer: GeneralVolunteerApplicantRow | null
+  volunteer: VolunteerDocumentCancelApprovalSubject | null
   onCancel: () => void
   onConfirm: (payload: PermissionModalPayload) => void
   zIndex?: number
 }
 
 export function resolveVolunteerDocumentCancelApprovalNotifyVariantFromRow(
-  volunteer: GeneralVolunteerApplicantRow | null
+  volunteer: VolunteerDocumentCancelApprovalSubject | null
 ): VolunteerDocumentCancelApprovalNotifyVariant {
   if (!volunteer) return 'pendingNotification'
   return resolveVolunteerDocumentCancelApprovalNotifyVariant(volunteer)

@@ -20,6 +20,7 @@ import {
 import { getInstructorRequiredConsentAgreeKeys } from '@jakorea/domain/instructor/form-layout'
 import { isBirthDateInputIncomplete, isValidBirthDateFormValue } from '@/shared/ui/date-text-input'
 import { CmsButton, ContentModal, showRegisterCompletedAlert } from '@/shared/ui'
+import { CloseOnHistoryBackScope, useCloseOnHistoryBack } from '@/shared/hooks/use-close-on-history-back'
 import { useCmsAlert } from '@/shared/ui/cms-alert-modal-provider'
 import { CMS_ALERT_MODAL_Z_INDEX } from '@/shared/constants/modal-z-index'
 import {
@@ -107,6 +108,8 @@ export function InstructorRegisterModal({
     useState<MemberRegisterConsentWriteSnapshots>(createEmptyMemberRegisterConsentWriteSnapshots)
   const registerDraftId = useId()
   const careerLevel = Form.useWatch('careerLevel', form) ?? 'new'
+  useCloseOnHistoryBack(open, onClose)
+  useCloseOnHistoryBack(open && jaGradeEvaluationOpen, () => setJaGradeEvaluationOpen(false))
 
   useEffect(() => {
     if (open) {
@@ -225,65 +228,67 @@ export function InstructorRegisterModal({
   )
 
   return (
-    <ContentModal
-      open={open}
-      onCancel={onClose}
-      title="강사 신규 등록"
-      width={1200}
-      className="instructor-register-modal"
-      titleBodyGap="section"
-      footer={
-        <>
-          <CmsButton
-            variant="secondary"
-            size="medium"
-            type="button"
-            onClick={onClose}
-            disabled={loading} >
-            취소
-          </CmsButton>
-          <CmsButton
-            variant="primary"
-            size="medium"
-            type="button"
-            onClick={handleRegisterClick}
-            loading={loading}
-            disabled={loading} >
-            신규 등록
-          </CmsButton>
-        </>
-      }
-    >
-      <Form<InstructorRegisterModalFormValues>
-        id={FORM_ID}
-        form={form}
-        layout="vertical"
-        initialValues={INITIAL_VALUES}
-        requiredMark={false}
-        onFinish={handleSubmitAttempt}
+    <CloseOnHistoryBackScope value>
+      <ContentModal
+        open={open}
+        onCancel={onClose}
+        title="강사 신규 등록"
+        width={1200}
+        className="instructor-register-modal"
+        titleBodyGap="section"
+        footer={
+          <>
+            <CmsButton
+              variant="secondary"
+              size="medium"
+              type="button"
+              onClick={onClose}
+              disabled={loading} >
+              취소
+            </CmsButton>
+            <CmsButton
+              variant="primary"
+              size="medium"
+              type="button"
+              onClick={handleRegisterClick}
+              loading={loading}
+              disabled={loading} >
+              신규 등록
+            </CmsButton>
+          </>
+        }
       >
-        <InstructorProfileFormBody
-          key={formBodyKey}
+        <Form<InstructorRegisterModalFormValues>
+          id={FORM_ID}
           form={form}
-          onOpenJaGradeEvaluation={() => setJaGradeEvaluationOpen(true)}
-          consentWriteSnapshots={consentWriteSnapshots}
-          onSaveConsentAgreementSnapshot={handleSaveConsentAgreementSnapshot}
-          onSaveConsentCrimeSnapshot={handleSaveConsentCrimeSnapshot}
+          layout="vertical"
+          initialValues={INITIAL_VALUES}
+          requiredMark={false}
+          onFinish={handleSubmitAttempt}
+        >
+          <InstructorProfileFormBody
+            key={formBodyKey}
+            form={form}
+            onOpenJaGradeEvaluation={() => setJaGradeEvaluationOpen(true)}
+            consentWriteSnapshots={consentWriteSnapshots}
+            onSaveConsentAgreementSnapshot={handleSaveConsentAgreementSnapshot}
+            onSaveConsentCrimeSnapshot={handleSaveConsentCrimeSnapshot}
+          />
+        </Form>
+        <JaGradeEvaluationModal
+          open={jaGradeEvaluationOpen}
+          instructorMemberId={null}
+          instructorUserId={`instructor-register-draft:${registerDraftId}:${formBodyKey}`}
+          persistMode="localOnly"
+          restoreStoredDraft={false}
+          onClose={() => setJaGradeEvaluationOpen(false)}
+          onComplete={({ grade, jaEvaluation }) => {
+            form.setFieldValue('jaEvaluationGrade', grade)
+            form.setFieldValue('jaEvaluationInput', jaEvaluation)
+            setJaGradeEvaluationOpen(false)
+          }}
         />
-      </Form>
-      <JaGradeEvaluationModal
-        open={jaGradeEvaluationOpen}
-        instructorMemberId={null}
-        instructorUserId={`instructor-register-draft:${registerDraftId}:${formBodyKey}`}
-        persistMode="localOnly"
-        restoreStoredDraft={false}
-        onClose={() => setJaGradeEvaluationOpen(false)}
-        onComplete={({ grade, jaEvaluation }) => {
-          form.setFieldValue('jaEvaluationGrade', grade)
-          form.setFieldValue('jaEvaluationInput', jaEvaluation)
-          setJaGradeEvaluationOpen(false)
-        }}
-      />
-    </ContentModal>
+      </ContentModal>
+    </CloseOnHistoryBackScope>
   )
 }

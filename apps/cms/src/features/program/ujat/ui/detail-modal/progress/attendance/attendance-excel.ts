@@ -46,7 +46,8 @@ export function resolveUjatAttendanceSessionExcelFilename(
   session: Pick<UjatAttendanceSessionGroup, 'dateLabel' | 'institutionName'>
 ): string {
   const label = `${session.dateLabel}_${session.institutionName}`
-    .replace(/[\\/:*?"<>|]/g, '')
+    .replace(/[/\\]/g, ',')
+    .replace(/[:*?"<>|]/g, '')
     .trim()
   return label ? `출석관리_${label}` : '출석관리'
 }

@@ -1057,7 +1057,6 @@ export function ParticipatingInstructorsSection({
                 calendarGranularity={progressCalendarGranularity}
                 onCalendarGranularityChange={setProgressCalendarGranularity}
                 renderListItem={renderIndividualInstructorCalendarCard}
-                emptyDescription="배정된 교육 일정이 없습니다."
               />
             ) : (
             <ParticipatingInstitutionsCalendarView

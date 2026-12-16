@@ -14,6 +14,7 @@ import {
   isBirthDateInputIncomplete,
   isValidBirthDateFormValue,
 } from '@/shared/ui/date-text-input'
+import { useCloseOnHistoryBack } from '@/shared/hooks/use-close-on-history-back'
 import { DetailInfoForm } from '@/shared/components/detail-info-form'
 import { isValidKoreanPhoneNumber } from '@/shared/utils/phone-validation'
 import { isValidJakoreaEmail } from '@/features/auth/lib/jakorea-email'
@@ -192,6 +193,7 @@ export function AdminRegisterModal({
     form.resetFields()
     onClose()
   }
+  useCloseOnHistoryBack(open, handleClose)
 
   const handleFinish = async (values: AdminRegisterModalFormValues) => {
     try {

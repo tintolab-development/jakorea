@@ -52,6 +52,7 @@ import {
   type MemberConsentCrimeDraftSnapshot,
   type MemberRegisterConsentWriteSnapshots,
 } from '@/features/user/shared/lib/member-register-consent-write-snapshot'
+import { resolveRegisterConsentDocumentStatusLabel } from '@/features/user/shared/lib/register-consent-status-label'
 import { registerFormGenderToApiLabel } from '@/features/user/detail/lib/profile-form-gender'
 import './add-user-individual.css'
 
@@ -134,16 +135,19 @@ const ADDRESS_INPUT_WIDTH = 240 as const
 function ConsentDocumentFieldEdit({
   name,
   value,
+  snapshot,
   onWrite,
 }: {
   name: MemberConsentFieldKey
   value: ConsentFieldValue
+  /** 이번 세션 작성본 — 초상권 3번·지급조서 제3자 제공 미동의면 「부분 동의」 */
+  snapshot?: MemberConsentAgreementDraftSnapshot
   onWrite: () => void
 }) {
   return (
     <ConsentStatusValue
       className="add-user-individual__consent-document"
-      status={value === 'agree' ? '동의' : '미동의'}
+      status={resolveRegisterConsentDocumentStatusLabel({ value, snapshot })}
       action={
         <CmsButton variant="secondary" size="h32" type="button" onClick={onWrite}>
           동의서 작성
@@ -767,6 +771,7 @@ export function AddUserIndividual({
                       <ConsentDocumentFieldEdit
                         name="consentPortrait"
                         value={allValues?.consentPortrait ?? INITIAL_VALUES.consentPortrait}
+                        snapshot={consentWriteSnapshots.agreementByFieldKey.consentPortrait}
                         onWrite={() => handleConsentWrite('consentPortrait')}
                       />
                     }
@@ -791,6 +796,7 @@ export function AddUserIndividual({
                         value={
                           allValues?.consentWithholdingTax ?? INITIAL_VALUES.consentWithholdingTax
                         }
+                        snapshot={consentWriteSnapshots.agreementByFieldKey.consentWithholdingTax}
                         onWrite={() => handleConsentWrite('consentWithholdingTax')}
                       />
                     }

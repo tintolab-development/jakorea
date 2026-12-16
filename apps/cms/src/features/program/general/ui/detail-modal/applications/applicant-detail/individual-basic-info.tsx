@@ -503,7 +503,7 @@ export function ApplicantGeneralIndividualBasicInfo({
 
   const id1365Raw = detail?.id1365?.trim()
   const id1365Cell = !id1365Raw ? (
-    '-'
+    <IndividualApplicantId1365Cell id1365="" />
   ) : shouldMask ? (
     <ProgramDetailTdSegmentWrap>
       {withProgramDetailTdDivider([

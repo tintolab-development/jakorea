@@ -1,10 +1,10 @@
-import type { GeneralVolunteerApplicantRow } from '@/features/program/general/model/volunteer-applicant'
 import {
   buildVolunteerDocumentCancelRejectionMessage,
   buildVolunteerDocumentScreeningCancelRejectionMessage,
   resolveVolunteerDocumentCancelRejectionNotifyVariant,
   type VolunteerDocumentCancelRejectionConfirmPayload,
   type VolunteerDocumentCancelRejectionNotifyVariant,
+  type VolunteerDocumentCancelRejectionSubject,
 } from '@/features/program/general/lib/volunteer-document-cancel-rejection'
 import {
   PermissionModal,
@@ -29,14 +29,14 @@ export type GeneralVolunteerDocumentCancelRejectCopyPreset = 'application' | 'do
 export type GeneralVolunteerDocumentCancelRejectModalProps = {
   open: boolean
   copyPreset?: GeneralVolunteerDocumentCancelRejectCopyPreset
-  volunteer: GeneralVolunteerApplicantRow | null
+  volunteer: VolunteerDocumentCancelRejectionSubject | null
   onCancel: () => void
   onConfirm: (payload: VolunteerDocumentCancelRejectionConfirmPayload) => void
   zIndex?: number
 }
 
 export function resolveVolunteerDocumentCancelRejectionNotifyVariantFromRow(
-  volunteer: GeneralVolunteerApplicantRow | null
+  volunteer: VolunteerDocumentCancelRejectionSubject | null
 ): VolunteerDocumentCancelRejectionNotifyVariant {
   if (!volunteer) return 'pendingNotification'
   return resolveVolunteerDocumentCancelRejectionNotifyVariant(volunteer)

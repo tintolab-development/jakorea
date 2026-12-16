@@ -102,6 +102,21 @@ function consentItemCompleteness(item: SettingsConsentItem): number {
 }
 
 /**
+ * 「다시 동의해 주세요」 안내 — 만료·재동의 대상에만.
+ * 초상권은 한 번도 동의한 적 없는 경우(`NOT_AGREED`)에 서버가 `reconsentRequired`를 보내도 붙이지 않는다.
+ */
+function shouldShowReconsentHint(options: {
+  id: SettingsConsentItemId
+  expired: boolean
+  reconsentRequired: boolean
+  status: string
+}): boolean {
+  if (options.expired) return true
+  if (!options.reconsentRequired) return false
+  return !(options.id === 'portrait' && options.status === 'NOT_AGREED')
+}
+
+/**
  * `GET /api/portal/me/consents` 응답 행을 그대로 카드로 만든다.
  * 행 구성·순서·필수·철회 가능 여부는 서버 값, 제목·종류·약관 보기는 화면 카탈로그.
  * 동의서·서약서는 `applicable: false`도 미동의 카드로 노출.
@@ -146,7 +161,9 @@ export function buildConsentItemsFromSummaries(summaries: PortalConsentSummary[]
       agreed,
       agreedAt: agreed ? formatConsentAgreedAt(summary.agreedAt) : undefined,
       submittedAt: formatConsentAgreedAt(summary.agreedAt),
-      hint: expired || reconsentRequired ? resolveExpiredHint(meta.id) : meta.hint,
+      hint: shouldShowReconsentHint({ id: meta.id, expired, reconsentRequired, status })
+        ? resolveExpiredHint(meta.id)
+        : meta.hint,
       documentId: readPortalConsentDocumentId(summary.documentId),
       withdrawable: summary.withdrawable === true,
       status: summary.status,

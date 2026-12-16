@@ -1,9 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import { FilterTableLayout } from '@/shared/components/filter-table-layout'
-import { getDefaultUjatEducationRegionKey } from '@/features/program/ujat/lib/ujat-education-regions'
-import { useUjatEducationRegions } from '@/features/program/ujat/hooks/use-ujat-education-regions'
-import type { UjatInstitutionApplicationRegionKey } from '../../application-institution/list/regions'
 import { UjatInstitutionApplicationRegionTabs } from '../../application-institution/list/region-tabs'
+import { useUjatProgressRegionSelection } from '../shared/use-region-selection'
 import type { EducationProgressHalfKey } from '../tabs'
 import {
   UjatAssignmentSessionExcelButton,
@@ -20,17 +18,14 @@ export function UjatEducationProgressAssignmentsSection({
   programId: string
   half: EducationProgressHalfKey
 }) {
-  const { regions } = useUjatEducationRegions()
-  const [activeRegion, setActiveRegion] = useState<UjatInstitutionApplicationRegionKey>(
-    getDefaultUjatEducationRegionKey
-  )
-
-  useEffect(() => {
-    if (regions.length === 0) return
-    if (regions.some(region => region.key === activeRegion)) return
-    const next = regions[0]?.key?.trim()
-    if (next) setActiveRegion(next)
-  }, [activeRegion, regions])
+  const {
+    options: regionOptions,
+    activeRegion,
+    setActiveRegion,
+    requestRegionKey,
+    regionsLoading,
+    regionsFailed,
+  } = useUjatProgressRegionSelection()
 
   const {
     pendingFilters,
@@ -40,14 +35,16 @@ export function UjatEducationProgressAssignmentsSection({
     sessionGroups,
     hasActiveFilters,
     resetRegionState,
-    isLoading,
-    isError,
+    isLoading: isAssignmentsLoading,
+    isError: isAssignmentsError,
     isRemote,
-  } = useUjatEducationProgressAssignments(programId, half, activeRegion)
+  } = useUjatEducationProgressAssignments(programId, half, requestRegionKey)
+  const isLoading = regionsLoading || isAssignmentsLoading
+  const isError = regionsFailed || isAssignmentsError
 
   const regionLabel = useMemo(
-    () => regions.find(region => region.key === activeRegion)?.label ?? activeRegion,
-    [activeRegion, regions]
+    () => regionOptions.find(region => region.key === activeRegion)?.label ?? activeRegion,
+    [activeRegion, regionOptions]
   )
 
   const firstSession = sessionGroups[0]
@@ -61,6 +58,7 @@ export function UjatEducationProgressAssignmentsSection({
       <UjatInstitutionApplicationRegionTabs
         activeRegion={activeRegion}
         onChange={setActiveRegion}
+        options={regionOptions}
       />
 
       <FilterTableLayout

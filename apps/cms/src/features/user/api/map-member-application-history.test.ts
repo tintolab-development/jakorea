@@ -56,3 +56,15 @@ describe('mapMemberApplicationHistoryItem participantId', () => {
     expect(withoutParticipant.customFields).not.toHaveProperty('participantId')
   })
 })
+
+describe('mapMemberApplicationHistoryItem hasAssignmentSubmission', () => {
+  it('목록 응답의 과제 제출 여부를 행에 옮기고, 값이 없으면 비워 둔다', () => {
+    const withSubmission = mapMemberApplicationHistoryItem(
+      { applicationId: 1, programId: 2, hasAssignmentSubmission: true },
+      'member-1'
+    )
+    expect(withSubmission.hasAssignmentSubmission).toBe(true)
+    const withoutField = mapMemberApplicationHistoryItem({ applicationId: 3, programId: 4 }, 'member-1')
+    expect(withoutField).not.toHaveProperty('hasAssignmentSubmission')
+  })
+})

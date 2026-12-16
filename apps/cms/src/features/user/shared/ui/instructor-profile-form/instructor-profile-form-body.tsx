@@ -46,6 +46,7 @@ import {
   type MemberConsentCrimeDraftSnapshot,
   type MemberRegisterConsentWriteSnapshots,
 } from '@/features/user/shared/lib/member-register-consent-write-snapshot'
+import { resolveRegisterConsentDocumentStatusLabel } from '@/features/user/shared/lib/register-consent-status-label'
 import { InstructorRegisterEducationSection } from '@/features/user/shared/ui/instructor-register-education-section'
 import {
   BUSINESS_INCOME_OPTIONS,
@@ -163,16 +164,19 @@ function InstructorCareerRowEdit({
 /** Form.Item 자식 — value/onChange로 미동의 시 draft·onValuesChange까지 동기화 */
 function ConsentDocumentFieldEdit({
   value,
+  snapshot,
   onWrite,
 }: {
   value?: ConsentValue
   onChange?: (value: ConsentValue) => void
+  /** 이번 세션 작성본 — 초상권 3번·지급조서 제3자 제공 미동의면 「부분 동의」 */
+  snapshot?: MemberConsentAgreementDraftSnapshot
   onWrite: () => void
 }) {
   return (
     <ConsentStatusValue
       className="instructor-register-modal__consent-document"
-      status={value === 'agree' ? '동의' : '미동의'}
+      status={resolveRegisterConsentDocumentStatusLabel({ value, snapshot })}
       action={
         <CmsButton variant="secondary" size="h32" type="button" onClick={onWrite}>
           {value === 'agree' ? '동의서 보기' : '동의서 작성'}
@@ -842,6 +846,7 @@ export function InstructorProfileFormBody({
                     edit={
                       <Form.Item name="consentPortrait" noStyle>
                         <ConsentDocumentFieldEdit
+                          snapshot={consentWriteSnapshots.agreementByFieldKey.consentPortrait}
                           onWrite={() => handleConsentWrite('consentPortrait')}
                         />
                       </Form.Item>
@@ -876,6 +881,7 @@ export function InstructorProfileFormBody({
                           edit={
                             <Form.Item name={item.key} noStyle>
                               <ConsentDocumentFieldEdit
+                                snapshot={consentWriteSnapshots.agreementByFieldKey[item.key]}
                                 onWrite={() => handleConsentWrite(item.key)}
                               />
                             </Form.Item>

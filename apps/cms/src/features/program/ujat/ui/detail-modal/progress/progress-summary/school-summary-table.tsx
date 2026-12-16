@@ -12,6 +12,7 @@ import {
   SUMMARY_CATEGORY_TD,
   SUMMARY_PLAIN_ROW_CLASSNAME,
   SUMMARY_ROW_HEADER,
+  SUMMARY_SPAN_TO_LAST_ROW_CLASSNAME,
   UjatEducationProgressSummaryCategoryCellInner,
   UjatEducationProgressSummaryMatrixShell,
   UjatEducationProgressSummaryRegionDataCells,
@@ -44,7 +45,7 @@ export function UjatEducationProgressSchoolSummaryTable({
             row={summary.appliedSchools}
           />
         </tr>
-        {summary.semesters.map(semester =>
+        {summary.semesters.map((semester, semesterIndex) =>
           UJAT_EDU_PROGRESS_SCHOOL_METRIC_ORDER.map((metricKey, metricIndex) => (
             <tr key={`${semester.label}-${metricKey}`}>
               {metricIndex === 0 ? (
@@ -53,6 +54,9 @@ export function UjatEducationProgressSchoolSummaryTable({
                   className={[
                     SUMMARY_ROW_HEADER,
                     summaryToneClassName(semester.tone),
+                    semesterIndex === summary.semesters.length - 1
+                      ? SUMMARY_SPAN_TO_LAST_ROW_CLASSNAME
+                      : undefined,
                   ]
                     .filter(Boolean)
                     .join(' ')}

@@ -1256,6 +1256,8 @@ export interface UserHistory {
   programName?: string
   /** API program-history participantId */
   participantId?: number
+  /** API program-history progressYear (진행년도) */
+  progressYear?: number
   // 강사인 경우
   paymentStatus?: PaymentStatus
   paymentAmount?: number

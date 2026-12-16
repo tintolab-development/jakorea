@@ -5,7 +5,7 @@ import type { ApplicantSchoolRow } from '@/features/program/shared/model/applica
 import { TEXTBOOK_NOT_USED_OPTION_VALUE } from '@/features/program/general/lib/individual-applicant-textbook'
 import { downloadAdminFile, loadAdminFileBlob } from '@/shared/lib/admin-file-upload'
 import { downloadFile } from '@/shared/lib/file-download'
-import { downloadBlob } from '@/shared/utils/file-download'
+import { downloadBlob, generateFilename } from '@/shared/utils/file-download'
 import { shouldUseTrainedTeacherProgramsRemoteApi } from './capabilities'
 import { mapEducationJournalResponseToEntry } from './education-journals-adapters'
 import {
@@ -166,11 +166,11 @@ export async function getTrainedTeacherEducationJournalZipJob(
 }
 
 export async function downloadTrainedTeacherEducationJournalZipJob(
-  job: EducationJournalGeneratedFileJobResponse,
-  organizationApplicationId: string
+  job: EducationJournalGeneratedFileJobResponse
 ): Promise<void> {
   assertRemoteReady()
-  const fileName = `교육일지_일괄_${organizationApplicationId}.zip`
+  // 다른 일괄 ZIP과 같은 규칙 — 내부 ID는 파일명에 넣지 않는다.
+  const fileName = generateFilename('교육일지_일괄', 'zip')
   if (job.fileObjectId != null && job.fileObjectId > 0) {
     const blob = await loadAdminFileBlob(job.fileObjectId)
     await downloadEducationJournalZip(fileName, blob)

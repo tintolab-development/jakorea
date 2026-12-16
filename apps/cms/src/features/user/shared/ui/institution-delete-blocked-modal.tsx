@@ -8,7 +8,8 @@ export interface InstitutionDeleteBlockedModalProps {
 }
 
 /** 단건·일괄 삭제 공통 1줄 안내 (QA 2026-11-13 회원 #10) */
-const INSTITUTION_DELETE_BLOCKED_DESCRIPTION =
+export const INSTITUTION_DELETE_BLOCKED_TITLE = '학교 삭제 불가 안내'
+export const INSTITUTION_DELETE_BLOCKED_DESCRIPTION =
   '소속된 교사 또는 참여 이력이 있는 학교는 삭제할 수 없습니다.'
 
 export function InstitutionDeleteBlockedModal({ open, onClose }: InstitutionDeleteBlockedModalProps) {
@@ -17,7 +18,7 @@ export function InstitutionDeleteBlockedModal({ open, onClose }: InstitutionDele
     <ContentModal
       open={open}
       onCancel={onClose}
-      title="학교 삭제 불가 안내"
+      title={INSTITUTION_DELETE_BLOCKED_TITLE}
       width={600}
       description={INSTITUTION_DELETE_BLOCKED_DESCRIPTION}
       footer={

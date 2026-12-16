@@ -4,6 +4,7 @@ import {
   collectParticipantIdsFromHistoryRows,
   parseMemberProgramHistoryRowId,
   resolveMemberApplicationIdFromApplication,
+  resolveMemberApplicationTypeFromApplication,
   resolveParticipantIdFromHistoryRow,
 } from '@/features/user/api/member-program-history-ids'
 import type { Application, UserHistory } from '@/types/domain'
@@ -75,5 +76,25 @@ describe('collectParticipantIdsFromHistoryRows', () => {
 
   it('keeps participant row ids even when the row is not in the list', () => {
     expect(collectParticipantIdsFromHistoryRows(['part-5', 'ph-6', 'app-1'], [])).toEqual([5, 6])
+  })
+})
+
+describe('resolveMemberApplicationTypeFromApplication', () => {
+  const base = { id: 'app-1', subjectType: 'student' } as Application
+
+  it('신청 이력 응답의 원값을 우선한다', () => {
+    expect(
+      resolveMemberApplicationTypeFromApplication({
+        ...base,
+        customFields: { memberApplicationType: 'VOLUNTEER' },
+      } as Application)
+    ).toBe('VOLUNTEER')
+  })
+
+  it('원값이 없으면 신청자 구분으로 정한다', () => {
+    expect(resolveMemberApplicationTypeFromApplication(base)).toBe('INDIVIDUAL')
+    expect(
+      resolveMemberApplicationTypeFromApplication({ ...base, subjectType: 'school' } as Application)
+    ).toBe('ORGANIZATION')
   })
 })

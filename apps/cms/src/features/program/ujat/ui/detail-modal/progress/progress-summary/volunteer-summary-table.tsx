@@ -32,6 +32,7 @@ export function UjatEducationProgressVolunteerSummaryTable({
     <UjatEducationProgressSummaryMatrixShell
       regions={regions}
       ariaLabel="봉사단 교육 진행 요약"
+      className="ujat-edu-progress-summary__matrix--volunteer"
     >
       <UjatEducationProgressSummaryRegionHeader regions={regions} />
       <tbody>

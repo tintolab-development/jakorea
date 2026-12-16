@@ -1,8 +1,8 @@
-import type { EmojiItem } from '@jakorea/rich-text'
-import { filterEmojis, getEmojiQuickPickItems } from '@jakorea/rich-text'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import type { EmojiCatalogItem } from '@jakorea/rich-text'
+import { EMOJI_PICKER_COPY, useEmojiPicker } from '@jakorea/rich-text/react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { PFTextInput } from '@/shared/ui'
+import { PFButton, PFText, PFTextInput } from '@/shared/ui'
 import { PfChevronDown } from './pf-rich-text-toolbar-toggle'
 import styles from './pf-rich-text-toolbar.module.css'
 
@@ -206,37 +206,146 @@ export function PfEmojiPickerGrid({
   onPick,
 }: {
   disabled?: boolean
-  onPick: (name: string) => void
+  onPick: (item: EmojiCatalogItem) => void
 }) {
-  const [query, setQuery] = useState('')
-  const quickPick = useMemo(() => getEmojiQuickPickItems(), [])
-  const filtered = useMemo(() => filterEmojis(query, 64), [query])
-  const items = query.trim() ? filtered : quickPick.length > 0 ? quickPick : filtered
+  const {
+    status,
+    reload,
+    query,
+    setQuery,
+    searching,
+    results,
+    sections,
+    currentKey,
+    setScrollContainer,
+    registerSection,
+    scrollToSection,
+    handleScroll,
+    remember,
+  } = useEmojiPicker()
+
+  const renderCell = (item: EmojiCatalogItem, keyPrefix: string) => (
+    <button
+      key={`${keyPrefix}-${item.unicode}`}
+      type="button"
+      className={styles.emojiCell}
+      title={item.label}
+      aria-label={item.label}
+      disabled={disabled}
+      role="option"
+      aria-selected={false}
+      onMouseDown={event => event.preventDefault()}
+      onClick={() => {
+        remember(item)
+        onPick(item)
+      }}
+    >
+      {item.unicode}
+    </button>
+  )
 
   return (
     <div className={styles.emojiPicker}>
-      <PFTextInput
-        size="medium"
-        placeholder="이모지 검색"
-        value={query}
-        disabled={disabled}
-        onChange={event => setQuery(event.target.value)}
-      />
-      <div className={styles.emojiGrid} role="listbox" aria-label="이모지">
-        {items.map((emoji: EmojiItem) => (
-          <button
-            key={emoji.name}
-            type="button"
-            className={styles.emojiCell}
-            title={emoji.name}
-            disabled={disabled}
-            role="option"
-            onMouseDown={event => event.preventDefault()}
-            onClick={() => onPick(emoji.name)}
-          >
-            {emoji.emoji ?? `:${emoji.name}:`}
-          </button>
-        ))}
+      {/* 패널이 mousedown 기본 동작을 막아 두므로, 검색 칸은 눌러서 입력할 수 있게 전파를 끊는다 */}
+      <div onMouseDown={event => event.stopPropagation()}>
+        <PFTextInput
+          size="medium"
+          placeholder={EMOJI_PICKER_COPY.searchPlaceholder}
+          value={query}
+          disabled={disabled}
+          onChange={event => setQuery(event.target.value)}
+        />
+      </div>
+      {status === 'ready' && !searching ? (
+        <div className={styles['emoji-tabs']} role="tablist" aria-label="이모지 분류">
+          {sections.map(section => (
+            <button
+              key={section.key}
+              type="button"
+              role="tab"
+              aria-selected={section.key === currentKey}
+              aria-label={section.label}
+              title={section.label}
+              className={[
+                styles['emoji-tab'],
+                section.key === currentKey ? styles['emoji-tab-active'] : undefined,
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              onMouseDown={event => event.preventDefault()}
+              onClick={() => scrollToSection(section.key)}
+            >
+              {section.icon}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <div
+        ref={setScrollContainer}
+        className={styles['emoji-scroll']}
+        onScroll={searching ? undefined : handleScroll}
+      >
+        {status === 'loading' ? (
+          <div className={styles['emoji-message']}>
+            <PFText typo="bd-sm-rg" color="neutral-cool-600">
+              {EMOJI_PICKER_COPY.loading}
+            </PFText>
+          </div>
+        ) : null}
+        {status === 'error' ? (
+          <div className={styles['emoji-message']}>
+            <PFText typo="bd-sm-rg" color="neutral-cool-600">
+              {EMOJI_PICKER_COPY.error}
+            </PFText>
+            <PFButton
+              type="button"
+              size="small"
+              variant="tertiary"
+              onMouseDown={event => event.preventDefault()}
+              onClick={reload}
+            >
+              {EMOJI_PICKER_COPY.retry}
+            </PFButton>
+          </div>
+        ) : null}
+        {status === 'ready' && searching ? (
+          results.length > 0 ? (
+            <div
+              className={styles.emojiGrid}
+              role="listbox"
+              aria-label={EMOJI_PICKER_COPY.searchResultLabel}
+            >
+              {results.map(item => renderCell(item, 'search'))}
+            </div>
+          ) : (
+            <div className={styles['emoji-message']}>
+              <PFText typo="bd-sm-rg" color="neutral-cool-600">
+                {EMOJI_PICKER_COPY.noResult}
+              </PFText>
+            </div>
+          )
+        ) : null}
+        {status === 'ready' && !searching
+          ? sections.map(section => (
+              <section
+                key={section.key}
+                ref={registerSection(section.key)}
+                className={styles['emoji-section']}
+              >
+                <PFText
+                  as="h4"
+                  typo="caption-sb"
+                  color="neutral-cool-600"
+                  className={styles['emoji-section-title']}
+                >
+                  {section.label}
+                </PFText>
+                <div className={styles.emojiGrid} role="listbox" aria-label={section.label}>
+                  {section.items.map(item => renderCell(item, section.key))}
+                </div>
+              </section>
+            ))
+          : null}
       </div>
     </div>
   )

@@ -38,6 +38,7 @@ import type {
   MemberConsentCrimeDraftSnapshot,
   MemberRegisterConsentWriteSnapshots,
 } from '@/features/user/shared/lib/member-register-consent-write-snapshot'
+import { resolveRegisterConsentDocumentStatusLabel } from '@/features/user/shared/lib/register-consent-status-label'
 import './detail-info/user-detail-section-head.css'
 import './user-consent-agreement-section.css'
 
@@ -79,7 +80,7 @@ export interface UserConsentAgreementSectionProps {
 }
 
 const DEFAULT_CAPTION =
-  '초상권 및 교육진행자 관련 동의서에 동의하지 않은 경우 프로그램 신청·참여 또는 교육진행자 활동이 제한될 수 있습니다. 마케팅 정보 수신 동의 여부는 서비스 이용과 무관합니다.'
+  '각 항목의 동의 현황과 해당 일시를 확인할 수 있으며, 미동의 항목은 일시가 표시되지 않습니다.'
 
 export function resolveUserConsentAgreementPreset(
   user: Pick<User, 'role' | 'instructorMemberProfile' | 'affiliatedSchoolUserId'>
@@ -419,6 +420,8 @@ export interface ConsentRenderCtx {
   preset?: UserConsentAgreementPreset
   draftTermsAgreements?: TermsAgreementRequest[]
   onEditableConsentChange?: (label: string, agreed: boolean) => void
+  /** 수정 세션 동의서 작성본 — 다시 작성한 항목 표시 판정 */
+  consentWriteSnapshots?: MemberRegisterConsentWriteSnapshots
 }
 
 const PORTRAIT_CONSENT_FIELD_LABEL = '초상권 수집·이용 동의'
@@ -451,6 +454,18 @@ function resolveConsentFieldStatusLabel(
   })
 }
 
+/** 기존 일시 자리 — 만료면 만료 일시, 동의면 동의 일시, 철회면 철회 일시 */
+function resolveConsentDocumentDatetime(value: {
+  agreed: boolean
+  agreedAtDisplay?: string
+  expired?: boolean
+  expiredAtDisplay?: string
+  withdrawnAtDisplay?: string
+}): string | undefined {
+  if (value.expired) return value.expiredAtDisplay
+  return value.agreed ? value.agreedAtDisplay : value.withdrawnAtDisplay
+}
+
 /** 초상권·지급조서 등 동의서 제출형 항목 — 동의 시 보기+일시, 미동의 시 비활성 보기 */
 function ConsentDocumentRow({
   agreed,
@@ -476,12 +491,13 @@ function ConsentDocumentRow({
   onOpenDocument?: () => void
 }) {
   const open = onOpenDocument
-  /** 기존 일시 자리 — 만료면 만료일, 동의면 동의 일시, 철회면 철회 일시 */
-  const datetimeDisplay = expired
-    ? expiredAtDisplay
-    : agreed
-      ? agreedAtDisplay
-      : withdrawnAtDisplay
+  const datetimeDisplay = resolveConsentDocumentDatetime({
+    agreed,
+    agreedAtDisplay,
+    expired,
+    expiredAtDisplay,
+    withdrawnAtDisplay,
+  })
 
   return (
     <ConsentStatusValue
@@ -546,17 +562,67 @@ function resolveConsentFieldView(
   }
 }
 
-function ConsentDocumentFieldEdit({ agreed, onWrite }: { agreed: boolean; onWrite: () => void }) {
+function ConsentDocumentFieldEdit({
+  status,
+  datetime,
+  onWrite,
+}: {
+  status: string
+  datetime?: string
+  onWrite: () => void
+}) {
   return (
     <ConsentStatusValue
-      status={agreed ? '동의' : '미동의'}
+      status={status}
       action={
         <CmsButton variant="secondary" size="h32" type="button" onClick={onWrite}>
           동의서 작성
         </CmsButton>
       }
+      datetime={datetime}
     />
   )
+}
+
+/**
+ * 수정 모드 동의서 칸 상태·일시.
+ * - 이번 수정에서 다시 작성(작성본 있음) → 작성 내용 기준(동의/부분 동의), 일시 없음(저장 뒤 서버 일시)
+ * - 손대지 않음 → 보기 모드와 같은 상태(동의 만료·동의 철회·부분 동의 등)와 일시
+ */
+function resolveConsentDocumentEditDisplay(
+  field: ConsentFieldSchema,
+  ctx: ConsentRenderCtx,
+  fieldKey: string,
+  agreed: boolean,
+  serverAgreed: boolean
+): { status: string; datetime?: string } {
+  const agreementSnapshot = ctx.consentWriteSnapshots?.agreementByFieldKey[fieldKey]
+  const rewritten =
+    agreementSnapshot != null || ctx.consentWriteSnapshots?.crimeByFieldKey[fieldKey] != null
+  if (rewritten && agreed) {
+    return {
+      status: resolveRegisterConsentDocumentStatusLabel({
+        value: 'agree',
+        snapshot: agreementSnapshot,
+      }),
+    }
+  }
+  if (agreed === serverAgreed) {
+    const value = field.value
+    if (value.type === 'document') {
+      return {
+        status: resolveConsentFieldStatusLabel(value, field.label),
+        datetime: resolveConsentDocumentDatetime(value),
+      }
+    }
+    if (value.type === 'remote_consent') {
+      return {
+        status: resolveConsentFieldStatusLabel(value, field.label),
+        datetime: value.agreedAtDisplay ?? value.withdrawnAtDisplay,
+      }
+    }
+  }
+  return { status: agreed ? '동의' : '미동의' }
 }
 
 function resolveConsentFieldEdit(
@@ -599,9 +665,17 @@ function resolveConsentFieldEdit(
 
   const documentEntry = resolveMemberConsentTemplateByLabel(field.label)
   if (documentEntry && ctx.onWriteConsentDocument) {
+    const display = resolveConsentDocumentEditDisplay(
+      field,
+      ctx,
+      documentEntry.fieldKey,
+      agreed,
+      fallbackAgreed
+    )
     return (
       <ConsentDocumentFieldEdit
-        agreed={agreed}
+        status={display.status}
+        datetime={display.datetime}
         onWrite={() => ctx.onWriteConsentDocument?.(field.label)}
       />
     )
@@ -788,6 +862,7 @@ export function UserConsentAgreementSection({
     preset,
     draftTermsAgreements,
     onEditableConsentChange,
+    consentWriteSnapshots,
   }
   const formMode = editing ? 'edit' : 'view'
   const writingCrime = activeWrite != null && isMemberCrimeConsentField(activeWrite.entry.fieldKey)

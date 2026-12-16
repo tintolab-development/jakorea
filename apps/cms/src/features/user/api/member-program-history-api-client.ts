@@ -18,7 +18,11 @@ import {
 const membersApi = getJAKoreaCMSBackendAPIMembersSubset()
 
 export interface MemberLectureAttendanceSessionResponse {
-  roundNumber?: number
+  /** 회차 번호. 사전교육은 0 */
+  roundNumber?: number | null
+  /** 출석 정정 행 식별용 schedule PK */
+  scheduleId?: number | null
+  /** ATTENDED · ABSENT · LATE · EXCUSED · NOT_HELD · NOT_RECORDED · WITHDRAWN */
   status?: string
 }
 
@@ -56,22 +60,6 @@ export async function fetchMemberLectureReportsRemote(
   return Array.isArray(data) ? data : []
 }
 
-/** REQ-011 — POST .../assignment-submissions/bulk-download */
-export async function bulkDownloadMemberAssignmentSubmissionsRemote(
-  memberId: number,
-  applicationId: number,
-  body: { submissionIds?: number[] } = {}
-): Promise<BulkDownloadEndpointResponse> {
-  return unwrapApiBody(
-    await customInstance<BulkDownloadEndpointResponse>({
-      url: `${memberApplicationUrl(memberId, applicationId)}/assignment-submissions/bulk-download`,
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      data: body,
-    })
-  )
-}
-
 export type MemberApplicationType = 'INDIVIDUAL' | 'VOLUNTEER' | 'INSTRUCTOR' | 'ORGANIZATION'
 
 export type MemberApplicationAssignmentFilesZip = {
@@ -97,7 +85,8 @@ function readContentDisposition(headers: unknown): string | null {
 export async function downloadMemberApplicationAssignmentFilesZipRemote(input: {
   memberId: number
   applicationId: number
-  applicationType: MemberApplicationType
+  /** 신청 이력 응답의 원값을 우선한다(서버 명세에 값 목록이 없음). */
+  applicationType: MemberApplicationType | (string & {})
 }): Promise<MemberApplicationAssignmentFilesZip> {
   let response: AxiosResponse<unknown>
   try {

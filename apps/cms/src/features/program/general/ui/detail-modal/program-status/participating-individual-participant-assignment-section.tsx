@@ -268,7 +268,7 @@ export const ParticipatingIndividualParticipantAssignmentSection = forwardRef<
       ? PARTICIPATING_INDIVIDUAL_PARTICIPANT_ASSIGNMENT_EXCEL_COLUMNS
       : PARTICIPATING_INDIVIDUAL_PARTICIPANT_ASSIGNMENT_EXCEL_COLUMNS_WITHOUT_TEAM,
     data: tableData,
-    filename: `참여자_과제내역_${participant.applicantName}`,
+    filename: `참여자 과제내역_${participant.applicantName}`,
   })
 
   const teamChangeScheduleOptions = useMemo(

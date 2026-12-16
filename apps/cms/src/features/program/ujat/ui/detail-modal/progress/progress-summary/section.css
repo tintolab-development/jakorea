@@ -34,7 +34,7 @@
 .ujat-edu-progress-summary__category-header.cross-table__cell {
   width: auto;
   min-width: 80px;
-  min-height: 54px;
+  min-height: 53px;
   max-width: none;
   padding: 0;
   vertical-align: middle;
@@ -44,7 +44,7 @@
 .ujat-edu-progress-summary__category-cell.cross-table__cell--row-header {
   width: auto;
   min-width: 80px;
-  min-height: 54px;
+  min-height: 53px;
   max-width: none;
   padding: 0;
   vertical-align: middle;
@@ -54,7 +54,7 @@
 .ujat-edu-progress-summary__category-cell-inner {
   display: flex;
   min-width: 80px;
-  min-height: 54px;
+  min-height: 53px;
   width: 100%;
   padding: 12px 20px;
   justify-content: center;
@@ -135,8 +135,6 @@
 }
 
 .ujat-edu-progress-summary__cell--tone-h1.ujat-edu-progress-summary__category-cell {
-  border-right: 1px solid rgba(1, 161, 175, 0.1);
-  border-bottom: 1px solid rgba(1, 161, 175, 0.1);
   background: var(
     --color-bg-mint,
     linear-gradient(0deg, rgba(1, 161, 175, 0.1) 0%, rgba(1, 161, 175, 0.1) 100%),
@@ -145,8 +143,6 @@
 }
 
 .ujat-edu-progress-summary__cell--tone-h2.ujat-edu-progress-summary__category-cell {
-  border-right: 1px solid rgba(30, 140, 41, 0.1);
-  border-bottom: 1px solid rgba(30, 140, 41, 0.1);
   background: var(
     --color-bg-green,
     linear-gradient(0deg, rgba(30, 140, 41, 0.1) 0%, rgba(30, 140, 41, 0.1) 100%),
@@ -155,8 +151,6 @@
 }
 
 .ujat-edu-progress-summary__cell--tone-grand.ujat-edu-progress-summary__category-cell {
-  border-right: 1px solid rgba(195, 47, 74, 0.1);
-  border-bottom: 1px solid rgba(195, 47, 74, 0.1);
   background: var(
     --color-bg-red,
     linear-gradient(0deg, rgba(195, 47, 74, 0.1) 0%, rgba(195, 47, 74, 0.1) 100%),
@@ -199,7 +193,47 @@
   min-width: 136px;
 }
 
-.ujat-edu-progress-summary__matrix .cross-table__cell--data,
+/* 시안 4082:114524 — 모든 칸 16px·행 높이 54(봉사단 표 머리글 52), 좌우 여백 20. 선 겹침(collapse) 1px을 빼서 53·51로 둔다 */
+.ujat-edu-progress-summary__matrix .cross-table__cell {
+  height: 53px;
+  padding: 0 20px;
+  color: var(--main-BK, #3d3d3d);
+  font-family: var(--font-family-primary, 'Pretendard', sans-serif);
+  font-size: 16px;
+  line-height: 150%;
+  text-align: center;
+}
+
+/* 마지막 행까지 합친 칸도 표 바깥 테두리와 겹치지 않게 아래 선을 없앤다 */
+.ujat-edu-progress-summary__matrix .cross-table__cell.ujat-edu-progress-summary__cell--span-to-last-row {
+  border-bottom: none;
+}
+
+/* 구분 칸은 안쪽 span이 여백을 가진다 */
+.ujat-edu-progress-summary__matrix .ujat-edu-progress-summary__category-cell,
+.ujat-edu-progress-summary__matrix .ujat-edu-progress-summary__category-header {
+  padding: 0;
+}
+
+.ujat-edu-progress-summary__matrix--volunteer thead .cross-table__cell {
+  height: 51px;
+}
+
+.ujat-edu-progress-summary__matrix--volunteer
+  thead
+  .ujat-edu-progress-summary__category-cell-inner {
+  min-height: 51px;
+}
+
+.ujat-edu-progress-summary__matrix .cross-table__cell--column-header {
+  font-weight: 700;
+}
+
+/* 지역 값 칸 — 시안 Regular. 첫 행(신청 학교·선발 예정 인원)만 Bold */
+.ujat-edu-progress-summary__matrix .cross-table__cell--data {
+  font-weight: 400;
+}
+
 .ujat-edu-progress-summary__matrix .cross-table__cell--row-header {
   text-align: center;
   font-weight: 700;

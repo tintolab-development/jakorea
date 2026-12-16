@@ -1,21 +1,30 @@
+/* 시안 9706:155192 — 본문 32·52·52 여백, 안내 줄과 미리보기 최대 1404px 가운데, 간격 32px */
 .platform-preview-modal .platform-preview-modal__body {
-  overflow: hidden;
+  /* 미리보기는 페이지 전체 높이 — 본문이 세로 스크롤 */
+  overflow-y: auto;
+  /* 공용 미리보기 본문의 min-height(1080px)가 화면보다 길어 미리보기 하단이 잘리던 문제 */
+  min-height: 0;
+  gap: 32px;
+}
+
+.platform-preview-modal .template-preview-modal__notice {
+  width: 100%;
+  max-width: 1404px;
+  padding-left: 16px;
 }
 
 .platform-preview-modal__stage {
-  flex: 1 1 auto;
-  min-height: 0;
+  flex: 0 0 auto;
   width: 100%;
   display: flex;
   justify-content: center;
-  overflow: hidden;
 }
 
 .platform-preview-modal__frame-box {
   position: relative;
   overflow: hidden;
-  border: 1px solid var(--table-line, #e0e0e0);
   background: #fff;
+  box-shadow: 0 6px 40px 0 rgba(0, 0, 0, 0.1);
 }
 
 .platform-preview-modal__frame {

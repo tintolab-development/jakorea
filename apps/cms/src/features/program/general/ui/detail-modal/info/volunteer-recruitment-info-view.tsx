@@ -94,8 +94,8 @@ export function GeneralProgramVolunteerRecruitmentInfoView({
         isEdit && form && infoOnly ? (
           <StartedRecruitmentEndDateField
             form={form}
+            startName="volunteerApplicationStartDate"
             name="volunteerApplicationEndDate"
-            periodLabel={display.recruitmentPeriodLabel}
           />
         ) : isEdit && form ? (
           <Controller

@@ -156,6 +156,8 @@ export function adaptUjatEducationProgressSummary(response: EducationProgressSum
           key: 'final_total',
           label: volunteerFinalRowLabel(copy.year),
           tone: 'grand',
+          /** 시안: 지역·합계 열을 한 칸으로 합쳐 합계만 가운데 표시 */
+          mergedTotalOnly: true,
           row: buildRegionRow(totalVolunteers),
         },
       ],

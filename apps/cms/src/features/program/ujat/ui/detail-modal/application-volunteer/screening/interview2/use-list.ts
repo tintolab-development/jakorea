@@ -610,7 +610,13 @@ export function useUjatVolunteerInterview2({
           comment: payload.interviewEvaluationRemark?.trim() || null,
         })
         setList(prev => patchUjatVolunteerInterviewEvaluation(prev, row.id, payload))
-        await invalidateVolunteerLists()
+        // 비고는 상세 응답에만 있어서 상세도 함께 다시 받는다
+        await Promise.all([
+          invalidateVolunteerLists(),
+          queryClient.invalidateQueries({
+            queryKey: ujatQueryKeys.volunteerApplicationDetail(row.id),
+          }),
+        ])
         showAlert({
           title: '면접 평가',
           content: '면접 평가가 저장되었습니다.',
@@ -632,7 +638,7 @@ export function useUjatVolunteerInterview2({
         return false
       }
     },
-    [invalidateVolunteerLists, showAlert]
+    [invalidateVolunteerLists, queryClient, showAlert]
   )
 
   const columns = useUjatVolunteerInterview2Columns()

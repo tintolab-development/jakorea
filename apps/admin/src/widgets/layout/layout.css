@@ -122,7 +122,8 @@
   .ant-table-wrapper.cms-data-table
   .ant-table-container
   > :is(.ant-table-content, .ant-table-body) {
-  margin-bottom: -1px;
+  /* 가로 스크롤 표는 스크롤바 자리(--table-scroll-gutter-x)만큼 음수 여백이 있어 -1px가 덮인다 — 그 값에 1px를 더 겹친다 */
+  margin-bottom: calc(-1 * var(--table-scroll-gutter-x, 0px) - 1px) !important;
 }
 
 /*
@@ -141,7 +142,7 @@
   flex: 1 0 auto;
   display: flex;
   flex-direction: column;
-  margin-bottom: 0;
+  margin-bottom: calc(-1 * var(--table-scroll-gutter-x, 0px)) !important;
 }
 
 .layout-content-outlet

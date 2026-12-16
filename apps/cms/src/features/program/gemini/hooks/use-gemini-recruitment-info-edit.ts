@@ -121,7 +121,7 @@ export function useGeminiRecruitmentInfoEdit(
     }
     const edited = overlayRichText(currentDraft)
     const nextDraft = isGeminiApplicationPeriodLocked(detail.applicationPeriodStart)
-      ? { ...edited, applicationPeriodStart: detail.applicationPeriodStart, applicationPeriodEnd: detail.applicationPeriodEnd }
+      ? { ...edited, applicationPeriodStart: detail.applicationPeriodStart }
       : edited
     const endOverlay = beginBlockingOverlay()
     try {
@@ -129,6 +129,8 @@ export function useGeminiRecruitmentInfoEdit(
         const saved = await updateGeminiRecruitment(recruitmentId, nextDraft, {
           existingTrainingRequestPeriodStart: detail.trainingRequestPeriodStart,
           existingApplicationPeriodStart: detail.applicationPeriodStart,
+          existingApplicationPeriodEnd: detail.applicationPeriodEnd,
+          baseDraft: detailToInfoEditDraft(detail),
         })
         const detailKey = geminiVisitingTrainingQueryKeys.recruitmentDetail(recruitmentId)
         await queryClient.cancelQueries({ queryKey: detailKey })

@@ -47,6 +47,8 @@ export type ParticipatingInstructorLectureReportRow = {
   canViewReport: boolean
   fileCount: number
   fileObjectIds: number[]
+  /** 서버 `submittedAt` — 제출 파일 다운로드 파일명 날짜 */
+  submittedAt?: string
 }
 
 function readLooseString(raw: Record<string, unknown>, keys: readonly string[]): string | undefined {
@@ -259,5 +261,8 @@ export function mapLectureReportDtoToInstructorRow(
         ? row.fileCount
         : fileObjectIds.length,
     fileObjectIds,
+    ...(typeof row.submittedAt === 'string' && row.submittedAt.trim()
+      ? { submittedAt: row.submittedAt }
+      : {}),
   }
 }

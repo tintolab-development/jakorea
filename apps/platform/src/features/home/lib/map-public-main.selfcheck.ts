@@ -87,8 +87,30 @@ assert.equal(emptyLists.heroes.length, 0)
 assert.equal(emptyLists.strips.length, 0)
 assert.equal(emptyLists.partnerRows.length, 0)
 assert.equal(emptyLists.socialLinks.length, 0)
+assert.equal(
+  emptyLists.socialLinks.some(link => link.href === fallback.socialLinks[0]!.href),
+  false,
+)
 assert.equal(emptyLists.programs.length, 0)
 assert.equal(emptyLists.popups.length, 0)
+
+const mappedSocial = mergePublicMainWithFallback(
+  {
+    socialLinks: [
+      {
+        channelCode: 'INSTAGRAM',
+        channelName: 'JA Korea 인스타그램',
+        externalUrl: 'https://www.instagram.com/jakorea_official/',
+        displayOrder: 1,
+      },
+    ],
+  },
+  fallback,
+)
+assert.equal(mappedSocial.source, 'remote')
+assert.equal(mappedSocial.socialLinks.length, 1)
+assert.equal(mappedSocial.socialLinks[0]?.href, 'https://www.instagram.com/jakorea_official/')
+assert.equal(mappedSocial.socialLinks[0]?.channelCode, 'INSTAGRAM')
 
 const pending = createPendingHomeMainView(fallback)
 assert.equal(pending.source, 'pending')

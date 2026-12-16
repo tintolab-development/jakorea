@@ -1,0 +1,60 @@
+name: 초상권 가입 동의 작성본 프론트 회귀
+on:
+  push:
+    branches: [fix/portrait-signup-filled-document-view]
+permissions:
+  contents: read
+concurrency:
+  group: portrait-signup-filled-document-frontend-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  focused:
+    if: github.repository == 'tintolab-development/jakorea' && github.ref == 'refs/heads/fix/portrait-signup-filled-document-view'
+    runs-on: [self-hosted, windows, x64]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.3
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - name: 잠금 파일 기준 의존성 설치
+        shell: pwsh
+        run: |
+          pnpm install --frozen-lockfile --config.virtual-store-dir-max-length=40
+          if ($LASTEXITCODE -ne 0) { throw '의존성 설치 실패' }
+      - name: CMS·Platform 워크스페이스 패키지 빌드
+        shell: pwsh
+        run: |
+          pnpm --filter cms build:workspace-deps
+          if ($LASTEXITCODE -ne 0) { throw 'CMS 워크스페이스 패키지 빌드 실패' }
+          pnpm --filter platform build:workspace-deps
+          if ($LASTEXITCODE -ne 0) { throw 'Platform 워크스페이스 패키지 빌드 실패' }
+      - name: CMS 동의 매퍼·작성본·모달 회귀
+        shell: pwsh
+        run: |
+          pnpm --filter cms exec vitest run --environment jsdom src/features/user/api/map-member-consent-records.test.ts src/features/user/detail/ui/user-consent-agreement-guardian-rows.test.ts src/features/user/shared/lib/portrait-signup-filled-document.test.ts src/features/user/shared/ui/member-consent-document-view-modal.test.tsx
+          if ($LASTEXITCODE -ne 0) { throw 'CMS 동의 회귀 테스트 실패' }
+      - name: Platform 동의 정책·작성본 미리보기 회귀
+        shell: pwsh
+        run: |
+          pnpm --filter platform test:consent-withdraw
+          if ($LASTEXITCODE -ne 0) { throw 'Platform 동의 정책 자체 검사 실패' }
+          pnpm --filter cms exec vitest run --config ../platform/tests/vitest.consent-signup-filled.config.ts --root ../platform
+          if ($LASTEXITCODE -ne 0) { throw 'Platform 작성본 미리보기 테스트 실패' }
+      - name: CMS·Platform 타입 검사
+        shell: pwsh
+        run: |
+          pnpm --filter cms typecheck
+          if ($LASTEXITCODE -ne 0) { throw 'CMS 타입 검사 실패' }
+          pnpm --filter platform typecheck
+          if ($LASTEXITCODE -ne 0) { throw 'Platform 타입 검사 실패' }
+          Write-Host 'PORTRAIT_SIGNUP_FILLED_FRONTEND=PASS|DEPLOYMENT=NONE'

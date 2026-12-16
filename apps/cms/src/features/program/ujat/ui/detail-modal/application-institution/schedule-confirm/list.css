@@ -51,7 +51,6 @@
   .ant-table-container {
   width: 100%;
   min-width: 0;
-  overflow: visible;
 }
 
 .ujat-schedule-confirm-list__table-wrap
@@ -157,6 +156,8 @@
 
 .ujat-schedule-confirm-list__confirmed-schedule-text {
   display: inline-block;
+  /* overflow:hidden inline-block은 기준선이 아래 끝으로 잡혀 글자가 위로 뜬다 */
+  vertical-align: top;
   max-width: 100%;
   overflow: hidden;
   color: var(--Neutral-black, #3d3d3d);

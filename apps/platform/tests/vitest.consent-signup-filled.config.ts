@@ -28,7 +28,7 @@ export default {
   esbuild: { jsx: 'automatic' as const },
   test: {
     environment: 'jsdom',
-    include: ['tests/consent-signup-filled-preview.test.tsx'],
+    include: ['tests/consent-signup-filled-preview.test.tsx', 'tests/portrait-signup-filled-document.test.ts'],
     css: true,
   },
 }

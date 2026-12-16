@@ -398,6 +398,52 @@ describe('applyMemberConsentToSchema', () => {
       expect(value).not.toMatchObject({ consentRecordId: 9 })
     })
 
+    it('만 14세 미만 — 개인정보 칸은 NOT_APPLICABLE PRIVACY_COLLECTION 대신 아동 개인정보 동의를 쓴다', () => {
+      const privacy = summary({
+        consentType: 'PRIVACY_COLLECTION',
+        applicable: false,
+        status: 'NOT_APPLICABLE',
+      })
+      const child = summary({
+        consentType: 'CHILD_PRIVACY_COLLECTION',
+        agreed: true,
+        status: 'AGREED',
+        agreedAt: '2026-12-14T15:01:39',
+      })
+      for (const summaries of [
+        [privacy, child],
+        [child, privacy],
+      ]) {
+        const rows = applyMemberConsentToSchema(individualSchema, { consentSummaries: summaries })
+        expect(fieldValue(rows, '개인정보 수집·이용 동의')).toMatchObject({
+          agreed: true,
+          agreedAtDisplay: '2026.12.14 15:01:39',
+        })
+      }
+    })
+
+    it('성인 — 개인정보 칸은 해당되는 PRIVACY_COLLECTION을 쓴다', () => {
+      const rows = applyMemberConsentToSchema(individualSchema, {
+        consentSummaries: [
+          summary({
+            consentType: 'PRIVACY_COLLECTION',
+            agreed: true,
+            status: 'AGREED',
+            agreedAt: '2026-12-01T09:00:00',
+          }),
+          summary({
+            consentType: 'CHILD_PRIVACY_COLLECTION',
+            applicable: false,
+            status: 'NOT_APPLICABLE',
+          }),
+        ],
+      })
+      expect(fieldValue(rows, '개인정보 수집·이용 동의')).toMatchObject({
+        agreed: true,
+        agreedAtDisplay: '2026.12.01 09:00:00',
+      })
+    })
+
     it('Summary status EXPIRED면 동의 만료와 만료일을 전달하고 동의 일시는 숨긴다', () => {
       const rows = applyMemberConsentToSchema(individualSchema, {
         consentSummaries: [
@@ -408,7 +454,7 @@ describe('applyMemberConsentToSchema', () => {
             consentStatus: 'PARTIAL',
             allItemsAgreed: true,
             expired: true,
-            expiresAt: '2026-10-31T03:00:00Z',
+            expiresAt: '2026-10-31T12:00:00',
             filledDocumentUnavailableReason: 'CONSENT_EXPIRED',
           }),
         ],
@@ -418,7 +464,7 @@ describe('applyMemberConsentToSchema', () => {
         type: 'document',
         agreed: false,
         expired: true,
-        expiredAtDisplay: '2026.10.31',
+        expiredAtDisplay: '2026.10.31 12:00:00',
         filledDocumentUnavailableReason: 'CONSENT_EXPIRED',
       })
       expect(value && 'agreedAtDisplay' in value ? value.agreedAtDisplay : undefined).toBeUndefined()

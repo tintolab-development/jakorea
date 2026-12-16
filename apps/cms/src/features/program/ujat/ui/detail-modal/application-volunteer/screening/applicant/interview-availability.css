@@ -1,5 +1,6 @@
 .ujat-volunteer-applicant-interview-availability__slot--assigned {
-  display: inline-block;
+  /* inline-block + overflow:hidden은 기준선 아래 여백이 생겨 가운데 정렬 시 글자가 위로 뜬다 */
+  display: block;
   max-width: 100%;
   overflow: hidden;
   color: var(--Brand-500, #00a0af);

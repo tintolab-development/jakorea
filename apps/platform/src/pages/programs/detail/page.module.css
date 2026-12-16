@@ -2,6 +2,12 @@
   min-height: calc(100dvh - var(--app-header-height));
 }
 
+/* CMS 미리보기(iframe) — 높이를 내용에 맞추므로 화면 높이 기준 최소 높이를 끈다(app-layout.module.css 참고) */
+:global(html[data-platform-preview]) .page,
+:global(html[data-platform-preview]) .emptyPage {
+  min-height: 0;
+}
+
 .loadingStatus {
   position: absolute;
   width: 1px;

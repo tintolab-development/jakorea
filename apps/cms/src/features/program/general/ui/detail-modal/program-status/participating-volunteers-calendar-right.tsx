@@ -5,7 +5,7 @@
 
 import { calendarListItemBackground } from '@/shared/components/calendar/lib/calendar-list-item-background'
 import { useCallback, useMemo } from 'react'
-import { EmptyState } from '@/shared/ui'
+import { CalendarListEmptyState } from '@/shared/components/calendar/ui/calendar-list-empty-state'
 import type { ParticipatingVolunteerCalendarEvent } from '@/features/program/general/lib/build-participating-volunteer-calendar-events'
 import { formatInstitutionRegionForCalendarListDisplay } from '@/shared/lib/format-institution-region-display'
 import type { ScheduleColorPair } from '@/features/program/shared/ui/program-schedule-colors'
@@ -153,7 +153,7 @@ export function ParticipatingVolunteersCalendarRight({
           .join(' ')}
       >
         {isEmpty ? (
-          <EmptyState description="해당 날짜에 일정이 없습니다" />
+          <CalendarListEmptyState />
         ) : (
           listRows.map(row => {
             const colors = getColorForSchool(row.schoolName) ?? SCHEDULE_COLORS[0]

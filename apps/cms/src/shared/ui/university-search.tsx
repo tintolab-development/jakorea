@@ -30,6 +30,7 @@ import { CmsInput } from '@/shared/ui/cms-input'
 import type { CmsInputProps } from '@/shared/ui/cms-input'
 import { CmsSelect } from '@/shared/ui/cms-select'
 import { FieldSearchIcon } from '@/shared/ui/icons'
+import { useCloseOnHistoryBackInScope } from '@/shared/hooks/use-close-on-history-back'
 import '@/shared/ui/school-search.css'
 
 const PAGE_SIZE = 5
@@ -145,6 +146,7 @@ export function UniversitySearch({
     setCurrentPage(1)
     reset()
   }, [defaultSch1, reset])
+  useCloseOnHistoryBackInScope(open, closeModal)
 
   const openModal = useCallback(() => {
     if (disabled) return

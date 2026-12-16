@@ -14,6 +14,35 @@ describe('회원 상세 강의 출석·과제 — 회차 번호를 행 순서로
     expect(detail.sessions.map(formatLectureAttendanceSessionLabel)).toEqual(['', '3회차'])
   })
 
+  it('사전교육(roundNumber=0)·scheduleId·출결 미등록(NOT_RECORDED)', () => {
+    const detail = mapMemberLectureAttendanceToDetail(
+      {
+        sessions: [
+          { roundNumber: 0, scheduleId: 10, status: 'ATTENDED' },
+          { roundNumber: 1, scheduleId: 11, status: 'NOT_RECORDED' },
+          { roundNumber: 2, scheduleId: 12, status: 'ABSENT' },
+          { roundNumber: 3, scheduleId: 13, status: 'NOT_HELD' },
+        ],
+      },
+      '학생'
+    )
+    expect(detail.sessions.map(formatLectureAttendanceSessionLabel)).toEqual([
+      '사전교육',
+      '1회차',
+      '2회차',
+      '3회차',
+    ])
+    expect(detail.sessions.map(session => session.scheduleId)).toEqual([10, 11, 12, 13])
+    expect(detail.sessions.map(session => session.status)).toEqual([
+      'attended',
+      'not_recorded',
+      'absent',
+      'not_held',
+    ])
+    // 진행 3건(미등록 포함) 중 출석 1건
+    expect(detail.attendanceRatePercent).toBe(33)
+  })
+
   it('과제 회차가 없으면 null', () => {
     const detail = mapMemberAssignmentSubmissionsToDetail(
       [

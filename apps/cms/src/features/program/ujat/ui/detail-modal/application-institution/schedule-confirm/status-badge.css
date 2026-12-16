@@ -2,6 +2,8 @@
 .status-badge.ujat-schedule-confirm-status-badge {
   max-width: 100%;
   overflow: hidden;
+  /* overflow:hidden inline-block은 기준선이 아래 끝으로 잡혀 글자가 위로 뜬다 */
+  vertical-align: top;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

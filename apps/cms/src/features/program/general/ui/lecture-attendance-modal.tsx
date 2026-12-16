@@ -40,6 +40,7 @@ const LECTURE_ATTENDANCE_TEXT_KIND: Record<
   absent: 'absent',
   excused: 'excused_absence',
   not_held: 'not_held',
+  not_recorded: 'pending',
 }
 
 type EditableAttendanceStatus = Extract<
@@ -80,7 +81,11 @@ function SessionStatusCell({
     <CmsRadioGroup
       className="lecture-attendance-modal__session-radios"
       size="medium"
-      value={session.status === 'not_held' ? undefined : session.status}
+      value={
+        session.status === 'not_held' || session.status === 'not_recorded'
+          ? undefined
+          : session.status
+      }
       onChange={e =>
         onPick(lectureAttendanceSessionKey(session), e.target.value as EditableAttendanceStatus)
       }

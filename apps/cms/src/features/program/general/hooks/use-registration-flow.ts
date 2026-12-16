@@ -803,6 +803,16 @@ export function useGeneralProgramRegistrationFlow(
         return
       }
       if (nextPhase === 'recruitment') {
+        /** 참여자 유형 미선택이면 모집 탭이 없다 — 넘어가지 않고 참여자 유형을 필수 항목으로 안내 */
+        if (visibleRecruitTabKeys.length === 0) {
+          const audienceKeys = ['basicInfo.audience']
+          options?.reportValidationIncomplete?.(audienceKeys)
+          showAlert({
+            title: REQUIRED_FIELDS_INCOMPLETE_ALERT_TITLE,
+            content: requiredFieldsAlertContent(audienceKeys),
+          })
+          return
+        }
         selectStep(getDefaultGeneralProgramRecruitStep(participantFlags, tabVisibility))
         return
       }
@@ -821,6 +831,7 @@ export function useGeneralProgramRegistrationFlow(
       selectStep,
       showAlert,
       tabVisibility,
+      visibleRecruitTabKeys.length,
     ]
   )
 

@@ -1565,7 +1565,6 @@ function UjatProgramDetailFullPageModalContent({
   }, [selectedSlotsKey, selectedSlotsProgramId, selectedSlotsRowId])
   const verifiedInterviewSlots = selectedSlotsKey && selectedSlotRead?.key === selectedSlotsKey
     ? selectedSlotRead.slots : null
-  const interviewSlotsLoading = Boolean(selectedSlotsKey && selectedSlotRead?.key !== selectedSlotsKey)
 
   useLayoutEffect(() => {
     if (!isRecruitEditMode || !displayProgram || !activeRecruitTab) {
@@ -2123,7 +2122,6 @@ function UjatProgramDetailFullPageModalContent({
                 isEditMode={isRecruitEditMode}
                 startedInfoOnly={startedInfoOnly}
                 selectedInterviewSlots={verifiedInterviewSlots}
-                interviewSlotsLoading={interviewSlotsLoading}
                 institutionsForm={isEditModeRecruitParticipant ? institutionsForm : undefined}
                 volunteersForm={isEditModeRecruitVolunteer ? volunteersForm : undefined}
                 registerInstitutionsAdditionalHtml={registerInstitutionsAdditionalHtml}

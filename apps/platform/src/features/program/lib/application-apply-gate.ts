@@ -65,6 +65,18 @@ export function isAlreadyAppliedApplicationReason(
   )
 }
 
+/**
+ * application-options가 이 모집·유형의 기존 신청을 확정한 경우.
+ * 신규 신청 양식 GET(form-bindings)을 보내지 않고 기존 신청 안내로 보낸다.
+ * `canApply=false` 전체가 아니라 기존 신청 사유만 본다(모집 전·마감 미리보기는 유지).
+ */
+export function isAlreadyAppliedApplicationOption(
+  option: { canApply?: boolean; blockedReason?: string | null } | null | undefined,
+): boolean {
+  if (!option || option.canApply === true) return false
+  return isAlreadyAppliedApplicationReason(option.blockedReason)
+}
+
 export function isPortalApplicationBlockedReason(
   value: string,
 ): value is PortalApplicationBlockedReason {

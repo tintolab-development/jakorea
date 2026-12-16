@@ -40,7 +40,6 @@ import { RegistrationStepTemplateChrome } from '@/features/program/shared/ui/reg
 import {
   HideParagraphSelectionChromeContext,
   LockParagraphHeadingContext,
-  ShowParagraphActiveOutlineContext,
 } from '@/features/template/context/paragraph-selection-chrome-context'
 import { GeneralRegistrationWizardContext } from '@/features/template/context/general-registration-wizard-context'
 import {
@@ -577,7 +576,15 @@ function GeneralProgramRegistrationFullpageModalInner({
           },
         ]
       }
-      return undefined
+      /** 참여자 유형 미선택에도 버튼은 늘 보인다. 누르면 같은 필수 검사가 이동을 막고 참여자 유형을 강조한다 */
+      return [
+        {
+          label: '모집 정보 작성하기',
+          variant: 'primary',
+          showArrow: true,
+          onClick: () => flow.goToPhase('recruitment'),
+        },
+      ]
     }
     if (flow.phase === 'recruitment') {
       const actions: TemplateFullpageModalFooterAction[] = [
@@ -709,12 +716,11 @@ function GeneralProgramRegistrationFullpageModalInner({
               key={`${flow.selectedTemplateCode}::${flow.wizardDraftRevision}`}
               value={flow.phase !== 'application'}
             >
-              <ShowParagraphActiveOutlineContext.Provider value={isGeneralVariant}>
-                {/* 등록폼은 템플릿 편집이 아닌 작성 — 단락 제목·설명 고정, 빈 설명 숨김 */}
-                <LockParagraphHeadingContext.Provider value={flow.phase === 'program'}>
-                  {flow.panels.leftContent}
-                </LockParagraphHeadingContext.Provider>
-              </ShowParagraphActiveOutlineContext.Provider>
+              {/* 공통·모집 정보 단계는 UJAT 등록 위저드와 같이 단락을 눌러도 선택 테두리를 보이지 않는다 */}
+              {/* 등록폼은 템플릿 편집이 아닌 작성 — 공통·모집 정보 단락 제목·설명 고정(눌러도 편집 칸으로 바뀌지 않음), 빈 설명 숨김 */}
+              <LockParagraphHeadingContext.Provider value={flow.phase !== 'application'}>
+                {flow.panels.leftContent}
+              </LockParagraphHeadingContext.Provider>
             </HideParagraphSelectionChromeContext.Provider>
           </GeneralRegistrationWizardContext.Provider>
         }

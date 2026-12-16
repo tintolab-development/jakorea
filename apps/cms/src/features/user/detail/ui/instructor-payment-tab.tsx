@@ -380,7 +380,7 @@ export function InstructorPaymentTab({
   )
 
   const excelFilename = useMemo(() => {
-    const name = (_instructorName.trim() || '강사').replace(/[\\/:*?"<>|]/g, '')
+    const name = (_instructorName.trim() || '강사').replace(/[/\\]/g, ',').replace(/[:*?"<>|]/g, '')
     return `정산현황_${name}_${currentMonth.format('YYYY-MM')}`
   }, [_instructorName, currentMonth])
 

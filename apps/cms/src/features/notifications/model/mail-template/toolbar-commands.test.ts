@@ -8,9 +8,11 @@ import {
   Editor,
   createRichTextEditorApi,
   createRichTextExtensions,
-  EMOJI_QUICK_PICK_NAMES,
-  getEmojiQuickPickItems,
+  EMOJI_PICKER_CATEGORIES,
   insertEmoji,
+  insertEmojiCatalogItem,
+  loadEmojiCatalog,
+  searchEmojiCatalog,
   insertHorizontalRule,
   insertImageFromFile,
   insertImageFromUrl,
@@ -230,10 +232,37 @@ describe('mail template editor toolbar commands', () => {
     expect(stillAtom).toBe(true)
   })
 
-  it('resolves every toolbar quick-pick emoji name', () => {
-    const items = getEmojiQuickPickItems()
-    expect(items).toHaveLength(EMOJI_QUICK_PICK_NAMES.length)
-    expect(items.every(item => Boolean(item.emoji))).toBe(true)
+  it('loads the full emoji catalog in Mac·iPhone category order', async () => {
+    const catalog = await loadEmojiCatalog()
+    expect(catalog.sections.map(section => section.category.key)).toEqual(
+      EMOJI_PICKER_CATEGORIES.map(category => category.key)
+    )
+    const total = catalog.sections.reduce((sum, section) => sum + section.items.length, 0)
+    expect(total).toBeGreaterThan(1800)
+    expect(catalog.sections[0]?.items[0]?.unicode).toBe('😀')
+  })
+
+  it('searches emoji by Korean and English keywords, ignoring spaces', async () => {
+    const catalog = await loadEmojiCatalog()
+    expect(searchEmojiCatalog(catalog, '웃음').map(item => item.unicode)).toContain('😀')
+    expect(searchEmojiCatalog(catalog, '활짝 웃는').map(item => item.unicode)).toContain('😀')
+    expect(searchEmojiCatalog(catalog, '활짝웃는').map(item => item.unicode)).toContain('😀')
+    expect(searchEmojiCatalog(catalog, 'grinning').map(item => item.unicode)).toContain('😀')
+    expect(searchEmojiCatalog(catalog, '하트').length).toBeGreaterThan(0)
+    expect(searchEmojiCatalog(catalog, '없는검색어zz')).toHaveLength(0)
+  })
+
+  it('inserts a catalog emoji as a node, or as text when it has no node name', async () => {
+    const catalog = await loadEmojiCatalog()
+    const grinning = searchEmojiCatalog(catalog, 'grinning')[0]!
+    const instance = createEditor('<p>본문</p>')
+    instance.commands.focus('end')
+    expect(insertEmojiCatalogItem(instance, grinning)).toBe(true)
+    expect(instance.getHTML()).toMatch(/data-name="grinning"|😀/)
+    expect(insertEmojiCatalogItem(instance, { ...grinning, name: undefined, unicode: '©️' })).toBe(
+      true
+    )
+    expect(instance.getText()).toContain('©')
   })
 
   it('inserts an emoji node from the toolbar helper', () => {

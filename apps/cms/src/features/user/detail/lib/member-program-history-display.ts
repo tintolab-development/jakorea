@@ -10,7 +10,9 @@ export function resolveMemberProgramYear(
   programId: string,
   record?: Application | UserHistory
 ): number | null {
-  const fromApi = (record as Application | undefined)?.customFields?.progressYear
+  const fromApi =
+    (record as Application | undefined)?.customFields?.progressYear ??
+    (record as UserHistory | undefined)?.progressYear
   if (typeof fromApi === 'number' && Number.isFinite(fromApi)) return fromApi
   if (isMembersRemoteEnabled()) return null
   const program = programService.getByIdSync(programId)

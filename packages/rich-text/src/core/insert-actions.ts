@@ -5,6 +5,7 @@ import {
   isValidYoutubeUrl,
 } from '@tiptap/extension-youtube'
 import { NodeSelection } from '@tiptap/pm/state'
+import type { EmojiCatalogItem } from './emoji-catalog'
 import { findEmojiByName } from './emoji-extension'
 import {
   getRichTextImageCount,
@@ -250,6 +251,14 @@ export function insertEmoji(editor: Editor, name: string): boolean {
     return editor.chain().focus().insertContent(item.emoji).run()
   }
   return false
+}
+
+/** 선택창 목록 항목 삽입 — Tiptap 이름이 있으면 이모지 노드, 없으면 문자 그대로 */
+export function insertEmojiCatalogItem(editor: Editor, item: EmojiCatalogItem): boolean {
+  if (item.name && insertEmoji(editor, item.name)) {
+    return true
+  }
+  return editor.chain().focus().insertContent(item.unicode).run()
 }
 
 export const RICH_TEXT_IMAGE_ACCEPT = IMAGE_ACCEPT
