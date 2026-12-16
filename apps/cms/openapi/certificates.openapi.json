@@ -381,6 +381,10 @@
       "description": "실적 산출, export, 검증 API"
     },
     {
+      "name": "기타 API",
+      "description": "UJAT 봉사 상세 「안내사항」탭 API"
+    },
+    {
       "name": "인증/세션",
       "description": "관리자/회원 로그인, MFA, 토큰 갱신, 로그아웃 API"
     },

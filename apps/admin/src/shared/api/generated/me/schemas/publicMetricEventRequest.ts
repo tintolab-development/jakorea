@@ -9,4 +9,9 @@
 export interface PublicMetricEventRequest {
   /** @minLength 1 */
   metricCode: string;
+  /**
+     * @minLength 0
+     * @maxLength 19
+     */
+  targetId?: string;
 }

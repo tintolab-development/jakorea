@@ -16,8 +16,8 @@ export interface SiteSettingsUpdateRequest {
      * @minLength 0
      * @maxLength 1000
      */
-  seoMetaDescription?: string;
-  ogAssetId?: number;
-  faviconAssetId?: number;
+  seoMetaDescription: string;
+  ogAssetId: number;
+  faviconAssetId: number;
   version: number;
 }

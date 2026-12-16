@@ -9,6 +9,11 @@ import type {
   MemberLoginLog,
 } from '@/entities/member-login-log/model/types'
 import { LOG_LIST_PAGE_SIZE } from '@/features/logs/shared/lib/list-page'
+import {
+  toNullableBoolean,
+  toNullableNumber,
+  toNullableString,
+} from '@/features/logs/shared/lib/nullable'
 import type { ExportMemberLoginsParams } from '@/shared/api/generated/logs/schemas/exportMemberLoginsParams'
 import type { MemberLoginLogItem } from '@/shared/api/generated/logs/schemas/memberLoginLogItem'
 import type { MemberLoginsParams } from '@/shared/api/generated/logs/schemas/memberLoginsParams'
@@ -62,6 +67,14 @@ function mapItem(row: MemberLoginLogItem): MemberLoginLog {
     loginId: row.loginId ?? '',
     loggedAt: row.loggedAt ?? '',
     ip: row.ip ?? '',
+    evidenceVersion: toNullableNumber(row.evidenceVersion),
+    recordType: toNullableString(row.recordType),
+    result: toNullableString(row.result),
+    accountId: toNullableNumber(row.accountId),
+    sourceAttemptId: toNullableNumber(row.sourceAttemptId),
+    userAgent: toNullableString(row.userAgent),
+    successYn: toNullableBoolean(row.successYn),
+    failureReason: toNullableString(row.failureReason),
   }
 }
 

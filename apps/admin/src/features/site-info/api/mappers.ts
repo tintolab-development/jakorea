@@ -22,13 +22,13 @@ export function mapSiteSettingsResponseToDomain(row: SiteSettingsResponse): Site
 export function toSiteSettingsUpdateRequest(
   input: SiteInfoSaveInput,
   version: number,
-  ogAssetId: number | undefined,
-  faviconAssetId: number | undefined,
+  ogAssetId: number,
+  faviconAssetId: number,
 ): SiteSettingsUpdateRequest {
   return {
     siteName: input.siteName.trim(),
-    // BE #69: 소개글과 두 이미지 asset ID는 저장 시 필수(기존 조회의 null은 허용).
-    seoMetaDescription: input.siteDescription.trimEnd() || undefined,
+    // BE #69: 소개글과 두 이미지 asset ID는 저장 시 필수(기존 조회의 null은 허용). 빈 소개글은 폼에서 막는다.
+    seoMetaDescription: input.siteDescription.trimEnd(),
     ogAssetId,
     faviconAssetId,
     version,

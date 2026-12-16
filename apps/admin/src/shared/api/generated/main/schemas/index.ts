@@ -7,6 +7,7 @@
  */
 
 export * from './adminAccountActionCreateRequest';
+export * from './adminAccountActionEvidence';
 export * from './adminAccountActionLogItem';
 export * from './adminContentResponse';
 export * from './adminProfile';
@@ -197,6 +198,8 @@ export * from './linksUpdateRequest';
 export * from './linkUpdateItem';
 export * from './list3Params';
 export * from './list4Params';
+export * from './loginAttemptEvidence';
+export * from './loginAttemptEvidenceAudience';
 export * from './mainStoryOption';
 export * from './memberLoginCreateRequest';
 export * from './memberLoginLogItem';

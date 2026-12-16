@@ -62,10 +62,24 @@ export interface TalentApplicationCreateRequest {
   privacyAgreed: boolean;
   attachmentAssetId?: number;
   /**
-     * Confirmed talent-application attachment asset ids in request order. Max 10. Omit when empty.
+     * Upload token for attachmentAssetId. Required when using the single-file form.
+     * @minLength 0
+     * @maxLength 100
+     */
+  attachmentUploadToken?: string;
+  /**
+     * Confirmed talent-application attachment asset ids in request order. Max 10 files, 20 MiB per file, 100 MiB total. Omit when empty.
      * @minItems 0
      * @maxItems 10
      */
   attachmentAssetIds?: number[];
+  /**
+     * Upload tokens paired by index with attachmentAssetIds. Required for every attachment. Omit when empty.
+     * @minItems 0
+     * @maxItems 10
+     * @items.minLength 0
+     * @items.maxLength 100
+     */
+  attachmentUploadTokens?: string[];
   periodOrderValid?: boolean;
 }

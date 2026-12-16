@@ -26,7 +26,7 @@ export interface MemberPortalUjatClassAssignmentRow {
   textbookName?: string | null;
   /** 학급 학생 수. 교재 준비수량이 아님. FE는 이 값으로 준비수량을 그리지 않는다. */
   studentCount?: number | null;
-  /** 교재 준비수량(정수). 화면 「교재 준비수량」정본. 학생 수와 같더라도 이 필드에 넣는다. 없으면 null. */
+  /** 교재 준비수량(정수). 화면 「교재 준비수량」정본. 학생 수와 같더라도 이 필드에 넣는다. 없으면 null. 슬롯 학생 수 스냅샷이 0이면 같은 학년·반의 학급 카탈로그(없으면 신청서) 학생 수로 채운다. 매칭이 없으면 null. */
   textbookQuantity?: number | null;
   /** 교재 준비수량 표시. 예: 28권. 있으면 FE는 이것만 쓴다. 없으면 textbookQuantity. 둘 다 없으면 FE가 '-'. */
   textbookQuantityLabel?: string | null;

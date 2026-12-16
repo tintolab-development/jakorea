@@ -8,10 +8,11 @@
 
 export interface MemberPortalInquiryCreateRequest {
   /**
+     * 사용 중 문의 카테고리가 없을 때만 생략 가능
      * @minLength 0
      * @maxLength 255
      */
-  category: string;
+  category?: string;
   programId?: number;
   /**
      * @minLength 0

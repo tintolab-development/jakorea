@@ -21,6 +21,7 @@ export interface MemberProgramHistoryResponse {
   progressYear?: number;
   enrollmentDisplayStatus?: string;
   lectureAttendance?: string;
+  /** 회원 과제 제출 내역에서 현재 조회 가능한 본인 또는 해당 참가자 공유 과제/숙제(포털 일정 업로드 포함)의 제출 응답이 있는지 여부. 피드백 수정 요청(REJECTED) 및 완료(COMPLETED) 포함, 미제출·만료·설문류 제외. */
   hasAssignmentSubmission?: boolean;
   managerName?: string;
   linkedApplicationId?: number;

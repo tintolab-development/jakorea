@@ -10,4 +10,5 @@ export interface TalentSponsorshipPublicBannerResponse {
   mainText?: string;
   subText?: string;
   imageAssetId?: number;
+  imageUrl?: string | null;
 }

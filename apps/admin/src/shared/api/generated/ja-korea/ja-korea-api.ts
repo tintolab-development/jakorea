@@ -28,6 +28,7 @@ import type {
   DirectionsUpdateRequest,
   DisclosureResponse,
   DisclosureUpdateRequest,
+  DownloadParams,
   FinanceBulkDeleteRequest,
   FinanceBulkUpdateRequest,
   FinanceCreateRequest,
@@ -804,9 +805,11 @@ const toggleAward = (
 
 const download = (
     id: number,
+    params?: DownloadParams,
  options?: SecondParameter<typeof customInstance<void>>,) => {
       return customInstance<void>(
-      {url: `/api/public/ja-korea/transparency/reports/${id}/download`, method: 'GET'
+      {url: `/api/public/ja-korea/transparency/reports/${id}/download`, method: 'GET',
+        params
     },
       options);
     }
