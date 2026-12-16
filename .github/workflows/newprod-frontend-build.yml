@@ -175,8 +175,8 @@ jobs:
           VITE_NEIS_API_KEY: ${{ secrets.VITE_NEIS_API_KEY }}
           VITE_CAREER_NET_API_KEY: ${{ secrets.VITE_CAREER_NET_API_KEY }}
           VITE_PLATFORM_NAVER_CLIENT_ID: ${{ secrets.VITE_PLATFORM_NAVER_CLIENT_ID }}
-          VITE_API_BASE_URL: ${{ steps.targets.outputs.app_origin }}
-          VITE_HOMEPAGE_API_BASE_URL: ${{ steps.targets.outputs.app_origin }}
+          VITE_API_BASE_URL: ""
+          VITE_HOMEPAGE_API_BASE_URL: ""
         run: pnpm --filter platform build
       - name: Inject site OG tags into Platform index.html
         if: matrix.app == 'platform' && inputs.homepage_api_base_url != ''
@@ -203,7 +203,18 @@ jobs:
           test -s "$APP_OUTPUT/index.html"
           test -d "$APP_OUTPUT/assets"
           test -n "$APP_ORIGIN"
-          grep -RqlF "$APP_ORIGIN" "$APP_OUTPUT/assets"
+          if [ "$APP" = "platform" ]; then
+            forbidden="https://jakorea.org/api"
+            hits="$(grep -RnF "$forbidden" "$APP_OUTPUT/assets" || true)"
+            if [ -n "$hits" ]; then
+              echo "PLATFORM_ABSOLUTE_API_ORIGIN=FOUND"
+              echo "FORBIDDEN=$forbidden"
+              printf '%s\n' "$hits"
+              exit 1
+            fi
+          else
+            grep -RqlF "$APP_ORIGIN" "$APP_OUTPUT/assets"
+          fi
           echo "APP_BUILD_AND_ORIGIN_CHECK=$APP:PASS"
       - name: Upload assets before index.html
         if: matrix.app == 'cms' || inputs.homepage_api_base_url != ''
