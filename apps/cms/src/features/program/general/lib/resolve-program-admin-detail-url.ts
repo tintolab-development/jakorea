@@ -3,7 +3,6 @@
  */
 
 import type { QueryClient } from '@tanstack/react-query'
-import { isProgramDetailAccessCheckRequired } from '@/features/program/shared/lib/program-detail-access'
 import { queryOptions } from '@tanstack/react-query'
 import { fetchAdminProgramNavigationRemote } from '@/features/program/general/api/programs-api-client'
 import { shouldUseProgramsHttpRemoteApi } from '@/features/program/general/api/general-programs-remote-capabilities'
@@ -23,22 +22,6 @@ export function programAdminNavigationQueryOptions(programId: string) {
     staleTime: 60_000,
     retry: false,
   })
-}
-
-/** 이력 테이블 노출 중 programId navigation을 미리 채워 클릭 시 동기 이동 */
-export function prefetchProgramAdminNavigation(
-  queryClient: QueryClient,
-  programIds: readonly string[]
-): void {
-  if (!shouldUseProgramsHttpRemoteApi()) return
-  // 권한 설정 V1.2: Master 외 관리자는 담당 프로그램만 상세 진입 가능. 미리 받기는 Master에게만 한다
-  // (회원 이력의 미배정 프로그램 행마다 navigation 403이 나던 문제).
-  if (isProgramDetailAccessCheckRequired()) return
-  const unique = [...new Set(programIds.map(id => id.trim()).filter(Boolean))]
-  for (const id of unique) {
-    if (tryGetProgramAdminDetailInfoTabUrlByIdPrefix(id)) continue
-    void queryClient.prefetchQuery(programAdminNavigationQueryOptions(id))
-  }
 }
 
 /**

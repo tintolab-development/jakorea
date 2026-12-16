@@ -10,7 +10,6 @@ import {
 } from '@/features/user/api/hooks/use-member-detail-subresource-queries'
 import { filterApplicationsBySubjectType } from '@/features/user/api/map-member-application-history'
 import { enrichMemberApplicationsWithEnrollmentSummaries } from '@/features/user/api/enrich-member-applications-with-enrollment'
-import { prefetchProgramAdminNavigation } from '@/features/program/general/lib/resolve-program-admin-detail-url'
 import { getMemberApiErrorMessage } from '@/features/user/api/get-member-api-error'
 import { isMembersRemoteEnabled } from '@/features/user/api/member-remote-capabilities'
 import { resolveMemberIdForApi } from '@/features/user/api/member-id-registry'
@@ -189,13 +188,7 @@ export function useUserDetailApplications(
   )
   const rawApplications = applicationsQuery.data ?? []
 
-  useEffect(() => {
-    if (!membersRemote || !loadApplications || rawApplications.length === 0) return
-    prefetchProgramAdminNavigation(
-      queryClient,
-      rawApplications.map(app => app.programId)
-    )
-  }, [membersRemote, loadApplications, rawApplications, queryClient])
+  // 프로그램 상세 URL(navigation)은 미리 받지 않는다 — 프로그램명 클릭 시에만 조회(navigate-to-program-admin-detail)
 
   const enrichmentKey =
     membersRemote && loadApplications && memberId != null && summarySubjectType
