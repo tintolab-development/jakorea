@@ -8,6 +8,7 @@ import { CmsDataTable } from '@/shared/ui/cms-data-table'
 import type { ColumnsType } from 'antd/es/table'
 import { formatFileDownloadClassification } from '@/entities/file-download-log/lib/format-classification'
 import {
+  FILE_DOWNLOAD_SUBJECT_COUNT_LABEL,
   formatFileDownloadReviewRequired,
   formatLogNullableCount,
 } from '@/entities/file-download-log/lib/format-count'
@@ -23,8 +24,14 @@ import {
 import { displayLogField } from '@/features/logs/shared/lib/display-log-field'
 import { logExcelExportFailureAlert } from '@/features/logs/shared/lib/log-excel-export-alert'
 import { formatLogDateTime } from '@/features/logs/shared/lib/format-datetime'
-import { LogListAccessDenied } from '@/features/logs/shared/ui/log-list-access-denied'
-import { isAdminForbidden } from '@/features/system-inbox/lib/http-status'
+import {
+  logListAuthDenialReason,
+  resolveLogListScreen,
+} from '@/features/logs/shared/lib/log-list-auth'
+import {
+  LogListAccessDenied,
+  LogListLoadFailed,
+} from '@/features/logs/shared/ui/log-list-access-denied'
 import { logListRowNumber } from '@/features/logs/shared/lib/list-page'
 import {
   FILTER_CONTROL_MAX_WIDTH_PX,
@@ -192,14 +199,19 @@ export function FileDownloadLogPage() {
     fetchNextPage: listQuery.fetchNextPage,
     resetKey: JSON.stringify(appliedFilter),
   })
-  const forbidden = isAdminForbidden(listQuery.error)
+  const authDenial = logListAuthDenialReason(listQuery.error)
+  const listScreen = resolveLogListScreen({
+    authDenial,
+    isError: listQuery.isError,
+    rowCount: rows.length,
+  })
 
   const handleExcel = useCallback(() => {
-    if (exportMutation.isPending) return
+    if (listScreen !== 'ready' || exportMutation.isPending) return
     void exportMutation.mutateAsync(appliedFilter).catch((error: unknown) => {
       showAlert(logExcelExportFailureAlert(error))
     })
-  }, [appliedFilter, exportMutation, showAlert])
+  }, [appliedFilter, listScreen, exportMutation, showAlert])
 
   const columns = useMemo<ColumnsType<FileDownloadLog>>(
     () => [
@@ -273,7 +285,7 @@ export function FileDownloadLogPage() {
         render: (v: number | null) => formatLogNullableCount(v),
       },
       {
-        title: '대상 건수',
+        title: FILE_DOWNLOAD_SUBJECT_COUNT_LABEL,
         dataIndex: 'subjectCount',
         key: 'subjectCount',
         width: COL.subjectCount,
@@ -290,8 +302,12 @@ export function FileDownloadLogPage() {
     [total]
   )
 
-  if (forbidden) {
-    return <LogListAccessDenied />
+  if (listScreen === 'denied' && authDenial) {
+    return <LogListAccessDenied reason={authDenial} />
+  }
+
+  if (listScreen === 'load-failed') {
+    return <LogListLoadFailed />
   }
 
   return (

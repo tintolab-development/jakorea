@@ -20,8 +20,14 @@ import {
   type AdminAccountLog,
 } from '@/entities/admin-account-log/model/types'
 import { displayLogField } from '@/features/logs/shared/lib/display-log-field'
-import { LogListAccessDenied } from '@/features/logs/shared/ui/log-list-access-denied'
-import { isAdminForbidden } from '@/features/system-inbox/lib/http-status'
+import {
+  logListAuthDenialReason,
+  resolveLogListScreen,
+} from '@/features/logs/shared/lib/log-list-auth'
+import {
+  LogListAccessDenied,
+  LogListLoadFailed,
+} from '@/features/logs/shared/ui/log-list-access-denied'
 import {
   useAdminAccountLogsList,
   useExportAdminAccountLogs,
@@ -249,14 +255,19 @@ export function AdminAccountLogPage() {
     fetchNextPage: listQuery.fetchNextPage,
     resetKey: JSON.stringify(appliedFilter),
   })
-  const forbidden = isAdminForbidden(listQuery.error)
+  const authDenial = logListAuthDenialReason(listQuery.error)
+  const listScreen = resolveLogListScreen({
+    authDenial,
+    isError: listQuery.isError,
+    rowCount: rows.length,
+  })
 
   const handleExcel = useCallback(() => {
-    if (exportMutation.isPending) return
+    if (listScreen !== 'ready' || exportMutation.isPending) return
     void exportMutation.mutateAsync(appliedFilter).catch((error: unknown) => {
       showAlert(logExcelExportFailureAlert(error))
     })
-  }, [appliedFilter, exportMutation, showAlert])
+  }, [appliedFilter, listScreen, exportMutation, showAlert])
 
   const columns = useMemo<ColumnsType<AdminAccountLog>>(
     () => [
@@ -365,8 +376,12 @@ export function AdminAccountLogPage() {
     [total]
   )
 
-  if (forbidden) {
-    return <LogListAccessDenied />
+  if (listScreen === 'denied' && authDenial) {
+    return <LogListAccessDenied reason={authDenial} />
+  }
+
+  if (listScreen === 'load-failed') {
+    return <LogListLoadFailed />
   }
 
   return (

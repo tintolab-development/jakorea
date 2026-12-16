@@ -10709,7 +10709,7 @@
           "subjectCount": {
             "type": "integer",
             "format": "int32",
-            "description": "Subject count. Distinct from exportedRowCount. Null is unknown.",
+            "description": "Count of stored application IDs. Not a distinct-data-subject count; the ID array is not returned.",
             "nullable": true
           },
           "reviewRequired": {

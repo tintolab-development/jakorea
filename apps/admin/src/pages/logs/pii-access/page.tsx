@@ -18,8 +18,14 @@ import { useExportPiiAccessLogs, usePiiAccessLogsList } from '@/features/pii-acc
 import { displayLogField } from '@/features/logs/shared/lib/display-log-field'
 import { logExcelExportFailureAlert } from '@/features/logs/shared/lib/log-excel-export-alert'
 import { formatLogDateTime } from '@/features/logs/shared/lib/format-datetime'
-import { LogListAccessDenied } from '@/features/logs/shared/ui/log-list-access-denied'
-import { isAdminForbidden } from '@/features/system-inbox/lib/http-status'
+import {
+  logListAuthDenialReason,
+  resolveLogListScreen,
+} from '@/features/logs/shared/lib/log-list-auth'
+import {
+  LogListAccessDenied,
+  LogListLoadFailed,
+} from '@/features/logs/shared/ui/log-list-access-denied'
 import { logListRowNumber } from '@/features/logs/shared/lib/list-page'
 import {
   FILTER_CONTROL_MAX_WIDTH_PX,
@@ -229,14 +235,19 @@ export function PiiAccessLogPage() {
     fetchNextPage: listQuery.fetchNextPage,
     resetKey: JSON.stringify(appliedFilter),
   })
-  const forbidden = isAdminForbidden(listQuery.error)
+  const authDenial = logListAuthDenialReason(listQuery.error)
+  const listScreen = resolveLogListScreen({
+    authDenial,
+    isError: listQuery.isError,
+    rowCount: rows.length,
+  })
 
   const handleExcel = useCallback(() => {
-    if (exportMutation.isPending) return
+    if (listScreen !== 'ready' || exportMutation.isPending) return
     void exportMutation.mutateAsync(appliedFilter).catch((error: unknown) => {
       showAlert(logExcelExportFailureAlert(error))
     })
-  }, [appliedFilter, exportMutation, showAlert])
+  }, [appliedFilter, listScreen, exportMutation, showAlert])
 
   const columns = useMemo<ColumnsType<PiiAccessLog>>(
     () => [
@@ -287,7 +298,7 @@ export function PiiAccessLogPage() {
         render: (v: string) => displayLogField(v),
       },
       {
-        title: '조회 일시',
+        title: '처리 일시',
         dataIndex: 'accessedAt',
         key: 'accessedAt',
         width: COL.accessedAt,
@@ -304,8 +315,12 @@ export function PiiAccessLogPage() {
     [total]
   )
 
-  if (forbidden) {
-    return <LogListAccessDenied />
+  if (listScreen === 'denied' && authDenial) {
+    return <LogListAccessDenied reason={authDenial} />
+  }
+
+  if (listScreen === 'load-failed') {
+    return <LogListLoadFailed />
   }
 
   return (
@@ -344,29 +359,29 @@ export function PiiAccessLogPage() {
                 />
               </div>
               <div className="admin-filter-area__field admin-filter-area__field--control">
-                <span className="admin-filter-area__label">조회 목적</span>
+                <span className="admin-filter-area__label">접근 목적</span>
                 <AdminFilterTextInput
                   inputSize="medium"
                   width={FILTER_CONTROL_MAX_WIDTH_PX}
-                  placeholder="조회 목적을 입력해 주세요"
+                  placeholder="접근 목적을 입력해 주세요"
                   value={pendingFilters.purpose}
                   onChange={value => patchPendingFilters(prev => ({ ...prev, purpose: value }))}
                   onPressEnter={applySearch}
                 />
               </div>
               <div className="admin-filter-area__field admin-filter-area__field--control">
-                <span className="admin-filter-area__label">조회자명</span>
+                <span className="admin-filter-area__label">처리자명</span>
                 <AdminFilterTextInput
                   inputSize="medium"
                   width={FILTER_CONTROL_MAX_WIDTH_PX}
-                  placeholder="조회자명을 입력해 주세요"
+                  placeholder="처리자명을 입력해 주세요"
                   value={pendingFilters.accessorName}
                   onChange={value => patchPendingFilters(prev => ({ ...prev, accessorName: value }))}
                   onPressEnter={applySearch}
                 />
               </div>
               <div className="admin-filter-area__field admin-filter-area__field--date-range">
-                <span className="admin-filter-area__label">조회일</span>
+                <span className="admin-filter-area__label">처리일</span>
                 <CmsDateRangePicker
                   inputSize="medium"
                   width={FILTER_CONTROL_WIDE_FIELD_WIDTH_PX}

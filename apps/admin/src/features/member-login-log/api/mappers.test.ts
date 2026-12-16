@@ -29,7 +29,8 @@ describe('member-login-log mappers', () => {
     expect(row?.result).toBeNull()
     expect(row?.successYn).toBeNull()
     expect(row?.recordType).toBeNull()
-    expect(formatMemberLoginResult(row?.result)).toBe('확인 불가')
+    expect(formatMemberLoginResult(row?.result)).toBe('미확인')
+    expect(formatMemberLoginResult(row?.result)).not.toMatch(/성공|실패/)
   })
 
   it('로그인 성공·실패·잠금·MFA 실패·미확인을 구분한다', () => {
@@ -49,8 +50,8 @@ describe('member-login-log mappers', () => {
       '실패',
       '계정 잠금',
       'MFA 인증 실패',
-      '확인 불가',
-      '확인 불가',
+      '미확인',
+      '미확인',
     ])
     expect(mapped.rows[4]?.successYn).toBeNull()
     expect(formatMemberLoginRecordType(mapped.rows[0]?.recordType)).toBe('인증 시도')

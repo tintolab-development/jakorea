@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { formatFileDownloadClassification } from '@/entities/file-download-log/lib/format-classification'
 import {
+  FILE_DOWNLOAD_SUBJECT_COUNT_LABEL,
   formatFileDownloadReviewRequired,
   formatLogNullableCount,
 } from '@/entities/file-download-log/lib/format-count'
@@ -50,7 +51,7 @@ describe('file-download-log mappers', () => {
     expect(formatFileDownloadDeliveryStage('PRESIGNED_URL_ISSUED')).not.toContain('완료')
   })
 
-  it('출력 행 수와 대상 건수의 null 과 0 을 구분한다', () => {
+  it('출력 행 수와 신청 ID 수의 null 과 0 을 구분한다', () => {
     const mapped = mapFileDownloadsPageToDomain({
       items: [
         { id: 1, exportedRowCount: null, subjectCount: null, reviewRequired: false },
@@ -67,6 +68,8 @@ describe('file-download-log mappers', () => {
     expect(formatLogNullableCount(mapped.rows[2]?.subjectCount)).toBe('2')
     expect(formatFileDownloadReviewRequired(mapped.rows[0]?.reviewRequired)).toBe('-')
     expect(formatFileDownloadReviewRequired(mapped.rows[2]?.reviewRequired)).toBe('점검 대상')
-    expect(formatFileDownloadReviewRequired(false)).not.toBe('점검 완료')
+    expect(formatFileDownloadReviewRequired(false)).toBe('-')
+    expect(FILE_DOWNLOAD_SUBJECT_COUNT_LABEL).toBe('신청 ID 수')
+    expect(FILE_DOWNLOAD_SUBJECT_COUNT_LABEL).not.toMatch(/고유|정보주체|없음/)
   })
 })

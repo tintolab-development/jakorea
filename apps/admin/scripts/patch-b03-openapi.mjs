@@ -1,5 +1,5 @@
 /**
- * B03 계약(JAHOMEADMINBACK SHA 3311bf0)을 현재 OpenAPI 스냅샷에 반영한다.
+ * B03 계약(JAHOMEADMINBACK main SHA 733a393)을 현재 OpenAPI 스냅샷에 반영한다.
  * 라이브 /v3/api-docs 가 아직 구버전이면 이 스크립트로 스키마만 동기화한다.
  * Outbox PublicApplicationNotificationStatusResponse enum 은 변경하지 않는다.
  */
@@ -104,7 +104,9 @@ Object.assign(schemas.FileDownloadLogItem.properties, {
       'LEGACY_UNKNOWN, PRESIGNED_URL_ISSUED or RESPONSE_PREPARED. Not browser download completion.',
   },
   exportedRowCount: nullableInt32('Output row count. Null is unknown; 0 is actually zero.'),
-  subjectCount: nullableInt32('Subject count. Distinct from exportedRowCount. Null is unknown.'),
+  subjectCount: nullableInt32(
+    'Count of stored application IDs. Not a distinct-data-subject count; the ID array is not returned.',
+  ),
   reviewRequired: {
     type: 'boolean',
     description: 'Privacy officer review candidate. Not notification-sent or review-completed.',
@@ -152,4 +154,4 @@ for (const path of [
 }
 
 writeFileSync(specPath, `${JSON.stringify(spec, null, 2)}\n`)
-console.log(`Patched ${specPath} from B03 Java contract SHA 3311bf0`)
+console.log(`Patched ${specPath} from B03 Java contract SHA 733a393`)

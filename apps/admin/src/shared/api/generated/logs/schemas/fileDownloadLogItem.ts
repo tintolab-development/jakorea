@@ -28,7 +28,7 @@ export interface FileDownloadLogItem {
   deliveryStage?: string;
   /** Output row count. Null is unknown; 0 is actually zero. */
   exportedRowCount?: number | null;
-  /** Subject count. Distinct from exportedRowCount. Null is unknown. */
+  /** Count of stored application IDs. Not a distinct-data-subject count; the ID array is not returned. */
   subjectCount?: number | null;
   /** Privacy officer review candidate. Not notification-sent or review-completed. */
   reviewRequired?: boolean;
