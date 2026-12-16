@@ -136,6 +136,9 @@ jobs:
           CMS_ORIGIN="https://cms.jakorea.org"
           ADMIN_ORIGIN="https://admin.jakorea.org"
           PLATFORM_ORIGIN="https://jakorea.org"
+          PLATFORM_RUNTIME_ORIGIN="https://d1bbeh5w17qesi.cloudfront.net"
+          JABACK_API_ORIGIN="https://d2yfe3hmramof9.cloudfront.net"
+          HOMEPAGE_API_ORIGIN="$HOMEPAGE_API"
           case "$APP" in
             cms) APP_ORIGIN="$CMS_ORIGIN" ;;
             admin) APP_ORIGIN="$ADMIN_ORIGIN" ;;
@@ -149,12 +152,18 @@ jobs:
             echo "DISTRIBUTION_ID=$DISTRIBUTION_ID"
             echo "CMS_ORIGIN=$CMS_ORIGIN"
             echo "PLATFORM_ORIGIN=$PLATFORM_ORIGIN"
+            echo "PLATFORM_RUNTIME_ORIGIN=$PLATFORM_RUNTIME_ORIGIN"
+            echo "JABACK_API_ORIGIN=$JABACK_API_ORIGIN"
+            echo "HOMEPAGE_API_ORIGIN=$HOMEPAGE_API_ORIGIN"
             echo "APP_ORIGIN=$APP_ORIGIN"
             echo "HOMEPAGE_API=$HOMEPAGE_API"
           } >> "$GITHUB_ENV"
           {
             echo "cms_origin=$CMS_ORIGIN"
             echo "platform_origin=$PLATFORM_ORIGIN"
+            echo "platform_runtime_origin=$PLATFORM_RUNTIME_ORIGIN"
+            echo "jaback_api_origin=$JABACK_API_ORIGIN"
+            echo "homepage_api_origin=$HOMEPAGE_API_ORIGIN"
             echo "app_origin=$APP_ORIGIN"
           } >> "$GITHUB_OUTPUT"
           echo "NEWPROD_AWS_TARGETS=PASS"
@@ -165,7 +174,7 @@ jobs:
           VITE_NEIS_API_KEY: ${{ secrets.VITE_NEIS_API_KEY }}
           VITE_CAREER_NET_API_KEY: ${{ secrets.VITE_CAREER_NET_API_KEY }}
           VITE_NAVER_CLIENT_ID: ${{ secrets.VITE_NAVER_CLIENT_ID }}
-          VITE_API_BASE_URL: ${{ steps.targets.outputs.app_origin }}
+          VITE_API_BASE_URL: ${{ steps.targets.outputs.jaback_api_origin }}
           VITE_PLATFORM_PUBLIC_ORIGIN: ${{ steps.targets.outputs.platform_origin }}
         run: pnpm --filter cms build
       - name: Build Platform
@@ -175,8 +184,8 @@ jobs:
           VITE_NEIS_API_KEY: ${{ secrets.VITE_NEIS_API_KEY }}
           VITE_CAREER_NET_API_KEY: ${{ secrets.VITE_CAREER_NET_API_KEY }}
           VITE_PLATFORM_NAVER_CLIENT_ID: ${{ secrets.VITE_PLATFORM_NAVER_CLIENT_ID }}
-          VITE_API_BASE_URL: https://d2yfe3hmramof9.cloudfront.net
-          VITE_HOMEPAGE_API_BASE_URL: https://d24javvkj8m9ih.cloudfront.net
+          VITE_API_BASE_URL: ${{ steps.targets.outputs.jaback_api_origin }}
+          VITE_HOMEPAGE_API_BASE_URL: ${{ steps.targets.outputs.homepage_api_origin }}
         run: pnpm --filter platform build
       - name: Inject site OG tags into Platform index.html
         if: matrix.app == 'platform' && inputs.homepage_api_base_url != ''
@@ -187,8 +196,8 @@ jobs:
       - name: Build Homepage Admin
         if: matrix.app == 'admin' && inputs.homepage_api_base_url != ''
         env:
-          VITE_API_BASE_URL: ${{ steps.targets.outputs.app_origin }}
-          VITE_HOMEPAGE_API_BASE_URL: ${{ steps.targets.outputs.app_origin }}
+          VITE_API_BASE_URL: ${{ steps.targets.outputs.jaback_api_origin }}
+          VITE_HOMEPAGE_API_BASE_URL: ${{ steps.targets.outputs.homepage_api_origin }}
           VITE_CMS_ORIGIN: ${{ steps.targets.outputs.cms_origin }}
           VITE_ADMIN_AUTH_API_PREFIX: /api/admin/auth
         run: pnpm --filter admin build
@@ -203,19 +212,57 @@ jobs:
           test -s "$APP_OUTPUT/index.html"
           test -d "$APP_OUTPUT/assets"
           test -n "$APP_ORIGIN"
-          if [ "$APP" = "platform" ]; then
-            forbidden="https://jakorea.org/api"
-            hits="$(grep -RnF "$forbidden" "$APP_OUTPUT/assets" || true)"
-            if [ -n "$hits" ]; then
-              echo "PLATFORM_ABSOLUTE_API_ORIGIN=FOUND"
-              echo "FORBIDDEN=$forbidden"
-              printf '%s\n' "$hits"
-              exit 1
-            fi
-          else
-            grep -RqlF "$APP_ORIGIN" "$APP_OUTPUT/assets"
-          fi
+          case "$APP" in
+            cms)
+              grep -RqlF "$JABACK_API_ORIGIN" "$APP_OUTPUT/assets"
+              ;;
+            platform)
+              grep -RqlF "$JABACK_API_ORIGIN" "$APP_OUTPUT/assets"
+              grep -RqlF "$HOMEPAGE_API_ORIGIN" "$APP_OUTPUT/assets"
+              forbidden="https://jakorea.org/api"
+              hits="$(grep -RnF "$forbidden" "$APP_OUTPUT/assets" || true)"
+              if [ -n "$hits" ]; then
+                echo "PLATFORM_WRONG_API_ORIGIN=FOUND"
+                echo "FORBIDDEN=$forbidden"
+                printf '%s\n' "$hits"
+                exit 1
+              fi
+              ;;
+            admin)
+              grep -RqlF "$JABACK_API_ORIGIN" "$APP_OUTPUT/assets"
+              grep -RqlF "$HOMEPAGE_API_ORIGIN" "$APP_OUTPUT/assets"
+              ;;
+            *) echo "UNKNOWN_APP=$APP"; exit 1 ;;
+          esac
           echo "APP_BUILD_AND_ORIGIN_CHECK=$APP:PASS"
+      - name: Verify Platform API CORS preflight before publish
+        if: matrix.app == 'platform'
+        shell: bash
+        env:
+          PLATFORM_ORIGIN: ${{ steps.targets.outputs.platform_runtime_origin }}
+          JABACK_API: ${{ steps.targets.outputs.jaback_api_origin }}
+          HOMEPAGE_API: ${{ steps.targets.outputs.homepage_api_origin }}
+        run: |
+          set -euo pipefail
+          probe_cors() {
+            local url="$1" method="$2" label="$3" headers status allow_origin allow_methods
+            headers="$(mktemp)"
+            status="$(curl -sS --max-time 20 -o /dev/null -D "$headers" -w '%{http_code}' -X OPTIONS \\
+              -H "Origin: $PLATFORM_ORIGIN" \\
+              -H "Access-Control-Request-Method: $method" \\
+              -H "Access-Control-Request-Headers: authorization,content-type" \\
+              "$url")"
+            allow_origin="$(awk 'BEGIN{IGNORECASE=1} /^access-control-allow-origin:/ {gsub("\\r", ""); print $2}' "$headers" | tail -n 1)"
+            allow_methods="$(awk 'BEGIN{IGNORECASE=1} /^access-control-allow-methods:/ {gsub("\\r", ""); print}' "$headers" | tail -n 1)"
+            rm -f "$headers"
+            if [[ "$status" -lt 200 || "$status" -ge 300 || "$allow_origin" != "$PLATFORM_ORIGIN" || "$allow_methods" != *"$method"* ]]; then
+              echo "PLATFORM_CORS_PREFLIGHT=HOLD endpoint=$label status=$status allow_origin=$allow_origin allow_methods=$allow_methods"
+              return 1
+            fi
+            echo "PLATFORM_CORS_PREFLIGHT=PASS endpoint=$label method=$method"
+          }
+          probe_cors "$JABACK_API/api/portal/programs?page=0&size=8&sort=LATEST" GET "jaback-portal-programs"
+          probe_cors "$HOMEPAGE_API/api/public/analytics/sessions" POST "homepage-analytics-sessions"
       - name: Upload assets before index.html
         if: matrix.app == 'cms' || inputs.homepage_api_base_url != ''
         shell: bash
