@@ -5,8 +5,11 @@
 
 import { useMemo, useState } from 'react'
 import { Empty, Spin, Typography } from 'antd'
+import { type NotificationDropdownStatus } from '@/features/system-inbox/lib/dropdown-status'
 import { CmsButton } from '@/shared/ui'
 import './notification-dropdown.css'
+
+export type { NotificationDropdownStatus }
 
 const { Text } = Typography
 
@@ -24,8 +27,6 @@ export type HeaderNotification = {
   /** 안내 팝업 이동 버튼 문구 */
   actionLabel?: string
 }
-
-export type NotificationDropdownStatus = 'ready' | 'loading' | 'error' | 'forbidden'
 
 const CATEGORIES: { key: NotificationCategoryKey; label: string }[] = [
   { key: 'all', label: '전체' },
@@ -163,6 +164,10 @@ export function NotificationDropdown({
         {status === 'loading' ? (
           <div className="notification-dropdown-empty" role="status" aria-label="로딩 중">
             <Spin />
+          </div>
+        ) : status === 'unauthorized' ? (
+          <div className="notification-dropdown-empty">
+            로그인이 필요하거나 인증이 만료되었습니다
           </div>
         ) : status === 'forbidden' ? (
           <div className="notification-dropdown-empty">

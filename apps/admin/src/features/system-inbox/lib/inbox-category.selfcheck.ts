@@ -17,5 +17,7 @@ for (const type of [
 assert.equal(resolveSystemInboxCategory('career_talent_application'), 'matching')
 assert.equal(resolveSystemInboxCategory('UNKNOWN_TYPE'), 'system')
 assert.equal(resolveSystemInboxCategory(undefined), 'system')
+assert.equal(resolveSystemInboxCategory('PRIVACY_DOWNLOAD_REVIEW'), 'system')
+assert.equal(resolveSystemInboxCategory('privacy_download_review'), 'system')
 
 console.log('inbox-category.selfcheck: ok')

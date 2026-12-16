@@ -4,6 +4,15 @@
 
 export type MemberLoginAudience = 'admin' | 'user'
 
+export type MemberLoginResult =
+  | 'SUCCESS'
+  | 'FAILURE'
+  | 'ACCOUNT_LOCKED'
+  | 'MFA_FAILED'
+  | 'UNKNOWN'
+
+export type MemberLoginRecordType = 'AUTHENTICATION_ATTEMPT' | 'LEGACY_OR_OBSERVED'
+
 export type MemberLoginLog = {
   id: string
   audience: MemberLoginAudience
@@ -11,6 +20,17 @@ export type MemberLoginLog = {
   loginId: string
   loggedAt: string
   ip: string
+  evidenceVersion: number | null
+  /** AUTHENTICATION_ATTEMPT | LEGACY_OR_OBSERVED. 알 수 없는 값은 원문 보관 */
+  recordType: string | null
+  /** SUCCESS | FAILURE | ACCOUNT_LOCKED | MFA_FAILED | UNKNOWN. 알 수 없는 값은 원문 보관 */
+  result: string | null
+  accountId: number | null
+  sourceAttemptId: number | null
+  userAgent: string | null
+  /** null 은 미확인. 성공/실패로 추정하지 않는다 */
+  successYn: boolean | null
+  failureReason: string | null
 }
 
 export type MemberLoginListFilter = {

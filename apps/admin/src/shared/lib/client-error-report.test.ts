@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   buildClientErrorReportPayload,
   createClientErrorReporter,
+  redactClientErrorDiagnostics,
   toClientErrorMessage,
   toClientErrorScreenPath,
   type ClientErrorReportPayload,
@@ -26,6 +27,15 @@ describe('toClientErrorScreenPath', () => {
   })
 })
 
+describe('redactClientErrorDiagnostics', () => {
+  it('Bearer 토큰·Authorization·비밀번호·쿼리 값을 제거한다', () => {
+    expect(redactClientErrorDiagnostics('Authorization: Bearer abc.def.ghi')).toContain('[REDACTED]')
+    expect(redactClientErrorDiagnostics('Bearer abc.def.ghi')).not.toContain('abc.def.ghi')
+    expect(redactClientErrorDiagnostics('password=secret123')).toBe('password=[REDACTED]')
+    expect(redactClientErrorDiagnostics('/x?token=abc&ok=1')).toBe('/x?token=[REDACTED]&ok=1')
+  })
+})
+
 describe('toClientErrorMessage', () => {
   it('Error는 이름·메시지만 쓴다', () => {
     expect(toClientErrorMessage(new TypeError('x is undefined'))).toBe('TypeError: x is undefined')
@@ -33,6 +43,10 @@ describe('toClientErrorMessage', () => {
 
   it('Error가 아닌 객체는 내용을 직렬화하지 않는다', () => {
     expect(toClientErrorMessage({ email: 'a@b.com', password: 'secret' })).toBe('Unknown error')
+  })
+
+  it('메시지에 남은 Bearer 토큰을 가린다', () => {
+    expect(toClientErrorMessage(new Error('Authorization: Bearer abc.def'))).not.toContain('abc.def')
   })
 })
 

@@ -8,6 +8,7 @@ import type {
   AdminAccountLog,
 } from '@/entities/admin-account-log/model/types'
 import { LOG_LIST_PAGE_SIZE } from '@/features/logs/shared/lib/list-page'
+import { toNullableNumber, toNullableString, toStringList } from '@/features/logs/shared/lib/nullable'
 import type { AdminAccountActionLogItem } from '@/shared/api/generated/logs/schemas/adminAccountActionLogItem'
 import type { AdminAccountActionsParams } from '@/shared/api/generated/logs/schemas/adminAccountActionsParams'
 import type { ExportAdminAccountActionsParams } from '@/shared/api/generated/logs/schemas/exportAdminAccountActionsParams'
@@ -26,6 +27,10 @@ export function toAdminAccountActionsParams(
   if (name) params.name = name
   const loginId = filter.loginId?.trim()
   if (loginId) params.loginId = loginId
+  const targetName = filter.targetName?.trim()
+  if (targetName) params.targetName = targetName
+  const targetLoginId = filter.targetLoginId?.trim()
+  if (targetLoginId) params.targetLoginId = targetLoginId
   if (filter.actionType) params.actionType = filter.actionType
   if (filter.from?.trim()) params.from = filter.from.trim()
   if (filter.to?.trim()) params.to = filter.to.trim()
@@ -40,6 +45,10 @@ export function toAdminAccountActionsExportParams(
   if (name) params.name = name
   const loginId = filter.loginId?.trim()
   if (loginId) params.loginId = loginId
+  const targetName = filter.targetName?.trim()
+  if (targetName) params.targetName = targetName
+  const targetLoginId = filter.targetLoginId?.trim()
+  if (targetLoginId) params.targetLoginId = targetLoginId
   if (filter.actionType) params.actionType = filter.actionType
   if (filter.from?.trim()) params.from = filter.from.trim()
   if (filter.to?.trim()) params.to = filter.to.trim()
@@ -54,6 +63,21 @@ function mapItem(row: AdminAccountActionLogItem): AdminAccountLog {
     actionType: row.actionType?.trim() ?? '',
     processedAt: row.processedAt ?? '',
     ip: row.ip ?? '',
+    evidenceVersion: toNullableNumber(row.evidenceVersion),
+    recordType: toNullableString(row.recordType),
+    sourceEventId: toNullableNumber(row.sourceEventId),
+    actorAdminId: toNullableNumber(row.actorAdminId),
+    targetAdminId: toNullableNumber(row.targetAdminId),
+    targetName: toNullableString(row.targetName),
+    targetLoginId: toNullableString(row.targetLoginId),
+    beforeRoleCode: toNullableString(row.beforeRoleCode),
+    afterRoleCode: toNullableString(row.afterRoleCode),
+    beforeStatus: toNullableString(row.beforeStatus),
+    afterStatus: toNullableString(row.afterStatus),
+    beforeHomepagePermissions: toStringList(row.beforeHomepagePermissions),
+    afterHomepagePermissions: toStringList(row.afterHomepagePermissions),
+    changedFields: toStringList(row.changedFields),
+    traceId: toNullableString(row.traceId),
   }
 }
 
