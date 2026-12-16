@@ -23,5 +23,5 @@ export function resolvePortalPresignedUploadUrl(uploadUrl: string): string {
 
 /** Homepage 공개 첨부 업로드 URL을 해석합니다. */
 export function resolveHomepagePresignedUploadUrl(uploadUrl: string): string {
-  return resolveAgainstOrigin(uploadUrl, getHomepageApiBaseUrl())
+  return resolveAgainstOrigin(uploadUrl, getHomepageApiBaseUrl() ?? '')
 }

@@ -73,16 +73,20 @@ export function getApiBaseUrl(): string {
   return ''
 }
 
-export function getHomepageApiBaseUrl(): string {
-  const raw = import.meta.env.VITE_HOMEPAGE_API_BASE_URL?.trim()
-  if (raw) return normalizeOrigin(raw)
+/** 빈 문자열은 같은 출처(`''`). 변수 자체가 없을 때만 `undefined`. */
+export function getHomepageApiBaseUrl(): string | undefined {
+  const configured = import.meta.env.VITE_HOMEPAGE_API_BASE_URL
+  if (typeof configured === 'string') {
+    const raw = configured.trim()
+    return raw ? normalizeOrigin(raw) : ''
+  }
 
   if (import.meta.env.PROD) {
     const fromServer = homepageOriginFromEnv()
     if (fromServer) return normalizeOrigin(fromServer)
   }
 
-  return ''
+  return undefined
 }
 
 /**
@@ -104,7 +108,7 @@ export function getApiBaseUrlForPath(requestUrl: string): string {
   if (pathUsesJabackApi(path)) return jabackOrigin
 
   if (path === '/api' || path.startsWith('/api/')) {
-    return getHomepageApiBaseUrl() || jabackOrigin
+    return getHomepageApiBaseUrl() ?? jabackOrigin
   }
 
   return jabackOrigin
