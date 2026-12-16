@@ -4,7 +4,13 @@ import type { InstructorProfileFormValues } from '@/features/user/shared/ui/inst
 
 /** 강사 신규 등록 — 동의서 작성 전 기본 정보(기본 정보 섹션) 필수값 누락 여부 */
 export function isInstructorRegisterBasicInfoIncompleteForConsent(
-  values: InstructorProfileFormValues | undefined,
+  values: InstructorProfileFormValues | undefined
 ): boolean {
-  return domainIsIncomplete(values, isBirthDateInputIncomplete)
+  if (values == null) return true
+  // 회원 유형은 신규 등록에서 미선택으로 시작 — 고르기 전에는 기본 정보 미완료
+  if (!values.memberType) return true
+  return domainIsIncomplete(
+    { ...values, memberType: values.memberType },
+    isBirthDateInputIncomplete
+  )
 }

@@ -5,6 +5,9 @@ import { isInstructorRegisterBasicInfoIncompleteForConsent } from '@/features/us
 describe('isInstructorRegisterBasicInfoIncompleteForConsent', () => {
   const completeGeneral: typeof INITIAL_VALUES = {
     ...INITIAL_VALUES,
+    // 신규 등록 라디오는 미선택으로 시작 — 완성된 입력을 만들 때 직접 고른다
+    memberType: 'general' as const,
+    isBusinessIncome: 'no' as const,
     name: '홍길동',
     birthDate: '1990.05.01',
     contact: '010-1234-5678',
@@ -19,6 +22,13 @@ describe('isInstructorRegisterBasicInfoIncompleteForConsent', () => {
     expect(isInstructorRegisterBasicInfoIncompleteForConsent(INITIAL_VALUES)).toBe(true)
     expect(
       isInstructorRegisterBasicInfoIncompleteForConsent({ ...completeGeneral, name: '' })
+    ).toBe(true)
+    // 회원 유형을 고르기 전에는 동의서 작성 전 기본 정보 미완료
+    expect(
+      isInstructorRegisterBasicInfoIncompleteForConsent({
+        ...completeGeneral,
+        memberType: undefined,
+      })
     ).toBe(true)
   })
 

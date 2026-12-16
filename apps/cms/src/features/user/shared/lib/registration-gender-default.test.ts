@@ -50,6 +50,9 @@ const MEMBER_FILLED = {
 
 const INSTRUCTOR_FILLED = {
   ...INSTRUCTOR_INITIAL_VALUES,
+  // 신규 등록 라디오는 미선택으로 시작 — 완성된 입력을 만들 때 직접 고른다
+  memberType: 'general' as const,
+  isBusinessIncome: 'no' as const,
   eduSchoolType: 'high',
   eduStatus: 'graduated',
   educationDetailKeys: ['high' as const],
@@ -107,8 +110,12 @@ describe('관리자 신규 등록', () => {
   })
 
   it('성별을 고르면 통과한다', () => {
-    expect(collectAdminRegisterValidation({ ...ADMIN_FILLED, gender: 'female' }).missingRequired).toBe(false)
-    expect(collectAdminRegisterValidation({ ...ADMIN_FILLED, gender: 'male' }).missingRequired).toBe(false)
+    expect(
+      collectAdminRegisterValidation({ ...ADMIN_FILLED, gender: 'female' }).missingRequired
+    ).toBe(false)
+    expect(
+      collectAdminRegisterValidation({ ...ADMIN_FILLED, gender: 'male' }).missingRequired
+    ).toBe(false)
   })
 })
 
@@ -118,7 +125,9 @@ describe('일반회원 신규 등록', () => {
   })
 
   it('성별을 고르면 통과한다', () => {
-    expect(collectMemberRegisterValidation({ ...MEMBER_FILLED, gender: 'female' }).missingRequired).toBe(false)
+    expect(
+      collectMemberRegisterValidation({ ...MEMBER_FILLED, gender: 'female' }).missingRequired
+    ).toBe(false)
   })
 })
 
@@ -127,10 +136,30 @@ describe('강사회원 신규 등록', () => {
     expect(INSTRUCTOR_INITIAL_VALUES.gender).toBeUndefined()
   })
 
+  it('라디오(성별·회원 유형·사업소득자 여부·경력 구분)는 모두 미선택으로 시작한다', () => {
+    expect(INSTRUCTOR_INITIAL_VALUES.memberType).toBeUndefined()
+    expect(INSTRUCTOR_INITIAL_VALUES.isBusinessIncome).toBeUndefined()
+    expect(INSTRUCTOR_INITIAL_VALUES.careerLevel).toBeUndefined()
+  })
+
+  it.each(['memberType', 'isBusinessIncome', 'careerLevel'] as const)(
+    '%s 미선택이면 필수 항목 누락',
+    key => {
+      expect(
+        collectCmsInstructorRegisterValidation({
+          ...INSTRUCTOR_FILLED,
+          gender: 'female',
+          [key]: undefined,
+        }).missingRequired
+      ).toBe(true)
+    }
+  )
+
   it('성별 미선택이면 필수 항목 누락, 고르면 통과한다', () => {
     expect(collectCmsInstructorRegisterValidation(INSTRUCTOR_FILLED).missingRequired).toBe(true)
     expect(
-      collectCmsInstructorRegisterValidation({ ...INSTRUCTOR_FILLED, gender: 'female' }).missingRequired
+      collectCmsInstructorRegisterValidation({ ...INSTRUCTOR_FILLED, gender: 'female' })
+        .missingRequired
     ).toBe(false)
   })
 })
@@ -143,8 +172,12 @@ describe('학생 추가', () => {
   it('성별 미선택이면 "성별을 선택해주세요"로 막고, 고르면 통과한다', () => {
     const missing = addStudentFormSchema.safeParse({ ...STUDENT_FILLED, gender: undefined })
     expect(missing.success).toBe(false)
-    expect(missing.error?.issues.find(issue => issue.path[0] === 'gender')?.message).toBe('성별을 선택해주세요')
+    expect(missing.error?.issues.find(issue => issue.path[0] === 'gender')?.message).toBe(
+      '성별을 선택해주세요'
+    )
 
-    expect(addStudentFormSchema.safeParse({ ...STUDENT_FILLED, gender: 'female' }).success).toBe(true)
+    expect(addStudentFormSchema.safeParse({ ...STUDENT_FILLED, gender: 'female' }).success).toBe(
+      true
+    )
   })
 })

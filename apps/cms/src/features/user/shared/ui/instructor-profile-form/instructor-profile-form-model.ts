@@ -119,7 +119,7 @@ export type InstructorRegisterModalFormValues = {
   birthDate: string
   contact: string
   email: string
-  memberType: 'general' | 'school_teacher'
+  memberType: 'general' | 'school_teacher' | undefined
   affiliationName: string
   affiliationNone: boolean
   schoolName: string
@@ -141,7 +141,7 @@ export type InstructorRegisterModalFormValues = {
   jaEvaluationGrade: string
   /** JA 평가 팝업 4항목. pre-register `jaEvaluation` */
   jaEvaluationInput?: import('@/shared/api/generated/members/schemas/instructorJaEvaluationInput').InstructorJaEvaluationInput
-  isBusinessIncome: 'yes' | 'no'
+  isBusinessIncome: 'yes' | 'no' | undefined
   bankName: string
   accountNumber: string
   accountHolder: string
@@ -164,7 +164,7 @@ export type InstructorRegisterModalFormValues = {
   college23Rows: EducationSchoolRow[]
   college4Rows: EducationSchoolRow[]
   graduateRows: EducationGraduateRow[]
-  careerLevel: 'new' | 'experienced'
+  careerLevel: 'new' | 'experienced' | undefined
   careers: CareerRow[]
   jaKoreaRows: JaKoreaActivityRow[]
   licenseRows: LicenseOrAwardRow[]
@@ -206,7 +206,8 @@ export const INITIAL_VALUES: InstructorProfileFormValues = {
   birthDate: '',
   contact: '',
   email: '',
-  memberType: 'general',
+  // 신규 등록 라디오는 모두 미선택으로 시작한다(필수 검증은 도메인 validator).
+  memberType: undefined,
   affiliationName: '',
   affiliationNone: false,
   schoolName: '',
@@ -223,7 +224,7 @@ export const INITIAL_VALUES: InstructorProfileFormValues = {
   instructorCareer: '',
   instructorFeeGrade: '',
   jaEvaluationGrade: '',
-  isBusinessIncome: 'no',
+  isBusinessIncome: undefined,
   bankName: '',
   accountNumber: '',
   accountHolder: '',
@@ -246,7 +247,7 @@ export const INITIAL_VALUES: InstructorProfileFormValues = {
   college23Rows: [{ ...EMPTY_EDUCATION_SCHOOL_ROW }],
   college4Rows: [{ ...EMPTY_EDUCATION_SCHOOL_ROW }],
   graduateRows: [{ ...EMPTY_EDUCATION_GRADUATE_ROW }],
-  careerLevel: 'experienced',
+  careerLevel: undefined,
   careers: [{ ...EMPTY_CAREER }],
   jaKoreaRows: [{ ...EMPTY_JA_KOREA_ROW }],
   licenseRows: [{ ...EMPTY_LICENSE_OR_AWARD_ROW }],
@@ -301,7 +302,8 @@ export function mapInstructorRegisterFormValuesToValidationInput(
     birthDate: values.birthDate,
     contact: values.contact,
     email: values.email,
-    memberType: values.memberType,
+    // 미선택(undefined)은 도메인 검증이 필수값 누락으로 처리한다.
+    memberType: values.memberType as InstructorRegisterValidationInput['memberType'],
     schoolName: values.schoolName,
     employmentStatus: values.employmentStatus,
     affiliationName: values.affiliationName,
@@ -312,7 +314,7 @@ export function mapInstructorRegisterFormValuesToValidationInput(
     bankName: values.bankName,
     accountNumber: values.accountNumber,
     accountHolder: values.accountHolder,
-    isBusinessIncome: values.isBusinessIncome,
+    isBusinessIncome: values.isBusinessIncome as InstructorRegisterValidationInput['isBusinessIncome'],
     oneLineIntro: values.oneLineIntro,
     consentTermsOfService: values.consentTermsOfService as ConsentValue,
     consentPersonal: values.consentPersonal as ConsentValue,
@@ -332,7 +334,7 @@ export function mapInstructorRegisterFormValuesToValidationInput(
       ...mapEducationSchoolRowToValidation(row),
       degree: row.degree,
     })),
-    careerLevel: values.careerLevel,
+    careerLevel: values.careerLevel as InstructorRegisterValidationInput['careerLevel'],
     careers: (values.careers ?? []).map(row => ({
       companyName: row.companyName,
       roleName: row.roleName,
