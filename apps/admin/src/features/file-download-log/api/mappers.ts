@@ -2,16 +2,20 @@
  * 파일 다운로드 이력 — OpenAPI ↔ 도메인 매핑
  */
 
+import {
+  formatLogContainedPiiLabel,
+  parseLogContainedPiiTypes,
+} from '@/entities/file-download-log/lib/format-contained-pii'
 import type {
   FileDownloadListFilter,
   FileDownloadListResult,
   FileDownloadLog,
 } from '@/entities/file-download-log/model/types'
 import { LOG_LIST_PAGE_SIZE } from '@/features/logs/shared/lib/list-page'
+import { toNullableNumber, toNullableString } from '@/features/logs/shared/lib/nullable'
 import type { ExportFileDownloadsParams } from '@/shared/api/generated/logs/schemas/exportFileDownloadsParams'
 import type { FileDownloadLogItem } from '@/shared/api/generated/logs/schemas/fileDownloadLogItem'
 import type { FileDownloadsParams } from '@/shared/api/generated/logs/schemas/fileDownloadsParams'
-import { formatContainedPiiLead, parseContainedPiiTypes } from '@jakorea/domain/shared/file-download-password'
 import type { PageResponseFileDownloadLogItem } from '@/shared/api/generated/logs/schemas/pageResponseFileDownloadLogItem'
 import { localizeServerExportFileName } from './export-file-name'
 
@@ -45,19 +49,25 @@ export function toFileDownloadsExportParams(
 }
 
 function mapItem(row: FileDownloadLogItem): FileDownloadLog {
-  const extra = row as FileDownloadLogItem & {
-    downloadKind?: string
-    kind?: string
-    containedPiiTypes?: unknown
-  }
+  const classificationStatus = toNullableString(row.classificationStatus)
+  const containedPiiTypes = parseLogContainedPiiTypes(row.containedPiiTypes)
   return {
     id: String(row.id ?? ''),
     fileName: localizeServerExportFileName(row.originalName ?? ''),
     userName: row.adminName ?? '',
     downloadedAt: row.createdAt ?? '',
     ip: row.clientIp ?? '',
-    downloadKind: extra.downloadKind?.trim() || extra.kind?.trim() || row.sourceType || '',
-    containedPiiLabel: formatContainedPiiLead(parseContainedPiiTypes(extra.containedPiiTypes)),
+    downloadKind: row.downloadKind?.trim() ?? '',
+    containedPiiTypes,
+    containedPiiLabel: formatLogContainedPiiLabel(containedPiiTypes, classificationStatus),
+    classificationStatus,
+    deliveryStage: toNullableString(row.deliveryStage),
+    exportedRowCount: toNullableNumber(row.exportedRowCount),
+    subjectCount: toNullableNumber(row.subjectCount),
+    reviewRequired: row.reviewRequired === true,
+    sourceType: toNullableString(row.sourceType),
+    sourceId: toNullableString(row.sourceId),
+    traceId: toNullableString(row.traceId),
   }
 }
 

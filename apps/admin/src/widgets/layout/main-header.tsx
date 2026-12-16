@@ -17,13 +17,20 @@ import {
   useSystemInboxList,
   useSystemInboxUnreadCount,
 } from '@/features/system-inbox/api/hooks'
-import { isAdminNotFound } from '@/features/system-inbox/lib/http-status'
+import {
+  inboxUnreadCountForDisplay,
+  resolveNotificationDropdownStatus,
+} from '@/features/system-inbox/lib/dropdown-status'
+import { isAdminAuthExpired, isAdminNotFound } from '@/features/system-inbox/lib/http-status'
 import { getCategoryNameByPath } from '@/shared/config/menu-config'
 import { useCmsAlert } from '@/shared/ui'
 import { NotificationDetailModal } from './notification-detail-modal'
 import { NotificationDropdown, type HeaderNotification } from './notification-dropdown'
 import './main-header.css'
+import { useAdminMeProfile } from '@/features/auth/api/use-admin-me-profile'
+import { canNavigateInboxPath } from '@/features/system-inbox/lib/action-path'
 import { ADMIN_ACCESS_DENIED_ALERT } from '@/shared/lib/admin-access-denied'
+import { HOMEPAGE_LOG_ACCESS_DENIED_ALERT } from '@/shared/lib/homepage-log-access'
 import { LOGIN_PATH } from '@/shared/lib/login-redirect'
 
 const { Header: AntHeader } = Layout
@@ -44,6 +51,7 @@ export function MainHeader() {
 
   const adminId = user?.id
   const canQueryInbox = Boolean(adminId)
+  const meQuery = useAdminMeProfile(adminId, canQueryInbox)
   const listQuery = useSystemInboxList(adminId, canQueryInbox && dropdownOpen)
   const unreadQuery = useSystemInboxUnreadCount(adminId, canQueryInbox)
   const readMutation = useReadSystemInboxItem(adminId)
@@ -67,15 +75,20 @@ export function MainHeader() {
 
   const listForbidden = isSystemInboxForbidden(listQuery.error)
   const unreadForbidden = isSystemInboxForbidden(unreadQuery.error)
-  const unreadCount = unreadForbidden ? 0 : (unreadQuery.data ?? 0)
-  const dropdownStatus =
-    listForbidden || unreadForbidden
-      ? 'forbidden'
-      : listQuery.isLoading
-        ? 'loading'
-        : listQuery.isError
-          ? 'error'
-          : 'ready'
+  const listUnauthorized = isAdminAuthExpired(listQuery.error)
+  const unreadUnauthorized = isAdminAuthExpired(unreadQuery.error)
+  const unreadCount = inboxUnreadCountForDisplay({
+    authBlocked: listUnauthorized || unreadUnauthorized || listForbidden || unreadForbidden,
+    unreadCount: unreadQuery.data,
+  })
+  const dropdownStatus = resolveNotificationDropdownStatus({
+    listUnauthorized,
+    unreadUnauthorized,
+    listForbidden,
+    unreadForbidden,
+    listLoading: listQuery.isLoading,
+    listError: listQuery.isError,
+  })
 
   const roleLabel = useAdminGnbRoleLabel()
   const displayName = user?.name?.trim() || user?.email || '관리자'
@@ -119,6 +132,17 @@ export function MainHeader() {
 
   /** 안내 팝업의 이동 버튼 — 팝업·드롭다운을 닫고 대상 화면으로 */
   const handleDetailNavigate = (notification: HeaderNotification) => {
+    if (
+      notification.link &&
+      !canNavigateInboxPath(
+        notification.link,
+        meQuery.data?.roleCode,
+        meQuery.data?.permissions,
+      )
+    ) {
+      showAlert({ ...HOMEPAGE_LOG_ACCESS_DENIED_ALERT })
+      return
+    }
     setDetailNotification(null)
     setDropdownOpen(false)
     if (notification.link) navigate(notification.link)

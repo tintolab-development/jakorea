@@ -10309,24 +10309,27 @@
           },
           "classificationStatus": {
             "type": "string",
-            "description": "SCHEMA_KNOWN is column schema, not inspected cell values. Unclassified is not 'no PII'."
+            "description": "LEGACY_UNVERIFIED, UNCLASSIFIED_CONTENT, UNCLASSIFIED_PRIVATE or SCHEMA_KNOWN. Unclassified is not \"no PII\"."
           },
           "deliveryStage": {
             "type": "string",
-            "description": "PRESIGNED_URL_ISSUED or RESPONSE_PREPARED. Not proof the browser received the file."
+            "description": "LEGACY_UNKNOWN, PRESIGNED_URL_ISSUED or RESPONSE_PREPARED. Not browser download completion."
           },
           "exportedRowCount": {
             "type": "integer",
-            "format": "int32"
+            "format": "int32",
+            "description": "Output row count. Null is unknown; 0 is actually zero.",
+            "nullable": true
           },
           "subjectCount": {
             "type": "integer",
             "format": "int32",
-            "description": "Count of stored application IDs. Not a distinct-data-subject count; the ID array is not returned."
+            "description": "Count of stored application IDs. Not a distinct-data-subject count; the ID array is not returned.",
+            "nullable": true
           },
           "reviewRequired": {
             "type": "boolean",
-            "description": "Nonempty personal-data export needs inspection. Not a notification or completed review."
+            "description": "Privacy officer review candidate. Not notification-sent or review-completed."
           }
         }
       },
@@ -10389,33 +10392,42 @@
           },
           "sourceEventId": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "nullable": true
           },
           "actorAdminId": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "nullable": true
           },
           "targetAdminId": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "nullable": true
           },
           "targetName": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "targetLoginId": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "beforeRoleCode": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "afterRoleCode": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "beforeStatus": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "afterStatus": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "beforeHomepagePermissions": {
             "type": "array",
@@ -10436,7 +10448,8 @@
             }
           },
           "traceId": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           }
         }
       },

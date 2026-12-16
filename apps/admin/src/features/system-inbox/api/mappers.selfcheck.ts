@@ -67,4 +67,24 @@ assert.equal(parseUnreadCount(-1), 0)
 assert.equal(parseUnreadCount(undefined), 0)
 assert.equal(mapInboxItemToListItem({ title: 'x' }), null)
 
+const privacy: HomepageAdminSystemNotificationItem = {
+  id: 5,
+  eventKey: 'PRIVACY_DOWNLOAD_REVIEW:17',
+  notificationType: 'PRIVACY_DOWNLOAD_REVIEW',
+  aggregateId: 17,
+  title: '개인정보 다운로드 점검 안내',
+  body: '개인정보가 포함된 목록 다운로드가 발생했습니다. 파일 다운로드 이력에서 사유를 확인해 주세요. 이력 ID: 17, 내보낸 행 수: 2',
+  actionLabel: '파일 다운로드 이력 보기',
+  actionPath: '/logs/file-download',
+  read: false,
+  readAt: null,
+  createdAt: '2026-12-16T09:00:00+09:00',
+}
+const privacyMapped = mapInboxItemToListItem(privacy)
+assert.equal(privacyMapped?.category, 'system')
+assert.equal(privacyMapped?.link, '/logs/file-download')
+assert.equal(privacyMapped?.title, '개인정보 다운로드 점검 안내')
+assert.equal(privacyMapped?.actionLabel, '파일 다운로드 이력 보기')
+assert.equal(privacyMapped?.read, false)
+
 console.log('system-inbox mappers selfcheck: ok')

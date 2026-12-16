@@ -22,13 +22,14 @@ export interface FileDownloadLogItem {
   createdAt?: string;
   downloadKind?: string;
   containedPiiTypes?: string[];
-  /** SCHEMA_KNOWN is column schema, not inspected cell values. Unclassified is not 'no PII'. */
+  /** LEGACY_UNVERIFIED, UNCLASSIFIED_CONTENT, UNCLASSIFIED_PRIVATE or SCHEMA_KNOWN. Unclassified is not "no PII". */
   classificationStatus?: string;
-  /** PRESIGNED_URL_ISSUED or RESPONSE_PREPARED. Not proof the browser received the file. */
+  /** LEGACY_UNKNOWN, PRESIGNED_URL_ISSUED or RESPONSE_PREPARED. Not browser download completion. */
   deliveryStage?: string;
-  exportedRowCount?: number;
+  /** Output row count. Null is unknown; 0 is actually zero. */
+  exportedRowCount?: number | null;
   /** Count of stored application IDs. Not a distinct-data-subject count; the ID array is not returned. */
-  subjectCount?: number;
-  /** Nonempty personal-data export needs inspection. Not a notification or completed review. */
+  subjectCount?: number | null;
+  /** Privacy officer review candidate. Not notification-sent or review-completed. */
   reviewRequired?: boolean;
 }

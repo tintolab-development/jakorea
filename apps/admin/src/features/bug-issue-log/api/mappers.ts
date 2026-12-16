@@ -8,6 +8,7 @@ import type {
   BugIssueLog,
 } from '@/entities/bug-issue-log/model/types'
 import { LOG_LIST_PAGE_SIZE } from '@/features/logs/shared/lib/list-page'
+import { toNullableString } from '@/features/logs/shared/lib/nullable'
 import type { ExportSystemIssuesParams } from '@/shared/api/generated/logs/schemas/exportSystemIssuesParams'
 import type { PageResponseSystemIssueLogItem } from '@/shared/api/generated/logs/schemas/pageResponseSystemIssueLogItem'
 import type { SystemIssueLogItem } from '@/shared/api/generated/logs/schemas/systemIssueLogItem'
@@ -44,6 +45,8 @@ function mapItem(row: SystemIssueLogItem): BugIssueLog {
     errorMessage: row.errorMessage ?? '',
     userName: row.userName ?? '',
     occurredAt: row.occurredAt ?? '',
+    source: toNullableString(row.source),
+    screenPath: toNullableString(row.screenPath),
   }
 }
 

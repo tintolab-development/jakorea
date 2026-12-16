@@ -6,11 +6,15 @@ import { useCallback, useMemo } from 'react'
 import type { Dayjs } from 'dayjs'
 import { CmsDataTable } from '@/shared/ui/cms-data-table'
 import type { ColumnsType } from 'antd/es/table'
+import { formatMemberLoginFailureReason } from '@/entities/member-login-log/lib/format-failure-reason'
+import { formatMemberLoginResult } from '@/entities/member-login-log/lib/format-login-result'
+import { formatMemberLoginRecordType } from '@/entities/member-login-log/lib/format-record-type'
 import type {
   MemberLoginAudience,
   MemberLoginListFilter,
   MemberLoginLog,
 } from '@/entities/member-login-log/model/types'
+import { displayLogField } from '@/features/logs/shared/lib/display-log-field'
 import {
   useExportMemberLoginLogs,
   useMemberLoginLogsList,
@@ -18,8 +22,14 @@ import {
 import { formatLogDateTime } from '@/features/logs/shared/lib/format-datetime'
 import { logExcelExportFailureAlert } from '@/features/logs/shared/lib/log-excel-export-alert'
 import { logListRowNumber } from '@/features/logs/shared/lib/list-page'
-import { LogListAccessDenied } from '@/features/logs/shared/ui/log-list-access-denied'
-import { isAdminForbidden } from '@/features/system-inbox/lib/http-status'
+import {
+  logListAuthDenialReason,
+  resolveLogListScreen,
+} from '@/features/logs/shared/lib/log-list-auth'
+import {
+  LogListAccessDenied,
+  LogListLoadFailed,
+} from '@/features/logs/shared/ui/log-list-access-denied'
 import {
   FILTER_CONTROL_MAX_WIDTH_PX,
   FILTER_CONTROL_WIDE_FIELD_WIDTH_PX,
@@ -125,10 +135,25 @@ const TAB_ITEMS = [
 const COL = {
   no: TABLE_COLUMN_WIDTHS.index,
   name: 140,
-  loginId: 240,
+  loginId: 220,
+  result: 120,
+  recordType: 140,
+  failureReason: 160,
   loggedAt: 180,
   ip: 140,
+  userAgent: 240,
 } as const
+
+const TABLE_SCROLL_X =
+  COL.no +
+  COL.name +
+  COL.loginId +
+  COL.result +
+  COL.recordType +
+  COL.failureReason +
+  COL.loggedAt +
+  COL.ip +
+  COL.userAgent
 
 
 export function MemberLoginLogPage() {
@@ -216,14 +241,19 @@ export function MemberLoginLogPage() {
     [setPendingFilters, setSearchParams]
   )
 
-  const forbidden = isAdminForbidden(listQuery.error)
+  const authDenial = logListAuthDenialReason(listQuery.error)
+  const listScreen = resolveLogListScreen({
+    authDenial,
+    isError: listQuery.isError,
+    rowCount: rows.length,
+  })
 
   const handleExcel = useCallback(() => {
-    if (forbidden || exportMutation.isPending) return
+    if (listScreen !== 'ready' || exportMutation.isPending) return
     void exportMutation.mutateAsync(appliedFilter).catch((error: unknown) => {
       showAlert(logExcelExportFailureAlert(error))
     })
-  }, [appliedFilter, exportMutation, forbidden, showAlert])
+  }, [appliedFilter, listScreen, exportMutation, showAlert])
 
   const columns = useMemo<ColumnsType<MemberLoginLog>>(
     () => [
@@ -247,6 +277,29 @@ export function MemberLoginLogPage() {
         key: 'loginId',
         width: COL.loginId,
         ellipsis: true,
+        render: (v: string) => displayLogField(v),
+      },
+      {
+        title: '로그인 결과',
+        dataIndex: 'result',
+        key: 'result',
+        width: COL.result,
+        render: (v: string | null) => formatMemberLoginResult(v),
+      },
+      {
+        title: '기록 유형',
+        dataIndex: 'recordType',
+        key: 'recordType',
+        width: COL.recordType,
+        render: (v: string | null) => formatMemberLoginRecordType(v),
+      },
+      {
+        title: '실패 사유',
+        dataIndex: 'failureReason',
+        key: 'failureReason',
+        width: COL.failureReason,
+        ellipsis: true,
+        render: (v: string | null) => formatMemberLoginFailureReason(v),
       },
       {
         title: '로그인 일시',
@@ -260,13 +313,27 @@ export function MemberLoginLogPage() {
         dataIndex: 'ip',
         key: 'ip',
         width: COL.ip,
+        render: (v: string) => displayLogField(v),
+      },
+      {
+        title: 'User-Agent',
+        dataIndex: 'userAgent',
+        key: 'userAgent',
+        width: COL.userAgent,
+        ellipsis: true,
+        className: 'log-list-page__col--left',
+        render: (v: string | null) => displayLogField(v),
       },
     ],
     [total, nameLabel]
   )
 
-  if (forbidden) {
-    return <LogListAccessDenied />
+  if (listScreen === 'denied' && authDenial) {
+    return <LogListAccessDenied reason={authDenial} />
+  }
+
+  if (listScreen === 'load-failed') {
+    return <LogListLoadFailed />
   }
 
   return (
@@ -354,7 +421,7 @@ export function MemberLoginLogPage() {
           dataSource={rows}
           loading={listQuery.isLoading}
           pagination={false}
-          scroll={{ x: COL.no + COL.name + COL.loginId + COL.loggedAt + COL.ip }}
+          scroll={{ x: TABLE_SCROLL_X }}
         />
         <AdminInfiniteTableFooter
           sentinelRef={sentinelRef}

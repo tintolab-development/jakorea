@@ -56,15 +56,32 @@ function clip(text: string, max: number): string {
   return text.length <= max ? text : text.slice(0, max)
 }
 
+/** 인증 헤더·토큰·비밀번호·쿼리 값이 진단 문자열에 남지 않게 한다. */
+export function redactClientErrorDiagnostics(text: string): string {
+  return text
+    .replace(/Bearer\s+[A-Za-z0-9._\-+=/]+/gi, 'Bearer [REDACTED]')
+    .replace(/Authorization\s*[:=]\s*\S+/gi, 'Authorization: [REDACTED]')
+    .replace(
+      /\b(password|passwd|pwd|otp|secret|refreshToken|accessToken|token)\s*[:=]\s*[^\s&]+/gi,
+      '$1=[REDACTED]',
+    )
+    .replace(/([?&](?:token|access_token|refresh_token|password|code|key)=)[^&\s]*/gi, '$1[REDACTED]')
+}
+
 /** 오류 이름·메시지만 쓴다. Error가 아닌 객체는 내용(입력값일 수 있음)을 직렬화하지 않는다. */
 export function toClientErrorMessage(error: unknown): string {
   if (error instanceof Error) {
     const name = error.name?.trim() || 'Error'
     const message = error.message?.trim() || ''
-    if (!message) return clip(name, MESSAGE_MAX)
-    return clip(message.startsWith(name) ? message : `${name}: ${message}`, MESSAGE_MAX)
+    if (!message) return clip(redactClientErrorDiagnostics(name), MESSAGE_MAX)
+    return clip(
+      redactClientErrorDiagnostics(message.startsWith(name) ? message : `${name}: ${message}`),
+      MESSAGE_MAX,
+    )
   }
-  if (typeof error === 'string' && error.trim()) return clip(error.trim(), MESSAGE_MAX)
+  if (typeof error === 'string' && error.trim()) {
+    return clip(redactClientErrorDiagnostics(error.trim()), MESSAGE_MAX)
+  }
   return 'Unknown error'
 }
 
@@ -83,7 +100,7 @@ function toClientErrorStack(error: unknown, componentStack?: string | null): str
     .map(line => line.trimEnd())
     .filter(line => line.trim())
     .slice(0, STACK_MAX_LINES)
-  return clip(lines.join('\n'), STACK_MAX_CHARS)
+  return clip(redactClientErrorDiagnostics(lines.join('\n')), STACK_MAX_CHARS)
 }
 
 export function buildClientErrorReportPayload<TAppCode extends string>(
