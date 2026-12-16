@@ -7,6 +7,7 @@
  */
 
 export * from './adminAccountActionCreateRequest';
+export * from './adminAccountActionEvidence';
 export * from './adminAccountActionLogItem';
 export * from './adminContentResponse';
 export * from './adminProfile';
@@ -208,6 +209,8 @@ export * from './list15CareerType';
 export * from './list15JobInterest';
 export * from './list15Params';
 export * from './list15Status';
+export * from './loginAttemptEvidence';
+export * from './loginAttemptEvidenceAudience';
 export * from './mainStoryOption';
 export * from './memberLoginCreateRequest';
 export * from './memberLoginLogItem';

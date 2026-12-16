@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "http://localhost:8081",
+      "url": "http://jakorea-homepage.ngrok.app",
       "description": "Generated server url"
     }
   ],
@@ -593,6 +593,9 @@
           }
         },
         "required": [
+          "faviconAssetId",
+          "ogAssetId",
+          "seoMetaDescription",
           "siteName",
           "version"
         ]
@@ -4319,6 +4322,24 @@
           "version": {
             "type": "integer",
             "format": "int64"
+          },
+          "publishedTime": {
+            "type": "string",
+            "description": "Optional Asia/Seoul wall-clock minute (HH:mm:ss, seconds zero). Omitted/null on update preserves valid existing time; legacy unknown remains null.",
+            "example": "12:30:00",
+            "nullable": true
+          },
+          "recruitStartTime": {
+            "type": "string",
+            "description": "Optional Asia/Seoul wall-clock minute (HH:mm:ss, seconds zero). Omitted/null on update preserves valid existing time; legacy unknown remains null.",
+            "example": "12:30:00",
+            "nullable": true
+          },
+          "recruitEndTime": {
+            "type": "string",
+            "description": "Optional Asia/Seoul wall-clock minute (HH:mm:ss, seconds zero). Omitted/null on update preserves valid existing time; legacy unknown remains null.",
+            "example": "12:30:00",
+            "nullable": true
           }
         },
         "required": [
@@ -4410,6 +4431,24 @@
           },
           "linkUrl": {
             "type": "string",
+            "nullable": true
+          },
+          "publishedTime": {
+            "type": "string",
+            "description": "Optional local wall-clock time in Asia/Seoul; null denotes an unspecified legacy time.",
+            "example": "12:30:00",
+            "nullable": true
+          },
+          "recruitStartTime": {
+            "type": "string",
+            "description": "Optional local wall-clock time in Asia/Seoul; null denotes an unspecified legacy time.",
+            "example": "12:30:00",
+            "nullable": true
+          },
+          "recruitEndTime": {
+            "type": "string",
+            "description": "Optional local wall-clock time in Asia/Seoul; null denotes an unspecified legacy time.",
+            "example": "12:30:00",
             "nullable": true
           }
         }
@@ -4726,12 +4765,29 @@
             "type": "integer",
             "format": "int64"
           },
+          "attachmentUploadToken": {
+            "type": "string",
+            "description": "Upload token for attachmentAssetId. Required when using the single-file form.",
+            "maxLength": 100,
+            "minLength": 0
+          },
           "attachmentAssetIds": {
             "type": "array",
-            "description": "Confirmed talent-application attachment asset ids in request order. Max 10. Omit when empty.",
+            "description": "Confirmed talent-application attachment asset ids in request order. Max 10 files, 20 MiB per file, 100 MiB total. Omit when empty.",
             "items": {
               "type": "integer",
               "format": "int64"
+            },
+            "maxItems": 10,
+            "minItems": 0
+          },
+          "attachmentUploadTokens": {
+            "type": "array",
+            "description": "Upload tokens paired by index with attachmentAssetIds. Required for every attachment. Omit when empty.",
+            "items": {
+              "type": "string",
+              "maxLength": 100,
+              "minLength": 0
             },
             "maxItems": 10,
             "minItems": 0
@@ -5117,6 +5173,9 @@
           "ttlSeconds": {
             "type": "integer",
             "format": "int32"
+          },
+          "confirmationRequired": {
+            "type": "boolean"
           }
         }
       },
@@ -5126,6 +5185,11 @@
           "metricCode": {
             "type": "string",
             "minLength": 1
+          },
+          "targetId": {
+            "type": "string",
+            "maxLength": 19,
+            "minLength": 0
           }
         },
         "required": [
@@ -5287,7 +5351,8 @@
               "CAREER_TALENT_APPLICATION",
               "CORPORATE_CONSULTATION",
               "TALENT_APPLICATION",
-              "CAREER_POSTING_DEADLINE"
+              "CAREER_POSTING_DEADLINE",
+              "PRIVACY_DOWNLOAD_REVIEW"
             ]
           },
           "aggregateId": {
@@ -5556,6 +5621,68 @@
           "name"
         ]
       },
+      "LoginAttemptEvidence": {
+        "type": "object",
+        "properties": {
+          "sourceAttemptId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "ADMIN",
+              "USER"
+            ]
+          },
+          "accountId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "loginId": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "clientIp": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 0
+          },
+          "userAgent": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 0
+          },
+          "success": {
+            "type": "boolean"
+          },
+          "failureReason": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 0
+          },
+          "loggedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "audience",
+          "clientIp",
+          "loggedAt",
+          "loginId",
+          "name",
+          "sourceAttemptId",
+          "success",
+          "userAgent"
+        ]
+      },
       "ClientErrorReportRequest": {
         "type": "object",
         "properties": {
@@ -5627,6 +5754,115 @@
           "actionType",
           "loginId",
           "name"
+        ]
+      },
+      "AdminAccountActionEvidence": {
+        "type": "object",
+        "properties": {
+          "sourceEventId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "actorAdminId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "actorName": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "actorLoginId": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "targetAdminId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "targetName": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "targetLoginId": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "actionType": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 0
+          },
+          "beforeRoleCode": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 0
+          },
+          "afterRoleCode": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 0
+          },
+          "beforeStatus": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 0
+          },
+          "afterStatus": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 0
+          },
+          "beforeHomepagePermissions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 64,
+              "minLength": 0
+            }
+          },
+          "afterHomepagePermissions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 64,
+              "minLength": 0
+            }
+          },
+          "changedFields": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 32,
+              "minLength": 0
+            },
+            "minItems": 1
+          },
+          "clientIp": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 0
+          },
+          "processedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "actionType",
+          "actorAdminId",
+          "actorLoginId",
+          "actorName",
+          "changedFields",
+          "clientIp",
+          "processedAt",
+          "sourceEventId",
+          "targetAdminId",
+          "targetLoginId",
+          "targetName"
         ]
       },
       "ReportCreateRequest": {
@@ -6075,6 +6311,24 @@
             "description": "Optional public-detail CTA URL. Blank or null clears. Platform shows the CTA only when this is set.",
             "maxLength": 2048,
             "minLength": 0,
+            "nullable": true
+          },
+          "publishedTime": {
+            "type": "string",
+            "description": "Optional Asia/Seoul wall-clock minute (HH:mm:ss, seconds zero). Omitted/null on update preserves valid existing time; legacy unknown remains null.",
+            "example": "12:30:00",
+            "nullable": true
+          },
+          "recruitStartTime": {
+            "type": "string",
+            "description": "Optional Asia/Seoul wall-clock minute (HH:mm:ss, seconds zero). Omitted/null on update preserves valid existing time; legacy unknown remains null.",
+            "example": "12:30:00",
+            "nullable": true
+          },
+          "recruitEndTime": {
+            "type": "string",
+            "description": "Optional Asia/Seoul wall-clock minute (HH:mm:ss, seconds zero). Omitted/null on update preserves valid existing time; legacy unknown remains null.",
+            "example": "12:30:00",
             "nullable": true
           }
         },
@@ -6584,6 +6838,24 @@
           "version": {
             "type": "integer",
             "format": "int64"
+          },
+          "publishedTime": {
+            "type": "string",
+            "description": "Optional local wall-clock time in Asia/Seoul; null denotes an unspecified legacy time.",
+            "example": "12:30:00",
+            "nullable": true
+          },
+          "recruitStartTime": {
+            "type": "string",
+            "description": "Optional local wall-clock time in Asia/Seoul; null denotes an unspecified legacy time.",
+            "example": "12:30:00",
+            "nullable": true
+          },
+          "recruitEndTime": {
+            "type": "string",
+            "description": "Optional local wall-clock time in Asia/Seoul; null denotes an unspecified legacy time.",
+            "example": "12:30:00",
+            "nullable": true
           }
         }
       },
@@ -6599,6 +6871,10 @@
           "imageAssetId": {
             "type": "integer",
             "format": "int64"
+          },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true
           }
         }
       },
@@ -6634,7 +6910,12 @@
           },
           "linkedStoryId": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "nullable": true
+          },
+          "thumbnailUrl": {
+            "type": "string",
+            "nullable": true
           }
         }
       },
@@ -8355,6 +8636,18 @@
           "linkUrl": {
             "type": "string",
             "nullable": true
+          },
+          "recruitStartTime": {
+            "type": "string",
+            "description": "Optional local wall-clock time in Asia/Seoul; null denotes an unspecified legacy time.",
+            "example": "12:30:00",
+            "nullable": true
+          },
+          "recruitEndTime": {
+            "type": "string",
+            "description": "Optional local wall-clock time in Asia/Seoul; null denotes an unspecified legacy time.",
+            "example": "12:30:00",
+            "nullable": true
           }
         }
       },
@@ -9514,6 +9807,9 @@
             "type": "string",
             "enum": [
               "PII_READ",
+              "PII_UNMASK",
+              "PII_UPDATE",
+              "PII_DELETE",
               "PII_FILE_DOWNLOAD"
             ]
           },
@@ -9565,6 +9861,40 @@
           },
           "ip": {
             "type": "string"
+          },
+          "evidenceVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "recordType": {
+            "type": "string",
+            "description": "AUTHENTICATION_ATTEMPT or LEGACY_OR_OBSERVED; legacy outcome is unverified."
+          },
+          "result": {
+            "type": "string",
+            "description": "SUCCESS, FAILURE, ACCOUNT_LOCKED, MFA_FAILED or UNKNOWN."
+          },
+          "accountId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "sourceAttemptId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "userAgent": {
+            "type": "string",
+            "nullable": true
+          },
+          "successYn": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "failureReason": {
+            "type": "string",
+            "nullable": true
           }
         }
       },
@@ -9681,6 +10011,27 @@
             "items": {
               "type": "string"
             }
+          },
+          "classificationStatus": {
+            "type": "string",
+            "description": "SCHEMA_KNOWN is column schema, not inspected cell values. Unclassified is not 'no PII'."
+          },
+          "deliveryStage": {
+            "type": "string",
+            "description": "PRESIGNED_URL_ISSUED or RESPONSE_PREPARED. Not proof the browser received the file."
+          },
+          "exportedRowCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "subjectCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Count of stored application IDs. Not a distinct-data-subject count; the ID array is not returned."
+          },
+          "reviewRequired": {
+            "type": "boolean",
+            "description": "Nonempty personal-data export needs inspection. Not a notification or completed review."
           }
         }
       },
@@ -9732,6 +10083,64 @@
             "format": "date-time"
           },
           "ip": {
+            "type": "string"
+          },
+          "evidenceVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "recordType": {
+            "type": "string"
+          },
+          "sourceEventId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "actorAdminId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "targetAdminId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "targetName": {
+            "type": "string"
+          },
+          "targetLoginId": {
+            "type": "string"
+          },
+          "beforeRoleCode": {
+            "type": "string"
+          },
+          "afterRoleCode": {
+            "type": "string"
+          },
+          "beforeStatus": {
+            "type": "string"
+          },
+          "afterStatus": {
+            "type": "string"
+          },
+          "beforeHomepagePermissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "afterHomepagePermissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "changedFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "traceId": {
             "type": "string"
           }
         }

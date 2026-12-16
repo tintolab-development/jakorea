@@ -13,4 +13,14 @@ export interface MemberLoginLogItem {
   loginId?: string;
   loggedAt?: string;
   ip?: string;
+  evidenceVersion?: number;
+  /** AUTHENTICATION_ATTEMPT or LEGACY_OR_OBSERVED; legacy outcome is unverified. */
+  recordType?: string;
+  /** SUCCESS, FAILURE, ACCOUNT_LOCKED, MFA_FAILED or UNKNOWN. */
+  result?: string;
+  accountId?: number | null;
+  sourceAttemptId?: number | null;
+  userAgent?: string | null;
+  successYn?: boolean | null;
+  failureReason?: string | null;
 }

@@ -21,4 +21,10 @@ export interface CareerPostingAdminItem {
   recruitEnd?: string | null;
   createdAt?: string;
   version?: number;
+  /** Optional local wall-clock time in Asia/Seoul; null denotes an unspecified legacy time. */
+  publishedTime?: string | null;
+  /** Optional local wall-clock time in Asia/Seoul; null denotes an unspecified legacy time. */
+  recruitStartTime?: string | null;
+  /** Optional local wall-clock time in Asia/Seoul; null denotes an unspecified legacy time. */
+  recruitEndTime?: string | null;
 }

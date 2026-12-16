@@ -13,4 +13,19 @@ export interface AdminAccountActionLogItem {
   actionType?: string;
   processedAt?: string;
   ip?: string;
+  evidenceVersion?: number;
+  recordType?: string;
+  sourceEventId?: number;
+  actorAdminId?: number;
+  targetAdminId?: number;
+  targetName?: string;
+  targetLoginId?: string;
+  beforeRoleCode?: string;
+  afterRoleCode?: string;
+  beforeStatus?: string;
+  afterStatus?: string;
+  beforeHomepagePermissions?: string[];
+  afterHomepagePermissions?: string[];
+  changedFields?: string[];
+  traceId?: string;
 }

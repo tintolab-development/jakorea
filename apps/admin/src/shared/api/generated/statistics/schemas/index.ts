@@ -7,6 +7,7 @@
  */
 
 export * from './adminAccountActionCreateRequest';
+export * from './adminAccountActionEvidence';
 export * from './adminAccountActionLogItem';
 export * from './adminContentResponse';
 export * from './adminProfile';
@@ -196,6 +197,8 @@ export * from './jaHistoryPageTimelineUpdateRequest';
 export * from './linkResponse';
 export * from './linksUpdateRequest';
 export * from './linkUpdateItem';
+export * from './loginAttemptEvidence';
+export * from './loginAttemptEvidenceAudience';
 export * from './mainStoryOption';
 export * from './memberLoginCreateRequest';
 export * from './memberLoginLogItem';

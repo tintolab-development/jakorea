@@ -25,4 +25,8 @@ export interface CareerPostingPublicDetail {
   viewCount?: number;
   buttonLabel?: string | null;
   linkUrl?: string | null;
+  /** Optional local wall-clock time in Asia/Seoul; null denotes an unspecified legacy time. */
+  recruitStartTime?: string | null;
+  /** Optional local wall-clock time in Asia/Seoul; null denotes an unspecified legacy time. */
+  recruitEndTime?: string | null;
 }

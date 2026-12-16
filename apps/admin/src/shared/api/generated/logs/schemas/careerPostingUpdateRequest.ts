@@ -50,4 +50,10 @@ export interface CareerPostingUpdateRequest {
      */
   linkUrl?: string | null;
   version: number;
+  /** Optional Asia/Seoul wall-clock minute (HH:mm:ss, seconds zero). Omitted/null on update preserves valid existing time; legacy unknown remains null. */
+  publishedTime?: string | null;
+  /** Optional Asia/Seoul wall-clock minute (HH:mm:ss, seconds zero). Omitted/null on update preserves valid existing time; legacy unknown remains null. */
+  recruitStartTime?: string | null;
+  /** Optional Asia/Seoul wall-clock minute (HH:mm:ss, seconds zero). Omitted/null on update preserves valid existing time; legacy unknown remains null. */
+  recruitEndTime?: string | null;
 }
