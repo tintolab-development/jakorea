@@ -369,14 +369,14 @@ const exportSystemIssueLogs = (
  * - 호출 방식: `GET /api/admin/logs/privacy-access`
  *
  * ### 화면/프론트 사용 기준
- * - 요청값 출처: accessPurpose/accessorName/targetName/from/to/page/size
+ * - 요청값 출처: accessPurpose/accessorName/targetName/targetType/from/to/page/size
  * - 응답 사용 위치: 개인정보 조회 이력 페이지 목록
  * - 프론트 조회 키: `get_api_logs_privacy-access`
  * - 구현 상태: 구현 완료
  * - 로컬/스테이징 준비도: 라우트 준비 완료
  * - 외부 연동 확인: 외부 연동 대기 없음
  * - 스테이징 점검 기준: 기본 스모크 검증 대상
- * - 목데이터 대체: 04-3 개인정보 조회 이력: UNMASKED_VIEW only·accessPurpose/accessorName/targetName·보관클램프/BE export 없음.
+ * - 목데이터 대체: 04-3 개인정보 조회 이력: UNMASKED_VIEW only·accessPurpose/accessorName/targetName·보관클램프; targetType=NOTIFICATION_RECIPIENT includes legacy and typed notification batch rows; response targetType is persisted value.
  * - 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.
  *
  * ### 권한/보안
@@ -402,7 +402,7 @@ const exportSystemIssueLogs = (
  * - 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.
  * - 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.
  * - 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.
- * - 검토 메모: 04-3 UNMASKED_VIEW only·보관클램프/export 없음
+ * - 검토 메모: 04-3 UNMASKED_VIEW only·보관클램프; targetType=NOTIFICATION_RECIPIENT includes legacy and typed MEMBER/ADMIN_ACCOUNT notification batch rows; response targetType is persisted value
  * @summary 개인정보 조회 이력 조회
  */
 const privacyAccessLogs = (
@@ -455,7 +455,7 @@ const privacyAccessLogs = (
  * - 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.
  * - 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.
  * - 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.
- * - 검토 메모: 2026-09-23 Notion 04-3 current filtered results XLSX export
+ * - 검토 메모: 2026-09-23 Notion 04-3 current filtered results XLSX export; legacy targetType=NOTIFICATION_RECIPIENT includes typed notification batch rows
  * @summary 개인정보 조회 이력 엑셀 다운로드
  */
 const exportPrivacyAccessLogs = (

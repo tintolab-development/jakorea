@@ -623,8 +623,8 @@ const sponsors = (
  * - 호출 방식: `POST /api/admin/sponsors`
  *
  * ### 화면/프론트 사용 기준
- * - 요청값 출처: 폼 상태 or 선택 행 action payload
- * - 응답 사용 위치: 변경 결과 then 관련 조회 키 갱신
+ * - 요청값 출처: 폼 상태 and optional Idempotency-Key header
+ * - 응답 사용 위치: same key and DTO replays sponsor ID; retain key on uncertain response then invalidate query key
  * - 프론트 조회 키: `post_admin_sponsors`
  * - 구현 상태: 구현 완료
  * - 로컬/스테이징 준비도: STAGING_VERIFY_REQUIRED
@@ -656,7 +656,7 @@ const sponsors = (
  * - 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.
  * - 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.
  * - 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.
- * - 검토 메모: Auto-synced from implemented controller route
+ * - 검토 메모: Optional Idempotency-Key; durable admin-scoped retry; same DTO replays sponsor ID; changed DTO or deleted target returns 409 IDEMPOTENCY_KEY_CONFLICT; no key preserves legacy create
  * @summary POST /api/admin/sponsors
  */
 const create4 = (

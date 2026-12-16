@@ -7,7 +7,7 @@
  */
 
 /**
- * 상태
+ * 상태. 생성 시 필수, 수정 시 생략하면 유지.
  */
 export type NoticeRequestStatus = typeof NoticeRequestStatus[keyof typeof NoticeRequestStatus];
 

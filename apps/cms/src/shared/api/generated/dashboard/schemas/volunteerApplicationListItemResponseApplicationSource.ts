@@ -7,7 +7,7 @@
  */
 
 /**
- * UJAT 교육 진행 CMS 추가 등록이면 ADMIN_REGISTERED. 그 외 또는 기존 출처를 확인할 수 없으면 null. 상태값으로 출처를 추측하지 않습니다.
+ * UJAT 교육 진행 CMS 추가 등록이면 ADMIN_REGISTERED. 그 외 또는 확인 불가 출처는 null
  */
 export type VolunteerApplicationListItemResponseApplicationSource = typeof VolunteerApplicationListItemResponseApplicationSource[keyof typeof VolunteerApplicationListItemResponseApplicationSource] | null;
 

@@ -7,7 +7,7 @@
  */
 
 /**
- * 공개 여부/상태. 공개=published, 비공개=draft|임시저장. 미입력 시 DRAFT(비공개).
+ * 공개 여부/상태. 공개=published, 비공개=draft|임시저장. 생성 시 필수, 수정 시 생략하면 유지.
  */
 export type FaqRequestStatus = typeof FaqRequestStatus[keyof typeof FaqRequestStatus];
 
