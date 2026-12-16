@@ -48,6 +48,10 @@ function mapProgressStatus(
   return undefined
 }
 
+function isProgressYear(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0
+}
+
 export function mapMemberApplicationHistoryItem(
   item: MemberApplicationHistoryResponse,
   subjectId: string
@@ -86,6 +90,8 @@ export function mapMemberApplicationHistoryItem(
       ...(item.programName?.trim() ? { programName: item.programName.trim() } : {}),
       ...(applicationId != null ? { memberApplicationId: applicationId } : {}),
       ...(participantId != null ? { participantId } : {}),
+      // 진행년도 — 서버 progressYear 그대로
+      ...(isProgressYear(item.progressYear) ? { progressYear: item.progressYear } : {}),
       // 과제 일괄 다운로드(assignment-files/download)의 applicationType에 서버 원값을 그대로 돌려준다.
       ...(item.applicationType?.trim()
         ? { memberApplicationType: item.applicationType.trim().toUpperCase() }
