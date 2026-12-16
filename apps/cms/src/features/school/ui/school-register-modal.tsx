@@ -237,6 +237,8 @@ export function SchoolRegisterModal({
             <DetailInfoForm.Row type="single">
               <DetailInfoForm.Field
                 label="기관 소재지"
+                // 직접 입력하지 않아도 학교 검색 선택 시 자동으로 채워지는 필수값
+                required
                 fullRow
                 view="-"
                 edit={
