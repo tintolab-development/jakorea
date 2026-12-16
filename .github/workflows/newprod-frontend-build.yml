@@ -252,8 +252,8 @@ jobs:
               -H "Access-Control-Request-Method: $method" \\
               -H "Access-Control-Request-Headers: authorization,content-type" \\
               "$url")"
-            allow_origin="$(awk 'BEGIN{IGNORECASE=1} /^access-control-allow-origin:/ {gsub("\\r", ""); print $2}' "$headers" | tail -n 1)"
-            allow_methods="$(awk 'BEGIN{IGNORECASE=1} /^access-control-allow-methods:/ {gsub("\\r", ""); print}' "$headers" | tail -n 1)"
+            allow_origin="$(awk 'BEGIN{IGNORECASE=1} /^access-control-allow-origin:/ {gsub(/\\r/, ""); print $2}' "$headers" | tail -n 1)"
+            allow_methods="$(awk 'BEGIN{IGNORECASE=1} /^access-control-allow-methods:/ {gsub(/\\r/, ""); print}' "$headers" | tail -n 1)"
             rm -f "$headers"
             if [[ "$status" -lt 200 || "$status" -ge 300 || "$allow_origin" != "$PLATFORM_ORIGIN" || "$allow_methods" != *"$method"* ]]; then
               echo "PLATFORM_CORS_PREFLIGHT=HOLD endpoint=$label status=$status allow_origin=$allow_origin allow_methods=$allow_methods"
