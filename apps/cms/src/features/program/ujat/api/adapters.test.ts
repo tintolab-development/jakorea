@@ -597,14 +597,26 @@ describe('UJAT program adapters', () => {
 })
 
 describe('UJAT detailedProgramId·detailedProgramName (id·name 둘 다 삽입, 버그 수정 확인)', () => {
-  it('detailedProgramId를 숫자로 요청에 실어 보낸다 (실제 카탈로그를 고른 경우)', () => {
+  it('커리큘럼형이면 detailedProgramId를 숫자로 요청에 실어 보낸다 (실제 카탈로그를 고른 경우)', () => {
     const withCatalog: Program = {
       ...program,
+      generalProgramEducationStructure: 'curriculum',
       detailedProgramId: '163006',
       generalCommonInfo: { detailedProgramName: '실제 선택한 세부 프로그램명' },
     }
     const request = toCreateRequest(withCatalog)
     expect(request.detailedProgramId).toBe(163006)
+  })
+
+  it('일정형(UJAT 기본)이면 카탈로그 세부 프로그램이 남아 있어도 요청에서 뺀다', () => {
+    const scheduleWithStaleCatalog: Program = {
+      ...program,
+      detailedProgramId: '17',
+      generalCommonInfo: { detailedProgramName: '예전에 고른 세부 프로그램명' },
+    }
+    const request = toCreateRequest(scheduleWithStaleCatalog)
+    expect(request.educationStructure).toBe('SCHEDULE')
+    expect(request.detailedProgramId).toBeUndefined()
   })
 
   it('UJAT 고정 sentinel(카탈로그 미사용)이면 detailedProgramId는 null이지만 name은 보존된다', () => {
