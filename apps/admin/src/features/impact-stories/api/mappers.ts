@@ -79,6 +79,13 @@ export function isPersistedCategoryId(id: string): boolean {
 
 export const STORY_ATTACHMENT_MAX_COUNT = 10
 
+/** The current upload/placeholder flow resolves a positive asset id; never send an invalid id to the API. */
+function assertValidThumbnailAssetId(thumbnailAssetId: number): void {
+  if (!Number.isSafeInteger(thumbnailAssetId) || thumbnailAssetId <= 0) {
+    throw new Error('썸네일 자산 ID가 올바르지 않습니다.')
+  }
+}
+
 export function assertThumbnailNotInAttachments(
   thumbnailAssetId: number,
   attachmentAssetIds: readonly number[]
@@ -203,6 +210,7 @@ export function toStoryCreateRequest(
   attachmentAssetIds: number[],
   thumbnailAssetId: number
 ): StoryCreateRequest {
+  assertValidThumbnailAssetId(thumbnailAssetId)
   const ids = attachmentAssetIds.slice(0, STORY_ATTACHMENT_MAX_COUNT)
   assertThumbnailNotInAttachments(thumbnailAssetId, ids)
   return {
@@ -224,6 +232,7 @@ export function toStoryUpdateRequest(
   attachmentAssetIds: number[],
   thumbnailAssetId: number
 ): StoryUpdateRequest {
+  assertValidThumbnailAssetId(thumbnailAssetId)
   const ids = attachmentAssetIds.slice(0, STORY_ATTACHMENT_MAX_COUNT)
   assertThumbnailNotInAttachments(thumbnailAssetId, ids)
   return {

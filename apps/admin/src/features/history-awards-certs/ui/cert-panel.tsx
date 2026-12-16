@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type Key } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type Key } from 'react'
 import { Switch } from 'antd'
 import { CmsDataTable } from '@/shared/ui/cms-data-table'
 import type { ColumnsType } from 'antd/es/table'
@@ -7,6 +7,7 @@ import type {
   CertCreateInput,
   CertItem,
   CertListFilter,
+  CertSortKey,
   PublicFilterValue,
 } from '@/entities/history-awards-certs/model/types'
 import {
@@ -24,6 +25,13 @@ import {
   deleteFailureAlert,
 } from '@/features/history-awards-certs/lib/delete-guards'
 import { historyAwardsCertsListRowNo } from '@/features/history-awards-certs/lib/list-row-no'
+import {
+  CERT_LIST_SORT_OPTIONS,
+  isSortOnlySearchParamsChange,
+  parseCertSortParam,
+  pendingWithUrlSortOnly,
+  writeCertSortParam,
+} from '@/features/history-awards-certs/lib/list-sort-filter'
 import { CertFormModal } from '@/features/history-awards-certs/ui/form-modal'
 import {
   FILTER_CONTROL_MAX_WIDTH_PX,
@@ -67,6 +75,7 @@ type CertPendingFilters = {
   organization: string
   certified: PendingDateRange
   created: PendingDateRange
+  sort: CertSortKey
 }
 
 const INITIAL_PENDING: CertPendingFilters = {
@@ -75,6 +84,7 @@ const INITIAL_PENDING: CertPendingFilters = {
   organization: '',
   certified: null,
   created: null,
+  sort: 'date',
 }
 
 const certifiedSyncRef: UrlDateRangePendingSyncRef = { hadCompleteInUrl: false }
@@ -102,6 +112,8 @@ function parseApplied(searchParams: URLSearchParams): CertListFilter {
   const createdTo = ymdFromParam(searchParams.get('c_crto'))
   if (createdFrom) filter.createdFrom = createdFrom
   if (createdTo) filter.createdTo = createdTo
+  const sort = parseCertSortParam(searchParams.get('c_sort'))
+  if (sort === 'created') filter.sort = 'created'
   return filter
 }
 
@@ -133,6 +145,12 @@ const searchSyncRules: readonly TableSearchParamRule<CertPendingFilters>[] = [
       applyDateRangeToSearchParams(nextParams, f.created, 'c_crfrom', 'c_crto')
     },
   },
+  {
+    kind: 'apply',
+    apply: (nextParams, f) => {
+      writeCertSortParam(nextParams, f.sort)
+    },
+  },
 ]
 
 function periodAsPickerValue(period: PendingDateRange): [Dayjs | null, Dayjs | null] {
@@ -142,6 +160,7 @@ function periodAsPickerValue(period: PendingDateRange): [Dayjs | null, Dayjs | n
 
 export function CertPanel() {
   const { showAlert } = useCmsAlert()
+  const previousSearchQueryRef = useRef<string | null>(null)
 
   const {
     pendingFilters,
@@ -150,11 +169,19 @@ export function CertPanel() {
     applied: appliedFilter,
     applySearch,
     hasActiveFilters,
+    patchSearchParams,
   } = useListFilterUrl<CertPendingFilters, CertListFilter>({
     initialPending: INITIAL_PENDING,
     paramConfig: searchSyncRules,
     parseApplied,
     syncPendingFromUrl: ({ searchParams, setPendingFilters: setPending }) => {
+      const sort = parseCertSortParam(searchParams.get('c_sort'))
+      const previousQuery = previousSearchQueryRef.current
+      previousSearchQueryRef.current = searchParams.toString()
+      if (isSortOnlySearchParamsChange(previousQuery, searchParams, 'c_sort')) {
+        setPending(prev => pendingWithUrlSortOnly(prev, sort))
+        return
+      }
       const isPublic = parsePublic(searchParams.get('c_public'))
       const content = searchParams.get('c_content') ?? ''
       const organization = searchParams.get('c_org') ?? ''
@@ -183,11 +210,13 @@ export function CertPanel() {
           organization,
           certified,
           created,
+          sort,
         }
         if (
           prev.isPublic === next.isPublic &&
           prev.content === next.content &&
           prev.organization === next.organization &&
+          prev.sort === next.sort &&
           pendingDateRangeTupleEqual(prev.certified, next.certified) &&
           pendingDateRangeTupleEqual(prev.created, next.created)
         ) {
@@ -220,10 +249,25 @@ export function CertPanel() {
 
   useInvalidateOnWindowEvent(CERT_CHANGED_EVENT, historyAwardsCertsQueryKeys.cert.lists())
 
+  useEffect(() => {
+    setSelectedRowKeys([])
+  }, [appliedFilter])
+
   const handleSearch = useCallback(() => {
     applySearch()
     setSelectedRowKeys([])
   }, [applySearch])
+
+  const handleSortChange = useCallback(
+    (sort: CertSortKey) => {
+      setPendingFilters(prev => pendingWithUrlSortOnly(prev, sort))
+      setSelectedRowKeys([])
+      patchSearchParams(params => {
+        writeCertSortParam(params, sort)
+      })
+    },
+    [patchSearchParams, setPendingFilters],
+  )
 
   const handleTogglePublic = useCallback(
     (id: string, isPublic: boolean) => {
@@ -446,6 +490,16 @@ export function CertPanel() {
                   }
                   placeholder={['시작일', '종료일']}
                   allowClear
+                />
+              </div>
+              <div className="admin-filter-area__field admin-filter-area__field--control">
+                <p className="admin-filter-area__label">정렬</p>
+                <CmsSelect
+                  inputSize="medium"
+                  width={FILTER_CONTROL_MAX_WIDTH_PX}
+                  value={pendingFilters.sort}
+                  onChange={v => handleSortChange((v as CertSortKey) ?? 'date')}
+                  options={CERT_LIST_SORT_OPTIONS}
                 />
               </div>
               <div className="admin-filter-area__field admin-filter-area__field--date-range">

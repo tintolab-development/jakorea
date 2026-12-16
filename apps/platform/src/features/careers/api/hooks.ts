@@ -1,5 +1,6 @@
 import { queryOptions, useMutation, useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
+import { usePostViewMetric } from '@/features/analytics'
 import { platformQueryKeys } from '@/shared/api/query-keys'
 import { isHomepageApiConfigured } from '@/shared/lib/api-remote-env'
 import {
@@ -234,7 +235,7 @@ export function useCareerPostingDetail(id: string | null): CareerPostingDetailQu
     refetch: refetchDetail,
   } = detailQuery
 
-  return useMemo(() => {
+  const result = useMemo(() => {
     const refetch = () => {
       void refetchDetail()
     }
@@ -313,6 +314,15 @@ export function useCareerPostingDetail(id: string | null): CareerPostingDetailQu
     refetchDetail,
     remote,
   ])
+
+  // Count only a real, successful remote detail, not a route or fallback payload.
+  usePostViewMetric(
+    'JA_RECRUIT_POST_VIEW',
+    enabled && detailQuery.isSuccess && result.status === 'ready' && result.data
+      ? detailPayload?.id
+      : undefined,
+  )
+  return result
 }
 
 /** POST 공개 인재채용 지원. 선택 첨부는 careers path로 upload 후 assetId 포함. */

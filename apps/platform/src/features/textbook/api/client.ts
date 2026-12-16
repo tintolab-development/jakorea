@@ -1,4 +1,5 @@
-import type { InternalAxiosRequestConfig } from 'axios'
+import { CanceledError, type InternalAxiosRequestConfig } from 'axios'
+import { waitForServerSourceSession } from '@/features/analytics'
 import { axiosClient } from '@/shared/api/axios-instance'
 import type { PublicTextbookListQuery } from '../lib/list-query'
 import { parsePublicEducationOverviewPayload } from './parse-public-education-overview.ts'
@@ -87,6 +88,8 @@ export async function fetchPublicTextbook(
   id: string,
   signal?: AbortSignal
 ): Promise<PublicTextbookDetail> {
+  await waitForServerSourceSession(signal)
+  if (signal?.aborted) throw new CanceledError()
   const { data } = await axiosClient.get<unknown>(`${TEXTBOOKS_PATH}/${id}`, {
     ...SKIP_AUTH,
     signal,

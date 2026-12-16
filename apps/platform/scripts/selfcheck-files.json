@@ -60,6 +60,7 @@
   "src/features/directions/api/mappers.selfcheck.ts",
   "src/features/people/api/mappers.selfcheck.ts",
   "src/features/introduction/api/mappers.selfcheck.ts",
+  "src/features/introduction/lib/footer-related-sites.selfcheck.ts",
   "src/features/analytics/lib/route-metrics.selfcheck.ts",
   "src/features/program/ui/apply-institution-basic-info/profile-defaults.selfcheck.ts",
   "src/features/mypage/education/applications/lib/student-roster-upload-policy.selfcheck.ts",
@@ -95,5 +96,7 @@
   "src/features/mypage/education/settlements/lib/gemini-settlement-status.selfcheck.ts",
   "src/features/mypage/education/applications/lib/ujat-volunteer-application-content-from-answers.selfcheck.ts",
   "src/features/mypage/education/notices/lib/format.selfcheck.ts",
-  "src/features/mypage/education/applications/lib/volunteer-application-extras-from-answers.selfcheck.ts"
+  "src/features/mypage/education/applications/lib/volunteer-application-extras-from-answers.selfcheck.ts",
+  "src/features/talent-donation/lib/talent-apply-input-rules.selfcheck.ts",
+  "src/features/talent-donation/lib/talent-attachment-fields.selfcheck.ts"
 ]

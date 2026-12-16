@@ -21,18 +21,21 @@ export function FooterSortableTable<T extends RowWithId>({
   rows,
   columns,
   loading,
+  disabled = false,
   className,
   onRowsReorder,
 }: {
   rows: T[]
   columns: ColumnsType<T>
   loading?: boolean
+  disabled?: boolean
   className?: string
   onRowsReorder: (reorderedRows: T[]) => void
 }) {
   const { items, rowIds, dndContextProps } = useAdminTableDndReorder({
     rows,
     onRowsReorder,
+    disabled,
   })
 
   const tableClass = [
@@ -45,7 +48,7 @@ export function FooterSortableTable<T extends RowWithId>({
     .join(' ')
 
   return (
-    <AdminSortableDndShell rowIds={rowIds} dndContextProps={dndContextProps}>
+    <AdminSortableDndShell rowIds={rowIds} dndContextProps={dndContextProps} dragDisabled={disabled}>
       <CmsDataTable<T>
         className={tableClass}
         rowKey="id"

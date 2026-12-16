@@ -17,12 +17,25 @@ export type PublicTalentInterview = {
   subText?: string
   buttonLabel?: string
   linkedStoryId?: string | number | null
+  thumbnailUrl?: string | null
 }
 
 export type PublicTalentIntroResponse = {
   banner?: PublicTalentBanner
   howItems?: PublicTalentHowItem[]
   interviews?: PublicTalentInterview[]
+}
+
+export type UploadedTalentAttachment = {
+  assetId: number
+  uploadToken: string
+}
+
+export type TalentAttachmentRequestFields = {
+  attachmentAssetId?: number
+  attachmentUploadToken?: string
+  attachmentAssetIds?: number[]
+  attachmentUploadTokens?: string[]
 }
 
 export type PublicTalentApplicationCreateRequest = {
@@ -42,7 +55,9 @@ export type PublicTalentApplicationCreateRequest = {
   jaParticipation: 'yes' | 'no'
   privacyAgreed: true
   attachmentAssetId?: number
+  attachmentUploadToken?: string
   attachmentAssetIds?: number[]
+  attachmentUploadTokens?: string[]
 }
 
 export type PublicTalentApplicationCreateResponse = {

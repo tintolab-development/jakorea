@@ -7,9 +7,10 @@ import {
   STORIES_SECTION_EYEBROW,
   type MethodCardContent,
   type MethodCardId,
-  type StoryContent,
 } from '../lib/constants'
-import { STORY_IMAGE_URLS } from '../lib/content-images'
+import defaultThumbnailUrl from '@/features/impact-story/image/illustration/card-default.png'
+import { useRemoteThumbnailUrl } from '@/shared/hooks'
+import type { TalentStoryView } from '../lib/overlay'
 import styles from './method-section.module.css'
 
 const METHOD_SURFACE_CLASS: Record<MethodCardId, string> = {
@@ -49,10 +50,14 @@ function StoryBlock({
   story,
   href,
 }: {
-  story: StoryContent
+  story: TalentStoryView
   href: string | null
 }) {
-  const imageUrl = STORY_IMAGE_URLS[story.id]
+  const remoteThumbnailUrl = useRemoteThumbnailUrl(story.thumbnailUrl?.trim() || undefined, {
+    treatLegacyCardSizeAsPlaceholder: false,
+    treatLoadErrorAsMissing: true,
+  })
+  const imageUrl = remoteThumbnailUrl ?? defaultThumbnailUrl
   const layoutClass =
     story.layout === 'mediaFirst' ? styles.storyMediaFirst : styles.storyTextFirst
 
