@@ -47,6 +47,7 @@ import { handleError } from '@/shared/utils/error-handler'
 import {
   applyLoginFieldErrors,
   clearLoginFieldErrors,
+  isLoginCredentialMismatchError,
 } from '@/features/auth/lib/login-field-errors'
 import { AuthLogoLink } from '@/features/auth/ui/auth-logo-link'
 import './login-page.css'
@@ -219,7 +220,9 @@ export function LoginPage() {
         return
       }
 
-      recordFailure()
+      if (isLoginCredentialMismatchError(loginError)) {
+        recordFailure()
+      }
       clearError()
       applyLoginFieldErrors(form, loginError)
       handleError(loginError, { context: 'loginPage.submitLogin' })
