@@ -73,6 +73,37 @@ export function filterEditableTermsAgreementsForBasicInfoPatch(
   return filtered.length > 0 ? filtered : undefined
 }
 
+/**
+ * 회원 상세 PATCH — 이번 수정 세션에서 바뀐 선택 동의만 남긴다 (BE 회신 2026-12-17).
+ * 서버는 보낸 항목만 다시 기록한다: 손대지 않은 동의를 보내면 동의 일시가 새로 찍히고,
+ * 손대지 않은 미동의를 보내면 「동의 철회」로 기록된다.
+ * - 동의/미동의가 바뀐 항목
+ * - 상태는 같아도 동의서를 새로 작성한 항목(`rewrittenTermsType`)
+ * 수정 진입 시점 목록(`initialRows`)이 없으면 기존처럼 그대로 둔다.
+ */
+export function pickChangedTermsAgreementsForBasicInfoPatch(
+  rows: TermsAgreementRequest[] | undefined,
+  initialRows: TermsAgreementRequest[] | undefined,
+  rewrittenTermsType: (termsType: string) => boolean = () => false
+): TermsAgreementRequest[] | undefined {
+  if (!rows?.length) return undefined
+  if (initialRows == null) return rows
+  const initialAgreedByType = new Map<string, boolean>()
+  for (const row of initialRows) {
+    const key = normalizeTermsTypeAliasGroup(row.termsType ?? '')
+    if (key) initialAgreedByType.set(key, row.agreed === true)
+  }
+  const changed = rows.filter(row => {
+    const termsType = row.termsType ?? ''
+    const key = normalizeTermsTypeAliasGroup(termsType)
+    const initialAgreed = initialAgreedByType.get(key)
+    if (initialAgreed === undefined) return true
+    if (initialAgreed !== (row.agreed === true)) return true
+    return row.agreed === true && rewrittenTermsType(termsType)
+  })
+  return changed.length > 0 ? changed : undefined
+}
+
 /** 관리자 회원 상세 PATCH — 필수 + 마케팅 제외 */
 export function filterEditableTermsAgreementsForAdminAccountBasicInfoPatch(
   rows: TermsAgreementRequest[] | undefined

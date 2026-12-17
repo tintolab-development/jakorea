@@ -64,6 +64,17 @@ function snapshotByTermsType<T>(
   return undefined
 }
 
+/** 이번 수정 세션에서 해당 동의서(작성본·성범죄 원본)를 새로 작성했는지 */
+export function hasConsentWriteSnapshotForTermsType(
+  snapshots: MemberRegisterConsentWriteSnapshots | undefined,
+  termsType: string
+): boolean {
+  return (
+    snapshotByTermsType(snapshots?.agreementByFieldKey, termsType) != null ||
+    snapshotByTermsType(snapshots?.crimeByFieldKey, termsType) != null
+  )
+}
+
 function trimText(value: string | undefined): string | undefined {
   const trimmed = value?.trim()
   return trimmed ? trimmed : undefined
