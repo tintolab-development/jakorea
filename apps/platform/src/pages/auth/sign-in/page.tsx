@@ -18,7 +18,7 @@ import {
   expiresAtFromExpiresInSeconds,
   isLoginInvalidCredentialsApiError,
   isLoginNetworkError,
-  LOGIN_INVALID_CREDENTIALS_FIELD_MESSAGES,
+  LOGIN_INVALID_CREDENTIALS_ALERT_COPY,
   readLoginApiServerMessage,
   resolveLoginApiFailureAlert,
   usePortalLoginMutation,
@@ -83,6 +83,8 @@ export function SignInPage() {
   const [password, setPassword] = useState('')
   const [emailError, setEmailError] = useState<string | null>(null)
   const [passwordError, setPasswordError] = useState<string | null>(null)
+  /** 이메일·비밀번호 불일치 — 두 칸 오류 테두리만(문구 없음), 안내는 팝업 */
+  const [isCredentialsMismatch, setIsCredentialsMismatch] = useState(false)
   const [formError, setFormError] = useState<string | null>(() => {
     const socialError = searchParams.get('socialError')
     if (!socialError) return null
@@ -108,9 +110,9 @@ export function SignInPage() {
     if (emailError) {
       setEmailError(null)
     }
-    // 불일치 안내는 두 칸 한 쌍 — 한쪽을 고치면 함께 지운다
-    if (passwordError === LOGIN_INVALID_CREDENTIALS_FIELD_MESSAGES.password) {
-      setPasswordError(null)
+    // 불일치 테두리는 두 칸 한 쌍 — 한쪽을 고치면 함께 지운다
+    if (isCredentialsMismatch) {
+      setIsCredentialsMismatch(false)
     }
     if (formError) {
       setFormError(null)
@@ -198,10 +200,10 @@ export function SignInPage() {
         setErrorAlert(PLATFORM_ALERT_COPY.rateLimited)
         return
       }
-      // 시안 14474-43444 — 불일치는 하단 통합 문구 대신 두 칸 아래에 각각 안내 (BE가 어느 칸인지 구분하지 않음)
+      // 불일치는 두 칸 오류 테두리 + 팝업 (BE가 어느 칸인지 구분하지 않음)
       if (isLoginInvalidCredentialsApiError(error)) {
-        setEmailError(LOGIN_INVALID_CREDENTIALS_FIELD_MESSAGES.email)
-        setPasswordError(LOGIN_INVALID_CREDENTIALS_FIELD_MESSAGES.password)
+        setIsCredentialsMismatch(true)
+        setErrorAlert(LOGIN_INVALID_CREDENTIALS_ALERT_COPY)
         return
       }
       // 서버 업무 메시지(승인 대기 등)는 하단 문구, 그 밖의 실패는 시안 「처리 실패」 팝업
@@ -291,7 +293,7 @@ export function SignInPage() {
             required
             value={email}
             onValueChange={handleEmailChange}
-            error={Boolean(emailError)}
+            error={Boolean(emailError) || isCredentialsMismatch}
             message={emailError ?? undefined}
             messageStatus="error"
             disabled={isSubmitting}
@@ -307,10 +309,10 @@ export function SignInPage() {
             onValueChange={next => {
               setPassword(next)
               if (passwordError) setPasswordError(null)
-              if (emailError === LOGIN_INVALID_CREDENTIALS_FIELD_MESSAGES.email) setEmailError(null)
+              if (isCredentialsMismatch) setIsCredentialsMismatch(false)
               if (formError) setFormError(null)
             }}
-            error={Boolean(passwordError)}
+            error={Boolean(passwordError) || isCredentialsMismatch}
             message={passwordError ?? undefined}
             messageStatus="error"
             disabled={isSubmitting}

@@ -35,7 +35,7 @@ export {
   getLoginApiErrorMessage,
   isLoginInvalidCredentialsApiError,
   isLoginNetworkError,
-  LOGIN_INVALID_CREDENTIALS_FIELD_MESSAGES,
+  LOGIN_INVALID_CREDENTIALS_ALERT_COPY,
   isPasswordRecentlyUsedApiError,
   readLoginApiServerMessage,
   resolveLoginApiFailureAlert,
