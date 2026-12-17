@@ -91,7 +91,14 @@ import {
   peekRegistrationProgramDraftPayload,
   syncRegistrationProgramDraftSession,
 } from '@/features/program/general/lib/registration-wizard-draft-session'
-import { overlayRecordToInterviewConfig } from '@/features/program/ujat/lib/recruitment-typed-contract'
+import { replaceRecruitTypedInterviewRecordForControl } from '@/features/program/shared/lib/recruit-typed-interview-record-bridge'
+import {
+  dropBlankInterviewExceptions,
+  interviewConfigToLegacyOverlayRecord,
+  overlayRecordToInterviewConfig,
+  parseRecruitmentInterviewConfig,
+  resolveUjatRecruitmentEditInterviewConfig,
+} from '@/features/program/ujat/lib/recruitment-typed-contract'
 import {
   peekActiveUjatRecruitInstitutionOverlayRecord,
   peekActiveUjatRecruitVolunteerOverlayRecord,
@@ -517,6 +524,26 @@ export function useUjatProgramRegistrationFlow(
       .then(saved => {
         if (cancelled) return
         typedRecruitmentDraftHydratedRef.current = true
+        // 예전 초안에 남은 날짜·슬롯 없는 예외 일정은 화면에 보이지 않아 지울 수 없는데 검증을 막는다.
+        const resetVolunteer = (
+          form: typeof volunteerH1RecruitmentForm,
+          values: ProgramDetailEditFormValues
+        ) => {
+          const half = form === volunteerH1RecruitmentForm ? 'h1' : 'h2'
+          const volunteerInterviewConfig = dropBlankInterviewExceptions(
+            values.volunteerInterviewConfig
+          )
+          form.reset({ ...values, volunteerInterviewConfig })
+          // 복원보다 먼저 열린 면접 편집기는 복원 전 값을 들고 있다가 닫힐 때 RHF를 덮는다.
+          // 그 편집기의 브리지를 복원값으로 맞춰, 화면·검증·되돌려 쓰기가 모두 복원값을 쓰게 한다.
+          replaceRecruitTypedInterviewRecordForControl(
+            form.control,
+            interviewConfigToLegacyOverlayRecord(
+              parseRecruitmentInterviewConfig(volunteerInterviewConfig),
+              ujatVolunteerRecruitInterviewNamespace(half)
+            )
+          )
+        }
         const savedForms = saved?.settingsJson as
           | {
               recruitments?: unknown
@@ -531,8 +558,8 @@ export function useUjatProgramRegistrationFlow(
           savedForms.volunteerH2 != null
         ) {
           institutionRecruitmentForm.reset(savedForms.institution)
-          volunteerH1RecruitmentForm.reset(savedForms.volunteerH1)
-          volunteerH2RecruitmentForm.reset(savedForms.volunteerH2)
+          resetVolunteer(volunteerH1RecruitmentForm, savedForms.volunteerH1)
+          resetVolunteer(volunteerH2RecruitmentForm, savedForms.volunteerH2)
           setWizardDraftRevision(value => value + 1)
           return
         }
@@ -552,10 +579,12 @@ export function useUjatProgramRegistrationFlow(
           institutionRecruitmentForm.reset(
             mapUjatRegistrationRecruitmentFormValues(snapshot, 'institution')
           )
-          volunteerH1RecruitmentForm.reset(
+          resetVolunteer(
+            volunteerH1RecruitmentForm,
             mapUjatRegistrationRecruitmentFormValues(snapshot, 'volunteer_h1')
           )
-          volunteerH2RecruitmentForm.reset(
+          resetVolunteer(
+            volunteerH2RecruitmentForm,
             mapUjatRegistrationRecruitmentFormValues(snapshot, 'volunteer_h2')
           )
           setWizardDraftRevision(value => value + 1)
@@ -572,10 +601,10 @@ export function useUjatProgramRegistrationFlow(
           institutionRecruitmentForm.reset(values.institution as ProgramDetailEditFormValues)
         }
         if (!volunteerH1RecruitmentForm.formState.isDirty && values.volunteerH1 != null) {
-          volunteerH1RecruitmentForm.reset(values.volunteerH1 as ProgramDetailEditFormValues)
+          resetVolunteer(volunteerH1RecruitmentForm, values.volunteerH1 as ProgramDetailEditFormValues)
         }
         if (!volunteerH2RecruitmentForm.formState.isDirty && values.volunteerH2 != null) {
-          volunteerH2RecruitmentForm.reset(values.volunteerH2 as ProgramDetailEditFormValues)
+          resetVolunteer(volunteerH2RecruitmentForm, values.volunteerH2 as ProgramDetailEditFormValues)
         }
       })
       .catch(error => {
@@ -742,10 +771,29 @@ export function useUjatProgramRegistrationFlow(
         }
       }
       if (validationTarget === 'recruitment') {
+        // 면접 일정 편집기는 화면을 떠날 때만 브리지 값을 RHF로 넘긴다. 지금 보이는 반기는
+        // 브리지 값을 합쳐 검증해야 방금 고른 면접 시간이 미입력으로 잡히지 않는다(상세 모달과 같은 방식).
+        const visibleHalf = volunteerHalfFromRegistrationStep(activeStep)
+        const withLiveInterview = <T extends { volunteerInterviewConfig?: unknown }>(
+          half: 'h1' | 'h2',
+          values: T
+        ): T =>
+          half === visibleHalf
+            ? {
+                ...values,
+                volunteerInterviewConfig: parseRecruitmentInterviewConfig(
+                  resolveUjatRecruitmentEditInterviewConfig(
+                    values.volunteerInterviewConfig,
+                    half,
+                    getRecruitTypedInterviewRecord()
+                  )
+                ),
+              }
+            : values
         const typedRecruitment = {
           institution: institutionRecruitmentForm.getValues(),
-          volunteerH1: volunteerH1RecruitmentForm.getValues(),
-          volunteerH2: volunteerH2RecruitmentForm.getValues(),
+          volunteerH1: withLiveInterview('h1', volunteerH1RecruitmentForm.getValues()),
+          volunteerH2: withLiveInterview('h2', volunteerH2RecruitmentForm.getValues()),
         }
         const recruitIncompleteKeys = listIncompleteUjatProgramRecruitmentTypedRequiredFields(
           typedRecruitment

@@ -23,6 +23,7 @@ import {
 import {
   getRecruitTypedInterviewRecord,
   patchRecruitTypedInterviewBridgeRecord,
+  removeRecruitTypedInterviewBridgeKeys,
   subscribeRecruitTypedInterviewBridge,
 } from '@/features/program/shared/lib/recruit-typed-interview-record-bridge'
 import {
@@ -234,6 +235,11 @@ export function removeVolunteerInterviewExceptionBlock(args: {
   blockKey: number
 }): void {
   const prefix = exceptionBlockKeyPrefix(args.store, args.namespace, args.blockKey)
+  // 활성 UJAT 모집 편집은 typed 브리지가 live 레코드다. 브리지에서 지우지 않으면 삭제한 블록 id가 남아
+  // 모두 삭제 뒤 다시 추가할 때 지운 예외 일정이 전부 되살아난다. 쓰기(patch)와 같이 브리지에서 끝낸다.
+  if (args.store === 'recruit' && removeRecruitTypedInterviewBridgeKeys(key => key.startsWith(prefix))) {
+    return
+  }
   const record = liveInterviewRecord(args.store)
   const next: Record<string, unknown> = {}
   let changed = false
