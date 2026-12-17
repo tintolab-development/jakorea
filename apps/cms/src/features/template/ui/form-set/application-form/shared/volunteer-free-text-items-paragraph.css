@@ -30,10 +30,10 @@
   color: var(--main-BK, #3d3d3d);
   text-align: center;
   font-family: Pretendard;
-  font-size: 16px;
+  font-size: 14px;
   font-style: normal;
   font-weight: 700;
-  line-height: 140%; /* 22.4px */
+  line-height: 140%; /* 19.6px */
 }
 
 .volunteer-free-text-items__card-hint {
