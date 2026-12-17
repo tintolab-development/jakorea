@@ -265,7 +265,11 @@ export function mapCreateUserRequestToPreRegisterInstructor(
   }
 
   if (request.instructorCmsProfile) {
-    body.profile = toApiInstructorCmsProfile(request.instructorCmsProfile)
+    // JA 등급 직접 입력 금지(INSTRUCTOR_JA_GRADE_REQUIRES_EVALUATION_WORKFLOW) — 등급은 jaEvaluation으로 서버가 산정
+    const { defaultJaGrade: _omitDefaultJaGrade, ...profileWithoutJa } = toApiInstructorCmsProfile(
+      request.instructorCmsProfile
+    )
+    body.profile = profileWithoutJa
     const schoolSelection = request.instructorCmsProfile.affiliation.schoolSelection
     if (schoolSelection) body.schoolSelection = schoolSelection
     const legacy = buildLegacyFlatFieldsFromCmsProfile(request.instructorCmsProfile)
