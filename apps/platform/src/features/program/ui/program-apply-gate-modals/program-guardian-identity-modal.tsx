@@ -1,8 +1,4 @@
 import { useId } from 'react'
-import {
-  IDENTITY_MODULE_IDLE_DESCRIPTION,
-  IDENTITY_MODULE_IDLE_TITLE,
-} from '@jakorea/domain/shared/identity-module-copy'
 import { PFButton, PFModal, PFText } from '@/shared/ui'
 import { PROGRAM_GUARDIAN_IDENTITY_COPY } from '../../lib/program-minor-portrait-copy'
 import styles from './program-guardian-identity-modal.module.css'
@@ -53,18 +49,11 @@ export function ProgramGuardianIdentityModal({
           >
             {copy.description}
           </PFText>
-          <div className={styles.identityModule}>
-            <PFText as="p" typo="bd-sm-rg" color="neutral-warm-500">
-              {IDENTITY_MODULE_IDLE_TITLE}
-              <br />
-              {IDENTITY_MODULE_IDLE_DESCRIPTION}
+          {errorMessage ? (
+            <PFText as="p" typo="bd-sm-md" color="error" className={styles.errorMessage}>
+              {errorMessage}
             </PFText>
-            {errorMessage ? (
-              <PFText as="p" typo="bd-sm-md" color="error">
-                {errorMessage}
-              </PFText>
-            ) : null}
-          </div>
+          ) : null}
         </div>
         <div className={styles.actions}>
           <PFButton type="button" variant="primary" size="xlarge" width="100%" onClick={onVerify}>

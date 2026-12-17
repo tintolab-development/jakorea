@@ -1,7 +1,3 @@
-import {
-  IDENTITY_MODULE_IDLE_DESCRIPTION,
-  IDENTITY_MODULE_IDLE_TITLE,
-} from '@jakorea/domain/shared/identity-module-copy'
 import type { UseSignUpReturn } from '@/features/auth/sign-up'
 import { PLATFORM_ALERT_COPY } from '@/shared/lib/platform-alert-copy'
 import { PFAlertModal, PFButton, PFText } from '@/shared/ui'
@@ -39,20 +35,11 @@ export function IdentityStep({ signUp }: IdentityStepProps) {
           </PFButton>
         }
       >
-        <div className={styles.stepContent}>
-          <div className={styles.identityModule}>
-            <PFText as="p" typo="bd-sm-rg" color="neutral-warm-500">
-              {IDENTITY_MODULE_IDLE_TITLE}
-              <br />
-              {IDENTITY_MODULE_IDLE_DESCRIPTION}
-            </PFText>
-            {identity.errorMessage && !identity.isProfileMismatch ? (
-              <PFText as="p" typo="bd-sm-md" color="error" className={styles.stepMessage}>
-                {identity.errorMessage}
-              </PFText>
-            ) : null}
-          </div>
-        </div>
+        {identity.errorMessage && !identity.isProfileMismatch ? (
+          <PFText as="p" typo="bd-sm-md" color="error" className={styles.stepMessage}>
+            {identity.errorMessage}
+          </PFText>
+        ) : null}
       </SignUpStepLayout>
       {/* 생년월일·성별 불일치 — 인증 실패 팝업 (Figma 2761-76846) */}
       <PFAlertModal
