@@ -2,6 +2,7 @@
  * 회원 상세 — 프로그램 수강 이력 / 봉사 프로그램 참여 이력
  */
 
+import { formatApplicantGradeLabel } from '@/features/program/general/api/adapters/general-applications-adapters'
 import { NO_SELECTION_ALERT } from '@/shared/constants/no-selection-alert'
 import { CmsDataTable } from '@/shared/ui/cms-data-table'
 import {
@@ -139,10 +140,11 @@ function businessAreaFromRecord(record: Application): string {
   return '-'
 }
 
+/** 교육 학년 — 프로그램 상세 > 참여 기관 목록과 같은 표기(`3` → `3학년`, `3~6학년`·`3, 5`는 그대로) */
 function educationGradeFromRecord(record: Application): string {
   const raw = record.customFields?.educationGrade
-  if (typeof raw === 'string' && raw.trim()) return raw.trim()
-  return '-'
+  if (typeof raw !== 'string') return '-'
+  return formatApplicantGradeLabel(raw) || '-'
 }
 
 /** 이력 삭제 모달 — 수강 이력 테이블만 「프로그램 수강 이력」 문구 분기 */
