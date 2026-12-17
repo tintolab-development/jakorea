@@ -274,7 +274,8 @@ export function AdminRegisterModal({
             type="submit"
             form={FORM_ID}
             loading={loading}
-            disabled={loading} >
+            disabled={loading}
+          >
             신규 등록
           </CmsButton>
         </>
@@ -323,7 +324,7 @@ export function AdminRegisterModal({
                     <DetailInfoForm.InputsSeparator />
                     <Form.Item
                       name="birthDate"
-                      style={FORM_ITEM_STYLE}
+                      style={{ ...FORM_ITEM_STYLE, width: 200 }}
                       trigger="onValueChange"
                       getValueFromEvent={(value: string) => value}
                     >
@@ -331,7 +332,7 @@ export function AdminRegisterModal({
                         placeholder="생년월일 8자리"
                         maxLength={10}
                         inputSize="small"
-                        width={200}
+                        width="100%"
                       />
                     </Form.Item>
                   </span>
