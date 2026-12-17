@@ -160,6 +160,7 @@ import {
 } from '@/features/user/api/member-program-history-ids'
 import type { CertificateIssueReasonValue } from '@/features/user/detail/ui/modal/certificate-bulk-issue-reason-modal'
 import { useCmsAlert } from '@/shared/ui/cms-alert-modal-provider'
+import { showUpdateCompletedAlert } from '@/shared/ui/show-update-completed-alert'
 import { updateTeacherMemberEmploymentStatusAndRefresh } from '@/features/user/api/update-teacher-member-employment-status'
 import { invalidateMemberDetailHistoryQueries } from '@/features/user/api/invalidate-member-detail-history-queries'
 import { isMembersRemoteEnabled } from '@/features/user/api/member-remote-capabilities'
@@ -1343,6 +1344,7 @@ export function useUserDetailController({
           setBasicInfoDraft(null)
           endPersonalInfoReveal()
           onMemberBasicInfoSaved?.(cleared, { skipListInvalidate: true })
+          showUpdateCompletedAlert()
           return
         }
         // 등록 API 재호출 시 서버가 같은 건을 덮어쓴다 (조회·PATCH 분기 없음)
@@ -1372,6 +1374,7 @@ export function useUserDetailController({
         setBasicInfoDraft(null)
         endPersonalInfoReveal()
         onMemberBasicInfoSaved?.(merged, { skipListInvalidate: true })
+        showUpdateCompletedAlert()
         return
       }
 
@@ -1541,6 +1544,7 @@ export function useUserDetailController({
         merged,
         skipListInvalidate ? { skipListInvalidate: true } : undefined
       )
+      showUpdateCompletedAlert()
     } catch (error) {
       // 관리자 계정 이메일 변경 실패(중복·형식·변경 불가)는 알럿 대신 이메일 입력란에 서버 문구를 표시한다.
       const emailFieldMessage =
