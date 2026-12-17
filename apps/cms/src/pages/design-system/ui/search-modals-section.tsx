@@ -83,8 +83,9 @@ export function SearchModalsSection() {
       </DsDemo>
 
       <p className="ds-note">
-        강사 학력의 대학(2·3/4년제) 입력은 <code>UniversitySearch</code>(학교유형 <code>sch1</code>
-        필터)를 별도로 사용합니다.
+        대학교·전문대학만 검색할 때(강사 학력 대학·대학원, UJAT 봉사자 대학교)도 같은{' '}
+        <code>SchoolSearch</code>에 <code>allowedSchoolLevels=SCHOOL_SEARCH_HIGHER_ED_LEVELS</code>를
+        넘겨 사용합니다.
       </p>
     </DsSection>
   )

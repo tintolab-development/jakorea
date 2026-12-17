@@ -163,19 +163,18 @@ export { CmsInputSearch } from './cms-input-search'
 export type { CmsInputSearchProps } from './cms-input-search'
 export { AddressSearch } from './address-search'
 export type { AddressSearchProps } from './address-search'
-export { SchoolSearch, SCHOOL_LEVEL_OPTIONS, SCHOOL_SEARCH_NEIS_LEVELS } from './school-search'
+export {
+  SchoolSearch,
+  SCHOOL_LEVEL_OPTIONS,
+  SCHOOL_SEARCH_HIGHER_ED_LEVELS,
+  SCHOOL_SEARCH_NEIS_LEVELS,
+} from './school-search'
 export type {
   SchoolSearchProps,
   SchoolSearchSelection,
   SchoolSearchSelectMeta,
   SchoolLevel,
 } from './school-search'
-export { UniversitySearch } from './university-search'
-export type {
-  UniversitySearchProps,
-  UniversitySearchSelection,
-  UniversitySearchSelectMeta,
-} from './university-search'
 export { CmsCompactPagination } from './cms-compact-pagination'
 export type { CmsCompactPaginationProps, CmsCompactPaginationVariant } from './cms-compact-pagination'
 export type { CmsControlSize } from './cms-control-size'
