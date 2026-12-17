@@ -186,7 +186,8 @@ function ConsentDocumentFieldEdit({
   )
 }
 
-export type InstructorProfileFormLayoutVariant = 'register' | 'detailEdit'
+/** resumeEdit — 강사 상세 수정에서 학력·경력·JA 활동·자격·수상·자유 작성만 (기본 정보·등급·약관 제외) */
+export type InstructorProfileFormLayoutVariant = 'register' | 'detailEdit' | 'resumeEdit'
 
 export interface InstructorProfileFormBodyProps {
   form: FormInstance<InstructorProfileFormValues>
@@ -244,6 +245,7 @@ export function InstructorProfileFormBody({
   className,
 }: InstructorProfileFormBodyProps) {
   const isDetailEdit = layoutVariant === 'detailEdit'
+  const isResumeEdit = layoutVariant === 'resumeEdit'
   /** 시안(8288:257987) 신규 등록 — 성명·생년월일·연락처·이메일·강사 경력 입력창 200 고정. 상세 수정은 기존 fill 유지 */
   const textInputWidth = isDetailEdit ? '100%' : 200
   const consentSurface = isDetailEdit ? 'cmsDetailEdit' : 'cmsRegister'
@@ -703,7 +705,7 @@ export function InstructorProfileFormBody({
   return (
     <>
       <div className={className ?? 'instructor-register-modal__stack'}>
-        {isDetailEdit ? (
+        {isResumeEdit ? null : isDetailEdit ? (
           <div className="instructor-register-modal__basic-info-split">
             <DetailInfoForm
               title="기본 정보"
@@ -739,7 +741,8 @@ export function InstructorProfileFormBody({
 
         {formLayout.showInstructorGradeSection &&
         showInstructorApplicationSections &&
-        !isDetailEdit ? (
+        !isDetailEdit &&
+        !isResumeEdit ? (
           <DetailInfoForm
             title="강사 등급"
             mode="edit"
@@ -780,7 +783,7 @@ export function InstructorProfileFormBody({
           </DetailInfoForm>
         ) : null}
 
-        {!isDetailEdit ? (
+        {!isDetailEdit && !isResumeEdit ? (
           <DetailInfoForm
             title={formLayout.consent.title}
             mode="edit"
@@ -1165,7 +1168,7 @@ export function InstructorProfileFormBody({
               items={INSTRUCTOR_FREE_WRITE_ITEMS}
               rows={3}
               placeholder={INSTRUCTOR_FORM_PLACEHOLDERS.freeWrite}
-              className={isDetailEdit ? 'detail-info-form--gap-bottom' : undefined}
+              className={isDetailEdit || isResumeEdit ? 'detail-info-form--gap-bottom' : undefined}
             />
           </>
         ) : null}

@@ -16,6 +16,7 @@ import {
   CONSENT_ROWS_PERMISSION_INSTRUCTOR,
 } from '@/features/user/detail/ui/user-consent-agreement-section'
 import { InstructorResumeDetailForms } from '@/features/user/detail/ui/instructor-resume-detail-forms'
+import { InstructorResumeEditForms } from '@/features/user/detail/ui/instructor-resume-edit-forms'
 import { SchoolAffiliatedTeachersSection } from '@/features/user/detail/ui/school-affiliated-teachers-section'
 import { UserDetailAdminCommentSection } from './user-detail-admin-comment-section'
 import type { AdminProvisionedMemberBasicInfoDraft } from '@/features/user/detail/lib/admin-provisioned-member-basic-info-draft'
@@ -166,7 +167,8 @@ export function UserDetailFullpageBasicTabContent({
         : consentPreset === 'school_teacher' || consentPreset === 'instructor_dual'
           ? INDIVIDUAL_CONSENT_CAPTION
           : /* 강사 상세(4427:53835, 관리자 등록 강사): 서면 동의 처리 안내 — 그 외는 기본 안내 유지 */
-            consentPreset === 'instructor_only' && shouldShowAdminRegisteredMemberDetailCaption(user)
+            consentPreset === 'instructor_only' &&
+              shouldShowAdminRegisteredMemberDetailCaption(user)
             ? INDIVIDUAL_ADMIN_REGISTERED_CONSENT_CAPTION
             : undefined
   const consentViewVariant =
@@ -206,12 +208,12 @@ export function UserDetailFullpageBasicTabContent({
     Boolean(user.termsAgreements?.length)
   const consentLoading = Boolean(
     membersRemote &&
-      shouldLoadMemberCurrentConsents &&
-      !consentSummariesError &&
-      !hasInstructorPermissionConsentFallback &&
-      consentSummariesQuery.data === undefined &&
-      (consentSummariesQuery.isFetching ||
-        (consentSummariesQuery.isPending && consentSummariesQuery.fetchStatus !== 'idle'))
+    shouldLoadMemberCurrentConsents &&
+    !consentSummariesError &&
+    !hasInstructorPermissionConsentFallback &&
+    consentSummariesQuery.data === undefined &&
+    (consentSummariesQuery.isFetching ||
+      (consentSummariesQuery.isPending && consentSummariesQuery.fetchStatus !== 'idle'))
   )
 
   const { data: commentsData } = useMemberCommentsQuery(
@@ -411,7 +413,12 @@ export function UserDetailFullpageBasicTabContent({
       })
     }
 
-    if (!shouldLoadMemberCurrentConsents || consentLoading || consentSummariesError || !hasSummaries) {
+    if (
+      !shouldLoadMemberCurrentConsents ||
+      consentLoading ||
+      consentSummariesError ||
+      !hasSummaries
+    ) {
       return applyMemberConsentToSchema(baseSchema, {})
     }
 
@@ -436,6 +443,13 @@ export function UserDetailFullpageBasicTabContent({
   ])
 
   const isInstructorPermissionDetail = mode === 'permission' && permissionRole === 'instructor'
+  /** 강사 전체 프로필 수정 — 학력·경력·JA 활동·자격·수상·자유 작성도 입력 화면으로 (강사비 등급만 수정하는 범위는 제외) */
+  const instructorResumeEditing = Boolean(
+    memberInfoEditing &&
+    memberInfoEditScope === 'profile' &&
+    user.role === 'INSTRUCTOR' &&
+    !isInstructorPermissionDetail
+  )
 
   /** 개인·관리자·강사/교사 상세 — 프로필 수정 시 선택 동의 편집 (필수 항목은 라디오 disabled) */
   const memberConsentEditing = Boolean(
@@ -528,12 +542,8 @@ export function UserDetailFullpageBasicTabContent({
         onMemberInfoDraftChange={onMemberInfoDraftChange}
         memberInfoDraftFlushRef={memberInfoDraftFlushRef}
         adminPermissionVariantPatching={adminPermissionVariantPatching}
-        onPatchAdminPermissionVariantFromDetailView={
-          onPatchAdminPermissionVariantFromDetailView
-        }
-        adminMemberProfileFieldsEditableWhenEditing={
-          adminMemberProfileFieldsEditableWhenEditing
-        }
+        onPatchAdminPermissionVariantFromDetailView={onPatchAdminPermissionVariantFromDetailView}
+        adminMemberProfileFieldsEditableWhenEditing={adminMemberProfileFieldsEditableWhenEditing}
         onPermissionResendNotification={onPermissionResendNotification}
         onOpenJaGradeEvaluation={onOpenJaGradeEvaluation}
         scheduleChangeCount={scheduleChangeCount}
@@ -554,9 +564,7 @@ export function UserDetailFullpageBasicTabContent({
           editing={memberConsentEditing}
           draftTermsAgreements={memberInfoDraft?.termsAgreements}
           consentWriteSnapshots={memberInfoDraft?.consentWriteSnapshots}
-          onEditableConsentChange={
-            memberConsentEditing ? handleEditableConsentChange : undefined
-          }
+          onEditableConsentChange={memberConsentEditing ? handleEditableConsentChange : undefined}
           onConsentAgreementSnapshotSave={
             memberConsentEditing ? handleConsentAgreementSnapshotSave : undefined
           }
@@ -568,7 +576,18 @@ export function UserDetailFullpageBasicTabContent({
           memberUser={user}
         />
       ) : null}
-      {instructorResumeApplicantRow ? (
+      {instructorResumeApplicantRow &&
+      instructorResumeEditing &&
+      memberInfoDraft &&
+      onMemberInfoDraftChange ? (
+        <InstructorResumeEditForms
+          user={user}
+          instructor={instructorResumeApplicantRow}
+          memberInfoDraft={memberInfoDraft}
+          onMemberInfoDraftChange={onMemberInfoDraftChange}
+          draftFlushRef={memberInfoDraftFlushRef}
+        />
+      ) : instructorResumeApplicantRow ? (
         <InstructorResumeDetailForms
           instructor={instructorResumeApplicantRow}
           variant={
