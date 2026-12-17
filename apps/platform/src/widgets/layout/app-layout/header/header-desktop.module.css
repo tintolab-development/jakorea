@@ -36,6 +36,12 @@
   border-bottom-color: transparent;
 }
 
+/* 시안에 GNB 하단 라인이 없는 페이지 (개인후원·기업후원·투명경영·공지사항 목록·오시는 길).
+   .headerNavOpen보다 앞에 둬 메가메뉴가 열리면 라인이 다시 보인다. */
+.headerNoBottomLine {
+  border-bottom-color: transparent;
+}
+
 /* headerTheme=inverse — active/indicator까지 흰색 */
 .headerOnDark {
   --header-active-color: var(--color-neutral-white);
@@ -54,7 +60,8 @@
   --header-indicator-color: var(--color-border-focus);
   --header-utility-color: var(--color-neutral-cool-600);
   --header-icon-color: var(--color-neutral-black);
-  border-bottom-color: transparent;
+  /* 시안: 메뉴 열림에서도 헤더 바 하단 라인을 보인다(inverse 헤더 포함). */
+  border-bottom-color: var(--color-border-default);
   background: var(--color-neutral-white);
 }
 
@@ -173,7 +180,8 @@
   align-items: center;
   gap: 10px;
   align-self: stretch;
-  padding-inline: 0;
+  /* 브라우저 기본 상하 padding(1px)을 지워야 표시 막대가 헤더 하단 라인을 덮는다(시안). */
+  padding: 0;
   border: 0;
   background: transparent;
   cursor: pointer;

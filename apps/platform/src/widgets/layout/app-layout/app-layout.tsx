@@ -25,12 +25,14 @@ type AppLayoutProps = {
   children: ReactNode
   layout?: LayoutVariant
   headerTheme?: HeaderTheme
+  hideHeaderBottomLine?: boolean
 }
 
 export function AppLayout({
   children,
   layout = 'default',
   headerTheme = 'default',
+  hideHeaderBottomLine = false,
 }: AppLayoutProps) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -118,6 +120,7 @@ export function AppLayout({
           transparent={transparentHeader}
           inverse={inverseHeader}
           onDarkSurface={headerTheme === 'inverse'}
+          hideBottomLine={hideHeaderBottomLine}
         />
       )}
       <main className={mainClassName} data-pf-main="true">

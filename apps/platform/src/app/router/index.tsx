@@ -128,15 +128,12 @@ export const router = createBrowserRouter([
     element: <AppLayoutRoute layout="hero" />,
     children: [
       { path: '/results', element: <ResultsPage /> },
-      { path: '/notices', element: <NoticesPage /> },
       { path: '/education/textbooks', element: <TextbooksPage /> },
       { path: EDUCATION_CAREER_PATH, element: <EducationCareerPage /> },
       { path: EDUCATION_FINANCE_PATH, element: <EducationFinancePage /> },
       { path: EDUCATION_ENTREPRENEURSHIP_PATH, element: <EducationEntrepreneurshipPage /> },
       { path: EDUCATION_DIGITAL_LITERACY_PATH, element: <EducationDigitalLiteracyPage /> },
       { path: '/about/people', element: <PeoplePage /> },
-      { path: '/about/directions', element: <DirectionsPage /> },
-      { path: '/about/transparency', element: <TransparencyPage /> },
       {
         path: '/about/transparency/annual-reports',
         element: <TransparencyReportsPage type="annual" />,
@@ -150,6 +147,15 @@ export const router = createBrowserRouter([
     ],
   },
   {
+    /* 시안에 GNB 하단 라인이 없는 히어로 페이지 */
+    element: <AppLayoutRoute layout="hero" hideHeaderBottomLine />,
+    children: [
+      { path: '/notices', element: <NoticesPage /> },
+      { path: '/about/directions', element: <DirectionsPage /> },
+      { path: '/about/transparency', element: <TransparencyPage /> },
+    ],
+  },
+  {
     /* 어두운 히어로 위 inverse Header — 페이지 pathname 분기 없이 theme만 선언 */
     element: <AppLayoutRoute layout="hero" headerTheme="inverse" />,
     children: [{ path: ABOUT_HISTORY_PATH, element: <HistoryPage /> }],
@@ -160,10 +166,16 @@ export const router = createBrowserRouter([
     children: [{ path: INTRODUCTION_PATH, element: <IntroductionPage /> }],
   },
   {
-    element: <AppLayoutRoute layout="support" />,
+    /* 개인후원·기업후원 — 시안에 GNB 하단 라인 없음 */
+    element: <AppLayoutRoute layout="support" hideHeaderBottomLine />,
     children: [
       { path: INDIVIDUAL_DONATION_PATH, element: <IndividualDonationPage /> },
       { path: CORPORATE_DONATION_PATH, element: <CorporateDonationPage /> },
+    ],
+  },
+  {
+    element: <AppLayoutRoute layout="support" />,
+    children: [
       { path: CORPORATE_DONATION_INQUIRY_PATH, element: <CorporateDonationInquiryPage /> },
       { path: TALENT_DONATION_PATH, element: <TalentDonationPage /> },
       { path: TALENT_DONATION_APPLY_PATH, element: <TalentDonationApplyPage /> },
