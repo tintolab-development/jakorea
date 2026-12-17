@@ -638,10 +638,11 @@
     width: 60%;
     height: 100%;
     overflow: hidden;
+    /* 시안 11001-136553 — 우측 패널 배경(연회색 곡선 도형). 좌측 패널 도형과 이어지도록 좌측 기준 */
     background-color: var(--color-neutral-white);
-    background-image:
-      radial-gradient(circle at 18% 22%, rgb(61 61 61 / 4%) 0%, transparent 42%),
-      radial-gradient(circle at 82% 78%, rgb(61 61 61 / 3.5%) 0%, transparent 48%);
+    background-image: url('../image/background/vision-mission-content-bg.svg');
+    background-position: left center;
+    background-size: cover;
     background-repeat: no-repeat;
     transform: translateX(100%);
     transition: transform 500ms ease-in-out;
