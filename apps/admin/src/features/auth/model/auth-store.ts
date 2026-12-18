@@ -60,6 +60,7 @@ import { adminMeQueryKeys } from '@/features/auth/api/admin-me-query-keys'
 import { systemInboxQueryKeys } from '@/features/system-inbox/api/query-keys'
 import { queryClient } from '@/shared/lib/query-client'
 import { bumpAuthGeneration } from '@/features/auth/lib/auth-generation'
+import { usePasswordExpiredNoticeStore } from '@/features/auth/password-expired/notice-store'
 import { confirmSessionEnded } from '@/features/auth/lib/session-ended-confirm'
 import {
   refreshAccessTokenSession,
@@ -392,6 +393,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
         expiresAt: tokenExpiresAtFromResponse(tokens),
       })
       set({ mfaState: verifiedMfaState })
+      usePasswordExpiredNoticeStore.getState().markFromLogin(tokens)
     },
 
     applyAuthSession: ({ user, token, expiresAt }) => {
@@ -420,6 +422,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
     logout: options => {
       // F5: 로그인 세대가 바뀌면 진행 중이던 이전 세션의 refresh 응답은 저장되지 않는다
       bumpAuthGeneration()
+      usePasswordExpiredNoticeStore.getState().dismiss()
       const skipRemote = options?.skipRemote === true
       const refreshToken =
         typeof window !== 'undefined' && window.localStorage
