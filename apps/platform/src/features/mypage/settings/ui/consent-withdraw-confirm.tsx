@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { PFButton, PFModal, PFText } from '@/shared/ui'
+import { PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS, PFButton, PFModal, PFText } from '@/shared/ui'
 import styles from './consent-withdraw-confirm.module.css'
 
 type ConsentWithdrawConfirmProps = {
@@ -58,7 +58,7 @@ export function ConsentWithdrawConfirm({
           mobileFullPage ? `${styles.content} ${styles.contentMobileFullPage}` : styles.content
         }
       >
-        <div className={styles.textBlock}>
+        <div className={`${styles.textBlock} ${PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS}`}>
           <PFText as="div" typo="hl-lg" color="black" className={styles.title}>
             {title}
           </PFText>
@@ -127,7 +127,7 @@ export function ConsentWithdrawComplete({
       showCloseButton={showCloseButton}
     >
       <div className={styles.content}>
-        <div className={styles.textBlock}>
+        <div className={`${styles.textBlock} ${PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS}`}>
           <PFText as="div" typo="hl-lg" color="black" className={styles.title}>
             {title}
           </PFText>

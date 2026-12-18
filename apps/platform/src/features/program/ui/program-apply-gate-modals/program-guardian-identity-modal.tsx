@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { PFButton, PFModal, PFText } from '@/shared/ui'
+import { PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS, PFButton, PFModal, PFText } from '@/shared/ui'
 import { PROGRAM_GUARDIAN_IDENTITY_COPY } from '../../lib/program-minor-portrait-copy'
 import styles from './program-guardian-identity-modal.module.css'
 
@@ -39,7 +39,7 @@ export function ProgramGuardianIdentityModal({
       mobilePlacement="full"
     >
       <div className={styles.content}>
-        <div className={styles.body}>
+        <div className={`${styles.body} ${PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS}`}>
           <PFText
             as="p"
             typo="bd-md-rg"

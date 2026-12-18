@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { GeminiOfficialDocumentDisplay } from '../lib/official-document-from-answers'
 import { EducationApplicationContent } from './content'
-import { PFModal } from '@/shared/ui'
+import { PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS, PFModal } from '@/shared/ui'
 import styles from './application-info-modal.module.css'
 
 type EducationApplicationInfoModalProps = {
@@ -41,7 +41,7 @@ export function EducationApplicationInfoModal({
       className={styles.modal}
       mobilePlacement="full"
     >
-      <div className={styles.body}>
+      <div className={`${styles.body} ${PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS}`}>
         {applicationBody ?? (
           <EducationApplicationContent
             selfIntroMotivation={selfIntroMotivation}

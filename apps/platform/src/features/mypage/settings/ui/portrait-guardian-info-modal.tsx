@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react'
-import { PFButton, PFModal, PFText, PFTextInput } from '@/shared/ui'
+import { PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS, PFButton, PFModal, PFText, PFTextInput } from '@/shared/ui'
 import {
   PORTRAIT_GUARDIAN_INFO_COPY,
   PORTRAIT_GUARDIAN_RELATION_MAX_LENGTH,
@@ -50,7 +50,7 @@ export function PortraitGuardianInfoModal({
       closeOnEscape={!confirmLoading}
     >
       <div className={styles.content}>
-        <div className={styles.body}>
+        <div className={`${styles.body} ${PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS}`}>
           <PFText
             as="p"
             typo="bd-md-rg"

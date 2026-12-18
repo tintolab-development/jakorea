@@ -249,6 +249,11 @@
     overscroll-behavior: contain;
   }
 
+  /* 본문 스크롤 영역(PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS)이 좌우 여백까지 넓어지므로 가로로 잘라내지 않는다 */
+  .form {
+    overflow-x: visible;
+  }
+
   .body {
     flex: 1 1 auto;
     min-height: 0;

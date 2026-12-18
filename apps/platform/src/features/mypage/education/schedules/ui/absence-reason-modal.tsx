@@ -24,6 +24,7 @@ import {
   PFDescriptionList,
   PFItemDeleteButton,
   PFModal,
+  PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS,
   PFRequiredMissingAlert,
   PFSelect,
   PFText,
@@ -542,7 +543,7 @@ export function EducationAbsenceReasonModal({
         mobilePlacement="full"
         closeOnEscape={!isBusy}
       >
-        <div className={styles.content}>
+        <div className={`${styles.content} ${PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS}`}>
           <div id={descriptionId} className={styles.description}>
             <PFText as="p" typo="bd-md-rg" color="neutral-warm-600">
               개인 사유로 교육에 참여하지 못한 경우, 불참 사유 및 증빙서류를 제출해 주세요.

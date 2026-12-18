@@ -1,5 +1,5 @@
 import { ProgramInfoDetail, type ProgramDetail } from '@/features/program'
-import { PFFileDownload, PFModal } from '@/shared/ui'
+import { PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS, PFFileDownload, PFModal } from '@/shared/ui'
 import styles from './program-info-modal.module.css'
 
 type EducationProgramInfoModalProps = {
@@ -22,7 +22,7 @@ export function EducationProgramInfoModal({
       className={styles.modal}
       mobilePlacement="full"
     >
-      <div className={styles.body}>
+      <div className={`${styles.body} ${PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS}`}>
         <ProgramInfoDetail
           program={program}
           showPeriodSponsor

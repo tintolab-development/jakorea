@@ -116,7 +116,7 @@ export { PFAttachmentDropdown } from './pf-attachment-dropdown'
 export type { PFAttachmentDropdownItem, PFAttachmentDropdownProps } from './pf-attachment-dropdown'
 export { PFFileDownload } from './pf-file-download'
 export type { PFFileDownloadProps } from './pf-file-download'
-export { PFModal } from './pf-modal'
+export { PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS, PFModal } from './pf-modal'
 export type { PFModalMobilePlacement, PFModalProps, PFModalSize } from './pf-modal'
 export {
   PFElectronicSignatureEditConfirm,
