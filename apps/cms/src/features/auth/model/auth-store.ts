@@ -71,6 +71,7 @@ import { applyAccessTokenRoleToSessionUser } from '@/features/auth/lib/admin-ses
 import { applyAdminMeToSessionUser } from '@/features/auth/lib/apply-admin-me-to-session-user'
 import { hasRemoteAdminJwt } from '@/entities/user/api/auth-service'
 import { withSessionAdminRole } from '@/shared/lib/admin-role-policy'
+import { usePasswordExpiredNoticeStore } from '@/features/auth/password-expired/notice-store'
 import {
   PASSWORD_CHANGE_REQUIRED_STORAGE_KEY,
   assignLoginAfterSessionEnd,
@@ -395,6 +396,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
         passwordChangeRequired,
         identityVerificationRequired: tokens.identityVerificationRequired ?? null,
       })
+      usePasswordExpiredNoticeStore.getState().markFromLogin(tokens)
 
       clearDashboardQueryCache()
       clearLogsQueryCache()
@@ -498,6 +500,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
     logout: options => {
       // F5: 로그인 세대가 바뀌면 진행 중이던 이전 세션의 refresh 응답은 저장되지 않는다
       bumpAuthGeneration()
+      usePasswordExpiredNoticeStore.getState().dismiss()
       const refreshToken =
         typeof window !== 'undefined' && window.localStorage
           ? localStorage.getItem(AUTH_REFRESH_TOKEN_KEY)
