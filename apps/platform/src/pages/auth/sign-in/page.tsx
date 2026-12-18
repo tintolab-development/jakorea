@@ -24,6 +24,7 @@ import {
   usePortalLoginMutation,
 } from '@/features/auth/sign-in'
 import { applyAuthTokenAgeGroupToMeCache } from '@/features/auth/sign-in/lib/apply-auth-token-age-group'
+import { markPasswordExpiredNoticeFromLogin } from '@/features/auth/password-expired/notice'
 import {
   isPortalSocialAuthLoginRemoteEnabled,
   platformSocialAuthClient,
@@ -187,6 +188,7 @@ export function SignInPage() {
         expiresInSeconds: tokens.expiresInSeconds,
         ageGroup: tokens.ageGroup,
       })
+      markPasswordExpiredNoticeFromLogin(tokens)
       const nextPath = await resolvePostLoginPath(resolveRedirectPath())
       navigate(nextPath)
     } catch (error) {
