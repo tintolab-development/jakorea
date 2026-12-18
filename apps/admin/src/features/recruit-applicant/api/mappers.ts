@@ -88,18 +88,28 @@ export function mapCareerTalentApplicationListItem(
   }
 }
 
+/**
+ * 목록·엑셀 조회 파라미터. 관심 직무는 여러 개를 쉼표로 이어 보낸다(#103, 예: `EDUCATION_OPS,ACCOUNTING`).
+ * 생성 타입은 아직 값 하나만 받으므로 `jobInterest`만 문자열로 바꿔 둔다.
+ */
+export type TalentApplicationListParams = Omit<List15Params, 'jobInterest'> & {
+  jobInterest?: string
+}
+
 export function toTalentApplicationListParams(
   filter?: RecruitApplicantListFilter,
   page = 0,
   size = APPLICANT_LIST_PAGE_SIZE,
-): List15Params {
-  const params: List15Params = {
+): TalentApplicationListParams {
+  const params: TalentApplicationListParams = {
     page,
     size,
   }
   if (filter?.status === 'pending') params.status = List15Status.PENDING
   if (filter?.status === 'confirmed') params.status = List15Status.CONFIRMED
-  if (filter?.jobInterest) params.jobInterest = JOB_INTEREST_TO_API[filter.jobInterest]
+  if (filter?.jobInterest?.length) {
+    params.jobInterest = filter.jobInterest.map(value => JOB_INTEREST_TO_API[value]).join(',')
+  }
   const name = filter?.applicantName?.trim()
   if (name) params.name = name
   const phone = filter?.phone?.trim()
@@ -118,8 +128,8 @@ export function toTalentApplicationListParams(
 /** 엑셀 export — 목록과 같은 필터, page/size 없음 (BE `/export` 가 전체를 내려준다). */
 export function toTalentApplicationExportParams(
   filter?: RecruitApplicantListFilter,
-): Omit<List15Params, 'page' | 'size'> {
-  const params: Partial<List15Params> = { ...toTalentApplicationListParams(filter) }
+): Omit<TalentApplicationListParams, 'page' | 'size'> {
+  const params: Partial<TalentApplicationListParams> = { ...toTalentApplicationListParams(filter) }
   delete params.page
   delete params.size
   return params

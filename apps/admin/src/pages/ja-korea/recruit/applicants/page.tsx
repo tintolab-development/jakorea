@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState, type Key } from 'react'
 import type { Dayjs } from 'dayjs'
 import { CmsDataTable } from '@/shared/ui/cms-data-table'
 import type { ColumnsType } from 'antd/es/table'
+import { cmsControlSizeClass } from '@jakorea/admin-ui'
 import { applyKoreanPhoneInputChange } from '@jakorea/domain/shared/korean-phone'
 import type {
   RecruitApplicant,
@@ -57,6 +58,7 @@ import {
   CmsDateRangePicker,
   CmsInput,
   CmsSelect,
+  CmsSelectMultiple,
   ConfirmModal,
   ExcelButton,
   NO_SELECTION_ALERT,
@@ -70,12 +72,11 @@ import './page.css'
 import { ADMIN_ACCESS_DENIED_ALERT } from '@/shared/lib/admin-access-denied'
 
 type StatusPending = '' | RecruitApplicantStatus
-type JobPending = '' | RecruitJobInterest
 type CareerPending = '' | RecruitCareerType
 
 type ApplicantPendingFilters = {
   status: StatusPending
-  jobInterest: JobPending
+  jobInterest: RecruitJobInterest[]
   applicantName: string
   phone: string
   email: string
@@ -86,7 +87,7 @@ type ApplicantPendingFilters = {
 
 const INITIAL_PENDING: ApplicantPendingFilters = {
   status: '',
-  jobInterest: '',
+  jobInterest: [],
   applicantName: '',
   phone: '',
   email: '',
@@ -130,9 +131,19 @@ function parseStatus(raw: string | null): StatusPending {
   return ''
 }
 
-function parseJob(raw: string | null): JobPending {
-  if (JOB_OPTIONS.some(item => item.value === raw)) return raw as RecruitJobInterest
-  return ''
+function isJobInterest(value: string): value is RecruitJobInterest {
+  return JOB_OPTIONS.some(item => item.value === value)
+}
+
+/** `ra_job` — 쉼표로 이은 여러 직무. 모르는 값은 버리고 선택지 순서로 정리한다 */
+function parseJobs(raw: string | null): RecruitJobInterest[] {
+  if (!raw) return []
+  const picked = new Set(raw.split(',').map(value => value.trim()).filter(isJobInterest))
+  return JOB_OPTIONS.map(item => item.value).filter(value => picked.has(value))
+}
+
+function joinJobs(values: readonly RecruitJobInterest[]): string {
+  return values.join(',')
 }
 
 function parseCareer(raw: string | null): CareerPending {
@@ -144,8 +155,8 @@ function parseApplied(searchParams: URLSearchParams): RecruitApplicantListFilter
   const filter: RecruitApplicantListFilter = {}
   const status = parseStatus(searchParams.get('ra_status'))
   if (status) filter.status = status
-  const jobInterest = parseJob(searchParams.get('ra_job'))
-  if (jobInterest) filter.jobInterest = jobInterest
+  const jobInterest = parseJobs(searchParams.get('ra_job'))
+  if (jobInterest.length > 0) filter.jobInterest = jobInterest
   const applicantName = (searchParams.get('ra_name') ?? '').trim()
   if (applicantName) filter.applicantName = applicantName
   const phone = (searchParams.get('ra_phone') ?? '').trim()
@@ -176,7 +187,8 @@ const searchSyncRules: readonly TableSearchParamRule<ApplicantPendingFilters>[] 
     kind: 'param',
     filterKey: 'jobInterest',
     paramKey: 'ra_job',
-    condition: f => JOB_OPTIONS.some(item => item.value === f.jobInterest),
+    condition: f => f.jobInterest.length > 0,
+    transform: v => joinJobs(parseJobs(Array.isArray(v) ? v.join(',') : String(v))),
   },
   {
     kind: 'param',
@@ -255,7 +267,7 @@ export function RecruitApplicantsPage() {
         }) as PendingDateRange
         const next: ApplicantPendingFilters = {
           status: parseStatus(searchParams.get('ra_status')),
-          jobInterest: parseJob(searchParams.get('ra_job')),
+          jobInterest: parseJobs(searchParams.get('ra_job')),
           applicantName: searchParams.get('ra_name') ?? '',
           phone: searchParams.get('ra_phone') ?? '',
           email: searchParams.get('ra_email') ?? '',
@@ -265,7 +277,7 @@ export function RecruitApplicantsPage() {
         }
         if (
           prev.status === next.status &&
-          prev.jobInterest === next.jobInterest &&
+          joinJobs(prev.jobInterest) === joinJobs(next.jobInterest) &&
           prev.applicantName === next.applicantName &&
           prev.phone === next.phone &&
           prev.email === next.email &&
@@ -532,17 +544,16 @@ export function RecruitApplicantsPage() {
                 </div>
                 <div className="admin-filter-area__field admin-filter-area__field--control">
                   <p className="admin-filter-area__label">관심 직무</p>
-                  <CmsSelect
-                    inputSize="medium"
-                    width={FILTER_CONTROL_MAX_WIDTH_PX}
-                    withAllOption
+                  <CmsSelectMultiple
+                    className={cmsControlSizeClass('medium')}
+                    style={{ width: FILTER_CONTROL_MAX_WIDTH_PX }}
                     value={pendingFilters.jobInterest}
                     placeholder="전체"
                     options={JOB_OPTIONS}
-                    onChange={value =>
+                    onChange={values =>
                       setPendingFilters(prev => ({
                         ...prev,
-                        jobInterest: (value as JobPending) || '',
+                        jobInterest: parseJobs(values.join(',')),
                       }))
                     }
                   />

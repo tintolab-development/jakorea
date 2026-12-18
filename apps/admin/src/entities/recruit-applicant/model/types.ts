@@ -55,7 +55,8 @@ export type RecruitApplicantDetail = RecruitApplicant & {
 
 export type RecruitApplicantListFilter = {
   status?: RecruitApplicantStatus
-  jobInterest?: RecruitJobInterest
+  /** 여러 개를 고르면 하나라도 맞는 신청이 나온다(#103). 비어 있으면 전체 */
+  jobInterest?: RecruitJobInterest[]
   applicantName?: string
   phone?: string
   email?: string
