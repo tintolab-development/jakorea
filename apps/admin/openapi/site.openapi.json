@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "http://jakorea-homepage.ngrok.app",
+      "url": "http://192.168.2.93:8081",
       "description": "Generated server url"
     }
   ],
@@ -10309,27 +10309,24 @@
           },
           "classificationStatus": {
             "type": "string",
-            "description": "LEGACY_UNVERIFIED, UNCLASSIFIED_CONTENT, UNCLASSIFIED_PRIVATE or SCHEMA_KNOWN. Unclassified is not \"no PII\"."
+            "description": "SCHEMA_KNOWN is column schema, not inspected cell values. Unclassified is not 'no PII'."
           },
           "deliveryStage": {
             "type": "string",
-            "description": "LEGACY_UNKNOWN, PRESIGNED_URL_ISSUED or RESPONSE_PREPARED. Not browser download completion."
+            "description": "PRESIGNED_URL_ISSUED or RESPONSE_PREPARED. Not proof the browser received the file."
           },
           "exportedRowCount": {
             "type": "integer",
-            "format": "int32",
-            "description": "Output row count. Null is unknown; 0 is actually zero.",
-            "nullable": true
+            "format": "int32"
           },
           "subjectCount": {
             "type": "integer",
             "format": "int32",
-            "description": "Count of stored application IDs. Not a distinct-data-subject count; the ID array is not returned.",
-            "nullable": true
+            "description": "Count of stored application IDs. Not a distinct-data-subject count; the ID array is not returned."
           },
           "reviewRequired": {
             "type": "boolean",
-            "description": "Privacy officer review candidate. Not notification-sent or review-completed."
+            "description": "Nonempty personal-data export needs inspection. Not a notification or completed review."
           }
         }
       },
@@ -10392,42 +10389,33 @@
           },
           "sourceEventId": {
             "type": "integer",
-            "format": "int64",
-            "nullable": true
+            "format": "int64"
           },
           "actorAdminId": {
             "type": "integer",
-            "format": "int64",
-            "nullable": true
+            "format": "int64"
           },
           "targetAdminId": {
             "type": "integer",
-            "format": "int64",
-            "nullable": true
+            "format": "int64"
           },
           "targetName": {
-            "type": "string",
-            "nullable": true
+            "type": "string"
           },
           "targetLoginId": {
-            "type": "string",
-            "nullable": true
+            "type": "string"
           },
           "beforeRoleCode": {
-            "type": "string",
-            "nullable": true
+            "type": "string"
           },
           "afterRoleCode": {
-            "type": "string",
-            "nullable": true
+            "type": "string"
           },
           "beforeStatus": {
-            "type": "string",
-            "nullable": true
+            "type": "string"
           },
           "afterStatus": {
-            "type": "string",
-            "nullable": true
+            "type": "string"
           },
           "beforeHomepagePermissions": {
             "type": "array",
@@ -10448,8 +10436,7 @@
             }
           },
           "traceId": {
-            "type": "string",
-            "nullable": true
+            "type": "string"
           }
         }
       },

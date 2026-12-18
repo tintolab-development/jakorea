@@ -33,6 +33,6 @@ export interface ProgramScheduleResponse {
   curriculumSessionCount?: number | null;
   /** UJAT 일정 상·하반기. 기관 신청 목록 recruitHalf 필터와 같은 판정: program_schedule.term → halfPlans MAIN_EDUCATION 반기 기간 → schedule 이름 → Asia/Seoul 달력월. UJAT가 아닌 프로그램은 null. */
   semesterType?: ProgramScheduleResponseSemesterType;
-  endDate?: string;
   startDate?: string;
+  endDate?: string;
 }

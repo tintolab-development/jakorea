@@ -43,4 +43,6 @@ export interface HomepageMeResponse {
   identitySelfSignupCompletedAfterAdminRegistration?: boolean;
   /** 현재 임시 비밀번호 변경이 필요한지 여부 */
   passwordChangeRequired?: boolean;
+  /** 현재 요청 세션이 만료된 로컬 비밀번호를 변경해야 하는지 여부(USER-FUNC-0001). 이메일·비밀번호 로그인 세션에서 마지막 변경 후 90일이 지났거나 변경 시각이 없으면 true, 소셜(OAuth) 로그인 세션은 항상 false. 로그인·refresh 응답의 passwordExpired와 같은 규칙이며, 로그인 방식이 기록되기 전(배포 이전)에 시작된 세션은 비밀번호 세션과 같게 판정합니다. true이면 비밀번호 변경 화면으로 이동해야 하며 그 외 보호 API는 403 PASSWORD_EXPIRED. passwordChangeRequired와 별개이며 동시에 true가 되지 않습니다. 관리자 등록 회원 온보딩(adminProvisionedOnboardingRequired=true)과 동시에 true일 수 있으며, 이때는 현재 온보딩 단계 API와 비밀번호 변경 API를 모두 허용하고 서버는 둘 사이 순서를 강제하지 않습니다. 온보딩 단계가 PROFILE·IDENTITY이면 비밀번호 변경은 409(ADMIN_PROVISIONED_PROFILE_NOT_COMPLETED/ADMIN_PROVISIONED_IDENTITY_NOT_COMPLETED)로 거절되므로 해당 단계를 먼저 완료합니다. */
+  passwordExpired?: boolean;
 }

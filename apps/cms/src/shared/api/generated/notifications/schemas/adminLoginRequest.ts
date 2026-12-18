@@ -18,7 +18,7 @@ export interface AdminLoginRequest {
   email: string;
   /**
      * 관리자 비밀번호. Swagger 예시는 샘플 값이며 실제 비밀번호를 기록하지 않습니다.
-     * @minLength 8
+     * @minLength 0
      * @maxLength 200
      */
   password: string;
