@@ -558,18 +558,12 @@ export function draftToAdminAccountBasicInfoPatch(
     email !== undefined &&
     email !== '' &&
     email.toLowerCase() !== (draft.emailOriginal ?? '').trim().toLowerCase()
-  const termsAgreements = pickChangedDraftTermsAgreements(
-    draft,
-    filterEditableTermsAgreementsForAdminAccountBasicInfoPatch(draft.termsAgreements)
-  )
+  // 관리자 계정은 회원(member)과 다른 계정이라 선택 동의를 CMS에서 바꾸지 않는다.
+  // 동의 항목(서비스·개인정보·MFA·마케팅)은 모두 잠금이고, 회원 PATCH(`/api/admin/users/{memberId}`)도 부르지 않는다 (BE 회신 2026-12-18).
   return {
     ...base,
     ...(emailChanged ? { email: email.toLowerCase() } : {}),
     ...draftToIndividualAffiliationPatch(draft),
-    ...(termsAgreements ? { termsAgreements } : {}),
-    ...(draft.consentWriteSnapshots
-      ? { consentWriteSnapshots: draft.consentWriteSnapshots }
-      : {}),
   }
 }
 
