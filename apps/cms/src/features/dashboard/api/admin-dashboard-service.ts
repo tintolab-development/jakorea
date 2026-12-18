@@ -32,7 +32,8 @@ import {
 } from '@/features/dashboard/api/dashboard-api-client'
 import {
   mapDashboardHomeResponse,
-  mapKpiProgressListResponse,
+  mapKpiProgressListView,
+  type KpiAchievementListView,
   mapProgramInquiryListResponse,
   mapProgramOptionsForWidget,
   mapProgramScheduleListResponse,
@@ -277,19 +278,21 @@ export async function getPendingActionCounts(): Promise<PendingActionCounts> {
 }
 
 /**
- * 사업 별 KPI 대비 달성률 위젯용 목록
+ * 사업 별 KPI 대비 달성률 위젯용 목록.
+ * 위젯은 페이지 없는 스크롤 목록이라 page/size를 보내지 않는다 — 서버가 필터 적용 후 전체를 돌려준다.
+ * 헤더 건수는 응답 totalCount(없으면 null)를 쓴다.
  */
 export async function getKpiAchievementList(options?: {
   programIds?: string[]
-}): Promise<ProgramKpiItem[]> {
+}): Promise<KpiAchievementListView> {
   if (shouldUseDashboardRemoteApi()) {
     const queryParams = toDashboardQueryParams({
       programIds: normalizeDashboardProgramIds(options?.programIds),
     })
     const dto = await fetchDashboardKpiProgressRemote(queryParams)
-    return mapKpiProgressListResponse(dto)
+    return mapKpiProgressListView(dto)
   }
-  return []
+  return { items: [], totalCount: null }
 }
 
 function getPendingActionCountsSync(): PendingActionCounts {

@@ -115,8 +115,8 @@ export function ProgramKpiTargetSection({
   form,
 }: ProgramKpiTargetSectionProps) {
   const programIds = useMemo(() => (programId ? [programId] : []), [programId])
-  const { data: kpiList = [] } = useKpiAchievementList(programIds)
-  const kpiItem = kpiList.find(p => p.programId === programId) ?? null
+  const { data: kpiData } = useKpiAchievementList(programIds)
+  const kpiItem = (kpiData?.items ?? []).find(p => p.programId === programId) ?? null
   const isFormEdit = isEditMode && form
   const kpis = kpiItem?.kpis ?? null
   const programKpi = useMemo(() => resolveProgramKpiTargets(program), [program])

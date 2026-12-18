@@ -6,7 +6,9 @@ import {
   formatRecruitmentCount,
   formatRecruitmentWindowStatus,
   mapDashboardHomeResponse,
+  kpiProgressListTotalCount,
   mapKpiProgressListResponse,
+  mapKpiProgressListView,
   mapNotificationUnreadCount,
   mapProgramInquiryListResponse,
   mapProgramOptionsForWidget,
@@ -16,6 +18,37 @@ import {
   shouldPostDashboardShortcutRead,
   shouldShowShortcutBadge,
 } from './dashboard-adapters'
+
+describe('KPI 위젯 전체 건수 (50건 누락 수정)', () => {
+  it('totalCount를 먼저 읽고, 없으면 totalElements를 읽는다', () => {
+    expect(kpiProgressListTotalCount({ totalCount: 86, totalElements: 12 } as never)).toBe(86)
+    expect(kpiProgressListTotalCount({ totalElements: 86 } as never)).toBe(86)
+  })
+
+  it('둘 다 없으면 null이고 items 길이로 대체하지 않는다', () => {
+    const view = mapKpiProgressListView({ items: [{ programId: 1, nameKo: '프로그램' }] })
+    expect(view.items).toHaveLength(1)
+    expect(view.totalCount).toBeNull()
+    expect(formatDashboardHeaderTotalCount(view.totalCount)).toBe('총 -')
+  })
+
+  it('items 1개와 totalCount 86이면 카드 1개, 헤더 86건이다', () => {
+    const view = mapKpiProgressListView({
+      items: [{ programId: 1, nameKo: '프로그램' }],
+      totalCount: 86,
+      totalElements: 86,
+    } as never)
+    expect(view.items).toHaveLength(1)
+    expect(view.totalCount).toBe(86)
+    expect(formatDashboardHeaderTotalCount(view.totalCount)).toBe('총 86건')
+  })
+
+  it('결과가 없으면 총 0건이다', () => {
+    const view = mapKpiProgressListView({ items: [], totalCount: 0, totalElements: 0 } as never)
+    expect(view.items).toEqual([])
+    expect(formatDashboardHeaderTotalCount(view.totalCount)).toBe('총 0건')
+  })
+})
 
 describe('mapKpiProgressListResponse', () => {
   it('API 달성 실적 미제공 시 achieved는 null', () => {

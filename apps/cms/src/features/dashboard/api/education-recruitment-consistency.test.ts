@@ -23,6 +23,10 @@ describe('대시보드 프로그램 집계 (mock 카탈로그 제거)', () => {
     expect(widgetPrograms).toEqual({ rows: [], totalCount: null })
   })
 
+  it('remote OFF면 KPI 달성률은 빈 목록이고 건수는 null이다', async () => {
+    await expect(getKpiAchievementList()).resolves.toEqual({ items: [], totalCount: null })
+  })
+
   it('remote OFF면 바로가기 배지를 mock 숫자로 채우지 않는다', async () => {
     expect(getMenuShortcutBadgeCounts()).toEqual({})
     await expect(getDashboardShortcutBadges()).resolves.toEqual({})

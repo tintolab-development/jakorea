@@ -51,6 +51,12 @@ export interface DashboardRecruitmentRow {
   volunteerCapacity?: number | null
 }
 
+export interface KpiAchievementListView {
+  items: ProgramKpiItem[]
+  /** GET /dashboard/kpi-progress totalCount|totalElements. 없으면 items 길이로 대체하지 않고 null */
+  totalCount: number | null
+}
+
 export interface DashboardRecruitmentListView {
   rows: DashboardRecruitmentRow[]
   /** GET /dashboard/recruitments totalCount|totalElements. 없으면 items 길이로 대체하지 않고 null */
@@ -447,6 +453,23 @@ export function mapProgramOptionsForWidget(
   dto: DashboardRecruitmentListResponse
 ): DashboardProgramOption[] {
   return mapProgramOptionsFromRecruitmentList(filterRecruitmentListForWidget(widgetKey, dto))
+}
+
+type KpiProgressListTotalsDto = DashboardKpiProgressListResponse & {
+  totalCount?: number
+  totalElements?: number
+}
+
+/** 필터 적용 후 전체 KPI 대상 수(페이지와 무관). 응답에 없으면 null — items 길이로 채우지 않는다 */
+export function kpiProgressListTotalCount(dto: DashboardKpiProgressListResponse): number | null {
+  const extras = dto as KpiProgressListTotalsDto
+  return nullableNumber(extras.totalCount) ?? nullableNumber(extras.totalElements)
+}
+
+export function mapKpiProgressListView(
+  dto: DashboardKpiProgressListResponse
+): KpiAchievementListView {
+  return { items: mapKpiProgressListResponse(dto), totalCount: kpiProgressListTotalCount(dto) }
 }
 
 export function mapKpiProgressListResponse(
