@@ -445,7 +445,7 @@ export function RecruitPostingsPage() {
         render: (value: string) => value || '-',
       },
       {
-        title: '작성자',
+        title: '작성자명',
         dataIndex: 'authorName',
         key: 'authorName',
         width: TABLE_COLUMN_WIDTHS.author,
@@ -467,7 +467,7 @@ export function RecruitPostingsPage() {
           ),
       },
       {
-        title: '게시일',
+        title: '게시일시',
         dataIndex: 'publishedAt',
         key: 'publishedAt',
         width: 140,
@@ -482,6 +482,14 @@ export function RecruitPostingsPage() {
         width: 160,
         align: 'center',
         render: (value: string) => formatDateTimeDot(value),
+      },
+      {
+        title: '조회수',
+        dataIndex: 'viewCount',
+        key: 'viewCount',
+        width: 110,
+        align: 'center',
+        render: (value: number) => value.toLocaleString('ko-KR'),
       },
       {
         title: '관리',

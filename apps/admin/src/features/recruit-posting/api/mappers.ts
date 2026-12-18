@@ -81,6 +81,12 @@ function mapAttachments(assets: AssetResponse[] | undefined | null): RecruitPost
     .slice(0, RECRUIT_POSTING_ATTACHMENT_MAX_COUNT)
 }
 
+/** #82·#89: 목록 응답 `viewCount`(숫자, 기본 0). 생성 타입에 아직 없어 직접 읽는다. 없으면 0 */
+function readViewCount(row: CareerPostingAdminItem | CareerPostingAdminDetail): number {
+  const value = (row as { viewCount?: unknown }).viewCount
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0
+}
+
 function mapAdminFields(
   row: CareerPostingAdminItem | CareerPostingAdminDetail,
 ): Omit<RecruitPosting, 'contentMarkdown' | 'attachments' | 'buttonLabel' | 'linkUrl'> | null {
@@ -103,7 +109,7 @@ function mapAdminFields(
     ...(recruitStartTime != null ? { recruitStartTime } : {}),
     ...(recruitEndTime != null ? { recruitEndTime } : {}),
     createdAt: text(row.createdAt),
-    viewCount: 0,
+    viewCount: readViewCount(row),
     version: row.version ?? 0,
   }
 }

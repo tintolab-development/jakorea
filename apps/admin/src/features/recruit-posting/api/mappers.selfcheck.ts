@@ -192,6 +192,17 @@ const listItem = mapCareerPostingAdminItem({
 })
 assert.equal(listItem?.buttonLabel, '')
 assert.equal(listItem?.linkUrl, '')
+// #82·#89 목록 조회수 — 응답 값을 쓰고, 없으면 0
+assert.equal(listItem?.viewCount, 0)
+const listItemWithViews = mapCareerPostingAdminItem({
+  id: 12,
+  status: 'RECRUITING',
+  title: '조회수',
+  isPublic: true,
+  version: 1,
+  viewCount: 9150000,
+} as Parameters<typeof mapCareerPostingAdminItem>[0])
+assert.equal(listItemWithViews?.viewCount, 9150000)
 
 const withTimes = toCareerPostingCreateRequest(
   {
