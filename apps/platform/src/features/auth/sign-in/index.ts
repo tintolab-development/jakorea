@@ -31,6 +31,7 @@ export type {
   UpdatePortalProfileRequest,
 } from './api'
 export {
+  completePortalLoginSession,
   formatPortalProfileUpdateError,
   getLoginApiErrorMessage,
   isLoginInvalidCredentialsApiError,
@@ -40,6 +41,7 @@ export {
   readLoginApiServerMessage,
   resolveLoginApiFailureAlert,
 } from './lib'
+export type { PortalLoginSessionTokens } from './lib'
 export {
   usePortalLoginMutation,
   usePortalMeQuery,

@@ -1,11 +1,13 @@
 import type { InternalAxiosRequestConfig } from 'axios'
 import { axiosClient } from '@/shared/api/axios-instance'
+import { parseAuthTokenResponse } from '@/features/auth/sign-in/api/parse-auth-token'
 import { signupPaths } from './endpoints'
 import type {
   HomepageEmailAvailabilityResponse,
   HomepageGeneralSignupRequest,
   HomepageOrganizationSearchResponse,
   HomepageSignupResponse,
+  HomepageSignupSession,
   HomepageTeacherSignupRequest,
   PortalSignupIdentityPrecheckRequest,
   PortalSignupIdentityPrecheckResponse,
@@ -65,20 +67,50 @@ export async function postSignupIdentityPrecheck(
   }
 }
 
-export async function postGeneralSignup(body: HomepageGeneralSignupRequest) {
-  const { data } = await axiosClient.post<HomepageSignupResponse>(
-    signupPaths.signupGeneral(),
-    body,
-  )
-  return data
+/** 가입 응답의 `session` — 형식이 맞지 않으면 null(가입 실패로 보지 않는다) */
+function parseSignupSession(value: unknown): HomepageSignupSession | null {
+  if (!value || typeof value !== 'object') return null
+  try {
+    return parseAuthTokenResponse(value)
+  } catch {
+    return null
+  }
 }
 
-export async function postTeacherSignup(body: HomepageTeacherSignupRequest) {
-  const { data } = await axiosClient.post<HomepageSignupResponse>(
-    signupPaths.signupTeacher(),
-    body,
-  )
-  return data
+function parseHomepageSignupResponse(payload: unknown): HomepageSignupResponse {
+  const root = unwrapEnvelope(payload)
+  return {
+    memberId: typeof root.memberId === 'number' ? root.memberId : undefined,
+    memberUuid: typeof root.memberUuid === 'string' ? root.memberUuid : undefined,
+    status: typeof root.status === 'string' ? root.status : undefined,
+    memberType: typeof root.memberType === 'string' ? root.memberType : undefined,
+    schoolOrganizationId:
+      typeof root.schoolOrganizationId === 'number' ? root.schoolOrganizationId : null,
+    nextStep: typeof root.nextStep === 'string' ? root.nextStep : undefined,
+    loginEnabled: typeof root.loginEnabled === 'boolean' ? root.loginEnabled : undefined,
+    message: typeof root.message === 'string' ? root.message : undefined,
+    session: parseSignupSession(root.session),
+  }
+}
+
+/**
+ * POST /api/portal/auth/signup/general — PUBLIC.
+ * 성공하면 서버가 로그인 세션을 함께 내려 준다(`session`, refresh token은 HttpOnly 쿠키 `JA_MEMBER_RT`).
+ * `axiosClient`가 `withCredentials: true`라 쿠키가 저장된다.
+ */
+export async function postGeneralSignup(
+  body: HomepageGeneralSignupRequest,
+): Promise<HomepageSignupResponse> {
+  const { data } = await axiosClient.post<unknown>(signupPaths.signupGeneral(), body)
+  return parseHomepageSignupResponse(data)
+}
+
+/** POST /api/portal/auth/signup/teacher — PUBLIC. 응답은 일반 가입과 같다(`session` 포함). */
+export async function postTeacherSignup(
+  body: HomepageTeacherSignupRequest,
+): Promise<HomepageSignupResponse> {
+  const { data } = await axiosClient.post<unknown>(signupPaths.signupTeacher(), body)
+  return parseHomepageSignupResponse(data)
 }
 
 export async function searchHomepageSchools(params: SearchHomepageSchoolsParams) {

@@ -10,12 +10,9 @@ import {
   syncAdminRegisteredOnboardingSession,
   ADMIN_REGISTERED_NOTICE_PATH,
 } from '@/features/auth/admin-registered'
+import { resolvePostLoginPath } from '@/features/auth/age-transition'
 import {
-  beginAgeTransitionLoginScope,
-  resolvePostLoginPath,
-} from '@/features/auth/age-transition'
-import {
-  expiresAtFromExpiresInSeconds,
+  completePortalLoginSession,
   isLoginInvalidCredentialsApiError,
   isLoginNetworkError,
   LOGIN_INVALID_CREDENTIALS_ALERT_COPY,
@@ -23,7 +20,6 @@ import {
   resolveLoginApiFailureAlert,
   usePortalLoginMutation,
 } from '@/features/auth/sign-in'
-import { applyAuthTokenAgeGroupToMeCache } from '@/features/auth/sign-in/lib/apply-auth-token-age-group'
 import { markPasswordExpiredNoticeFromLogin } from '@/features/auth/password-expired/notice'
 import {
   isPortalSocialAuthLoginRemoteEnabled,
@@ -33,16 +29,12 @@ import {
   resolveBackendApiOrigin,
 } from '@/features/auth/social-auth'
 import { portalSocialAuthPaths } from '@/features/auth/social-auth/paths'
-import { platformQueryKeys } from '@/shared/api/query-keys'
 import { useMediaQuery } from '@/shared/hooks'
 import {
   clearAuthTokens,
   isRemoteApiConfigured,
   platformMediaQueries,
-  queryClient,
-  setAuthTokens,
   setDevAuthLoggedIn,
-  setDevMemberProfile,
   validateEmailId,
 } from '@/shared/lib'
 import {
@@ -120,27 +112,6 @@ export function SignInPage() {
     }
   }
 
-  const completeLoginSession = (input: {
-    accessToken: string
-    /** QA-0137: 없으면 HttpOnly 쿠키 세션 */
-    refreshToken?: string
-    expiresInSeconds?: number
-    ageGroup?: string | null
-  }) => {
-    queryClient.removeQueries({ queryKey: platformQueryKeys.auth.me() })
-    queryClient.removeQueries({ queryKey: platformQueryKeys.auth.memberProfile() })
-    queryClient.removeQueries({ queryKey: platformQueryKeys.auth.ageTransition() })
-    beginAgeTransitionLoginScope()
-    setAuthTokens({
-      accessToken: input.accessToken,
-      refreshToken: input.refreshToken,
-      expiresAt: expiresAtFromExpiresInSeconds(input.expiresInSeconds),
-    })
-    applyAuthTokenAgeGroupToMeCache(input.ageGroup)
-    setDevMemberProfile('individual')
-    setDevAuthLoggedIn(false)
-  }
-
   const handleSignIn = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setFormError(null)
@@ -169,7 +140,7 @@ export function SignInPage() {
 
       if (requiresAdminRegisteredOnboarding(tokens)) {
         syncAdminRegisteredOnboardingSession(validation.normalized, tokens, 'first-login')
-        completeLoginSession({
+        completePortalLoginSession({
           accessToken: tokens.accessToken,
           refreshToken: tokens.refreshToken,
           expiresInSeconds: tokens.expiresInSeconds,
@@ -182,7 +153,7 @@ export function SignInPage() {
       }
 
       clearAdminRegisteredPasswordChangeRequired()
-      completeLoginSession({
+      completePortalLoginSession({
         accessToken: tokens.accessToken,
         refreshToken: tokens.refreshToken,
         expiresInSeconds: tokens.expiresInSeconds,

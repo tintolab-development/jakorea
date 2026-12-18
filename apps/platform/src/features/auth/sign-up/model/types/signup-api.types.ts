@@ -3,6 +3,8 @@
  * CMS generated 스키마를 import하지 않는다 (앱 경계).
  */
 
+import type { AuthTokenResponse } from '@/features/auth/sign-in/api/types'
+
 export type HomepageEmailAvailabilityResponse = {
   email?: string
   exists?: boolean
@@ -140,14 +142,27 @@ export type HomepageTeacherSignupRequest = {
   teacher: TeacherSignupRequest
 }
 
+/** 가입 직후 서버가 발급한 로그인 세션 — 형식은 `POST /api/portal/auth/login` 응답과 같다 */
+export type HomepageSignupSession = AuthTokenResponse & {
+  accessToken: string
+  refreshToken?: string
+}
+
 export type HomepageSignupResponse = {
   memberId?: number
   memberUuid?: string
   status?: string
   memberType?: string
+  /** 가입 전에 해석 또는 등록된 CMS 학교 organizationId. 학교가 필요 없는 회원은 null */
+  schoolOrganizationId?: number | null
   nextStep?: string
   loginEnabled?: boolean
   message?: string
+  /**
+   * JAQA-BUG-14: 가입 성공 시 서버가 바로 발급한 로그인 세션.
+   * null이면 가입은 성공했지만 바로 로그인할 수 없거나 세션 발급에 실패한 경우다(가입 실패 아님).
+   */
+  session: HomepageSignupSession | null
 }
 
 export type HomepageOrganizationSearchItem = {
