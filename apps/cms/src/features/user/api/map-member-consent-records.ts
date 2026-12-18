@@ -416,9 +416,16 @@ function toSummaryOverlay(summary: AdminMemberConsentSummary): AgreementOverlay 
     originalViewEndpoint: summary.originalViewEndpoint ?? undefined,
     originalDownloadEndpoint: summary.originalDownloadEndpoint ?? undefined,
     statusLabel: resolveConsentSummaryStatusLabel(summary),
-    /** filled/signedDocumentAvailable은 노출 판단에 쓰지 않는다 (BE 회신 1번) */
+    /**
+     * 서명 PDF·업로드 원본이 있으면 그 파일을 연다 (BE 회신 1번).
+     * 관리자가 회원 상세 수정에서 작성한 동의서는 서명본 없이 작성본만 있으므로 작성본을 연다 (BE 회신 2026-12-18).
+     * 회원이 서명했는데 서명 PDF만 없는 경우는 지금처럼 숨긴다.
+     */
     documentViewable:
-      agreed && (summary.signedPdfAvailable === true || summary.originalAvailable === true),
+      agreed &&
+      (summary.signedPdfAvailable === true ||
+        summary.originalAvailable === true ||
+        (summary.filledDocumentAvailable === true && summary.signedDocumentAvailable !== true)),
   }
 }
 

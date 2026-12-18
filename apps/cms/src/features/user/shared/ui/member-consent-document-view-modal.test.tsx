@@ -373,11 +373,27 @@ describe('member detail consent file view (signed PDF · uploaded original)', ()
     expect(fetchConsentDocumentViewBlobRemote.mock.calls[0]?.[0]).toBe('/pdf/content')
   })
 
+  it('opens the filled document when only an admin-written copy exists (no signed PDF or original)', async () => {
+    mutateAsync.mockReturnValue(new Promise(() => {}))
+    renderModal({
+      templateId: 'agreement-portrait',
+      consentType: 'PORTRAIT_RIGHTS',
+      consentRecordId: 1696576,
+      filledDocumentAvailable: true,
+      filledDocumentRevealEndpoint:
+        '/api/admin/users/701/consent-records/PORTRAIT_RIGHTS/filled-document?consentRecordId=1696576',
+      signedPdfAvailable: false,
+      originalAvailable: false,
+    })
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1))
+    expect(fetchConsentDocumentViewBlobRemote).not.toHaveBeenCalled()
+  })
+
   it('does not request anything and shows the existing empty message when no file is available', async () => {
     renderModal({
       templateId: 'agreement-portrait',
       consentType: 'PORTRAIT_RIGHTS',
-      filledDocumentAvailable: true,
+      filledDocumentAvailable: false,
       signedPdfAvailable: false,
       originalAvailable: false,
     })

@@ -659,6 +659,44 @@ describe('applyMemberConsentToSchema', () => {
     expect(fieldValue(rows, '교육진행자 서약서')).toMatchObject({ documentViewable: true })
   })
 
+  it('관리자가 작성한 동의서(AGREED, 서명본 없음)는 동의로 보이고 작성본으로 「동의서 보기」를 연다 (BE 회신 2026-12-18)', () => {
+    const rows = applyMemberConsentToSchema(individualSchema, {
+      consentSummaries: [
+        summary({
+          consentType: 'FACILITATOR_PLEDGE',
+          status: 'AGREED',
+          agreed: true,
+          signed: false,
+          agreedAt: '2026-12-18T04:30:00Z',
+          currentConsentRecordId: 1696576,
+          filledDocumentAvailable: true,
+          filledDocumentRevealEndpoint:
+            '/api/admin/users/190076/consent-records/FACILITATOR_PLEDGE/filled-document?consentRecordId=1696576',
+          signedDocumentAvailable: false,
+        }),
+        // 사전 등록 직후 — 회원 서명 전
+        summary({
+          consentType: 'ADMINISTRATIVE_INFO_CONSENT',
+          status: 'SIGNATURE_REQUIRED',
+          agreed: false,
+          agreedAt: '2026-12-18T04:30:00Z',
+          filledDocumentAvailable: true,
+        }),
+      ],
+    })
+    expect(fieldValue(rows, '교육진행자 서약서')).toMatchObject({
+      agreed: true,
+      statusLabel: '동의',
+      documentViewable: true,
+      filledDocumentAvailable: true,
+      consentRecordId: 1696576,
+    })
+    expect(fieldValue(rows, '행정정보 공동이용 동의서')).toMatchObject({
+      agreed: false,
+      documentViewable: false,
+    })
+  })
+
   it('철회·만료 상태는 열 수 있는 PDF가 있어도 「동의서 보기」를 숨긴다', () => {
     const rows = applyMemberConsentToSchema(individualSchema, {
       consentSummaries: [

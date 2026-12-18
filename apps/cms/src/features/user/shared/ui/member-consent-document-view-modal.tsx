@@ -506,10 +506,11 @@ export function MemberConsentDocumentViewModal({
   const requestedDocumentKeyRef = useRef<string | null>(null)
 
   /**
-   * 회원 상세(Summary) — 서명 PDF 우선, 없으면 업로드 원본. 작성본·서명본 메타는 쓰지 않는다.
+   * 회원 상세(Summary) — 서명 PDF 우선, 없으면 업로드 원본, 둘 다 없으면 작성본(아래 `fileMode`).
    * 프로그램 상세(consent-records)는 이 값을 주지 않으므로 기존 작성본 경로를 쓴다.
    */
-  const fileMode = typeof signedPdfAvailable === 'boolean' || typeof originalAvailable === 'boolean'
+  const summaryFileMeta =
+    typeof signedPdfAvailable === 'boolean' || typeof originalAvailable === 'boolean'
   const fileSource = useMemo(() => {
     if (signedPdfAvailable === true && signedPdfViewEndpoint?.trim()) {
       return {
@@ -532,6 +533,11 @@ export function MemberConsentDocumentViewModal({
     signedPdfDownloadEndpoint,
     signedPdfViewEndpoint,
   ])
+  /**
+   * 서명 PDF·원본이 없고 작성본만 있으면(관리자가 회원 상세 수정에서 작성한 동의서) 작성본 경로로 연다
+   * (BE 회신 2026-12-18 — 「작성본 보기」는 `filledDocumentAvailable` 기준).
+   */
+  const fileMode = summaryFileMeta && !(fileSource == null && filledDocumentAvailable === true)
 
   const submissionMeta = useMemo(
     () => ({
