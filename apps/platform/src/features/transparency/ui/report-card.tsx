@@ -3,7 +3,7 @@ import jaLogoGrayCompactUrl from '@/shared/assets/brand/ja-logo-gray-compact.svg
 import { useRemoteThumbnailUrl } from '@/shared/hooks'
 import { downloadTransparencyReportWithSession } from '../lib/download-report-with-session'
 import { PFText } from '@/shared/ui'
-import downloadPrimary20Url from '../image/icon/download-primary-20.svg'
+import downloadPrimary32Url from '../image/icon/download-primary-32.svg'
 import type { TransparencyReport, TransparencyReportType } from '../model/types'
 import styles from './report-card.module.css'
 
@@ -33,11 +33,11 @@ function DownloadButton({
     >
       <img
         className={styles.downloadIcon}
-        src={downloadPrimary20Url}
+        src={downloadPrimary32Url}
         alt=""
         aria-hidden="true"
-        width={20}
-        height={20}
+        width={32}
+        height={32}
       />
     </button>
   )
