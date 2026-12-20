@@ -70,7 +70,8 @@ function escapeRegExp(value) {
 async function fetchSiteSettings(baseUrl) {
   const url = `${baseUrl.replace(/\/$/, '')}/api/public/site/settings`
   const response = await fetch(url, {
-    headers: { Accept: 'application/json' },
+    headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' },
+    cache: 'no-store',
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   })
   if (!response.ok) throw new Error(`GET ${url} → ${response.status}`)
