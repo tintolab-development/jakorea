@@ -17,6 +17,18 @@
   gap: var(--spacing-24);
 }
 
+.carouselLink {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.carouselLink:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 4px;
+  border-radius: var(--radius-24);
+}
+
 .media {
   width: 100%;
   min-width: 0;

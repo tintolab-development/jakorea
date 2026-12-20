@@ -108,11 +108,17 @@ function mapCultureItem(
   }
 }
 
-function interviewId(item: PublicCareerInterview): string | null {
+function interviewImpactStoryId(item: PublicCareerInterview): string | null {
   const impactStoryId = item.impactStoryId ?? item.impactStory?.id
   if (typeof impactStoryId === 'number' && Number.isInteger(impactStoryId) && impactStoryId > 0) {
     return String(impactStoryId)
   }
+  return null
+}
+
+function interviewId(item: PublicCareerInterview): string | null {
+  const impactStoryId = interviewImpactStoryId(item)
+  if (impactStoryId) return impactStoryId
   if (typeof item.id === 'number' && Number.isInteger(item.id) && item.id > 0) {
     return String(item.id)
   }
@@ -155,6 +161,7 @@ function mapInterview(
     titleLines: fallback?.titleLines,
     publishedAtLabel: interviewPublishedAtLabel(item),
     imageUrl: interviewCoverUrl(item),
+    impactStoryId: interviewImpactStoryId(item) ?? undefined,
   }
 }
 

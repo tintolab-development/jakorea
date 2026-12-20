@@ -68,4 +68,6 @@ export type CareersFeaturedStory = {
   titleLines?: readonly string[]
   publishedAtLabel: string
   imageUrl: string
+  /** 연결된 임팩트 스토리 id — 있으면 카드 클릭 시 임팩트 스토리 상세로 이동. 없으면(어드민 미연결·fallback) 이동하지 않는다 */
+  impactStoryId?: string
 }
