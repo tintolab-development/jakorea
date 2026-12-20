@@ -51,7 +51,12 @@ function readText(value) {
 
 function readHttpUrl(value) {
   const url = readText(value)
-  return /^https?:\/\//i.test(url) ? url : ''
+  try {
+    const parsed = new URL(url)
+    return /^https?:$/i.test(parsed.protocol) && parsed.hostname && !parsed.username && !parsed.password ? url : ''
+  } catch {
+    return ''
+  }
 }
 
 function escapeAttr(value) {
@@ -67,21 +72,26 @@ function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-async function fetchSiteSettings(baseUrl) {
+async function fetchSiteSettings(baseUrl, strict = false) {
   const url = `${baseUrl.replace(/\/$/, '')}/api/public/site/settings`
   const response = await fetch(url, {
-    headers: { Accept: 'application/json' },
+    headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' },
+    cache: 'no-store',
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   })
   if (!response.ok) throw new Error(`GET ${url} → ${response.status}`)
   const body = unwrapPayload(await response.json())
   if (!isRecord(body)) throw new Error(`GET ${url} → 객체가 아닌 응답`)
-  return {
-    siteName: readText(body.siteName) || DEFAULT_SITE_NAME,
+  const settings = {
+    siteName: readText(body.siteName),
     description: readText(body.seoMetaDescription),
     ogImageUrl: readHttpUrl(body.ogImageUrl),
     faviconUrl: readHttpUrl(body.faviconUrl),
   }
+  if (strict && (!settings.siteName || !settings.description || !settings.ogImageUrl || !settings.faviconUrl)) {
+    throw new Error('site settings response is incomplete')
+  }
+  return { ...settings, siteName: settings.siteName || DEFAULT_SITE_NAME }
 }
 
 function buildHeadTags(settings, publicOrigin) {
@@ -150,7 +160,7 @@ async function main() {
 
   let settings
   try {
-    settings = await fetchSiteSettings(baseUrl)
+    settings = await fetchSiteSettings(baseUrl, strict)
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     if (strict) {
