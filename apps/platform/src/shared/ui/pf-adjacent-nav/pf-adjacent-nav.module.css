@@ -1,18 +1,23 @@
+/* Figma page_btn — PC: 좌우 반씩(flex 1) · 사이 340 · 화살표↔글 24 · 라벨↔제목 2
+   Mobile: 사이 12 · 화살표↔글 8 · 화살표 30(small) · 라벨·제목 13 Medium 140% (typo-label-md) */
 .nav {
   display: flex;
   width: 100%;
   min-width: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-32);
-  padding-block: var(--spacing-24) 0;
+  align-items: flex-start;
+  gap: 340px;
+  padding-top: var(--spacing-24);
   border-top: 2px solid var(--color-border-light);
+}
+
+.link,
+.placeholder {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .link {
   display: flex;
-  min-width: 0;
-  max-width: calc(50% - 16px);
   align-items: center;
   gap: var(--spacing-24);
   color: inherit;
@@ -27,14 +32,15 @@
 }
 
 .linkNext {
-  margin-left: auto;
+  justify-content: flex-end;
 }
 
 .copy {
   display: flex;
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   flex-direction: column;
+  align-items: flex-start;
   gap: var(--spacing-2);
 }
 
@@ -43,7 +49,7 @@
   text-align: right;
 }
 
-.linkTitle {
+.title {
   display: block;
   width: 100%;
   min-width: 0;
@@ -52,17 +58,26 @@
   white-space: nowrap;
 }
 
-.placeholder {
-  flex: 0 0 auto;
-  width: 0;
-}
-
 @media (--bp-below-pc) {
   .nav {
-    gap: var(--spacing-16);
+    gap: var(--spacing-12);
   }
 
   .link {
-    gap: var(--spacing-12);
+    gap: var(--spacing-8);
+  }
+
+  .link .chevron {
+    width: 30px;
+    height: 30px;
+    padding: 7px;
+  }
+
+  .copy .label,
+  .copy .title {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 140%;
+    letter-spacing: 0;
   }
 }

@@ -19,7 +19,7 @@ import {
   PFText,
 } from '@/shared/ui'
 import styles from './page.module.css'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 function formatViewCount(count: number) {
   return count.toLocaleString('ko-KR')
@@ -111,7 +111,8 @@ function ImpactStoryBody({ detail, body }: { detail: ImpactStoryDetail; body: st
 
 export function ImpactStoryDetailPage() {
   const navigate = useNavigate()
-  const storyId = getImpactStoryIdFromPath()
+  const location = useLocation()
+  const storyId = getImpactStoryIdFromPath(location.pathname)
   const { data: detail, status, adjacent, refetch } = useImpactStoryDetail(storyId)
 
   const handleBackToList = () => {

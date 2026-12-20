@@ -14,6 +14,8 @@ export type {
   PFCarouselButtonProps,
   PFCarouselButtonSize,
 } from './pf-carousel-button'
+export { PFAdjacentNav } from './pf-adjacent-nav'
+export type { PFAdjacentNavItem, PFAdjacentNavProps } from './pf-adjacent-nav'
 export { PFChevronButton } from './pf-chevron-button'
 export type {
   PFChevronButtonDirection,

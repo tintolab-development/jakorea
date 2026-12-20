@@ -16,7 +16,7 @@ import {
   PFText,
 } from '@/shared/ui'
 import styles from './page.module.css'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 function formatViewCount(count: number) {
   return count.toLocaleString('ko-KR')
@@ -24,7 +24,8 @@ function formatViewCount(count: number) {
 
 export function ResultDetailPage() {
   const navigate = useNavigate()
-  const resultId = getResultIdFromPath()
+  const location = useLocation()
+  const resultId = getResultIdFromPath(location.pathname)
   const remoteDetail = useProgramResultDetail(resultId)
   const detail = remoteDetail.isRemoteEnabled ? remoteDetail.data : null
   const adjacent = remoteDetail.isRemoteEnabled
