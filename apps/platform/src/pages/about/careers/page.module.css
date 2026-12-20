@@ -71,6 +71,15 @@
   gap: var(--spacing-56);
 }
 
+.heroHeading {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-16);
+}
+
 .heroLabel,
 .heroTitle,
 .heroKo,
@@ -245,6 +254,11 @@
   }
 
   .heroCopy {
+    gap: var(--spacing-24);
+  }
+
+  /* 모바일은 기존 간격(라벨↔제목 24) 유지 */
+  .heroHeading {
     gap: var(--spacing-24);
   }
 

@@ -257,6 +257,19 @@
 }
 
 @media (--bp-pc-up) {
+  /*
+   * 시안 11001:171622 Keep Learning 장식 — 원본 크기 837.72×1049.81을 위아래 뒤집어
+   * 카드 왼쪽 위 기준 (-125, -324.81)에 둔다. 위 대각선 → 가로 단(y≈308) → 왼쪽 아래 대각선이 생긴다.
+   */
+  .sky .decoration {
+    top: -324.81px;
+    bottom: auto;
+    left: -125px;
+    width: 837.72px;
+    height: 1049.81px;
+    transform: scaleY(-1);
+  }
+
   .board {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

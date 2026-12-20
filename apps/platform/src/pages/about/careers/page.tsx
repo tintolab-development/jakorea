@@ -125,17 +125,20 @@ export function CareersPage() {
           </div>
 
           <div className={styles.heroCopy}>
-            <PFText as="span" typo="hl-lg" color="black" className={styles.heroLabel}>
-              {hero.label}
-            </PFText>
+            {/* 시안 11001:171566 page-title — 라벨↔제목 16, 묶음↔설명 56 */}
+            <div className={styles.heroHeading}>
+              <PFText as="span" typo="hl-lg" color="black" className={styles.heroLabel}>
+                {hero.label}
+              </PFText>
 
-            <PFText as="h1" typo="page-title-md" color="black" className={styles.heroTitle}>
-              {hero.titleLines.map(line => (
-                <span key={line} className={styles.heroTitleLine}>
-                  {line}
-                </span>
-              ))}
-            </PFText>
+              <PFText as="h1" typo="page-title-md" color="black" className={styles.heroTitle}>
+                {hero.titleLines.map(line => (
+                  <span key={line} className={styles.heroTitleLine}>
+                    {line}
+                  </span>
+                ))}
+              </PFText>
+            </div>
 
             <div className={styles.heroDescription}>
               <PFText as="p" typo="bd-lg-rg" color="black" className={styles.heroKo}>
