@@ -122,8 +122,20 @@
   .principles {
     padding: 0 var(--spacing-16) var(--spacing-32);
   }
+  /*
+   * 모바일 시안 6702:54897 — 재정 영역 위아래 32, 마지막 버튼 ↔ 푸터 32.
+   * 셸 아래 여백(content-padding-block)을 상쇄하고, 회색 밴드도 영역 끝에서 멈춘다.
+   */
+  .page {
+    margin-bottom: calc(-1 * var(--content-padding-block));
+  }
+
   .financeArea {
-    padding: var(--spacing-32) var(--spacing-16)
+    padding: var(--spacing-32) var(--spacing-16);
+  }
+
+  .financeArea::before {
+    bottom: 0;
   }
 
   .heroLabel {

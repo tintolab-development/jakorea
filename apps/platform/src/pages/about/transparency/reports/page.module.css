@@ -264,6 +264,8 @@
   }
 
   .count {
+    /* QA: PC에서 '총 N건' 앞(왼쪽) 12px 여백 */
+    padding-left: var(--spacing-12);
     font-size: 30px;
     font-weight: 700;
     line-height: 144%;

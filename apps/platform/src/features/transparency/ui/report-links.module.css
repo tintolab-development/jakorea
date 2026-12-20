@@ -89,3 +89,21 @@
     font-size: 18px;
   }
 }
+
+/* 시안(모바일): 국세청 공시 버튼 없음 — 연차보고서·회계감사 보고서만 노출 */
+@media (--bp-below-pc) {
+  .actions .ntsButton {
+    display: none;
+  }
+
+  /* 모바일 시안 6702:55230 tp-nav — 버튼 사이 8, 높이 52, 모서리 12, 18 SemiBold */
+  .actions {
+    gap: var(--spacing-8);
+  }
+
+  .actions .reportButton {
+    min-height: 52px;
+    border-radius: var(--radius-12);
+    font-size: 18px;
+  }
+}
