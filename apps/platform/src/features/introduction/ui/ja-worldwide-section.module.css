@@ -224,12 +224,23 @@
     margin-top: clamp(48px, 5vw, 96px);
   }
 
+  /*
+   * worldwide-bg.svg(1920×1080)의 원호 꼭짓점(점, y=324)은 시안 1920에서
+   * 'JA Worldwide 바로가기' 버튼 바로 아래에 온다. 헤더 높이는 px 고정이라
+   * 배경을 폭 비율로만 줄이면 좁은 화면에서 원호가 버튼 위로 올라와 겹친다.
+   * 배경은 폭에 맞춰 줄이되, 점이 항상 y=324px에 오도록 위로 당긴다
+   * (margin-top %는 폭 기준: 324px - 324/1920 × 폭).
+   */
   .background {
-    inset: 0;
-    width: auto;
+    inset: auto;
+    top: 0;
+    left: 0;
+    width: 100%;
     height: auto;
+    aspect-ratio: 1920 / 1080;
+    margin-top: calc(324px - 324 / 1920 * 100%);
     transform: none;
-    background-size: contain;
+    background-size: 100% auto;
   }
 
   /* 시안(가치_스크롤 5단계): Worldwide 프레임 상단 → 'JA Worldwide' 문구 62px */
