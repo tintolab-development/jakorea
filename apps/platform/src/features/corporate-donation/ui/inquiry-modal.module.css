@@ -263,4 +263,10 @@
     flex: 0 0 auto;
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
+
+  /* xlarge 최소 폭 160px × 2 + 간격이 좁은 화면 폭을 넘어 좌우 여백 밖으로 나가지 않게, 두 버튼이 같은 폭으로 나눠 쓴다 */
+  .actions > button {
+    flex: 1 1 0;
+    min-width: 0;
+  }
 }
