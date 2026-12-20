@@ -32,6 +32,7 @@ import {
   CAREERS_TALENT_APPLY_SUBMIT_SUCCESS_MESSAGE,
   CAREERS_TALENT_CAREER_OPTIONS,
   CAREERS_TALENT_EVIDENCE_FORMATS_LABEL,
+  CAREERS_TALENT_EVIDENCE_GUIDE_LINES,
   CAREERS_TALENT_EDUCATION_LEVEL_OPTIONS,
   CAREERS_TALENT_JOB_OPTIONS,
   EMPTY_CAREERS_TALENT_APPLY_FORM_VALUES,
@@ -615,23 +616,19 @@ export function TalentApplyForm() {
                 >
                   파일찾기
                 </PFButton>
-                {attachedFiles.length === 0 ? (
-                  <div className={styles.fileGuideBox}>
-                    <PFText
-                      as="p"
-                      typo="bd-md-rg"
-                      color="neutral-warm-500"
-                      className={styles.fileGuide}
-                    >
-                      {PH.evidenceFile}
-                    </PFText>
-                  </div>
-                ) : (
+                {/* 시안 13279:85132 — 안내는 파일 유무와 관계없이 버튼 아래 점 목록으로 둔다 */}
+                <ul className={styles.fileGuide}>
+                  {CAREERS_TALENT_EVIDENCE_GUIDE_LINES.map(line => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+                {attachedFiles.length > 0 ? (
                   <PFAttachedFileList
+                    className={styles.fileList}
                     files={attachedFiles.map(item => ({ id: item.id, name: item.file.name }))}
                     onRemove={id => setAttachedFiles(prev => prev.filter(item => item.id !== id))}
                   />
-                )}
+                ) : null}
                 <input
                   ref={fileInputRef}
                   type="file"
