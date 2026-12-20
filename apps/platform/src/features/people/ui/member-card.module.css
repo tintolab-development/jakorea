@@ -25,6 +25,18 @@
   margin: 0;
 }
 
+/* 시안 11001:161941 — 이름 줄 높이 55, 이름·직위 아래쪽 정렬, 직위 아래 8 */
+@media (--bp-pc-up) {
+  .nameRow {
+    min-height: 55px;
+    align-items: flex-end;
+  }
+
+  .role {
+    padding-bottom: var(--spacing-8);
+  }
+}
+
 @media (--bp-below-pc) {
   .nameRow .name {
     font-size: 28px;

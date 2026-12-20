@@ -38,6 +38,13 @@
   grid-template-columns: repeat(4, 342px);
 }
 
+/* 시안 11001:161989 — 같은 묶음의 줄 사이 40, 칸 사이 24 */
+@media (--bp-pc-up) {
+  .grid {
+    row-gap: var(--spacing-40);
+  }
+}
+
 @media (--bp-below-pc) {
   .grid {
     width: 100%;
