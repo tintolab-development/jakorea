@@ -315,10 +315,10 @@ export function ItemsPanel({ section, view }: ItemsPanelProps) {
   )
 
   const columns = useMemo<ColumnsType<FinanceItem>>(() => {
-    const uniformLayout = view === 'table' || (section === 'expense' && view === 'graph')
-    const nameTitle = isEditing && uniformLayout ? requiredColumnTitle('항목명') : '항목명'
-    const ratioTitle = isEditing && uniformLayout ? requiredColumnTitle('비율') : '비율'
-    const amountTitle = isEditing && uniformLayout ? requiredColumnTitle('금액') : '금액'
+    // 수정 모드에서는 모든 항목 표(수익·지출 × 그래프·테이블)에 필수 표시 — 시안
+    const nameTitle = isEditing ? requiredColumnTitle('항목명') : '항목명'
+    const ratioTitle = isEditing ? requiredColumnTitle('비율') : '비율'
+    const amountTitle = isEditing ? requiredColumnTitle('금액') : '금액'
 
     const cols: ColumnsType<FinanceItem> = [
       {
@@ -460,7 +460,7 @@ export function ItemsPanel({ section, view }: ItemsPanelProps) {
     )
 
     return cols
-  }, [drafts, handleDraftChange, isEditing, section, showCategory, view])
+  }, [drafts, handleDraftChange, isEditing, showCategory])
 
   const countLabel =
     view === 'graph'
