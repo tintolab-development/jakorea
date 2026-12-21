@@ -42,7 +42,6 @@ import type {
 } from './types'
 import {
   formatDisplayDate,
-  formatDisplayDateRangeCompact,
   toSeoulDisplayParts,
 } from '../../../shared/lib/format-display-date.ts'
 import { readCareerPostingLinkFields } from '../lib/link-cta.ts'
@@ -248,13 +247,16 @@ export function formatCareerDateWithWeekday(value: string | undefined | null): s
   return formatDisplayDate(value)
 }
 
-/** 시작·종료가 둘 다 유효할 때만. CTA 시안: `2026년 5월 15일 ~ 6월 15일`. */
 function formatLocalClockFromHms(timeHms: string): string {
   const match = /^(\d{1,2}):(\d{2})/.exec(timeHms.trim())
   if (!match) return ''
   return `${Number(match[1])}:${match[2]}`
 }
 
+/**
+ * 시작·종료가 둘 다 유효할 때만.
+ * CTA 시안: `2026년 5월 15일(금) ~ 2026년 6월 15일(월)` — 양쪽 모두 연도·요일까지 (같은 해여도 줄이지 않음).
+ */
 export function formatCareerRecruitPeriodLabel(
   start: string | undefined | null,
   end: string | undefined | null,
@@ -264,19 +266,13 @@ export function formatCareerRecruitPeriodLabel(
   const startLabel = formatCareerDateWithWeekday(start)
   const endLabel = formatCareerDateWithWeekday(end)
   if (!startLabel || !endLabel) return ''
-  const hasStartTime = Boolean(typeof startTime === 'string' && startTime.trim())
-  const hasEndTime = Boolean(typeof endTime === 'string' && endTime.trim())
-  if (!hasStartTime && !hasEndTime) {
-    return formatDisplayDateRangeCompact(start, end, { empty: '' })
-  }
-  if (hasStartTime || hasEndTime) {
-    const startClock = hasStartTime ? formatLocalClockFromHms(startTime!) : ''
-    const endClock = hasEndTime ? formatLocalClockFromHms(endTime!) : ''
-    const left = startClock ? `${startLabel} ${startClock}` : startLabel
-    const right = endClock ? `${endLabel} ${endClock}` : endLabel
-    return `${left} ~ ${right}`
-  }
-  return formatDisplayDateRangeCompact(start, end, { empty: '' })
+  const startClock =
+    typeof startTime === 'string' && startTime.trim() ? formatLocalClockFromHms(startTime) : ''
+  const endClock =
+    typeof endTime === 'string' && endTime.trim() ? formatLocalClockFromHms(endTime) : ''
+  const left = startClock ? `${startLabel} ${startClock}` : startLabel
+  const right = endClock ? `${endLabel} ${endClock}` : endLabel
+  return `${left} ~ ${right}`
 }
 
 export function mapPublicCareerPostingItem(

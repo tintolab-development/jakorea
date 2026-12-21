@@ -400,11 +400,11 @@ assert.equal(
 )
 assert.equal(
   formatCareerRecruitPeriodLabel('2026-04-03', '2026-11-20'),
-  '2026년 4월 3일 ~ 11월 20일',
+  '2026년 4월 3일(금) ~ 2026년 11월 20일(금)',
 )
 assert.equal(
   formatCareerRecruitPeriodLabel('2026-05-15', '2026-06-15'),
-  '2026년 5월 15일 ~ 6월 15일',
+  '2026년 5월 15일(금) ~ 2026년 6월 15일(월)',
 )
 assert.equal(formatCareerRecruitPeriodLabel('2026-04-03', undefined), '')
 assert.equal(
@@ -437,7 +437,7 @@ const detail = mapPublicCareerPostingDetail(detailSample)
 assert.equal(detail?.id, 'job-1')
 assert.equal(detail?.statusLabel, '모집중')
 assert.equal(detail?.publishedAtDetailLabel, '2026년 5월 8일')
-assert.equal(detail?.recruitPeriodLabel, '2026년 4월 3일 ~ 11월 20일')
+assert.equal(detail?.recruitPeriodLabel, '2026년 4월 3일(금) ~ 2026년 11월 20일(금)')
 assert.equal(detail?.viewCount, 1232)
 assert.equal(detail?.content, '<p>본문</p>')
 assert.equal(detail?.attachments.length, 1)
