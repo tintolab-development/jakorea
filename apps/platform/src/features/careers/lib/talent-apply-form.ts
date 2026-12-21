@@ -107,7 +107,10 @@ const CAREERS_TALENT_EVIDENCE_EXTENSIONS = new Set(['pdf', 'jpg', 'jpeg', 'png']
 export function isCareersTalentEvidenceFileTypeAllowed(file: { name: string; type: string }): boolean {
   const mime = file.type.trim().toLowerCase()
   const extension = file.name.split('.').pop()?.toLowerCase() ?? ''
-  return CAREERS_TALENT_EVIDENCE_MIME.has(mime) || CAREERS_TALENT_EVIDENCE_EXTENSIONS.has(extension)
+  // 확장자가 허용 목록에 있어야 하고, 브라우저가 형식을 알려 주면 그것도 맞아야 한다.
+  // (둘 중 하나만 맞아도 통과시키면 HWP 같은 파일이 형식 정보에 따라 통과된다)
+  if (!CAREERS_TALENT_EVIDENCE_EXTENSIONS.has(extension)) return false
+  return mime === '' || CAREERS_TALENT_EVIDENCE_MIME.has(mime)
 }
 
 export const EMPTY_CAREERS_TALENT_APPLY_FORM_VALUES: CareersTalentApplyFormValues = {
