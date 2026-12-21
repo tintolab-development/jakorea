@@ -137,8 +137,9 @@ export function RecruitPostingFormModal({
   const meQuery = useAdminMeProfile(adminId, meQueryEnabled)
   const [publishedAt, setPublishedAt] = useState<Dayjs | null>(null)
   const [recruitRange, setRecruitRange] = useState<[Dayjs | null, Dayjs | null]>([null, null])
-  const [isPublic, setIsPublic] = useState(true)
-  const [status, setStatus] = useState<RecruitPostingFormStatus>('recruiting')
+  // 등록 시 라디오는 기본 비선택 — 사용자가 직접 고른다 (null: 제어 상태로 두되 어느 라디오도 선택하지 않음)
+  const [isPublic, setIsPublic] = useState<boolean | null>(null)
+  const [status, setStatus] = useState<RecruitPostingFormStatus | null>(null)
   const [title, setTitle] = useState('')
   const [buttonLabel, setButtonLabel] = useState('')
   const [linkUrl, setLinkUrl] = useState('')
@@ -229,8 +230,8 @@ export function RecruitPostingFormModal({
       setRecruitEndClockConfirmed(false)
       recruitStartOkSnapshotRef.current = null
       recruitEndOkSnapshotRef.current = null
-      setIsPublic(true)
-      setStatus('recruiting')
+      setIsPublic(null)
+      setStatus(null)
       setTitle('')
       setButtonLabel('')
       setLinkUrl('')
@@ -243,7 +244,7 @@ export function RecruitPostingFormModal({
   }, [open, resetFromInitial])
 
   // 모집완료 행: 라디오가 발표(default)면 CLOSED 유지. 모집으로 바꾸면 RECRUITING.
-  const submitStatus: RecruitPostingFormStatus | 'closed' =
+  const submitStatus: RecruitPostingFormStatus | 'closed' | null =
     mode === 'edit' && initial?.status === 'closed' && status === 'result' ? 'closed' : status
   // 발표(RESULT)는 모집기간을 저장하지 않는다 — 입력 비활성화·검증 생략. 입력값은 유형을 되돌릴 때를 위해 유지.
   const recruitPeriodRequired = submitStatus !== 'result'
@@ -347,7 +348,7 @@ export function RecruitPostingFormModal({
       return
     }
 
-    if (!publishedAt || !publishedAt.isValid()) {
+    if (isPublic === null || submitStatus === null || !publishedAt || !publishedAt.isValid()) {
       showAlert(REQUIRED_FIELDS_INCOMPLETE_ALERT)
       return
     }
@@ -601,7 +602,7 @@ export function RecruitPostingFormModal({
                 <AdminFieldFrame size="medium" label="공개 여부" required>
                   <CmsRadioGroup
                     size="medium"
-                    value={isPublic ? 'public' : 'private'}
+                    value={isPublic === null ? null : isPublic ? 'public' : 'private'}
                     onChange={e => setIsPublic(e.target.value === 'public')}
                   >
                     <CmsRadio size="medium" value="public">

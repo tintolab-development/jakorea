@@ -60,14 +60,15 @@ export function ItemFormModal({
   const { showAlert } = useCmsAlert()
   const showCategory = section === 'expense' && view === 'table'
 
-  const [category, setCategory] = useState<ExpenseCategory>('direct')
+  // 구분은 기본 비선택 — 사용자가 직접 고른다 (null: 제어 상태로 두되 어느 라디오도 선택하지 않음)
+  const [category, setCategory] = useState<ExpenseCategory | null>(null)
   const [name, setName] = useState('')
   const [ratio, setRatio] = useState('')
   const [amount, setAmount] = useState('')
 
   useEffect(() => {
     if (!open) return
-    setCategory('direct')
+    setCategory(null)
     setName('')
     setRatio('')
     setAmount('')
@@ -75,7 +76,8 @@ export function ItemFormModal({
 
   const handleSubmit = () => {
     const trimmed = name.trim()
-    if (!trimmed) {
+    // 빈 필수 칸은 숫자 형식 안내보다 먼저 필수 미입력 안내 (수정 모드 저장과 같은 순서)
+    if (!trimmed || !ratio.trim() || !amount.trim() || (showCategory && !category)) {
       showAlert(REQUIRED_FIELDS_INCOMPLETE_ALERT)
       return
     }
@@ -89,16 +91,11 @@ export function ItemFormModal({
       showAlert({ title: '입력 확인', content: '금액을 숫자로 입력해 주세요.' })
       return
     }
-    if (showCategory && !category) {
-      showAlert(REQUIRED_FIELDS_INCOMPLETE_ALERT)
-      return
-    }
-
     onSubmit({
       name: trimmed,
       ratio: ratioNum,
       amount: amountNum,
-      ...(showCategory ? { category } : {}),
+      ...(showCategory && category ? { category } : {}),
     })
   }
 

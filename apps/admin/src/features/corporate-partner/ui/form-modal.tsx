@@ -167,8 +167,9 @@ function CorporatePartnerFormBody({
   const maxOrder = mode === 'create' ? totalCount + 1 : Math.max(totalCount, 1)
   const defaultOrder = mode === 'edit' && initial ? initial.sortOrder : totalCount + 1
 
-  const [isPublic, setIsPublic] = useState(() =>
-    mode === 'edit' && initial ? initial.isPublic : true
+  // 등록 시 공개 여부는 기본 비선택 — 사용자가 직접 고른다 (null: 어느 라디오도 선택하지 않음)
+  const [isPublic, setIsPublic] = useState<boolean | null>(() =>
+    mode === 'edit' && initial ? initial.isPublic : null
   )
   const [logoUrl, setLogoUrl] = useState(() => (mode === 'edit' && initial ? initial.logoUrl : ''))
   const [logoFile, setLogoFile] = useState<File | undefined>(undefined)
@@ -287,7 +288,7 @@ function CorporatePartnerFormBody({
   const handleSubmit = useCallback(() => {
     const name = nameRef.current
     const nextErrors: typeof errors = {}
-    if (!logoUrl.trim() || !name.trim()) {
+    if (isPublic === null || !logoUrl.trim() || !name.trim()) {
       showAlert(REQUIRED_FIELDS_INCOMPLETE_ALERT)
       return
     }

@@ -133,7 +133,8 @@ function HacFormBody(props: BodyProps) {
   const certSeed = props.kind === 'cert' ? editSeed(variant, props.initial) : null
   const publicSeed = historySeed ?? awardSeed ?? certSeed
 
-  const [isPublic, setIsPublic] = useState(() => publicSeed?.isPublic ?? true)
+  // 등록 시 공개 여부는 기본 비선택 — 사용자가 직접 고른다 (null: 어느 라디오도 선택하지 않음)
+  const [isPublic, setIsPublic] = useState<boolean | null>(() => publicSeed?.isPublic ?? null)
   const [year, setYear] = useState(() => (historySeed ? String(historySeed.year) : ''))
   const [month, setMonth] = useState(() => (historySeed ? String(historySeed.month) : ''))
   const [historyContent, setHistoryContent] = useState(() => historySeed?.content ?? '')
@@ -148,6 +149,10 @@ function HacFormBody(props: BodyProps) {
   )
 
   const handleSubmit = useCallback(() => {
+    if (isPublic === null) {
+      showAlert(REQUIRED_FIELDS_INCOMPLETE_ALERT)
+      return
+    }
     if (props.kind === 'history') {
       if (isHistoryFormRequiredIncomplete({ year, month, content: historyContent })) {
         showAlert(REQUIRED_FIELDS_INCOMPLETE_ALERT)
