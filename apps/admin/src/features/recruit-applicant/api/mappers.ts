@@ -17,7 +17,7 @@ import type { CareerTalentApplicationListItem } from '@/shared/api/generated/car
 import type { CareerTalentApplicationListItemJobInterest } from '@/shared/api/generated/careers/schemas/careerTalentApplicationListItemJobInterest'
 import type { List15Params } from '@/shared/api/generated/careers/schemas/list15Params'
 import { List15CareerType } from '@/shared/api/generated/careers/schemas/list15CareerType'
-import { List15JobInterest } from '@/shared/api/generated/careers/schemas/list15JobInterest'
+import { List15JobInterestItem } from '@/shared/api/generated/careers/schemas/list15JobInterestItem'
 import { List15Status } from '@/shared/api/generated/careers/schemas/list15Status'
 
 import { ADMIN_LIST_PAGE_SIZE } from '@/shared/lib/admin-infinite-list'
@@ -45,13 +45,13 @@ const JOB_INTEREST: Record<CareerTalentApplicationListItemJobInterest, RecruitJo
   OTHER: 'other',
 }
 
-const JOB_INTEREST_TO_API: Record<RecruitJobInterest, List15JobInterest> = {
-  managementPlanning: List15JobInterest.MANAGEMENT_PLANNING,
-  prDesign: List15JobInterest.PR_DESIGN,
-  accounting: List15JobInterest.ACCOUNTING,
-  hrAdmin: List15JobInterest.HR_ADMIN,
-  educationOps: List15JobInterest.EDUCATION_OPS,
-  other: List15JobInterest.OTHER,
+const JOB_INTEREST_TO_API: Record<RecruitJobInterest, List15JobInterestItem> = {
+  managementPlanning: List15JobInterestItem.MANAGEMENT_PLANNING,
+  prDesign: List15JobInterestItem.PR_DESIGN,
+  accounting: List15JobInterestItem.ACCOUNTING,
+  hrAdmin: List15JobInterestItem.HR_ADMIN,
+  educationOps: List15JobInterestItem.EDUCATION_OPS,
+  other: List15JobInterestItem.OTHER,
 }
 
 function mapStatus(status: string | undefined): RecruitApplicantStatus | null {
@@ -90,7 +90,7 @@ export function mapCareerTalentApplicationListItem(
 
 /**
  * 목록·엑셀 조회 파라미터. 관심 직무는 여러 개를 쉼표로 이어 보낸다(#103, 예: `EDUCATION_OPS,ACCOUNTING`).
- * 생성 타입은 아직 값 하나만 받으므로 `jobInterest`만 문자열로 바꿔 둔다.
+ * 생성 타입은 배열이지만 axios 기본 직렬화(`jobInterest[]=…`)는 서버가 받지 못하므로 `jobInterest`만 문자열로 바꿔 둔다.
  */
 export type TalentApplicationListParams = Omit<List15Params, 'jobInterest'> & {
   jobInterest?: string

@@ -6,10 +6,10 @@
  * OpenAPI spec version: v1
  */
 
-export type Export2JobInterest = typeof Export2JobInterest[keyof typeof Export2JobInterest];
+export type Export2JobInterestItem = typeof Export2JobInterestItem[keyof typeof Export2JobInterestItem];
 
 
-export const Export2JobInterest = {
+export const Export2JobInterestItem = {
   MANAGEMENT_PLANNING: 'MANAGEMENT_PLANNING',
   PR_DESIGN: 'PR_DESIGN',
   ACCOUNTING: 'ACCOUNTING',

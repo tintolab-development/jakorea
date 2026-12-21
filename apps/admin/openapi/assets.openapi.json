@@ -6962,6 +6962,12 @@
             "description": "Optional local wall-clock time in Asia/Seoul; null denotes an unspecified legacy time.",
             "example": "12:30:00",
             "nullable": true
+          },
+          "viewCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Public detail view count (JAQA-BUG-82).",
+            "example": 0
           }
         }
       },

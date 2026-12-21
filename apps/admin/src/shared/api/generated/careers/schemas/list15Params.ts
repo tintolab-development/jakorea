@@ -6,12 +6,12 @@
  * OpenAPI spec version: v1
  */
 import type { List15CareerType } from './list15CareerType';
-import type { List15JobInterest } from './list15JobInterest';
+import type { List15JobInterestItem } from './list15JobInterestItem';
 import type { List15Status } from './list15Status';
 
 export type List15Params = {
 status?: List15Status;
-jobInterest?: List15JobInterest;
+jobInterest?: List15JobInterestItem[];
 name?: string;
 phone?: string;
 email?: string;

@@ -6,10 +6,10 @@
  * OpenAPI spec version: v1
  */
 
-export type List15JobInterest = typeof List15JobInterest[keyof typeof List15JobInterest];
+export type List15JobInterestItem = typeof List15JobInterestItem[keyof typeof List15JobInterestItem];
 
 
-export const List15JobInterest = {
+export const List15JobInterestItem = {
   MANAGEMENT_PLANNING: 'MANAGEMENT_PLANNING',
   PR_DESIGN: 'PR_DESIGN',
   ACCOUNTING: 'ACCOUNTING',
