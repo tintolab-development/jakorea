@@ -73,6 +73,37 @@ import {
 
 import './page.css'
 
+/** 열 폭 — 제목 열만 폭을 비워 남는 폭을 쓴다 */
+const COL = {
+  status: 120,
+  // 「YYYY.MM.DD HH:mm ~ YYYY.MM.DD HH:mm」 한 줄(약 245) + 셀 패딩 12×2 — 잘리지 않게
+  recruitPeriod: 280,
+  publishedAt: 140,
+  createdAt: 160,
+  viewCount: 110,
+  // 표 안 버튼 100×32 + 셀 패딩 12×2 (시안 관리 칸 140)
+  actions: 140,
+  /** 좁은 화면에서 제목이 이보다 줄면 가로 스크롤 */
+  titleMin: 200,
+} as const
+
+/**
+ * 표 최소 폭 — 이보다 좁으면 표 안에서 가로 스크롤(antd scroll.x).
+ * scroll.x가 있어야 공용 표 규칙이 스크롤바를 표 박스 아래 여백에 둔다 (admin-data-table.css 가로 스크롤 거터).
+ */
+const TABLE_SCROLL_X =
+  TABLE_COLUMN_WIDTHS.checkbox +
+  TABLE_COLUMN_WIDTHS.index +
+  TABLE_COLUMN_WIDTHS.usage +
+  COL.status +
+  COL.titleMin +
+  TABLE_COLUMN_WIDTHS.author +
+  COL.recruitPeriod +
+  COL.publishedAt +
+  COL.createdAt +
+  COL.viewCount +
+  COL.actions
+
 type VisibilityPending = '' | RecruitPostingVisibility
 type StatusPending = '' | RecruitPostingStatus
 
@@ -428,7 +459,7 @@ export function RecruitPostingsPage() {
         title: '게시 유형',
         dataIndex: 'status',
         key: 'status',
-        width: 120,
+        width: COL.status,
         align: 'center',
         render: (value: RecruitPostingStatus) => (
           <span className={`recruit-postings-page__status recruit-postings-page__status--${value}`}>
@@ -456,8 +487,9 @@ export function RecruitPostingsPage() {
       {
         title: '모집 기간',
         key: 'recruitPeriod',
-        width: 220,
+        width: COL.recruitPeriod,
         align: 'center',
+        className: 'recruit-postings-page__col--period',
         render: (_, row) =>
           formatAdminRecruitPeriodListDot(
             row.recruitStart,
@@ -470,7 +502,7 @@ export function RecruitPostingsPage() {
         title: '게시일시',
         dataIndex: 'publishedAt',
         key: 'publishedAt',
-        width: 140,
+        width: COL.publishedAt,
         align: 'center',
         render: (value: string, row) =>
           formatAdminPostingDateTimeDot(value, row.publishedTime),
@@ -479,7 +511,7 @@ export function RecruitPostingsPage() {
         title: '작성일시',
         dataIndex: 'createdAt',
         key: 'createdAt',
-        width: 160,
+        width: COL.createdAt,
         align: 'center',
         render: (value: string) => formatDateTimeDot(value),
       },
@@ -487,15 +519,14 @@ export function RecruitPostingsPage() {
         title: '조회수',
         dataIndex: 'viewCount',
         key: 'viewCount',
-        width: 110,
+        width: COL.viewCount,
         align: 'center',
         render: (value: number) => value.toLocaleString('ko-KR'),
       },
       {
         title: '관리',
         key: 'actions',
-        // 표 안 버튼 100×32 + 셀 패딩 12×2 (시안 관리 칸 140)
-        width: 140,
+        width: COL.actions,
         align: 'center',
         render: (_, row) => (
           <CmsButton
@@ -662,6 +693,7 @@ export function RecruitPostingsPage() {
             dataSource={rows}
             columns={columns}
             pagination={false}
+            scroll={{ x: TABLE_SCROLL_X }}
             rowSelection={{
               selectedRowKeys,
               onChange: keys => setSelectedRowKeys(keys),
