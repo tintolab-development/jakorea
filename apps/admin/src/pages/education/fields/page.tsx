@@ -28,6 +28,10 @@ import {
 } from '@/shared/ui'
 import { requiredColumnTitle } from '@/features/education-business-field/ui/required-column-title'
 import {
+  BUSINESS_FIELD_NAME_MAX_LENGTH,
+  businessFieldSaveFailureAlert,
+} from '@/features/education-business-field/lib/save-failure-alert'
+import {
   CMS_TABLE_NO_COL_CLASS,
   CMS_TABLE_SORT_COL_CLASS,
   CMS_TABLE_USAGE_COL_CLASS,
@@ -67,8 +71,6 @@ const GUIDE_PLACEHOLDER = '작성된 안내사항이 없습니다'
 /** Figma 35:23147 사업분야 관리_수정 — 사업분야명 220 · 설명 텍스트·안내사항 같은 폭(529:529) */
 const FIELD_NAME_COLUMN_WIDTH = 220
 const FIELD_TEXT_COLUMN_MIN_WIDTH = 280
-/** BE `education_business_field.display_name` length 100 */
-const FIELD_NAME_MAX_LENGTH = 100
 
 function inlineFieldClass(isEditing: boolean) {
   return isEditing
@@ -167,11 +169,8 @@ export function EducationFieldsPage() {
       setDraft(null)
       setIsEditing(false)
       showSaveCompletedAlert()
-    } catch {
-      showAlert({
-        title: '저장 실패',
-        content: '사업분야 저장에 실패했습니다. 다시 시도해 주세요.',
-      })
+    } catch (error) {
+      showAlert(businessFieldSaveFailureAlert(error))
     }
   }, [draft, fields, saveMutation, showAlert])
 
@@ -218,7 +217,7 @@ export function EducationFieldsPage() {
             inputSize="medium"
             width="100%"
             value={draft?.rows[record.id]?.name ?? record.name}
-            maxLength={FIELD_NAME_MAX_LENGTH}
+            maxLength={BUSINESS_FIELD_NAME_MAX_LENGTH}
             readOnly={!isEditing}
             tabIndex={isEditing ? 0 : -1}
             onChange={e => {
