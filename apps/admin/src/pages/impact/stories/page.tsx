@@ -660,9 +660,7 @@ export function ImpactStoriesPage() {
         onCancel={() => setCategoryOpen(false)}
         categories={categories}
         stories={allStories}
-        onSave={async next => {
-          await saveCategoriesMutation.mutateAsync(next)
-        }}
+        onSave={next => saveCategoriesMutation.mutateAsync(next)}
       />
 
       <ConfirmModal

@@ -36,7 +36,9 @@ type Props = {
   onCancel: () => void
   categories: ImpactStoryCategory[]
   stories: readonly ImpactStory[]
-  onSave: (next: ImpactStoryCategory[]) => Promise<void> | void
+  onSave: (
+    next: ImpactStoryCategory[]
+  ) => Promise<ImpactStoryCategory[] | void> | ImpactStoryCategory[] | void
 }
 
 function CategoryGuideModal({

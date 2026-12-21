@@ -32,7 +32,10 @@ export type UseCategoryManagementModalParams = {
   categories: ImpactStoryCategory[]
   stories: readonly ImpactStory[]
   onClose: () => void
-  onSave: (next: ImpactStoryCategory[]) => Promise<void> | void
+  /** 저장 뒤 서버 기준 카테고리 목록을 돌려주면 팝업 초안을 그 목록(서버 ID)으로 맞춘다. */
+  onSave: (
+    next: ImpactStoryCategory[]
+  ) => Promise<ImpactStoryCategory[] | void> | ImpactStoryCategory[] | void
 }
 
 export type UseCategoryManagementModalResult = {
@@ -262,10 +265,12 @@ export function useCategoryManagementModal({
 
     setIsSaving(true)
     try {
-      await onSave(normalized)
-      baseCategoriesRef.current = cloneCategories(normalized)
+      const saved = await onSave(normalized)
+      // 저장 뒤에도 카테고리 관리 팝업은 열어 둔다. 새 항목의 임시 ID가 남지 않도록 서버 응답으로 초안을 맞춘다.
+      const synced = Array.isArray(saved) ? saved : normalized
+      baseCategoriesRef.current = cloneCategories(synced)
+      setDraftCategories(cloneCategories(synced))
       resetEphemeralUi()
-      onClose()
       setSettingsCompleteOpen(true)
     } catch (error) {
       if (isImpactCategoryInUseError(error)) {
