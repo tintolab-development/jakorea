@@ -198,6 +198,9 @@ export function RecruitPostingDetailPage() {
         void handleFormSubmit(values)
       }}
       editLoading={updateMutation.isPending}
+      onEditDelete={() => {
+        void handleDelete()
+      }}
       deleteOpen={deleteOpen}
       onDeleteCancel={() => setDeleteOpen(false)}
       onDeleteConfirm={() => {
@@ -217,6 +220,8 @@ type DetailViewProps = {
   onEditCancel: () => void
   onEditSubmit: (values: RecruitPostingFormValues) => void
   editLoading: boolean
+  /** 수정 팝업 안에서 이미 삭제 확인을 받았으므로 확인 팝업 없이 바로 삭제한다. */
+  onEditDelete: () => void
   deleteOpen: boolean
   onDeleteCancel: () => void
   onDeleteConfirm: () => void
@@ -236,6 +241,7 @@ function RecruitPostingDetailView({
   onEditCancel,
   onEditSubmit,
   editLoading,
+  onEditDelete,
   deleteOpen,
   onDeleteCancel,
   onDeleteConfirm,
@@ -257,10 +263,7 @@ function RecruitPostingDetailView({
         deleteLoading={deleteLoading}
         onCancel={onEditCancel}
         onSubmit={onEditSubmit}
-        onDelete={() => {
-          onEditCancel()
-          onDelete()
-        }}
+        onDelete={onEditDelete}
       />
       <ConfirmModal
         open={deleteOpen}
