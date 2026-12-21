@@ -65,15 +65,17 @@ export function FeaturedCarousel({ stories, from }: FeaturedCarouselProps) {
             {story.categoryLabel}
           </PFCategoryBadge>
 
-          <Link to={impactStoryDetailPath(story.id, from)} className={styles.titleLink}>
-            <PFText as="h2" typo="hd-sm" color="black" className={styles.title}>
-              {story.title}
-            </PFText>
-          </Link>
+          <div className={styles.titleGroup}>
+            <Link to={impactStoryDetailPath(story.id, from)} className={styles.titleLink}>
+              <PFText as="h2" typo="hd-sm" color="black" className={styles.title}>
+                {story.title}
+              </PFText>
+            </Link>
 
-          <PFText as="p" typo="bd-lg-rg" color="neutral-cool-600" className={styles.date}>
-            {story.publishedAtLabel}
-          </PFText>
+            <PFText as="p" typo="bd-lg-rg" color="neutral-cool-600" className={styles.date}>
+              {story.publishedAtLabel}
+            </PFText>
+          </div>
         </div>
 
         <p className={styles.summary}>{story.summary}</p>
