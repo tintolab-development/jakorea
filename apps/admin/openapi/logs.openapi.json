@@ -5236,6 +5236,12 @@
             "type": "integer",
             "format": "int32"
           },
+          "displayName": {
+            "type": "string",
+            "description": "사업분야명(필수, 공백만 있는 값 불가, 최대 100자). 구분은 fieldCode로 하며 이름은 관리자가 바꿀 수 있습니다.",
+            "maxLength": 100,
+            "minLength": 0
+          },
           "description": {
             "type": "string",
             "maxLength": 5000,
@@ -5261,6 +5267,7 @@
           }
         },
         "required": [
+          "displayName",
           "displayOrder",
           "enabled",
           "id",

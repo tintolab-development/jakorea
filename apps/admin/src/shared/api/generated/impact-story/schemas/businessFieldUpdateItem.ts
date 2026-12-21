@@ -9,6 +9,12 @@
 export interface BusinessFieldUpdateItem {
   id: number;
   /**
+     * 사업분야명(필수, 공백만 있는 값 불가, 최대 100자). 구분은 fieldCode로 하며 이름은 관리자가 바꿀 수 있습니다.
+     * @minLength 0
+     * @maxLength 100
+     */
+  displayName: string;
+  /**
      * @minLength 0
      * @maxLength 5000
      */
