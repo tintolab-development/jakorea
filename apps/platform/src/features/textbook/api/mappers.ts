@@ -229,6 +229,26 @@ function sortedOverviewBusinessFields(
     .map(({ field }) => field)
 }
 
+/**
+ * 목록 탭 이름을 공개 개요의 사업분야명(displayName)으로 바꾼다. Admin에서 이름을 바꾸면 탭에도 보인다.
+ * 탭 키·순서는 그대로 두고, 구분은 fieldCode로 한다. 개요가 없거나 이름이 비면 기본 이름을 쓴다.
+ */
+export function withBusinessFieldTabLabels<T extends { key: string; label: string }>(
+  tabs: readonly T[],
+  businessFields: PublicTextbookBusinessField[] | undefined,
+): T[] {
+  const labelByTheme = new Map<string, string>()
+  for (const field of businessFields ?? []) {
+    const theme = themeFromField(field.fieldCode)
+    const name = field.displayName?.trim()
+    if (theme && name) labelByTheme.set(theme, name)
+  }
+  return tabs.map(tab => {
+    const label = labelByTheme.get(tab.key)
+    return label ? { ...tab, label } : tab
+  })
+}
+
 export function buildThemeSections(
   items: TextbookContent[],
   businessFields: PublicTextbookBusinessField[] | undefined,

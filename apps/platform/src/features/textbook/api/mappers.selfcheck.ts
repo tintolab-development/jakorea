@@ -3,6 +3,7 @@ import {
   buildThemeSections,
   mapPublicTextbookListItem,
   mergePublicTextbookDetail,
+  withBusinessFieldTabLabels,
 } from './mappers.ts'
 import type { PublicTextbookBusinessField, PublicTextbookListItem } from './types.ts'
 import { buildTargetNameCatalogFromSources } from '../lib/target-name-catalog.ts'
@@ -179,6 +180,26 @@ assert.equal(
     80,
   )?.levelEntries[0]?.displayName,
   '성인1',
+)
+
+const renamedTabs = withBusinessFieldTabLabels(
+  [
+    { key: 'all', label: '전체' },
+    { key: 'career', label: '진로·취업' },
+    { key: 'economy', label: '경제·금융' },
+  ],
+  [
+    { fieldCode: 'CAREER_EMPLOYMENT', displayName: ' 진로·직업 ' },
+    { fieldCode: 'ECONOMICS_FINANCE', displayName: '  ' },
+  ],
+)
+assert.deepEqual(
+  renamedTabs.map(tab => tab.label),
+  ['전체', '진로·직업', '경제·금융'],
+)
+assert.deepEqual(
+  withBusinessFieldTabLabels([{ key: 'career', label: '진로·취업' }], undefined).map(tab => tab.label),
+  ['진로·취업'],
 )
 
 console.log('textbook mappers.selfcheck: ok')

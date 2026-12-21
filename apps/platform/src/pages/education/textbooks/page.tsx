@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   buildTextbooksListPath,
   buildThemeSections,
+  withBusinessFieldTabLabels,
   DetailModal,
   ContentListItem,
   readTextbookDetailIdFromLocation,
@@ -38,6 +39,10 @@ export function TextbooksPage() {
   const themeSections = useMemo(
     () => buildThemeSections(directory.items, overview.businessFields),
     [directory.items, overview.businessFields],
+  )
+  const categoryTabItems = useMemo(
+    () => withBusinessFieldTabLabels(TEXTBOOK_CATEGORY_TAB_ITEMS, overview.businessFields),
+    [overview.businessFields],
   )
   const selectedBase = useMemo(() => {
     if (!selectedId) return null
@@ -167,7 +172,7 @@ export function TextbooksPage() {
         <div className={styles.catalog}>
           <div className={styles.tabs}>
             <PFTabs
-              items={TEXTBOOK_CATEGORY_TAB_ITEMS}
+              items={categoryTabItems}
               value={activeTab}
               onChange={category =>
                 updateParams({ category: category as TextbookCategoryFilter, page: 1 })
