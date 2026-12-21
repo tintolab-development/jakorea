@@ -84,7 +84,7 @@ export const platformQueryKeys = {
         params.page,
         params.size,
       ] as const,
-    /** pinned 캐러셀·홈 서브카드·인접글용 preview (`size=20`, page 0) */
+    /** pinned 캐러셀·홈 서브카드·관련 글용 preview (`size=20`, page 0) */
     preview: () => [...platformQueryKeys.impactStory.all(), 'preview'] as const,
     /** 공개 상세 — GET /api/public/impact-story/stories/{id} (Class D) */
     detail: (id: string) => [...platformQueryKeys.impactStory.all(), 'detail', id] as const,
@@ -260,8 +260,6 @@ export const platformQueryKeys = {
           params.page,
           params.size,
         ] as const,
-      /** 인접글용 preview (`size=20`, page 0, q 없음) */
-      preview: () => [...platformQueryKeys.jaKorea.notices.all(), 'preview'] as const,
       /** 공개 상세 — GET /api/public/ja-korea/notices/{id} (Class D) */
       detail: (id: string) => [...platformQueryKeys.jaKorea.notices.all(), 'detail', id] as const,
     },

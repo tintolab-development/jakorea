@@ -1,10 +1,11 @@
-import { queryOptions, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { usePostViewMetric } from '@/features/analytics'
 import { platformQueryKeys } from '@/shared/api/query-keys'
 import { isHomepageApiConfigured } from '@/shared/lib/api-remote-env'
 import { getQueryRetryHttpStatus, queryRetryDelay, shouldRetryQuery } from '@/shared/lib/query-retry'
-import { getAdjacentFromNotices, type AdjacentNotices } from '../lib/adjacent'
+import { EMPTY_PUBLIC_POST_ADJACENT, mapPublicPostAdjacent } from '@/shared/lib/public-post-adjacent'
+import type { AdjacentNotices } from '../lib/adjacent'
 import { NOTICES_PAGE_SIZE } from '../lib/constants'
 import type {
   NoticeDetail,
@@ -25,9 +26,6 @@ const LIST_GC_MS = 15 * 60_000
 /** Class D — 상세 조회수 증가. stale 짧게. */
 const DETAIL_STALE_MS = 2 * 60_000
 const DETAIL_GC_MS = 15 * 60_000
-
-/** 인접글용 preview (검색은 서버 `q` 사용). */
-export const NOTICES_PREVIEW_SIZE = 20
 
 function shouldRetryDetail(failureCount: number, error: unknown): boolean {
   if (getQueryRetryHttpStatus(error) === 404) return false
@@ -60,47 +58,6 @@ const EMPTY_NOTICES_LIST: NoticesListQuery = {
   isRemoteEnabled: false,
   isPending: false,
   isError: false,
-}
-
-export const noticesPreviewQueryOptions = queryOptions({
-  queryKey: platformQueryKeys.jaKorea.notices.preview(),
-  queryFn: ({ signal }) =>
-    fetchPublicNotices({ page: 0, size: NOTICES_PREVIEW_SIZE }, signal),
-  staleTime: LIST_STALE_MS,
-  gcTime: LIST_GC_MS,
-  refetchOnWindowFocus: false,
-  refetchOnReconnect: true,
-  retry: shouldRetryQuery,
-  retryDelay: queryRetryDelay,
-})
-
-export function useNoticesPreview(): {
-  items: NoticeListItem[]
-  isRemoteEnabled: boolean
-  isPending: boolean
-  isError: boolean
-} {
-  const remote = isHomepageApiConfigured()
-  const query = useQuery({
-    ...noticesPreviewQueryOptions,
-    enabled: remote,
-  })
-
-  const items = useMemo(() => {
-    if (!remote || query.isError || !query.data) return []
-    const total =
-      typeof query.data.totalCount === 'number'
-        ? query.data.totalCount
-        : (query.data.items?.length ?? 0)
-    return mapPublicNoticeListItems(query.data.items, total, 0, NOTICES_PREVIEW_SIZE)
-  }, [query.data, query.isError, remote])
-
-  return {
-    items,
-    isRemoteEnabled: remote,
-    isPending: remote && query.isPending,
-    isError: query.isError,
-  }
 }
 
 export function useNoticesList(params: NoticesListParams): NoticesListQuery {
@@ -210,7 +167,6 @@ export function useNoticeDetail(id: string | null): NoticeDetailQuery {
     retryDelay: queryRetryDelay,
   })
 
-  const preview = useNoticesPreview()
   const {
     data: detailPayload,
     isPending: detailPending,
@@ -228,7 +184,7 @@ export function useNoticeDetail(id: string | null): NoticeDetailQuery {
       return {
         data: null,
         status: 'not-found' as const,
-        adjacent: { previous: null, next: null },
+        adjacent: EMPTY_PUBLIC_POST_ADJACENT,
         isRemoteEnabled: remote,
         refetch,
       }
@@ -238,7 +194,7 @@ export function useNoticeDetail(id: string | null): NoticeDetailQuery {
       return {
         data: null,
         status: 'not-found' as const,
-        adjacent: { previous: null, next: null },
+        adjacent: EMPTY_PUBLIC_POST_ADJACENT,
         isRemoteEnabled: remote,
         refetch,
       }
@@ -248,7 +204,7 @@ export function useNoticeDetail(id: string | null): NoticeDetailQuery {
       return {
         data: null,
         status: 'not-found' as const,
-        adjacent: { previous: null, next: null },
+        adjacent: EMPTY_PUBLIC_POST_ADJACENT,
         isRemoteEnabled: remote,
         refetch,
       }
@@ -258,7 +214,7 @@ export function useNoticeDetail(id: string | null): NoticeDetailQuery {
       return {
         data: null,
         status: 'loading' as const,
-        adjacent: { previous: null, next: null },
+        adjacent: EMPTY_PUBLIC_POST_ADJACENT,
         isRemoteEnabled: remote,
         refetch,
       }
@@ -270,7 +226,7 @@ export function useNoticeDetail(id: string | null): NoticeDetailQuery {
         return {
           data: null,
           status: 'unavailable' as const,
-          adjacent: { previous: null, next: null },
+          adjacent: EMPTY_PUBLIC_POST_ADJACENT,
           isRemoteEnabled: remote,
           refetch,
         }
@@ -278,7 +234,7 @@ export function useNoticeDetail(id: string | null): NoticeDetailQuery {
       return {
         data: null,
         status: 'error' as const,
-        adjacent: { previous: null, next: null },
+        adjacent: EMPTY_PUBLIC_POST_ADJACENT,
         isRemoteEnabled: remote,
         refetch,
       }
@@ -289,18 +245,16 @@ export function useNoticeDetail(id: string | null): NoticeDetailQuery {
       return {
         data: null,
         status: 'not-found' as const,
-        adjacent: { previous: null, next: null },
+        adjacent: EMPTY_PUBLIC_POST_ADJACENT,
         isRemoteEnabled: remote,
         refetch,
       }
     }
 
-    const adjacentSource = preview.items.length > 0 ? preview.items : []
-
     return {
       data,
       status: 'ready' as const,
-      adjacent: getAdjacentFromNotices(adjacentSource, data.id),
+      adjacent: detailPayload ? mapPublicPostAdjacent(detailPayload) : EMPTY_PUBLIC_POST_ADJACENT,
       isRemoteEnabled: remote,
       refetch,
     }
@@ -311,7 +265,6 @@ export function useNoticeDetail(id: string | null): NoticeDetailQuery {
     detailPending,
     enabled,
     id,
-    preview.items,
     refetchDetail,
     remote,
   ])

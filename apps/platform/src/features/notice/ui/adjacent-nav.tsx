@@ -1,15 +1,15 @@
-import type { NoticeListItem } from '../model/types'
+import type { NoticeNeighbor } from '../lib/adjacent'
 import { noticeDetailPath } from '../lib/constants'
 import { NOTICES_LIST_RETURN_STATE_KEY } from '../lib/list-params'
 import { PFAdjacentNav } from '@/shared/ui'
 
 type NoticeAdjacentNavProps = {
-  previous: NoticeListItem | null
-  next: NoticeListItem | null
+  previous: NoticeNeighbor | null
+  next: NoticeNeighbor | null
   listReturnPath?: string
 }
 
-function toNavItem(item: NoticeListItem | null) {
+function toNavItem(item: NoticeNeighbor | null) {
   return item ? { title: item.title, to: noticeDetailPath(item.id) } : null
 }
 
