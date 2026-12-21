@@ -10,7 +10,22 @@ import type { DashboardProgramInquiryResponse } from './dashboardProgramInquiryR
 import type { DashboardProgramInquirySummaryResponse } from './dashboardProgramInquirySummaryResponse';
 
 export interface DashboardProgramInquiryListResponse {
-  items?: DashboardProgramInquiryResponse[];
-  summaries?: DashboardProgramInquirySummaryResponse[];
-  params?: DashboardProgramInquiryListResponseParams;
+  /** 최근 문의 미리보기. 답변 대기(RECEIVED/IN_PROGRESS) 먼저, 같으면 문의일시·inquiryId 내림차순으로 최대 itemLimit(50)건. 전체 문의 목록은 /api/admin/inquiries를 쓴다. */
+  items: DashboardProgramInquiryResponse[];
+  /** 프로그램별 문의 집계(위젯 표의 행). page/size를 모두 생략하면 필터 적용 후 전체 그룹, 하나라도 보내면 해당 페이지. 범위를 벗어난 페이지는 빈 배열([])이며 null이 아니다. */
+  summaries: DashboardProgramInquirySummaryResponse[];
+  /** 요청 쿼리 파라미터 그대로(echo). 페이지 메타데이터는 이 값이 아니라 summaryPage/summarySize/summaryTotalCount/summaryTotalPages를 쓴다. */
+  params: DashboardProgramInquiryListResponseParams;
+  /** items와 같은 권한 범위·위젯 프로그램 필터로 센 전체 문의 수. itemLimit보다 크면 items는 잘린 미리보기다. items 길이로 추정하지 않는다. */
+  itemTotalCount: number;
+  /** items 최대 건수(50). */
+  itemLimit: number;
+  /** summaries의 0부터 시작하는 현재 페이지 번호. page/size를 모두 생략하면 0. 음수는 0으로 보정한다. */
+  summaryPage: number;
+  /** summaries에 적용된 페이지 크기. size를 생략하거나 0 이하이면 20, 최대 200으로 보정한다. page/size를 모두 생략하면 반환한 전체 그룹 수. */
+  summarySize: number;
+  /** 필터 적용 후 전체 집계 그룹 수(프로그램별 1행, 프로그램 없는 문의는 프로그램명 스냅샷별 1행). summaries와 같은 권한 범위·위젯 프로그램 필터·그룹 규칙으로 계산한다. 문의 건수가 아니다. */
+  summaryTotalCount: number;
+  /** summaries 전체 페이지 수 = ceil(summaryTotalCount / summarySize). summaryTotalCount가 0이면 0. page/size를 모두 생략하면 그룹이 있을 때 1. */
+  summaryTotalPages: number;
 }

@@ -26,7 +26,7 @@ export interface AdminMemberConsentSummary {
      * 현재 동의 상태. 화면 문구는 이 값으로 정한다.
      * - NOT_APPLICABLE: 회원 유형상 해당 없음
      * - NOT_AGREED: 동의한 적 없음(동의 기록 없음 포함)
-     * - AGREED: 동의(전자서명이 필요 없는 유형)
+     * - AGREED: 동의(전자서명이 필요 없는 유형, 또는 CMS 회원 상세 수정에서 관리자가 작성·저장한 초상권·지급조서·교육진행자 서약서·행정정보 공동이용 동의서. 이 경우 signed=false)
      * - SIGNED: 전자서명 동의
      * - CONSENTED: 보호자 동의 완료(GUARDIAN_CONSENT 원천 값)
      * - EXPIRED: 동의 유효기간 만료. 재동의 필요

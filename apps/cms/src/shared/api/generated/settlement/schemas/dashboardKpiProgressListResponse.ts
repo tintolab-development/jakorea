@@ -9,6 +9,18 @@ import type { DashboardKpiProgressListResponseParams } from './dashboardKpiProgr
 import type { DashboardKpiProgressResponse } from './dashboardKpiProgressResponse';
 
 export interface DashboardKpiProgressListResponse {
-  items?: DashboardKpiProgressResponse[];
-  params?: DashboardKpiProgressListResponseParams;
+  /** 현재 페이지의 KPI 항목. page/size를 모두 생략하면 필터 적용 후 전체 항목. 범위를 벗어난 페이지는 빈 배열([])이며 null이 아니다. */
+  items: DashboardKpiProgressResponse[];
+  /** 요청 쿼리 파라미터 그대로(echo). 페이지 메타데이터는 이 값이 아니라 page/size/totalCount/totalPages를 쓴다. */
+  params: DashboardKpiProgressListResponseParams;
+  /** 0부터 시작하는 현재 페이지 번호. page/size를 모두 생략하면 0. 음수는 0으로 보정한다. */
+  page: number;
+  /** 적용된 페이지 크기. size를 생략하거나 0 이하이면 20, 최대 200으로 보정한다. page/size를 모두 생략하면 반환한 전체 항목 수. */
+  size: number;
+  /** 필터 적용 후 전체 KPI 대상 프로그램 수. 목록과 같은 권한 범위·위젯 프로그램 필터·프로그램별 최신 KPI 목표·제외 유형 규칙으로 계산한다. items 길이로 추정하지 않는다. */
+  totalCount: number;
+  /** totalCount와 동일. 목록 API totalElements와 같은 의미. */
+  totalElements: number;
+  /** 전체 페이지 수 = ceil(totalCount / size). totalCount가 0이면 0. page/size를 모두 생략하면 항목이 있을 때 1. */
+  totalPages: number;
 }

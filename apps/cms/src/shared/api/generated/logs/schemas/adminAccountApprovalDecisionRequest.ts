@@ -16,6 +16,6 @@ export interface AdminAccountApprovalDecisionRequest {
   roleCode?: string;
   /** 프론트 호환용 권한 코드 필드. roleCode가 없고 requestedRoleCode가 있으면 이 값을 사용합니다. */
   requestedRoleCode?: string;
-  /** 알림 직접 설정 시 발송 예약 시각(UTC Instant). null이면 즉시 발송합니다. */
+  /** 승인 알림 직접 설정 시 발송 예약 시각(UTC Instant). null이면 즉시 발송합니다. 반려는 알림을 발송하지 않으므로 사용하지 않습니다. */
   scheduledAt?: string;
 }
