@@ -16,6 +16,7 @@ export {
   IMPACT_STORIES_PREVIEW_SIZE,
   IMPACT_STORY_PIN_MAX,
   IMPACT_STORY_CATEGORY_TAB_ITEMS,
+  buildRemoteImpactStoryCategoryTabItems,
   categoryIdFromKey,
   categoryKeyFromName,
   getImpactStoryCategoryTabItems,
@@ -26,9 +27,10 @@ export {
 export {
   buildImpactStoriesListPath,
   readImpactStoriesListParams,
+  readImpactStoriesListReturnPath,
 } from './lib/list-params'
 export { filterImpactStories } from './lib/filter-stories'
-export type { AdjacentImpactStories } from './lib/adjacent'
+export type { AdjacentImpactStories, ImpactStoryNeighbor } from './lib/adjacent'
 export {
   getImpactStoryIdFromPath,
   isImpactStoriesPath,
@@ -43,6 +45,7 @@ export {
   useImpactStoriesList,
   useImpactStoriesPreview,
   useImpactStoryCategories,
+  useImpactStoryCategoryTabs,
   useImpactStoryDetail,
 } from './api/hooks'
 export type {

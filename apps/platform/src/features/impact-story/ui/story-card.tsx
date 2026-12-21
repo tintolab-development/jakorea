@@ -8,13 +8,15 @@ import styles from './story-card.module.css'
 
 export type StoryCardProps = {
   story: ImpactStoryListItem
+  /** 상세 [목록으로]가 돌아올 목록 주소 */
+  from?: string
 }
 
-export function StoryCard({ story }: StoryCardProps) {
+export function StoryCard({ story, from }: StoryCardProps) {
   // 썸네일 없음(어드민 표식 포함) → Figma 13983:89479 기본 썸네일(회색 배경 + 로고 + 1px 테두리)
   const imageUrl = useRemoteThumbnailUrl(story.imageUrl)
   return (
-    <Link to={impactStoryDetailPath(story.id)} className={styles.cardLink}>
+    <Link to={impactStoryDetailPath(story.id, from)} className={styles.cardLink}>
       <article className={styles.card}>
         <div
           className={imageUrl ? styles.thumbnail : `${styles.thumbnail} ${styles.thumbnailDefault}`}

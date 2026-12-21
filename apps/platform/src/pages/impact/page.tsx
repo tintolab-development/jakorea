@@ -4,10 +4,10 @@ import {
   NewsletterSection,
   StoryCard,
   buildImpactStoriesListPath,
-  getImpactStoryCategoryTabItems,
   readImpactStoriesListParams,
   useFeaturedImpactStories,
   useImpactStoriesList,
+  useImpactStoryCategoryTabs,
   type ImpactStoriesListParams,
 } from '@/features/impact-story'
 import { useDebouncedValue } from '@/shared/hooks'
@@ -22,7 +22,6 @@ import {
 } from '@/shared/ui'
 import styles from './page.module.css'
 
-const CATEGORY_TAB_ITEMS = getImpactStoryCategoryTabItems()
 const SEARCH_DEBOUNCE_MS = 500
 
 export function ImpactStoriesPage() {
@@ -31,6 +30,12 @@ export function ImpactStoriesPage() {
   const debouncedQ = useDebouncedValue(draftQ, SEARCH_DEBOUNCE_MS)
   const list = useImpactStoriesList(params)
   const featuredStories = useFeaturedImpactStories()
+  const { items: categoryTabItems, activeKey: activeTab } = useImpactStoryCategoryTabs(
+    params.category
+  )
+
+  // 상세 [목록으로]가 지금 탭·검색어·페이지로 돌아오도록 상세 주소에 `?from=`으로 넘긴다.
+  const listReturnPath = buildImpactStoriesListPath(params)
 
   useEffect(() => {
     const onPopState = () => {
@@ -68,10 +73,6 @@ export function ImpactStoriesPage() {
     }
   }
 
-  const activeTab = CATEGORY_TAB_ITEMS.some(item => item.key === params.category)
-    ? params.category
-    : 'all'
-
   return (
     <section className={styles.page}>
       <div className={styles.pageBackground} aria-hidden="true" />
@@ -85,13 +86,13 @@ export function ImpactStoriesPage() {
         </header>
 
         <div className={styles.featured}>
-          <FeaturedCarousel stories={featuredStories} />
+          <FeaturedCarousel stories={featuredStories} from={listReturnPath} />
         </div>
 
         <div className={styles.toolbar}>
           <div className={styles.tabs}>
             <PFTabs
-              items={CATEGORY_TAB_ITEMS}
+              items={categoryTabItems}
               value={activeTab}
               onChange={category =>
                 updateParams({
@@ -131,7 +132,7 @@ export function ImpactStoriesPage() {
         ) : (
           <div className={styles.grid}>
             {list.items.map(story => (
-              <StoryCard key={story.id} story={story} />
+              <StoryCard key={story.id} story={story} from={listReturnPath} />
             ))}
           </div>
         )}

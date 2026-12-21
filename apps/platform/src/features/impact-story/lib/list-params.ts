@@ -4,6 +4,7 @@ import {
   IMPACT_STORIES_PATH,
   isImpactStoryListCategory,
 } from './constants'
+import { parseImpactStoryRoute } from './routes'
 
 function parsePositiveInt(value: string | null, fallback: number) {
   if (!value) {
@@ -44,4 +45,25 @@ export function buildImpactStoriesListPath(params: ImpactStoriesListParams) {
 
   const query = searchParams.toString()
   return query ? `${IMPACT_STORIES_PATH}?${query}` : IMPACT_STORIES_PATH
+}
+
+export function getImpactStoriesListReturnPath() {
+  return `${window.location.pathname}${window.location.search}`
+}
+
+export function isImpactStoriesListReturnPath(path: string) {
+  if (!path.startsWith('/')) return false
+  try {
+    const url = new URL(path, window.location.origin)
+    if (url.origin !== window.location.origin) return false
+    return parseImpactStoryRoute(url.pathname)?.name === 'list'
+  } catch {
+    return false
+  }
+}
+
+/** 상세 주소의 `?from=`(목록 주소)을 읽는다. 임팩트 스토리 목록 주소가 아니면 버린다. */
+export function readImpactStoriesListReturnPath(search = window.location.search): string | null {
+  const from = new URLSearchParams(search).get('from')
+  return from && isImpactStoriesListReturnPath(from) ? from : null
 }
