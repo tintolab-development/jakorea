@@ -371,12 +371,13 @@
   gap: 16px;
   align-self: flex-start;
   width: 100%;
-  max-width: 400px;
+  /* 플랫폼 공고 상세 버튼과 같은 스펙 — 80 높이 · 폭 410(요청) · radius 16 · padding 16/20 */
+  max-width: 410px;
   height: 80px;
   min-height: 80px;
   margin-top: 24px; /* 본문 ↔ 버튼 24 (시안) */
   padding: 16px 20px;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--color-primary-500, #01a1af);
   color: #fff;
   text-decoration: none;
