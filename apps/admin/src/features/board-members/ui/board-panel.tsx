@@ -31,6 +31,7 @@ import {
   BoardMemberDragHandle,
   BoardMembersSortableTable,
 } from '@/features/board-members/ui/sortable-table'
+import { requiredColumnTitle } from '@/features/board-members/ui/required-column-title'
 import {
   CMS_TABLE_NO_COL_CLASS,
   CMS_TABLE_SORT_COL_CLASS,
@@ -347,7 +348,7 @@ export function BoardPanel() {
         ),
       },
       {
-        title: '한글 성명',
+        title: isEditing ? requiredColumnTitle('한글 성명') : '한글 성명',
         key: 'nameKo',
         // 유연 열: 넓은 화면에서 남는 폭 흡수 (CmsDataTable 정확 폭 모드)
         minWidth: BOARD_COLUMN_WIDTHS.nameKo,
@@ -367,7 +368,7 @@ export function BoardPanel() {
         ),
       },
       {
-        title: '영문 성명',
+        title: isEditing ? requiredColumnTitle('영문 성명') : '영문 성명',
         key: 'nameEn',
         // 유연 열: 넓은 화면에서 남는 폭 흡수 (CmsDataTable 정확 폭 모드)
         minWidth: BOARD_COLUMN_WIDTHS.nameEn,
@@ -387,7 +388,7 @@ export function BoardPanel() {
         ),
       },
       {
-        title: '직위',
+        title: isEditing ? requiredColumnTitle('직위') : '직위',
         key: 'position',
         // 유연 열: 넓은 화면에서 남는 폭 흡수 (CmsDataTable 정확 폭 모드)
         minWidth: BOARD_COLUMN_WIDTHS.position,
@@ -407,7 +408,7 @@ export function BoardPanel() {
         ),
       },
       {
-        title: '소속 및 직책',
+        title: isEditing ? requiredColumnTitle('소속 및 직책') : '소속 및 직책',
         key: 'affiliation',
         // 유연 열: 넓은 화면에서 남는 폭 흡수 (CmsDataTable 정확 폭 모드)
         minWidth: BOARD_COLUMN_WIDTHS.affiliation,
