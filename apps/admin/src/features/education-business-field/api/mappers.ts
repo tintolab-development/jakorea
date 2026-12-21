@@ -14,6 +14,13 @@ import type { BusinessCatalogUpdateRequest } from '@/shared/api/generated/educat
 import type { BusinessFieldResponse } from '@/shared/api/generated/education/schemas/businessFieldResponse'
 import type { BusinessFieldUpdateItem } from '@/shared/api/generated/education/schemas/businessFieldUpdateItem'
 
+/**
+ * 사업분야명 수정(시안 35:23147) — 현재 BE `BusinessFieldUpdateItem`에 displayName이 없어 저장되지 않는다.
+ * BE 요청: apps/admin/docs/api/education-business-field-name-edit-backend-request-20261221.md
+ * BE 반영·OpenAPI 재생성 후 이 확장 타입을 지우고 생성 타입을 그대로 쓴다.
+ */
+type BusinessFieldUpdateItemWithName = BusinessFieldUpdateItem & { displayName?: string }
+
 const FIELD_CODE_TO_KEY: Record<string, EducationBusinessFieldKey> = {
   CAREER_EMPLOYMENT: 'career',
   ECONOMICS_FINANCE: 'economy',
@@ -95,10 +102,11 @@ export function toBusinessCatalogUpdateRequest(
     )
   }
 
-  const items: BusinessFieldUpdateItem[] = fields.map(row => {
+  const items: BusinessFieldUpdateItemWithName[] = fields.map(row => {
     const patch = patchById.get(row.id)
     return {
       id: Number(row.id),
+      displayName: (patch?.name ?? row.name).trim(),
       description: patch?.description ?? row.description,
       notice: patch?.guideText ?? row.guideText,
       enabled: row.isActive,
