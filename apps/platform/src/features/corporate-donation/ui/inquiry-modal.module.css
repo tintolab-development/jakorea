@@ -73,7 +73,14 @@
   opacity: 0;
 }
 
-.filePicker:focus-within button {
+/* 투명 input이 버튼을 덮고 있어 버튼 자체 :hover가 걸리지 않는다 — 영역 hover 때 글자만 민트, 테두리는 기본 유지 */
+.filePicker:hover button:not(:disabled) {
+  border-color: var(--color-border-default);
+  color: var(--color-primary-500);
+}
+
+/* 마우스 클릭 때는 테두리를 그리지 않고, 키보드로 들어왔을 때만 포커스 표시 */
+.filePicker:has(:focus-visible) button {
   outline: 2px solid var(--color-border-focus);
   outline-offset: 2px;
 }

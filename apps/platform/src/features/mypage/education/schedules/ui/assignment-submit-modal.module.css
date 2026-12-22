@@ -90,6 +90,11 @@
   background: var(--color-border-default);
 }
 
+/* 파일 추가하기 hover — 글자만 민트, 테두리는 기본 유지 (기업후원 상담 팝업과 동일) */
+button.fileAddButton:hover:not(:disabled) {
+  border-color: var(--color-border-default);
+}
+
 .fileInput {
   position: absolute;
   width: 1px;
