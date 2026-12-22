@@ -35,4 +35,4 @@ export {
   shouldIgnoreActivityTarget,
   type ActivityEventLike,
 } from './activity-event.js'
-export { readJwtExpiresAtMs, readJwtSidClaim } from './jwt-sid.js'
+export { readJwtAccountIdClaim, readJwtExpiresAtMs, readJwtSidClaim } from './jwt-sid.js'

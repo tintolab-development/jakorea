@@ -23,6 +23,14 @@ export function readJwtSidClaim(accessToken: string | null | undefined): string 
   return typeof sid === 'string' && sid.trim() ? sid.trim() : null
 }
 
+/** JWT `accountId` 참고값. 계정이 바뀌었는지 비교할 때만 쓰며, 보안 판정은 BE가 한다. 읽을 수 없으면 null. */
+export function readJwtAccountIdClaim(accessToken: string | null | undefined): string | null {
+  if (!accessToken?.trim()) return null
+  const accountId = decodeJwtPayload(accessToken)?.accountId
+  if (typeof accountId === 'number' && Number.isFinite(accountId)) return String(accountId)
+  return typeof accountId === 'string' && accountId.trim() ? accountId.trim() : null
+}
+
 /**
  * JWT `exp`(ms) 참고값. Session GET 401 시 "Access 자체 만료" 여부를 판단하는 요청 제어 힌트일 뿐이며
  * 보안 판정은 BE 응답이 정본이다. 읽을 수 없으면 null.
