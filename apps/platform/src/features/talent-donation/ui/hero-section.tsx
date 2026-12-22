@@ -2,11 +2,11 @@ import { Fragment } from 'react'
 import { PFText, remoteCopyClassName } from '@/shared/ui'
 import { usePublicTalentSponsorshipView } from '../api/hooks'
 import { HERO_LABEL } from '../lib/constants'
-import { HERO_BG_URL, HERO_IMAGE_URL } from '../lib/hero-image'
+import { HERO_BG_URL } from '../lib/hero-image'
 import styles from './hero-section.module.css'
 
 export function HeroSection() {
-  const { titleLines, descriptionLines, isPending } = usePublicTalentSponsorshipView()
+  const { titleLines, descriptionLines, heroImageUrl, isPending } = usePublicTalentSponsorshipView()
   const copyClass = remoteCopyClassName(isPending)
 
   return (
@@ -58,7 +58,7 @@ export function HeroSection() {
           <div className={styles.imageFrame}>
             <img
               className={styles.image}
-              src={HERO_IMAGE_URL}
+              src={heroImageUrl}
               alt=""
               width={960}
               height={640}

@@ -21,6 +21,8 @@ export type AuthTokenResponse = {
   expiresInSeconds?: number
   /** 관리자 발급 임시 비밀번호 변경 필요 */
   passwordChangeRequired?: boolean
+  /** 마지막 비밀번호 변경 후 90일 경과(이메일 로그인만, 소셜은 항상 false) — 로그인 직후 「비밀번호 변경」 안내 팝업 1회 */
+  passwordExpired?: boolean
   /** CMS 관리자가 등록한 회원의 포털 온보딩이 아직 남아 있는지 */
   adminProvisionedOnboardingRequired?: boolean
   /** 다음 서버 처리 단계. PROFILE, IDENTITY, PASSWORD, PROFILE_REVIEW, DONE */

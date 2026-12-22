@@ -22,4 +22,13 @@ export interface FileDownloadLogItem {
   createdAt?: string;
   downloadKind?: string;
   containedPiiTypes?: string[];
+  /** SCHEMA_KNOWN is column schema, not inspected cell values. Unclassified is not 'no PII'. */
+  classificationStatus?: string;
+  /** PRESIGNED_URL_ISSUED or RESPONSE_PREPARED. Not proof the browser received the file. */
+  deliveryStage?: string;
+  exportedRowCount?: number;
+  /** Count of stored application IDs. Not a distinct-data-subject count; the ID array is not returned. */
+  subjectCount?: number;
+  /** Nonempty personal-data export needs inspection. Not a notification or completed review. */
+  reviewRequired?: boolean;
 }

@@ -21,5 +21,6 @@ export interface ApplicationOptionResponse {
   currentApplicationCount?: number;
   canApply?: boolean;
   blockedReason?: string;
+  /** 활성 또는 임시저장 신청만 반환. 취소 등 재신청 허용 상태의 이력은 제외합니다. */
   existingApplication?: ExistingApplicationResponse;
 }

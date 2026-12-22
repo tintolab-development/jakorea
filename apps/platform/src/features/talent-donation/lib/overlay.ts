@@ -24,11 +24,17 @@ const INTERVIEW_TO_STORY: Record<string, StoryId> = {
   interview_02: 'lee_daehan',
 }
 
+export type TalentStoryView = StoryContent & {
+  href: string | null
+  thumbnailUrl?: string
+}
+
 export type TalentSponsorshipView = {
   titleLines: string[]
   descriptionLines: string[]
+  heroImageUrl: string
   methodCards: MethodCardContent[]
-  stories: Array<StoryContent & { href: string | null }>
+  stories: TalentStoryView[]
 }
 
 function descriptionLinesFromText(
@@ -65,8 +71,8 @@ export function overlayTalentMethodCards(
 export function overlayTalentStories(
   remote: readonly PublicTalentInterview[] | undefined,
   fallback: readonly StoryContent[] = TALENT_STORIES,
-): Array<StoryContent & { href: string | null }> {
-  const byId = new Map<StoryId, StoryContent & { href: string | null }>()
+): TalentStoryView[] {
+  const byId = new Map<StoryId, TalentStoryView>()
   ;(remote ?? []).forEach((item, index) => {
     const storyId =
       (item.id && INTERVIEW_TO_STORY[item.id]) || fallback[index]?.id
@@ -79,6 +85,7 @@ export function overlayTalentStories(
       descriptionLines: descriptionLinesFromText(item.subText, seed.descriptionLines),
       buttonLabel: readOptionalText(item.buttonLabel) ?? seed.buttonLabel,
       href: talentInterviewStoryHref(item.linkedStoryId),
+      thumbnailUrl: readOptionalText(item.thumbnailUrl),
     })
   })
 
@@ -100,12 +107,14 @@ export function buildTalentSponsorshipView(
   options: {
     fallbackTitleLines: readonly string[]
     fallbackDescriptionLines: readonly string[]
+    fallbackHeroImageUrl: string
   },
 ): TalentSponsorshipView {
   const banner = remote?.banner
   return {
     titleLines: splitPublicTextLines(banner?.mainText, options.fallbackTitleLines),
     descriptionLines: splitPublicTextLines(banner?.subText, options.fallbackDescriptionLines),
+    heroImageUrl: readOptionalText(banner?.imageUrl) ?? options.fallbackHeroImageUrl,
     methodCards: overlayTalentMethodCards(remote?.howItems),
     stories: overlayTalentStories(remote?.interviews),
   }

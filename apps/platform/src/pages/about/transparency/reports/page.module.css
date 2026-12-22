@@ -29,8 +29,11 @@
   align-items: flex-start;
   gap: var(--spacing-20);
   align-self: stretch;
-  /* ContentShell padding-block(74) 상쇄 → 헤더 아래 40px */
-  margin-top: calc(-1 * var(--content-padding-block));
+  /*
+   * ContentShell 모바일 위 여백(40)만 상쇄 → 헤더 아래 40px.
+   * (모바일 셸 위 여백은 74가 아니라 40이라 74로 빼면 간격이 거의 0이 된다. PC는 아래에서 0으로 덮는다)
+   */
+  margin-top: calc(-1 * var(--spacing-40));
 }
 
 .hero {
@@ -264,6 +267,8 @@
   }
 
   .count {
+    /* QA: PC에서 '총 N건' 앞(왼쪽) 12px 여백 */
+    padding-left: var(--spacing-12);
     font-size: 30px;
     font-weight: 700;
     line-height: 144%;

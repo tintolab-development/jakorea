@@ -15,8 +15,10 @@ import type { TermsAgreementRequest } from '@/shared/api/generated/members/schem
 import {
   filterEditableTermsAgreementsForAdminAccountBasicInfoPatch,
   filterEditableTermsAgreementsForBasicInfoPatch,
+  pickChangedTermsAgreementsForBasicInfoPatch,
   termsAgreementRowsToRequests,
 } from '@/features/user/api/member-basic-info-terms-patch'
+import { hasConsentWriteSnapshotForTermsType } from '@/features/user/api/attach-filled-documents'
 import { normalizeInstructorFeeGradeSelectValue } from '@/features/user/api/map-instructor-activity-display'
 import { resolveInstructorMemberProfile } from '@/entities/user/lib/resolve-instructor-member-profile'
 
@@ -99,6 +101,8 @@ export type AdminProvisionedMemberBasicInfoDraft = {
   instructorCmsSettlement?: InstructorCmsSettlement
   /** 약관·동의 수정 — PATCH `termsAgreements` */
   termsAgreements?: TermsAgreementRequest[]
+  /** 수정 진입 시점 선택 동의 — 저장 때 바뀐 항목만 보내기 위한 비교 기준 */
+  initialTermsAgreements?: TermsAgreementRequest[]
   /** 이번 수정 세션에서 재작성한 동의서 본문 */
   consentWriteSnapshots?: import('@/features/user/shared/lib/member-register-consent-write-snapshot').MemberRegisterConsentWriteSnapshots
   /** 강사 상세 — 이번 수정 세션에서 약관·동의를 변경했을 때만 PATCH에 termsAgreements 포함 */
@@ -363,17 +367,21 @@ export function userToAdminProvisionedBasicDraft(
         }
       : {}),
     ...((user.role === 'INDIVIDUAL' || user.role === 'ADMIN' || user.role === 'INSTRUCTOR')
-      ? {
-          termsAgreements:
+      ? (() => {
+          const termsAgreements =
             user.role === 'ADMIN'
               ? filterEditableTermsAgreementsForAdminAccountBasicInfoPatch(
                   termsAgreementRowsToRequests(user.termsAgreements)
                 )
               : filterEditableTermsAgreementsForBasicInfoPatch(
                   termsAgreementRowsToRequests(user.termsAgreements)
-                ),
-          consentTermsDirty: false,
-        }
+                )
+          return {
+            termsAgreements,
+            initialTermsAgreements: termsAgreements ?? [],
+            consentTermsDirty: false,
+          }
+        })()
       : {}),
   }
 }
@@ -508,12 +516,27 @@ function draftToIndividualAffiliationPatch(
   }
 }
 
+/** 수정 진입 시점과 비교해 바뀐 선택 동의(또는 동의서를 새로 작성한 항목)만 PATCH에 싣는다 */
+function pickChangedDraftTermsAgreements(
+  draft: AdminProvisionedMemberBasicInfoDraft,
+  editable: TermsAgreementRequest[] | undefined
+): TermsAgreementRequest[] | undefined {
+  return pickChangedTermsAgreementsForBasicInfoPatch(
+    editable,
+    draft.initialTermsAgreements,
+    termsType => hasConsentWriteSnapshotForTermsType(draft.consentWriteSnapshots, termsType)
+  )
+}
+
 /** 관리자 등록 개인 — 기본정보 + 선택 동의만 PATCH */
 export function draftToAdminProvisionedIndividualBasicInfoPatch(
   draft: AdminProvisionedMemberBasicInfoDraft
 ): PatchUserBasicInfoInput {
   const base = draftToBasicInfoPatch(draft)
-  const termsAgreements = filterEditableTermsAgreementsForBasicInfoPatch(draft.termsAgreements)
+  const termsAgreements = pickChangedDraftTermsAgreements(
+    draft,
+    filterEditableTermsAgreementsForBasicInfoPatch(draft.termsAgreements)
+  )
   return {
     ...base,
     ...draftToIndividualAffiliationPatch(draft),
@@ -535,17 +558,12 @@ export function draftToAdminAccountBasicInfoPatch(
     email !== undefined &&
     email !== '' &&
     email.toLowerCase() !== (draft.emailOriginal ?? '').trim().toLowerCase()
-  const termsAgreements = filterEditableTermsAgreementsForAdminAccountBasicInfoPatch(
-    draft.termsAgreements
-  )
+  // 관리자 계정은 회원(member)과 다른 계정이라 선택 동의를 CMS에서 바꾸지 않는다.
+  // 동의 항목(서비스·개인정보·MFA·마케팅)은 모두 잠금이고, 회원 PATCH(`/api/admin/users/{memberId}`)도 부르지 않는다 (BE 회신 2026-12-18).
   return {
     ...base,
     ...(emailChanged ? { email: email.toLowerCase() } : {}),
     ...draftToIndividualAffiliationPatch(draft),
-    ...(termsAgreements ? { termsAgreements } : {}),
-    ...(draft.consentWriteSnapshots
-      ? { consentWriteSnapshots: draft.consentWriteSnapshots }
-      : {}),
   }
 }
 
@@ -721,7 +739,10 @@ export function draftToAdminProvisionedInstructorBasicInfoPatch(
     ...(draft.instructorCmsSettlement ? { instructorCmsSettlement: draft.instructorCmsSettlement } : {}),
     ...(() => {
       if (!draft.consentTermsDirty) return {}
-      const termsAgreements = filterEditableTermsAgreementsForBasicInfoPatch(draft.termsAgreements)
+      const termsAgreements = pickChangedDraftTermsAgreements(
+        draft,
+        filterEditableTermsAgreementsForBasicInfoPatch(draft.termsAgreements)
+      )
       return {
         ...(termsAgreements ? { termsAgreements } : {}),
         ...(draft.consentWriteSnapshots

@@ -1,11 +1,13 @@
-import chevronLeftBlackUrl from '@/shared/assets/icons/chevron-left-black.svg'
-import chevronLeftGrayUrl from '@/shared/assets/icons/chevron-left-gray.svg'
-import chevronRightBlackUrl from '@/shared/assets/icons/chevron-right-black.svg'
-import chevronRightGrayUrl from '@/shared/assets/icons/chevron-right-gray.svg'
 import chevronLeftDefaultMobileUrl from './icons/chevron-left-default-mobile.svg'
+import chevronLeftDefaultUrl from './icons/chevron-left-default.svg'
 import chevronLeftDisabledMobileUrl from './icons/chevron-left-disabled-mobile.svg'
+import chevronLeftDisabledUrl from './icons/chevron-left-disabled.svg'
+import chevronLeftHoverUrl from './icons/chevron-left-hover.svg'
 import chevronRightDefaultMobileUrl from './icons/chevron-right-default-mobile.svg'
+import chevronRightDefaultUrl from './icons/chevron-right-default.svg'
 import chevronRightDisabledMobileUrl from './icons/chevron-right-disabled-mobile.svg'
+import chevronRightDisabledUrl from './icons/chevron-right-disabled.svg'
+import chevronRightHoverUrl from './icons/chevron-right-hover.svg'
 import styles from './pf-pagination.module.css'
 
 export type PFPaginationVariant = 'numbered' | 'compact'
@@ -93,7 +95,7 @@ export function PFPagination({
         disabled={isFirstPage}
         onClick={() => handlePageChange(safeCurrentPage - 1)}
       >
-        {/* 시안: 모바일은 각진 꺾쇠, PC는 둥근 꺾쇠 */}
+        {/* 시안: 모바일은 각진 꺾쇠, PC는 둥근 꺾쇠(Figma Atomic Pagination — hover 시 진한 아이콘) */}
         <img
           className={[styles.icon, styles.iconMobile].join(' ')}
           src={isFirstPage ? chevronLeftDisabledMobileUrl : chevronLeftDefaultMobileUrl}
@@ -102,10 +104,18 @@ export function PFPagination({
         />
         <img
           className={[styles.icon, styles.iconDesktop].join(' ')}
-          src={isFirstPage ? chevronLeftGrayUrl : chevronLeftBlackUrl}
+          src={isFirstPage ? chevronLeftDisabledUrl : chevronLeftDefaultUrl}
           alt=""
           aria-hidden="true"
         />
+        {!isFirstPage && (
+          <img
+            className={[styles.icon, styles.iconDesktopHover].join(' ')}
+            src={chevronLeftHoverUrl}
+            alt=""
+            aria-hidden="true"
+          />
+        )}
       </button>
 
       {variant === 'numbered' ? (
@@ -156,7 +166,7 @@ export function PFPagination({
         disabled={isLastPage}
         onClick={() => handlePageChange(safeCurrentPage + 1)}
       >
-        {/* 시안: 모바일은 각진 꺾쇠, PC는 둥근 꺾쇠 */}
+        {/* 시안: 모바일은 각진 꺾쇠, PC는 둥근 꺾쇠(Figma Atomic Pagination — hover 시 진한 아이콘) */}
         <img
           className={[styles.icon, styles.iconMobile].join(' ')}
           src={isLastPage ? chevronRightDisabledMobileUrl : chevronRightDefaultMobileUrl}
@@ -165,10 +175,18 @@ export function PFPagination({
         />
         <img
           className={[styles.icon, styles.iconDesktop].join(' ')}
-          src={isLastPage ? chevronRightGrayUrl : chevronRightBlackUrl}
+          src={isLastPage ? chevronRightDisabledUrl : chevronRightDefaultUrl}
           alt=""
           aria-hidden="true"
         />
+        {!isLastPage && (
+          <img
+            className={[styles.icon, styles.iconDesktopHover].join(' ')}
+            src={chevronRightHoverUrl}
+            alt=""
+            aria-hidden="true"
+          />
+        )}
       </button>
     </nav>
   )

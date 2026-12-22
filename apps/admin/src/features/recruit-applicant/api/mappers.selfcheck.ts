@@ -16,6 +16,7 @@ import {
   mapCareerTalentApplicationDetail,
   mapCareerTalentApplicationListItem,
   toTalentApplicationExportParams,
+  toTalentApplicationListParams,
 } from './mappers.ts'
 
 const listed = mapCareerTalentApplicationListItem({
@@ -144,5 +145,16 @@ assert.equal(exportParams.name, '홍길동')
 assert.equal(exportParams.appliedFrom, '2025-09-15')
 assert.equal(exportParams.appliedTo, '2026-01-30')
 assert.deepEqual(toTalentApplicationExportParams(undefined), {})
+
+// #103 관심 직무 여러 개 — 목록·엑셀 모두 쉼표로 이어 보낸다. 비어 있으면 보내지 않는다(전체)
+assert.equal(
+  toTalentApplicationListParams({ jobInterest: ['educationOps', 'accounting'] }).jobInterest,
+  'EDUCATION_OPS,ACCOUNTING',
+)
+assert.equal(
+  toTalentApplicationExportParams({ jobInterest: ['hrAdmin'] }).jobInterest,
+  'HR_ADMIN',
+)
+assert.equal('jobInterest' in toTalentApplicationListParams({ jobInterest: [] }), false)
 
 console.log('recruit-applicant detail original PII selfcheck: ok')

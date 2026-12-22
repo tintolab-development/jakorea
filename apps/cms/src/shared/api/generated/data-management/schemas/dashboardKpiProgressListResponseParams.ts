@@ -6,4 +6,7 @@
  * OpenAPI spec version: v9
  */
 
+/**
+ * 요청 쿼리 파라미터 그대로(echo). 페이지 메타데이터는 이 값이 아니라 page/size/totalCount/totalPages를 쓴다.
+ */
 export type DashboardKpiProgressListResponseParams = {[key: string]: string};

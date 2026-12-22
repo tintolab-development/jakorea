@@ -381,6 +381,10 @@
       "description": "실적 산출, export, 검증 API"
     },
     {
+      "name": "기타 API",
+      "description": "UJAT 봉사 상세 「안내사항」탭 API"
+    },
+    {
       "name": "인증/세션",
       "description": "관리자/회원 로그인, MFA, 토큰 갱신, 로그아웃 API"
     },
@@ -4509,15 +4513,16 @@
     "/api/admin/program-execution/programs/{programId}/ujat/schedules/{scheduleId}/attendance-manager": {
       "put": {
         "tags": [
-          "UJAT 지역별 교육 배정"
+          "기타 API"
         ],
-        "summary": "UJAT 기관 열 출결 담당자 변경",
-        "description": "출결 담당자는 교육일(scheduleId)+기관(organizationApplicationId) 열당 1명이다. 같은 날짜에 학교가 여러 개면 열마다 PUT이 독립이고 다른 기관 담당자를 덮지 않는다. participantId=number 이면 해당 열에 ASSIGNED인 봉사자만 지정(아니면 UJAT_ATTENDANCE_MANAGER_NOT_ASSIGNED(400), 활동 포기 포함). participantId=null 이면 그 열만 해제한다(자동 재지정 없음). 이미 그 사람인 재PUT은 200. GET allocation-matrix 셀 attendanceManager가 SSOT이다. 출결 담당자의 조가 취소되면 같은 열의 남은 ASSIGNED 봉사자 중 담당 횟수가 가장 적은 사람에게 넘어간다.",
-        "operationId": "updateUjatAttendanceManager",
+        "summary": "UJAT 교육일 출결 담당자 변경",
+        "description": "### 이 API가 하는 일\n- UJAT 교육일 출결 담당자 변경\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: UJAT/대경봉 배정 관리 (`null`)\n- 프론트 담당 영역: 프로그램_execution (`program_execution`)\n- 호출 방식: `PUT /api/admin/program-execution/programs/{programId}/ujat/schedules/{scheduleId}/attendance-manager`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: selected program, organization application, education schedule/class slot, region/volunteer action payload\n- 응답 사용 위치: canonical institution schedule, regional assignment, unavailable-date and attendance-manager state\n- 프론트 조회 키: `put_api_admin_program_execution_programs_programId_ujat_schedules_scheduleId_attendance_manager`\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: STAGING_VERIFY_REQUIRED\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: UJAT_DGBONG_ASSIGNMENT_SMOKE\n- 목데이터 대체: No localStorage persistence; use canonical UJAT schedule/assignment API response and invalidate assignment queries after mutation.\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 관리자 계정\n- 필요 권한: ASSIGNMENT_WRITE 권한 필요\n- 접근 범위: 담당 프로그램 범위 내에서만 가능\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: PERSONAL_DATA 개인정보 정책\n- 감사로그 저장: 필수\n- 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.\n\n### 상태값/화면 배지 기준\n- UJAT 상태는 파트너 배정, 출결, 1365 시간, 수료증 조건과 연결됩니다. `ASSIGNED`, `CANCELLED`, `GIVE_UP`, `PRESENT`, `ABSENT`, `LATE`를 화면 배지와 후속 버튼 조건에 함께 사용합니다.\n- `/ujat-dgbong` legacy URL은 사용하지 않고 `/ujat` canonical URL만 호출합니다.\n### Swagger에서 확인할 때\n- 요청 전 목록/상세를 먼저 조회하고, 변경 요청 후 동일 목록/상세를 재조회해 상태값과 이력 반영 여부를 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: CMS Figma + CMS/portal functional-definition cross-check; canonical UJAT workflow closure",
+        "operationId": "changeAttendanceManager",
         "parameters": [
           {
             "name": "programId",
             "in": "path",
+            "description": "대상 리소스 식별자입니다. 목록/상세 화면에서 받은 id 값을 그대로 전달합니다.",
             "required": true,
             "schema": {
               "type": "integer",
@@ -4527,6 +4532,7 @@
           {
             "name": "scheduleId",
             "in": "path",
+            "description": "대상 리소스 식별자입니다. 목록/상세 화면에서 받은 id 값을 그대로 전달합니다.",
             "required": true,
             "schema": {
               "type": "integer",
@@ -4535,18 +4541,33 @@
           }
         ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/AttendanceManagerUpdateRequest"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "400": {
+            "description": "요청 값이 유효하지 않습니다. error.code와 검증 상세 내용을 사용자 메시지로 변환합니다."
+          },
+          "401": {
+            "description": "인증이 필요하거나 토큰이 만료되었습니다. 로그인 또는 토큰 갱신 흐름으로 이동합니다."
+          },
+          "403": {
+            "description": "현재 계정에 필요한 권한 또는 접근 범위가 없습니다. 버튼 노출 조건도 함께 점검합니다."
+          },
+          "409": {
+            "description": "상태 전이, 중복 요청, 동시성 정책 위반입니다. 화면 상태를 재조회한 뒤 안내합니다."
+          },
+          "500": {
+            "description": "감사로그 저장 또는 서버 처리 실패입니다. 개인정보/민감파일 요청은 감사 실패 시 차단 정책(fail-closed 정책)으로 성공 처리하지 않습니다."
           }
         }
       }
@@ -8994,6 +9015,77 @@
         }
       }
     },
+    "/api/portal/me/program-applications/{applicationType}/{applicationId}/class-assignments/{scheduleId}/consent-documents": {
+      "post": {
+        "tags": [
+          "기타 API"
+        ],
+        "summary": "UJAT 기관 일정별 배정 봉사자 동의서 ZIP 다운로드",
+        "description": "### 이 API가 하는 일\n- UJAT 기관 일정별 배정 봉사자 동의서 ZIP 다운로드\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: UJAT 기관 교육현황 배정 탭 (`null`)\n- 프론트 담당 영역: member-portal-ujat-class-assignments (`member-portal-ujat-class-assignments`)\n- 호출 방식: `POST /api/portal/me/program-applications/{applicationType}/{applicationId}/class-assignments/{scheduleId}/consent-documents`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: 로그인 교사회원 ORGANIZATION UJAT 신청\n- 응답 사용 위치: 일정별 봉사자 동의서 ZIP\n- 프론트 조회 키: `post_api_portal_me_ujat_class_assignment_consents`\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: 라우트 준비 완료\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: MEMBER_PORTAL_UJAT_CLASS_ASSIGNMENT_SMOKE\n- 목데이터 대체: consentDocumentsDownloadPath가 있을 때만 POST. JSON password 필수.\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 일반/교사/강사 회원 계정\n- 필요 권한: 별도 세부 권한 없음\n- 접근 범위: SELF_OWNED 범위 정책\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: SENSITIVE_CONSENT_SERVER_RELAY 개인정보 정책\n- 감사로그 저장: 필수\n- 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.\n\n### 상태값/화면 배지 기준\n- UJAT 상태는 파트너 배정, 출결, 1365 시간, 수료증 조건과 연결됩니다. `ASSIGNED`, `CANCELLED`, `GIVE_UP`, `PRESENT`, `ABSENT`, `LATE`를 화면 배지와 후속 버튼 조건에 함께 사용합니다.\n- `/ujat-dgbong` legacy URL은 사용하지 않고 `/ujat` canonical URL만 호출합니다.\n### Swagger에서 확인할 때\n- 요청 전 목록/상세를 먼저 조회하고, 변경 요청 후 동일 목록/상세를 재조회해 상태값과 이력 반영 여부를 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: POST password-protected AES-256 ZIP; same relay as volunteer-consents/download",
+        "operationId": "ujatOrganizationClassAssignmentConsentDocuments",
+        "parameters": [
+          {
+            "name": "applicationType",
+            "in": "path",
+            "description": "경로 파라미터입니다. 요청값 출처: 로그인 교사회원 ORGANIZATION UJAT 신청",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "applicationId",
+            "in": "path",
+            "description": "대상 리소스 식별자입니다. 목록/상세 화면에서 받은 id 값을 그대로 전달합니다.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "scheduleId",
+            "in": "path",
+            "description": "대상 리소스 식별자입니다. 목록/상세 화면에서 받은 id 값을 그대로 전달합니다.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UjatConsentBundleDownloadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "요청 값이 유효하지 않습니다. error.code와 검증 상세 내용을 사용자 메시지로 변환합니다."
+          },
+          "401": {
+            "description": "인증이 필요하거나 토큰이 만료되었습니다. 로그인 또는 토큰 갱신 흐름으로 이동합니다."
+          },
+          "403": {
+            "description": "현재 계정에 필요한 권한 또는 접근 범위가 없습니다. 버튼 노출 조건도 함께 점검합니다."
+          },
+          "409": {
+            "description": "상태 전이, 중복 요청, 동시성 정책 위반입니다. 화면 상태를 재조회한 뒤 안내합니다."
+          },
+          "500": {
+            "description": "감사로그 저장 또는 서버 처리 실패입니다. 개인정보/민감파일 요청은 감사 실패 시 차단 정책(fail-closed 정책)으로 성공 처리하지 않습니다."
+          }
+        }
+      }
+    },
     "/api/portal/me/program-applications/{applicationType}/{applicationId}/cancel": {
       "post": {
         "tags": [
@@ -9224,7 +9316,7 @@
           "기타 API"
         ],
         "summary": "회원 포탈 UJAT 일정별 배정 봉사자 동의서 ZIP 다운로드",
-        "description": "### 이 API가 하는 일\n- 회원 포탈 UJAT 일정별 배정 봉사자 동의서 ZIP 다운로드\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: 화면 직접 호출보다는 운영/진단 또는 내부 처리에서 사용합니다.\n- 호출 방식: `POST /api/portal/me/program-applications/{applicationId}/ujat/schedules/{scheduleId}/volunteer-consents/download`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: Swagger 요청 폼 또는 화면 필터/선택값\n- 응답 사용 위치: 응답 본문을 화면 상태와 조회 캐시에 반영\n- 프론트 조회 키: 화면별 조회 키 정책에 따름\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: 준비 상태 정보 없음\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: 스테이징 기본 검증 대상\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 일반/교사/강사 회원 계정\n- 필요 권한: 별도 세부 권한 없음\n- 접근 범위: SELF_OWNED 범위 정책\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: SENSITIVE_CONSENT_SERVER_RELAY 개인정보 정책\n- 감사로그 저장: 필수\n- 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.\n\n### 상태값/화면 배지 기준\n- UJAT 상태는 파트너 배정, 출결, 1365 시간, 수료증 조건과 연결됩니다. `ASSIGNED`, `CANCELLED`, `GIVE_UP`, `PRESENT`, `ABSENT`, `LATE`를 화면 배지와 후속 버튼 조건에 함께 사용합니다.\n- `/ujat-dgbong` legacy URL은 사용하지 않고 `/ujat` canonical URL만 호출합니다.\n### Swagger에서 확인할 때\n- 요청 전 목록/상세를 먼저 조회하고, 변경 요청 후 동일 목록/상세를 재조회해 상태값과 이력 반영 여부를 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: Teacher-owned UJAT organization application + schedule + active volunteer assignment + signed consent only; no criminal-history result originals",
+        "description": "### 이 API가 하는 일\n- 회원 포탈 UJAT 일정별 배정 봉사자 동의서 ZIP 다운로드\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: 화면 직접 호출보다는 운영/진단 또는 내부 처리에서 사용합니다.\n- 호출 방식: `POST /api/portal/me/program-applications/{applicationId}/ujat/schedules/{scheduleId}/volunteer-consents/download`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: Swagger 요청 폼 또는 화면 필터/선택값\n- 응답 사용 위치: 응답 본문을 화면 상태와 조회 캐시에 반영\n- 프론트 조회 키: 화면별 조회 키 정책에 따름\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: 준비 상태 정보 없음\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: 스테이징 기본 검증 대상\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 일반/교사/강사 회원 계정\n- 필요 권한: 별도 세부 권한 없음\n- 접근 범위: SELF_OWNED 범위 정책\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: SENSITIVE_CONSENT_SERVER_RELAY 개인정보 정책\n- 감사로그 저장: 필수\n- 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.\n\n### 상태값/화면 배지 기준\n- UJAT 상태는 파트너 배정, 출결, 1365 시간, 수료증 조건과 연결됩니다. `ASSIGNED`, `CANCELLED`, `GIVE_UP`, `PRESENT`, `ABSENT`, `LATE`를 화면 배지와 후속 버튼 조건에 함께 사용합니다.\n- `/ujat-dgbong` legacy URL은 사용하지 않고 `/ujat` canonical URL만 호출합니다.\n### Swagger에서 확인할 때\n- 요청 전 목록/상세를 먼저 조회하고, 변경 요청 후 동일 목록/상세를 재조회해 상태값과 이력 반영 여부를 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: Teacher-owned UJAT organization application + schedule + active volunteer assignment + signed consent only; password-protected AES-256 ZIP; no criminal-history result originals",
         "operationId": "download",
         "parameters": [
           {
@@ -9252,7 +9344,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MemberPortalFileDownloadRequest"
+                "$ref": "#/components/schemas/UjatConsentBundleDownloadRequest"
               }
             }
           },
@@ -10170,7 +10262,17 @@
         },
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "카테고리 지정 등록",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberPortalInquiryDetailResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "활성 카테고리가 없을 때 미선택 등록",
             "content": {
               "*/*": {
                 "schema": {
@@ -16075,8 +16177,19 @@
           "후원사"
         ],
         "summary": "POST /api/admin/sponsors",
-        "description": "### 이 API가 하는 일\n- POST /api/admin/sponsors\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: 후원사/교재/마스터데이터 (`null`)\n- 프론트 담당 영역: master-data (`master-data`)\n- 호출 방식: `POST /api/admin/sponsors`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: 폼 상태 or 선택 행 action payload\n- 응답 사용 위치: 변경 결과 then 관련 조회 키 갱신\n- 프론트 조회 키: `post_admin_sponsors`\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: STAGING_VERIFY_REQUIRED\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: DATA_MANAGEMENT_QA_SIGNOFF\n- 목데이터 대체: 임시 목데이터/localStorage 상태를 master-data API 상태/캐시로 대체합니다.\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 관리자 계정\n- 필요 권한: 별도 세부 권한 없음\n- 접근 범위: 별도 접근 범위 제한 없음\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: UNKNOWN 개인정보 정책\n- 감사로그 저장: 필수\n- 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.\n\n### 상태값/화면 배지 기준\n- 변경 API는 성공 후 관련 목록/상세를 반드시 재조회합니다. 상태 충돌 또는 중복 요청은 409로 처리합니다.\n### Swagger에서 확인할 때\n- 요청 전 목록/상세를 먼저 조회하고, 변경 요청 후 동일 목록/상세를 재조회해 상태값과 이력 반영 여부를 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: Auto-synced from implemented controller route",
+        "description": "### 이 API가 하는 일\n- POST /api/admin/sponsors\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: 후원사/교재/마스터데이터 (`null`)\n- 프론트 담당 영역: master-data (`master-data`)\n- 호출 방식: `POST /api/admin/sponsors`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: 폼 상태 and optional Idempotency-Key header\n- 응답 사용 위치: same key and DTO replays sponsor ID; retain key on uncertain response then invalidate query key\n- 프론트 조회 키: `post_admin_sponsors`\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: STAGING_VERIFY_REQUIRED\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: DATA_MANAGEMENT_QA_SIGNOFF\n- 목데이터 대체: 임시 목데이터/localStorage 상태를 master-data API 상태/캐시로 대체합니다.\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 관리자 계정\n- 필요 권한: 별도 세부 권한 없음\n- 접근 범위: 별도 접근 범위 제한 없음\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: UNKNOWN 개인정보 정책\n- 감사로그 저장: 필수\n- 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.\n\n### 상태값/화면 배지 기준\n- 변경 API는 성공 후 관련 목록/상세를 반드시 재조회합니다. 상태 충돌 또는 중복 요청은 409로 처리합니다.\n### Swagger에서 확인할 때\n- 요청 전 목록/상세를 먼저 조회하고, 변경 요청 후 동일 목록/상세를 재조회해 상태값과 이력 반영 여부를 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: Optional Idempotency-Key; durable admin-scoped retry; same DTO replays sponsor ID; changed DTO or deleted target returns 409 IDEMPOTENCY_KEY_CONFLICT; no key preserves legacy create",
         "operationId": "create_4",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "헤더 파라미터입니다. 요청값 출처: 폼 상태 and optional Idempotency-Key header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -20412,43 +20525,58 @@
     "/api/admin/programs/{programId}/ujat/1365-registration-form": {
       "post": {
         "tags": [
-          "UJAT 1365 봉사시간 등록"
+          "기타 API"
         ],
         "summary": "UJAT 1365 봉사시간 등록 양식 원문(반기 일괄)",
-        "description": "반기 봉사자 전원의 이름·생년월일·1365 ID 원문·지역과 발대식/교육일별 1365 인정 분을 한 번에 반환한다. 페이지네이션 없음, 활동 포기자 포함(givenUp). 감사 사유는 '1365 봉사시간 등록을 하기 위함'이며 요청 1회당 개인정보 접근 로그 1건과 파일 접근 로그 1건(PREVIEW=VIEW, DOWNLOAD=DOWNLOAD)을 남긴다. SENSITIVE_PII_READ 필요. 감사 저장 실패 시 원문을 반환하지 않는다. Cache-Control: no-store. 셀 status: 일정 종료 후 PRESENT/LATE=COMPLETED, ABSENT/EXCUSED=ABSENT(0분), 그 외 NOT_COMPLETED. 종일 일정의 인정 분은 프로그램 late_deduct_start_time·default_1365_hours 기준. 400 UJAT_1365_SEMESTER_TYPE_INVALID / UJAT_1365_MODE_INVALID, 404 UJAT_1365_PROGRAM_NOT_FOUND.",
+        "description": "### 이 API가 하는 일\n- UJAT 1365 봉사시간 등록 양식 원문(반기 일괄)\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: 화면 직접 호출보다는 운영/진단 또는 내부 처리에서 사용합니다.\n- 호출 방식: `POST /api/admin/programs/{programId}/ujat/1365-registration-form`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: Swagger 요청 폼 또는 화면 필터/선택값\n- 응답 사용 위치: 응답 본문을 화면 상태와 조회 캐시에 반영\n- 프론트 조회 키: 화면별 조회 키 정책에 따름\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: 준비 상태 정보 없음\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: 스테이징 기본 검증 대상\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 관리자 계정\n- 필요 권한: PRIVACY_RAW_READ 권한 필요\n- 접근 범위: 담당 프로그램 범위 내에서만 가능\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: SENSITIVE_MEMBER_DATA 개인정보 정책\n- 감사로그 저장: 필수\n- 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.\n\n### 상태값/화면 배지 기준\n- UJAT 상태는 파트너 배정, 출결, 1365 시간, 수료증 조건과 연결됩니다. `ASSIGNED`, `CANCELLED`, `GIVE_UP`, `PRESENT`, `ABSENT`, `LATE`를 화면 배지와 후속 버튼 조건에 함께 사용합니다.\n- `/ujat-dgbong` legacy URL은 사용하지 않고 `/ujat` canonical URL만 호출합니다.\n### Swagger에서 확인할 때\n- 요청 전 목록/상세를 먼저 조회하고, 변경 요청 후 동일 목록/상세를 재조회해 상태값과 이력 반영 여부를 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: 자동 사유 1365 봉사시간 등록을 하기 위함. 반기 봉사자 전원·발대식/교육일 인정 분. 요청당 감사 1건",
         "operationId": "ujat1365SemesterRegistrationForm",
         "parameters": [
           {
             "name": "programId",
             "in": "path",
+            "description": "대상 리소스 식별자입니다. 목록/상세 화면에서 받은 id 값을 그대로 전달합니다.",
             "required": true,
             "schema": {
               "type": "integer",
-              "format": "int64",
-              "minimum": 1
+              "format": "int64"
             }
           }
         ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/Ujat1365SemesterRegistrationFormRequest"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
             "description": "OK",
             "content": {
-              "application/json": {
+              "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/Ujat1365SemesterRegistrationFormResponse"
                 }
               }
             }
+          },
+          "400": {
+            "description": "요청 값이 유효하지 않습니다. error.code와 검증 상세 내용을 사용자 메시지로 변환합니다."
+          },
+          "401": {
+            "description": "인증이 필요하거나 토큰이 만료되었습니다. 로그인 또는 토큰 갱신 흐름으로 이동합니다."
+          },
+          "403": {
+            "description": "현재 계정에 필요한 권한 또는 접근 범위가 없습니다. 버튼 노출 조건도 함께 점검합니다."
+          },
+          "409": {
+            "description": "상태 전이, 중복 요청, 동시성 정책 위반입니다. 화면 상태를 재조회한 뒤 안내합니다."
+          },
+          "500": {
+            "description": "감사로그 저장 또는 서버 처리 실패입니다. 개인정보/민감파일 요청은 감사 실패 시 차단 정책(fail-closed 정책)으로 성공 처리하지 않습니다."
           }
         }
       }
@@ -27131,7 +27259,7 @@
           "기타 API"
         ],
         "summary": "CMS 알림 발송 화면·결과 팝업 개인정보 조회 기록",
-        "description": "### 이 API가 하는 일\n- CMS 알림 발송 화면·결과 팝업 개인정보 조회 기록\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: 화면 직접 호출보다는 운영/진단 또는 내부 처리에서 사용합니다.\n- 호출 방식: `POST /api/admin/notification-send-batches/privacy-access-records`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: Swagger 요청 폼 또는 화면 필터/선택값\n- 응답 사용 위치: 응답 본문을 화면 상태와 조회 캐시에 반영\n- 프론트 조회 키: 화면별 조회 키 정책에 따름\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: 준비 상태 정보 없음\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: 스테이징 기본 검증 대상\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 관리자 계정\n- 필요 권한: NOTIFICATION_WRITE 권한 필요\n- 접근 범위: ADMIN_PROGRAM_SCOPE 범위 정책\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: UNMASKED_DEFAULT 개인정보 정책\n- 감사로그 저장: 필수\n- 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.\n\n### 상태값/화면 배지 기준\n- 개인정보/파일 API는 마스킹 응답과 원문 접근을 구분합니다. 원문 조회, export, 민감파일 다운로드는 감사로그가 저장되어야 성공으로 취급합니다.\n### Swagger에서 확인할 때\n- 요청 전 목록/상세를 먼저 조회하고, 변경 요청 후 동일 목록/상세를 재조회해 상태값과 이력 반영 여부를 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: 2026-11-12 policy CMS-21·22: record-only endpoint; send 화면/result popup re-display already audited raw contacts so FE posts on display; MEMBER·ADMIN subjects only (DIRECT not logged per CMS-25); batchId popup reads batch recipients server-side; audit failure 503 with no partial rows.",
+        "description": "### 이 API가 하는 일\n- CMS 알림 발송 화면·결과 팝업 개인정보 조회 기록\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: 화면 직접 호출보다는 운영/진단 또는 내부 처리에서 사용합니다.\n- 호출 방식: `POST /api/admin/notification-send-batches/privacy-access-records`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: Swagger 요청 폼 또는 화면 필터/선택값\n- 응답 사용 위치: 응답 본문을 화면 상태와 조회 캐시에 반영\n- 프론트 조회 키: 화면별 조회 키 정책에 따름\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: 준비 상태 정보 없음\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: 스테이징 기본 검증 대상\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 관리자 계정\n- 필요 권한: NOTIFICATION_WRITE 권한 필요\n- 접근 범위: ADMIN_PROGRAM_SCOPE 범위 정책\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: UNMASKED_DEFAULT 개인정보 정책\n- 감사로그 저장: 필수\n- 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.\n\n### 상태값/화면 배지 기준\n- 개인정보/파일 API는 마스킹 응답과 원문 접근을 구분합니다. 원문 조회, export, 민감파일 다운로드는 감사로그가 저장되어야 성공으로 취급합니다.\n### Swagger에서 확인할 때\n- 요청 전 목록/상세를 먼저 조회하고, 변경 요청 후 동일 목록/상세를 재조회해 상태값과 이력 반영 여부를 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: 2026-11-12 policy CMS-21·22: record-only endpoint; send 화면/result popup re-display already audited raw contacts so FE posts on display; MEMBER/ADMIN_ACCOUNT audit types for MEMBER·ADMIN recipients; dedup by (type+ID); legacy notification filter includes typed rows; DIRECT not logged per CMS-25; batchId popup reads batch recipients server-side; audit failure 503 with no partial rows.",
         "operationId": "recordPrivacyAccess",
         "requestBody": {
           "content": {
@@ -34517,7 +34645,7 @@
           "CMS 콘텐츠"
         ],
         "summary": "POST /api/admin/content/notices",
-        "description": "### 이 API가 하는 일\n- POST /api/admin/content/notices\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: 공지/FAQ/문의 (`null`)\n- 프론트 담당 영역: content-inquiries (`content-inquiries`)\n- 호출 방식: `POST /api/admin/content/notices`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: 폼 상태 or 선택 행 action payload\n- 응답 사용 위치: 변경 결과 then 관련 조회 키 갱신\n- 프론트 조회 키: `post_admin_notices`\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: 라우트 준비 완료\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: 기본 스모크 검증 대상\n- 목데이터 대체: 임시 목데이터/localStorage 상태를 content-inquiries API 상태/캐시로 대체합니다.\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 관리자 계정\n- 필요 권한: 별도 세부 권한 없음\n- 접근 범위: 별도 접근 범위 제한 없음\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: UNKNOWN 개인정보 정책\n- 감사로그 저장: 필수\n- 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.\n\n### 상태값/화면 배지 기준\n- 변경 API는 성공 후 관련 목록/상세를 반드시 재조회합니다. 상태 충돌 또는 중복 요청은 409로 처리합니다.\n### Swagger에서 확인할 때\n- 요청 전 목록/상세를 먼저 조회하고, 변경 요청 후 동일 목록/상세를 재조회해 상태값과 이력 반영 여부를 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: Auto-synced from implemented controller route",
+        "description": "### 이 API가 하는 일\n- POST /api/admin/content/notices\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: 공지/FAQ/문의 (`null`)\n- 프론트 담당 영역: content-inquiries (`content-inquiries`)\n- 호출 방식: `POST /api/admin/content/notices`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: 등록 필수값 title·content·category(또는 categoryId)·status·isImportant(true/false). status 기본값 없음.\n- 응답 사용 위치: 변경 결과 then 관련 조회 키 갱신\n- 프론트 조회 키: `post_admin_notices`\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: 라우트 준비 완료\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: 기본 스모크 검증 대상\n- 목데이터 대체: 임시 목데이터/localStorage 상태를 content-inquiries API 상태/캐시로 대체합니다.\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 관리자 계정\n- 필요 권한: 별도 세부 권한 없음\n- 접근 범위: 별도 접근 범위 제한 없음\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: UNKNOWN 개인정보 정책\n- 감사로그 저장: 필수\n- 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.\n\n### 상태값/화면 배지 기준\n- 변경 API는 성공 후 관련 목록/상세를 반드시 재조회합니다. 상태 충돌 또는 중복 요청은 409로 처리합니다.\n### Swagger에서 확인할 때\n- 요청 전 목록/상세를 먼저 조회하고, 변경 요청 후 동일 목록/상세를 재조회해 상태값과 이력 반영 여부를 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: 등록 필수값 title·content·category(또는 categoryId)·status·isImportant(true/false). status 기본값 없음.",
         "operationId": "createNotice",
         "requestBody": {
           "content": {
@@ -34842,7 +34970,7 @@
           "CMS 콘텐츠"
         ],
         "summary": "POST /api/admin/content/faqs",
-        "description": "### 이 API가 하는 일\n- POST /api/admin/content/faqs\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: 공지/FAQ/문의 (`null`)\n- 프론트 담당 영역: content-inquiries (`content-inquiries`)\n- 호출 방식: `POST /api/admin/content/faqs`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: 폼 상태 or 선택 행 action payload\n- 응답 사용 위치: 변경 결과 then 관련 조회 키 갱신\n- 프론트 조회 키: `post_admin_faqs`\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: 라우트 준비 완료\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: 기본 스모크 검증 대상\n- 목데이터 대체: 임시 목데이터/localStorage 상태를 content-inquiries API 상태/캐시로 대체합니다.\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 관리자 계정\n- 필요 권한: 별도 세부 권한 없음\n- 접근 범위: 별도 접근 범위 제한 없음\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: UNKNOWN 개인정보 정책\n- 감사로그 저장: 필수\n- 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.\n\n### 상태값/화면 배지 기준\n- 변경 API는 성공 후 관련 목록/상세를 반드시 재조회합니다. 상태 충돌 또는 중복 요청은 409로 처리합니다.\n### Swagger에서 확인할 때\n- 요청 전 목록/상세를 먼저 조회하고, 변경 요청 후 동일 목록/상세를 재조회해 상태값과 이력 반영 여부를 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: Auto-synced from implemented controller route",
+        "description": "### 이 API가 하는 일\n- POST /api/admin/content/faqs\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: 공지/FAQ/문의 (`null`)\n- 프론트 담당 영역: content-inquiries (`content-inquiries`)\n- 호출 방식: `POST /api/admin/content/faqs`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: 등록 필수값 question·answer·category(또는 categoryId)·status. status 기본값 없음.\n- 응답 사용 위치: 변경 결과 then 관련 조회 키 갱신\n- 프론트 조회 키: `post_admin_faqs`\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: 라우트 준비 완료\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: 기본 스모크 검증 대상\n- 목데이터 대체: 임시 목데이터/localStorage 상태를 content-inquiries API 상태/캐시로 대체합니다.\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 관리자 계정\n- 필요 권한: 별도 세부 권한 없음\n- 접근 범위: 별도 접근 범위 제한 없음\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: UNKNOWN 개인정보 정책\n- 감사로그 저장: 필수\n- 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.\n\n### 상태값/화면 배지 기준\n- 변경 API는 성공 후 관련 목록/상세를 반드시 재조회합니다. 상태 충돌 또는 중복 요청은 409로 처리합니다.\n### Swagger에서 확인할 때\n- 요청 전 목록/상세를 먼저 조회하고, 변경 요청 후 동일 목록/상세를 재조회해 상태값과 이력 반영 여부를 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: 등록 필수값 question·answer·category(또는 categoryId)·status. status 기본값 없음.",
         "operationId": "createFaq",
         "requestBody": {
           "content": {
@@ -38920,15 +39048,16 @@
     "/api/admin/volunteer-applications/{applicationId}/activity-region": {
       "patch": {
         "tags": [
-          "신청 및 프로그램 진행"
+          "신청/프로그램 워크플로우"
         ],
-        "operationId": "updateVolunteerApplicationActivityRegion",
         "summary": "봉사자 신청 희망 교육 활동 지역 수정",
-        "description": "UJAT 봉사자 신청 preferred-region을 지역 마스터 code로 저장한다. 요청 seoul은 SEOUL로 정규화한다. 한글 라벨은 400. form_response.raw_answers_jsonb와 form_response_answer를 함께 갱신한다. 연결된 참여자가 있고 오늘 이후(또는 시작일 미정) 활성 배정이 있으면 UJAT_VOLUNTEER_REGION_CHANGE_HAS_ACTIVE_ASSIGNMENTS(409). 지난 배정만 있으면 허용. 같은 지역이면 변경 없이 200. 성공 본문의 preferredRegion/preferredRegionCode는 GET 목록·상세 ujat.preferredActivityRegion과 같다.",
+        "description": "### 이 API가 하는 일\n- 봉사자 신청 희망 교육 활동 지역 수정\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: 봉사자/UJAT/면접 (`null`)\n- 프론트 담당 영역: volunteer-interviews (`volunteer-interviews`)\n- 호출 방식: `PATCH /api/admin/volunteer-applications/{applicationId}/activity-region`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: educationRegionCode region master code\n- 응답 사용 위치: preferredRegion and preferredRegionCode then invalidate volunteer application queries\n- 프론트 조회 키: `patch_api_admin_volunteer-applications_applicationId_activity-region`\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: 라우트 준비 완료\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: 기본 스모크 검증 대상\n- 목데이터 대체: No localStorage persistence; use canonical volunteer application region API and invalidate list/detail after mutation.\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 관리자 계정\n- 필요 권한: APPLICATION_WRITE 권한 필요\n- 접근 범위: 담당 프로그램 범위 내에서만 가능\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: 개인정보 없음\n- 감사로그 저장: 필수\n- 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.\n\n### 상태값/화면 배지 기준\n- 신청/배정 상태는 `SUBMITTED`, `WAITING_REVIEW`, `APPROVED`, `REJECTED`, `AUTO_REJECTED`, `WAITING_ASSIGNMENT`, `ASSIGNED`, `CANCELLED`를 기준으로 버튼 노출과 상태 배지를 분기합니다.\n- 동시 승인/배정 충돌은 409로 처리되며, 프론트는 목록과 상세를 재조회해 최신 상태를 보여줍니다.\n### Swagger에서 확인할 때\n- 요청 전 목록/상세를 먼저 조회하고, 변경 요청 후 동일 목록/상세를 재조회해 상태값과 이력 반영 여부를 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: UJAT volunteer detail preferred-region write; form_response + answer + participant region",
+        "operationId": "updateVolunteerApplicationActivityRegion",
         "parameters": [
           {
             "name": "applicationId",
             "in": "path",
+            "description": "대상 리소스 식별자입니다. 목록/상세 화면에서 받은 id 값을 그대로 전달합니다.",
             "required": true,
             "schema": {
               "type": "integer",
@@ -38937,20 +39066,20 @@
           }
         ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/VolunteerActivityRegionUpdateRequest"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
-            "description": "preferredRegion=마스터 라벨, preferredRegionCode=마스터 code",
+            "description": "OK",
             "content": {
-              "application/json": {
+              "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/VolunteerActivityRegionUpdateResponse"
                 }
@@ -38958,16 +39087,19 @@
             }
           },
           "400": {
-            "description": "UJAT_EDUCATION_REGION_NOT_FOUND | UJAT_EDUCATION_REGION_CODE_REQUIRED | VOLUNTEER_ACTIVITY_REGION_PROGRAM_TYPE_UNSUPPORTED"
+            "description": "요청 값이 유효하지 않습니다. error.code와 검증 상세 내용을 사용자 메시지로 변환합니다."
+          },
+          "401": {
+            "description": "인증이 필요하거나 토큰이 만료되었습니다. 로그인 또는 토큰 갱신 흐름으로 이동합니다."
           },
           "403": {
-            "description": "APPLICATION_WRITE 권한 없음"
-          },
-          "404": {
-            "description": "VOLUNTEER_APPLICATION_NOT_FOUND"
+            "description": "현재 계정에 필요한 권한 또는 접근 범위가 없습니다. 버튼 노출 조건도 함께 점검합니다."
           },
           "409": {
-            "description": "UJAT_VOLUNTEER_REGION_CHANGE_HAS_ACTIVE_ASSIGNMENTS — 예정된 교육일 배정이 있어 지역 변경 거부. details.upcomingAssignmentCount, details.participantId, details.currentEducationRegionCode. VOLUNTEER_APPLICATION_FORM_RESPONSE_NOT_FOUND — 제출 신청서 없음."
+            "description": "상태 전이, 중복 요청, 동시성 정책 위반입니다. 화면 상태를 재조회한 뒤 안내합니다."
+          },
+          "500": {
+            "description": "감사로그 저장 또는 서버 처리 실패입니다. 개인정보/민감파일 요청은 감사 실패 시 차단 정책(fail-closed 정책)으로 성공 처리하지 않습니다."
           }
         }
       }
@@ -41865,7 +41997,7 @@
           "프로그램"
         ],
         "summary": "1사1교·교육받은 교사 모집행 일반 정보 수정",
-        "description": "### 이 API가 하는 일\n- 1사1교·교육받은 교사 모집행 일반 정보 수정\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: 화면 직접 호출보다는 운영/진단 또는 내부 처리에서 사용합니다.\n- 호출 방식: `PATCH /api/admin/programs/{programId}/recruitments/{recruitmentId}/legacy-info`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: Swagger 요청 폼 또는 화면 필터/선택값\n- 응답 사용 위치: 응답 본문을 화면 상태와 조회 캐시에 반영\n- 프론트 조회 키: 화면별 조회 키 정책에 따름\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: 준비 상태 정보 없음\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: 스테이징 기본 검증 대상\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 관리자 계정\n- 필요 권한: PROGRAM_WRITE 권한 필요\n- 접근 범위: 담당 프로그램 범위 내에서만 가능\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: NONE 개인정보 정책\n- 감사로그 저장: 필수\n- 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.\n\n### 상태값/화면 배지 기준\n- 변경 API는 성공 후 관련 목록/상세를 반드시 재조회합니다. 상태 충돌 또는 중복 요청은 409로 처리합니다.\n### Swagger에서 확인할 때\n- 요청 전 목록/상세를 먼저 조회하고, 변경 요청 후 동일 목록/상세를 재조회해 상태값과 이력 반영 여부를 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: JA-45 scoped existing row; If-Match and expectedRevision required; PROGRAM_EDIT and CRUD_PROGRAM_EDIT",
+        "description": "### 이 API가 하는 일\n- 1사1교·교육받은 교사 모집행 일반 정보 수정\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: 화면 직접 호출보다는 운영/진단 또는 내부 처리에서 사용합니다.\n- 호출 방식: `PATCH /api/admin/programs/{programId}/recruitments/{recruitmentId}/legacy-info`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: Swagger 요청 폼 또는 화면 필터/선택값\n- 응답 사용 위치: 응답 본문을 화면 상태와 조회 캐시에 반영\n- 프론트 조회 키: 화면별 조회 키 정책에 따름\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: 준비 상태 정보 없음\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: 스테이징 기본 검증 대상\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 관리자 계정\n- 필요 권한: PROGRAM_WRITE 권한 필요\n- 접근 범위: 담당 프로그램 범위 내에서만 가능\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: NONE 개인정보 정책\n- 감사로그 저장: 필수\n- 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.\n\n### 상태값/화면 배지 기준\n- 변경 API는 성공 후 관련 목록/상세를 반드시 재조회합니다. 상태 충돌 또는 중복 요청은 409로 처리합니다.\n### Swagger에서 확인할 때\n- 요청 전 목록/상세를 먼저 조회하고, 변경 요청 후 동일 목록/상세를 재조회해 상태값과 이력 반영 여부를 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: JA-45 scoped existing row including endAt; startAt protected; If-Match and expectedRevision required; PROGRAM_EDIT and CRUD_PROGRAM_EDIT",
         "operationId": "patchLegacyRecruitmentInfo",
         "parameters": [
           {
@@ -49602,6 +49734,61 @@
         }
       }
     },
+    "/api/portal/me/program-applications/{applicationType}/{applicationId}/ujat/institution-guides": {
+      "get": {
+        "tags": [
+          "기타 API"
+        ],
+        "summary": "UJAT 봉사자 배정 기관 안내사항 조회",
+        "description": "### 이 API가 하는 일\n- UJAT 봉사자 배정 기관 안내사항 조회\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: UJAT 봉사 상세 안내사항 탭 (`null`)\n- 프론트 담당 영역: member-portal-ujat-institution-guides (`member-portal-ujat-institution-guides`)\n- 호출 방식: `GET /api/portal/me/program-applications/{applicationType}/{applicationId}/ujat/institution-guides`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: 로그인 회원 UJAT VOLUNTEER 신청\n- 응답 사용 위치: 배정 기관별 검색 기기·대기 장소·잔여교재 배출 장소·기타 특이사항·간식 제공 여부\n- 프론트 조회 키: `get_api_portal_me_ujat_institution_guides`\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: 라우트 준비 완료\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: MEMBER_PORTAL_UJAT_INSTITUTION_GUIDE_SMOKE\n- 목데이터 대체: 배정 기관 안내사항은 이 응답만 사용합니다(관리자 상세·answers 직접 조회 금지).\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 일반/교사/강사 회원 계정\n- 필요 권한: 별도 세부 권한 없음\n- 접근 범위: SELF_OWNED 범위 정책\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: 기본 마스킹 응답\n- 감사로그 저장: 필수 아님\n\n### 상태값/화면 배지 기준\n- UJAT 상태는 파트너 배정, 출결, 1365 시간, 수료증 조건과 연결됩니다. `ASSIGNED`, `CANCELLED`, `GIVE_UP`, `PRESENT`, `ABSENT`, `LATE`를 화면 배지와 후속 버튼 조건에 함께 사용합니다.\n- `/ujat-dgbong` legacy URL은 사용하지 않고 `/ujat` canonical URL만 호출합니다.\n### Swagger에서 확인할 때\n- 목록 조회는 page/size/status/date/search 필터를 바꿔가며 응답이 화면 필터와 일치하는지 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: Portal UJAT volunteer 안내사항 tab; ASSIGNED organizations only; latest guidance answers (no snapshot columns)",
+        "operationId": "ujatVolunteerInstitutionGuides",
+        "parameters": [
+          {
+            "name": "applicationType",
+            "in": "path",
+            "description": "경로 파라미터입니다. 요청값 출처: 로그인 회원 UJAT VOLUNTEER 신청",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "applicationId",
+            "in": "path",
+            "description": "대상 리소스 식별자입니다. 목록/상세 화면에서 받은 id 값을 그대로 전달합니다.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UjatInstitutionGuideListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "요청 값이 유효하지 않습니다. error.code와 검증 상세 내용을 사용자 메시지로 변환합니다."
+          },
+          "401": {
+            "description": "인증이 필요하거나 토큰이 만료되었습니다. 로그인 또는 토큰 갱신 흐름으로 이동합니다."
+          },
+          "403": {
+            "description": "현재 계정에 필요한 권한 또는 접근 범위가 없습니다. 버튼 노출 조건도 함께 점검합니다."
+          },
+          "500": {
+            "description": "서버 내부 오류입니다. requestId와 서버 로그를 확인합니다."
+          }
+        }
+      }
+    },
     "/api/portal/me/program-applications/{applicationType}/{applicationId}/timeline": {
       "get": {
         "tags": [
@@ -50527,73 +50714,6 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "요청 값이 유효하지 않습니다. error.code와 검증 상세 내용을 사용자 메시지로 변환합니다."
-          },
-          "401": {
-            "description": "인증이 필요하거나 토큰이 만료되었습니다. 로그인 또는 토큰 갱신 흐름으로 이동합니다."
-          },
-          "403": {
-            "description": "현재 계정에 필요한 권한 또는 접근 범위가 없습니다. 버튼 노출 조건도 함께 점검합니다."
-          },
-          "500": {
-            "description": "감사로그 저장 또는 서버 처리 실패입니다. 개인정보/민감파일 요청은 감사 실패 시 차단 정책(fail-closed 정책)으로 성공 처리하지 않습니다."
-          }
-        }
-      }
-    },
-    "/api/portal/me/program-applications/{applicationType}/{applicationId}/class-assignments/{scheduleId}/consent-documents": {
-      "get": {
-        "tags": [
-          "기타 API"
-        ],
-        "summary": "UJAT 기관 일정별 배정 봉사자 동의서 ZIP 다운로드",
-        "description": "### 이 API가 하는 일\n- UJAT 기관 일정별 배정 봉사자 동의서 ZIP 다운로드\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: UJAT 기관 교육현황 배정 탭 (`null`)\n- 프론트 담당 영역: member-portal-ujat-class-assignments (`member-portal-ujat-class-assignments`)\n- 호출 방식: `GET /api/portal/me/program-applications/{applicationType}/{applicationId}/class-assignments/{scheduleId}/consent-documents`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: 로그인 교사회원 ORGANIZATION UJAT 신청\n- 응답 사용 위치: 일정별 봉사자 동의서 ZIP\n- 프론트 조회 키: `get_api_portal_me_ujat_class_assignment_consents`\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: 라우트 준비 완료\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: MEMBER_PORTAL_UJAT_CLASS_ASSIGNMENT_SMOKE\n- 목데이터 대체: consentDocumentsDownloadPath가 있을 때만 GET.\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 일반/교사/강사 회원 계정\n- 필요 권한: 별도 세부 권한 없음\n- 접근 범위: SELF_OWNED 범위 정책\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: SENSITIVE_CONSENT_SERVER_RELAY 개인정보 정책\n- 감사로그 저장: 필수\n- 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.\n\n### 상태값/화면 배지 기준\n- UJAT 상태는 파트너 배정, 출결, 1365 시간, 수료증 조건과 연결됩니다. `ASSIGNED`, `CANCELLED`, `GIVE_UP`, `PRESENT`, `ABSENT`, `LATE`를 화면 배지와 후속 버튼 조건에 함께 사용합니다.\n- `/ujat-dgbong` legacy URL은 사용하지 않고 `/ujat` canonical URL만 호출합니다.\n### Swagger에서 확인할 때\n- 목록 조회는 page/size/status/date/search 필터를 바꿔가며 응답이 화면 필터와 일치하는지 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: GET zip for class-assignments consentDocumentsDownloadPath; same relay as volunteer-consents/download",
-        "operationId": "ujatOrganizationClassAssignmentConsentDocuments",
-        "parameters": [
-          {
-            "name": "applicationType",
-            "in": "path",
-            "description": "경로 파라미터입니다. 요청값 출처: 로그인 교사회원 ORGANIZATION UJAT 신청",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "applicationId",
-            "in": "path",
-            "description": "대상 리소스 식별자입니다. 목록/상세 화면에서 받은 id 값을 그대로 전달합니다.",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          },
-          {
-            "name": "scheduleId",
-            "in": "path",
-            "description": "대상 리소스 식별자입니다. 목록/상세 화면에서 받은 id 값을 그대로 전달합니다.",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          },
-          {
-            "name": "purpose",
-            "in": "query",
-            "description": "쿼리 파라미터입니다. 요청값 출처: 로그인 교사회원 ORGANIZATION UJAT 신청",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK"
           },
           "400": {
             "description": "요청 값이 유효하지 않습니다. error.code와 검증 상세 내용을 사용자 메시지로 변환합니다."
@@ -51555,35 +51675,48 @@
     },
     "/api/portal/me/generated-files/jobs/{jobId}": {
       "get": {
-        "operationId": "getMyGeneratedFileJob",
+        "tags": [
+          "기타 API"
+        ],
         "summary": "내 생성 파일 작업 조회",
-        "description": "로그인 회원이 requested_by_member_id인 작업만 반환합니다. 다른 회원의 jobId와 없는 jobId는 404 GENERATED_FILE_JOB_NOT_FOUND입니다. 응답 필드는 관리자 작업 조회와 같고 requestPayloadJson·resultSnapshotJson은 null입니다. jobStatus는 REQUESTED, PROCESSING, RENDERING, COMPLETED, FAILED입니다. CERTIFICATE_RENDER 완료 후 PDF는 GET /api/portal/me/certificates/{certificateIssueId}/download 의 downloadUrl(감사 포함)로 받습니다. fileObjectId만으로 /api/portal/me/files/{fileObjectId}/download-requests 를 호출할 수 있지만 시스템 생성 수료증은 certificate download URL을 우선 사용하세요. 관리자 API는 포털 토큰으로 열리지 않습니다.",
-        "responses": {
-          "200": {
-            "description": "본인 생성 파일 작업",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GeneratedFileJobResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "GENERATED_FILE_JOB_NOT_FOUND"
-          }
-        },
+        "description": "### 이 API가 하는 일\n- 내 생성 파일 작업 조회\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: 화면 직접 호출보다는 운영/진단 또는 내부 처리에서 사용합니다.\n- 호출 방식: `GET /api/portal/me/generated-files/jobs/{jobId}`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: Swagger 요청 폼 또는 화면 필터/선택값\n- 응답 사용 위치: 응답 본문을 화면 상태와 조회 캐시에 반영\n- 프론트 조회 키: 화면별 조회 키 정책에 따름\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: 준비 상태 정보 없음\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: 스테이징 기본 검증 대상\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 일반/교사/강사 회원 계정\n- 필요 권한: 별도 세부 권한 없음\n- 접근 범위: SELF_OWNED 범위 정책\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: 개인정보 처리 기준 없음\n- 감사로그 저장: 필수 아님\n\n### 상태값/화면 배지 기준\n- 개인정보/파일 API는 마스킹 응답과 원문 접근을 구분합니다. 원문 조회, export, 민감파일 다운로드는 감사로그가 저장되어야 성공으로 취급합니다.\n### Swagger에서 확인할 때\n- 목록 조회는 page/size/status/date/search 필터를 바꿔가며 응답이 화면 필터와 일치하는지 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: Owner-only generated file job poll. Other members and missing jobs are 404. Admin payload is not returned.",
+        "operationId": "getMyGeneratedFileJob",
         "parameters": [
           {
             "name": "jobId",
             "in": "path",
+            "description": "대상 리소스 식별자입니다. 목록/상세 화면에서 받은 id 값을 그대로 전달합니다.",
             "required": true,
             "schema": {
               "type": "integer",
               "format": "int64"
             }
           }
-        ]
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneratedFileJobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "요청 값이 유효하지 않습니다. error.code와 검증 상세 내용을 사용자 메시지로 변환합니다."
+          },
+          "401": {
+            "description": "인증이 필요하거나 토큰이 만료되었습니다. 로그인 또는 토큰 갱신 흐름으로 이동합니다."
+          },
+          "403": {
+            "description": "현재 계정에 필요한 권한 또는 접근 범위가 없습니다. 버튼 노출 조건도 함께 점검합니다."
+          },
+          "500": {
+            "description": "서버 내부 오류입니다. requestId와 서버 로그를 확인합니다."
+          }
+        }
       }
     },
     "/api/portal/me/gemini-settlements": {
@@ -52075,6 +52208,40 @@
           },
           "500": {
             "description": "감사로그 저장 또는 서버 처리 실패입니다. 개인정보/민감파일 요청은 감사 실패 시 차단 정책(fail-closed 정책)으로 성공 처리하지 않습니다."
+          }
+        }
+      }
+    },
+    "/api/portal/me/consents/PORTRAIT_RIGHTS/filled-document": {
+      "get": {
+        "tags": [
+          "기타 API"
+        ],
+        "summary": "내 회원가입 초상권 작성본 조회",
+        "description": "### 이 API가 하는 일\n- 내 회원가입 초상권 작성본 조회\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: 회원포탈 약관·동의 (`null`)\n- 프론트 담당 영역: member-portal-consent (`member-portal-consent`)\n- 호출 방식: `GET /api/portal/me/consents/PORTRAIT_RIGHTS/filled-document`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: authenticated member portal action\n- 응답 사용 위치: 내 회원가입 초상권 작성본 조회\n- 프론트 조회 키: `get_api_portal_me_consents_portrait_rights_filled_document`\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: 라우트 준비 완료\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: MEMBER_PORTAL_CONSENT_SMOKE\n- 목데이터 대체: server state via authenticated API; no legal evidence in localStorage\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 일반/교사/강사 회원 계정\n- 필요 권한: 별도 세부 권한 없음\n- 접근 범위: SELF_OWNED 범위 정책\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: MEMBER_CONSENT 개인정보 정책\n- 감사로그 저장: 필수 아님\n\n### 상태값/화면 배지 기준\n- 조회 API는 응답 원본 status/code 값을 화면 배지 라벨과 분리해서 보관합니다. 라벨은 프론트 표시용, 원본 값은 후속 API 호출 조건으로 사용합니다.\n### Swagger에서 확인할 때\n- 목록 조회는 page/size/status/date/search 필터를 바꿔가며 응답이 화면 필터와 일치하는지 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: 현재 가입 작성본만 조회하고 원본 해시와 유효기간 검사",
+        "operationId": "signupPortraitFilledDocument",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberPortalSignupPortraitFilledDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "요청 값이 유효하지 않습니다. error.code와 검증 상세 내용을 사용자 메시지로 변환합니다."
+          },
+          "401": {
+            "description": "인증이 필요하거나 토큰이 만료되었습니다. 로그인 또는 토큰 갱신 흐름으로 이동합니다."
+          },
+          "403": {
+            "description": "현재 계정에 필요한 권한 또는 접근 범위가 없습니다. 버튼 노출 조건도 함께 점검합니다."
+          },
+          "500": {
+            "description": "서버 내부 오류입니다. requestId와 서버 로그를 확인합니다."
           }
         }
       }
@@ -58513,7 +58680,7 @@
           {
             "name": "excludeAdminRegistered",
             "in": "query",
-            "description": "true이면 UJAT 계열 교육 진행에서 CMS 관리자가 직접 추가 등록한 봉사자만 목록과 전체 건수에서 제외합니다. 생략 또는 false이면 기존과 동일합니다. 다른 조회 조건과 AND입니다.",
+            "description": "true이면 UJAT 계열 교육 진행 CMS 추가 등록 봉사자를 목록·전체 건수에서 제외. 생략/false는 기존과 동일.",
             "required": false,
             "schema": {
               "type": "boolean",
@@ -61189,15 +61356,16 @@
     "/api/admin/program-execution/programs/{programId}/ujat/education-slots/{educationSlotId}/direct-assignment-candidates": {
       "get": {
         "tags": [
-          "UJAT 지역별 교육 배정"
+          "기타 API"
         ],
         "summary": "UJAT 교육일 직접배정 후보 조회",
-        "description": "빈 슬롯: 미배정 후보, 없으면 reallocationRequired=true와 같은 교육일 2인조 이동 후보. 1인 슬롯: existingPrimaryParticipantId와 같은 교육일 미배정 후보(2인조 분리 없음). assignedVolunteerCount는 이 educationSlotId의 assignmentStatus=ASSIGNED distinct 인원만(0/1/2). 같은 schedule의 다른 학급, REASSIGNMENT_REQUIRED, giveUp, 취소는 넣지 않는다. 1인이면 existingPrimaryParticipantId=그 참여자. 0 또는 2이면 null. 2인 슬롯은 200, assignedVolunteerCount=2, candidates=[], existingPrimaryParticipantId=null. GET은 2인이어도 409를 내지 않는다. POST만 UJAT_EDUCATION_SLOT_ALREADY_ASSIGNED(409). 미배정 후보: 같은 프로그램·같은 반기·면접/최종 PASS(또는 지원서 없는 레거시 참여자)·giveUp 아님. 같은 educationRegionCode이거나 해당 반기 totalAssignedDays=0인 봉사자를 포함한다. 해당 교육일(서울 날짜)에 이미 ASSIGNED이거나 불가 일정이면 제외. canonical ujat_organization_class_schedule_assignment.id가 아니면 UJAT_EDUCATION_SLOT_NOT_FOUND(404). 후보가 정말 없으면 candidates=[] 이고 서버 로그 reasonCode=UJAT_DIRECT_ASSIGNMENT_CANDIDATES_EMPTY. 같은 교육일 판정은 program_schedule.start_at의 서울 날짜 기준이다.",
-        "operationId": "listUjatDirectAssignmentCandidates",
+        "description": "### 이 API가 하는 일\n- UJAT 교육일 직접배정 후보 조회\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: UJAT/대경봉 배정 관리 (`null`)\n- 프론트 담당 영역: 프로그램_execution (`program_execution`)\n- 호출 방식: `GET /api/admin/program-execution/programs/{programId}/ujat/education-slots/{educationSlotId}/direct-assignment-candidates`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: selected program and educationSlotId; POST includes selected participantId\n- 응답 사용 위치: 직접배정 후보/결과 반영; 미배정 봉사자 우선, 후보 소진 시 기존 2인조 분할 후 두 학급 1인 진행\n- 프론트 조회 키: `get_api_admin_program_execution_programs_programId_ujat_education_slots_educationSlotId_direct_assignment_candidates`\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: STAGING_VERIFY_REQUIRED\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: UJAT_DGBONG_ASSIGNMENT_SMOKE\n- 목데이터 대체: 직접배정 후보와 결과는 서버 canonical assignment state를 사용합니다.\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 관리자 계정\n- 필요 권한: ASSIGNMENT_READ 권한 필요\n- 접근 범위: 담당 프로그램 범위 내에서만 가능\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: PERSONAL_DATA 개인정보 정책\n- 감사로그 저장: 필수\n- 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.\n\n### 상태값/화면 배지 기준\n- UJAT 상태는 파트너 배정, 출결, 1365 시간, 수료증 조건과 연결됩니다. `ASSIGNED`, `CANCELLED`, `GIVE_UP`, `PRESENT`, `ABSENT`, `LATE`를 화면 배지와 후속 버튼 조건에 함께 사용합니다.\n- `/ujat-dgbong` legacy URL은 사용하지 않고 `/ujat` canonical URL만 호출합니다.\n### Swagger에서 확인할 때\n- 목록 조회는 page/size/status/date/search 필터를 바꿔가며 응답이 화면 필터와 일치하는지 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: CMS Figma direct-assignment popup: prefer unassigned volunteer; when none exist, move one member of an existing pair and leave both classes as single-volunteer assignments",
+        "operationId": "directAssignmentCandidates",
         "parameters": [
           {
             "name": "programId",
             "in": "path",
+            "description": "대상 리소스 식별자입니다. 목록/상세 화면에서 받은 id 값을 그대로 전달합니다.",
             "required": true,
             "schema": {
               "type": "integer",
@@ -61207,6 +61375,7 @@
           {
             "name": "educationSlotId",
             "in": "path",
+            "description": "대상 리소스 식별자입니다. 목록/상세 화면에서 받은 id 값을 그대로 전달합니다.",
             "required": true,
             "schema": {
               "type": "integer",
@@ -61218,12 +61387,24 @@
           "200": {
             "description": "OK",
             "content": {
-              "application/json": {
+              "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/DirectAssignmentCandidatesResponse"
                 }
               }
             }
+          },
+          "400": {
+            "description": "요청 값이 유효하지 않습니다. error.code와 검증 상세 내용을 사용자 메시지로 변환합니다."
+          },
+          "401": {
+            "description": "인증이 필요하거나 토큰이 만료되었습니다. 로그인 또는 토큰 갱신 흐름으로 이동합니다."
+          },
+          "403": {
+            "description": "현재 계정에 필요한 권한 또는 접근 범위가 없습니다. 버튼 노출 조건도 함께 점검합니다."
+          },
+          "500": {
+            "description": "감사로그 저장 또는 서버 처리 실패입니다. 개인정보/민감파일 요청은 감사 실패 시 차단 정책(fail-closed 정책)으로 성공 처리하지 않습니다."
           }
         }
       }
@@ -64129,7 +64310,7 @@
           "기타 API"
         ],
         "summary": "CMS 알림 실발송 배치 상세 조회",
-        "description": "### 이 API가 하는 일\n- CMS 알림 실발송 배치 상세 조회\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: 화면 직접 호출보다는 운영/진단 또는 내부 처리에서 사용합니다.\n- 호출 방식: `GET /api/admin/notification-send-batches/{batchId}`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: Swagger 요청 폼 또는 화면 필터/선택값\n- 응답 사용 위치: 응답 본문을 화면 상태와 조회 캐시에 반영\n- 프론트 조회 키: 화면별 조회 키 정책에 따름\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: 준비 상태 정보 없음\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: 스테이징 기본 검증 대상\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 관리자 계정\n- 필요 권한: NOTIFICATION_READ 권한 필요\n- 접근 범위: 관리자 CMS 권한 범위\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: UNMASKED_DEFAULT 개인정보 정책\n- 감사로그 저장: 필수\n- 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.\n\n### 상태값/화면 배지 기준\n- 조회 API는 응답 원본 status/code 값을 화면 배지 라벨과 분리해서 보관합니다. 라벨은 프론트 표시용, 원본 값은 후속 API 호출 조건으로 사용합니다.\n### Swagger에서 확인할 때\n- 목록 조회는 page/size/status/date/search 필터를 바꿔가며 응답이 화면 필터와 일치하는지 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: 2026-09-23 Notion send-history detail: recipient name/contact are unmasked and every successful detail read writes fixed-reason privacy audit; outbox/provider outcome visible.",
+        "description": "### 이 API가 하는 일\n- CMS 알림 실발송 배치 상세 조회\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: 화면 직접 호출보다는 운영/진단 또는 내부 처리에서 사용합니다.\n- 호출 방식: `GET /api/admin/notification-send-batches/{batchId}`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: Swagger 요청 폼 또는 화면 필터/선택값\n- 응답 사용 위치: 응답 본문을 화면 상태와 조회 캐시에 반영\n- 프론트 조회 키: 화면별 조회 키 정책에 따름\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: 준비 상태 정보 없음\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: 스테이징 기본 검증 대상\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 관리자 계정\n- 필요 권한: NOTIFICATION_READ 권한 필요\n- 접근 범위: 관리자 CMS 권한 범위\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: UNMASKED_DEFAULT 개인정보 정책\n- 감사로그 저장: 필수\n- 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.\n\n### 상태값/화면 배지 기준\n- 조회 API는 응답 원본 status/code 값을 화면 배지 라벨과 분리해서 보관합니다. 라벨은 프론트 표시용, 원본 값은 후속 API 호출 조건으로 사용합니다.\n### Swagger에서 확인할 때\n- 목록 조회는 page/size/status/date/search 필터를 바꿔가며 응답이 화면 필터와 일치하는지 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: 2026-09-23 Notion send-history detail: recipient name/contact are unmasked and every successful authorized detail read writes fixed-reason privacy audit by MEMBER/ADMIN_ACCOUNT subject type and ID; anonymous DIRECT policy unchanged; outbox/provider outcome visible.",
         "operationId": "detail_3",
         "parameters": [
           {
@@ -64171,7 +64352,86 @@
     },
     "/api/admin/notification-send-batches/template-variables": {
       "get": {
-        "summary": "자동입력 변수 카탈로그 조회",
+        "tags": [
+          "기타 API"
+        ],
+        "summary": "알림 발송 자동입력 변수 카탈로그",
+        "description": "### 이 API가 하는 일\n- 알림 발송 자동입력 변수 카탈로그\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: 화면 직접 호출보다는 운영/진단 또는 내부 처리에서 사용합니다.\n- 호출 방식: `GET /api/admin/notification-send-batches/template-variables`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: Swagger 요청 폼 또는 화면 필터/선택값\n- 응답 사용 위치: 응답 본문을 화면 상태와 조회 캐시에 반영\n- 프론트 조회 키: 화면별 조회 키 정책에 따름\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: 준비 상태 정보 없음\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: 스테이징 기본 검증 대상\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 관리자 계정\n- 필요 권한: NOTIFICATION_READ 권한 필요\n- 접근 범위: 관리자 CMS 권한 범위\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: 기본 마스킹 응답\n- 감사로그 저장: 필수 아님\n\n### 상태값/화면 배지 기준\n- 조회 API는 응답 원본 status/code 값을 화면 배지 라벨과 분리해서 보관합니다. 라벨은 프론트 표시용, 원본 값은 후속 API 호출 조건으로 사용합니다.\n### Swagger에서 확인할 때\n- 목록 조회는 page/size/status/date/search 필터를 바꿔가며 응답이 화면 필터와 일치하는지 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: V78 AlimTalk CMS catalog / Notion alignment",
+        "operationId": "listNotificationTemplateVariables",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "description": "카탈로그 카테고리 코드.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "NAME",
+                "EMAIL",
+                "PHONE",
+                "STATUS",
+                "TYPE",
+                "DATE",
+                "TIME",
+                "PLACE",
+                "TARGET",
+                "QUANTITY",
+                "AMOUNT",
+                "SYSTEM"
+              ]
+            }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "key/description 부분 검색.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "programId",
+            "in": "query",
+            "description": "대상 프로그램 id. 미지정(전체)이면 requiresProgram 항목은 enabled=false.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "participantType",
+            "in": "query",
+            "description": "프로그램 선택 시 참여 유형 필터. PARTICIPANT|INSTRUCTOR|VOLUNTEER.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PARTICIPANT",
+                "INSTRUCTOR",
+                "VOLUNTEER"
+              ]
+            }
+          },
+          {
+            "name": "memberType",
+            "in": "query",
+            "description": "프로그램 미선택(전체) 시 회원 유형 필터.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "GENERAL",
+                "SCHOOL_TEACHER",
+                "INSTRUCTOR",
+                "TEACHER_AND_INSTRUCTOR",
+                "ADMIN"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "카탈로그. CatalogVariableItem.enabled 가 삽입·알림톡 피커(프로그램 지정 시) 사용 허용 SSOT.",
@@ -64182,7 +64442,7 @@
                 },
                 "examples": {
                   "participantContext": {
-                    "summary": "programId+PARTICIPANT — 강사 전용 키 enabled=false",
+                    "description": "participantContext",
                     "value": {
                       "totalCount": 2,
                       "categories": [
@@ -64225,107 +64485,18 @@
             }
           },
           "400": {
-            "description": "participantType/memberType enum 위반 등",
-            "content": {
-              "application/json": {
-                "examples": {
-                  "requiredVariableMissing": {
-                    "summary": "발송 파이프라인 실패 코드(배치/delivery). GET catalog 자체는 아님",
-                    "value": {
-                      "success": false,
-                      "data": null,
-                      "error": {
-                        "code": "NOTIFICATION_TEMPLATE_REQUIRED_VARIABLE_MISSING",
-                        "message": "NOTIFICATION_TEMPLATE_REQUIRED_VARIABLE_MISSING:교육 진행 수업 시간"
-                      }
-                    }
-                  }
-                }
-              }
-            }
+            "description": "요청 값이 유효하지 않습니다. error.code와 검증 상세 내용을 사용자 메시지로 변환합니다."
+          },
+          "401": {
+            "description": "인증이 필요하거나 토큰이 만료되었습니다. 로그인 또는 토큰 갱신 흐름으로 이동합니다."
+          },
+          "403": {
+            "description": "현재 계정에 필요한 권한 또는 접근 범위가 없습니다. 버튼 노출 조건도 함께 점검합니다."
+          },
+          "500": {
+            "description": "서버 내부 오류입니다. requestId와 서버 로그를 확인합니다."
           }
         },
-        "operationId": "listNotificationTemplateVariables",
-        "description": "메일·문자 템플릿 편집/발송 화면 우측 자동입력(변수값) 리스트 + 알림톡 발송 피커 변수 SSOT. Notion 사용 가능 항목과 CMS 수동 발송 불가(시스템 이벤트 전용) 키를 카테고리별로 반환(enabled=false 항목도 목록 유지). enabled=삽입·알림톡 피커(프로그램 지정 시) 사용 허용 SSOT(값 존재와 무관). FE는 enabled를 재계산하지 않는다. 축 분리: 카카오 승인(approved) ≠ CMS 변수 가능(catalog membership + enabled). 알림톡 발송 피커 Option A(프로그램 지정 시): 본문 #{키} ⊆ catalog && 모든 키 enabled=true. 예: 로그인 실패 횟수/마지막 로그인 실패일시 → catalog 등재 + enabled=false. requiresProgram=true 이고 programId 미전달이면 enabled=false. programId/participantType/memberType을 넘기면 enabled가 프로그램·모집·참여·회원 유형에 맞게 계산된다. participantType·memberType 둘 다 없으면 유형 특화 변수는 enabled=false. 실발송(EMAIL/SMS/ALIMTALK) 시 본문 또는 알림톡 메타데이터(버튼 등)의 #{키} 값이 비면 provider 전 NOTIFICATION_TEMPLATE_REQUIRED_VARIABLE_MISSING:{키}[,{키2}…] fail-closed(프로바이더 원문「변수처리실패」에 의존하지 않음).",
-        "tags": [
-          "알림 발송 배치"
-        ],
-        "parameters": [
-          {
-            "name": "category",
-            "in": "query",
-            "required": false,
-            "description": "카탈로그 카테고리 코드.",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "NAME",
-                "EMAIL",
-                "PHONE",
-                "STATUS",
-                "TYPE",
-                "DATE",
-                "TIME",
-                "PLACE",
-                "TARGET",
-                "QUANTITY",
-                "AMOUNT",
-                "SYSTEM"
-              ]
-            }
-          },
-          {
-            "name": "keyword",
-            "in": "query",
-            "required": false,
-            "description": "key/description 부분 검색.",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "programId",
-            "in": "query",
-            "required": false,
-            "description": "대상 프로그램 id. 미지정(전체)이면 requiresProgram 항목은 enabled=false.",
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            },
-            "example": 164003
-          },
-          {
-            "name": "participantType",
-            "in": "query",
-            "required": false,
-            "description": "프로그램 선택 시 참여 유형 필터. PARTICIPANT|INSTRUCTOR|VOLUNTEER.",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "PARTICIPANT",
-                "INSTRUCTOR",
-                "VOLUNTEER"
-              ]
-            },
-            "example": "PARTICIPANT"
-          },
-          {
-            "name": "memberType",
-            "in": "query",
-            "required": false,
-            "description": "프로그램 미선택(전체) 시 회원 유형 필터.",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "GENERAL",
-                "SCHOOL_TEACHER",
-                "INSTRUCTOR",
-                "TEACHER_AND_INSTRUCTOR",
-                "ADMIN"
-              ]
-            }
-          }
-        ],
         "x-jakorea-fe-notes": "enabled=삽입 허용 SSOT(값 존재와 무관). 누락 시 NOTIFICATION_TEMPLATE_REQUIRED_VARIABLE_MISSING:{키}[,{키2}]. QA programId=164003 actorId=1799401."
       }
     },
@@ -64335,7 +64506,7 @@
           "기타 API"
         ],
         "summary": "CMS 알림 발송 수신자 후보 조회",
-        "description": "### 이 API가 하는 일\n- CMS 알림 발송 수신자 후보 조회\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: 화면 직접 호출보다는 운영/진단 또는 내부 처리에서 사용합니다.\n- 호출 방식: `GET /api/admin/notification-send-batches/recipient-candidates`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: Swagger 요청 폼 또는 화면 필터/선택값\n- 응답 사용 위치: 응답 본문을 화면 상태와 조회 캐시에 반영\n- 프론트 조회 키: 화면별 조회 키 정책에 따름\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: 준비 상태 정보 없음\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: 스테이징 기본 검증 대상\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 관리자 계정\n- 필요 권한: NOTIFICATION_WRITE 권한 필요\n- 접근 범위: ADMIN_PROGRAM_SCOPE 범위 정책\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: UNMASKED_DEFAULT 개인정보 정책\n- 감사로그 저장: 필수\n- 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.\n\n### 상태값/화면 배지 기준\n- 조회 API는 응답 원본 status/code 값을 화면 배지 라벨과 분리해서 보관합니다. 라벨은 프론트 표시용, 원본 값은 후속 API 호출 조건으로 사용합니다.\n### Swagger에서 확인할 때\n- 목록 조회는 page/size/status/date/search 필터를 바꿔가며 응답이 화면 필터와 일치하는지 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: 2026-09-23 Notion recipient popup: accessible recipient name/contact are unmasked; every successful read writes fixed-reason privacy audit; raw contact remains server-resolved at send time.",
+        "description": "### 이 API가 하는 일\n- CMS 알림 발송 수신자 후보 조회\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: 화면 직접 호출보다는 운영/진단 또는 내부 처리에서 사용합니다.\n- 호출 방식: `GET /api/admin/notification-send-batches/recipient-candidates`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: Swagger 요청 폼 또는 화면 필터/선택값\n- 응답 사용 위치: 응답 본문을 화면 상태와 조회 캐시에 반영\n- 프론트 조회 키: 화면별 조회 키 정책에 따름\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: 준비 상태 정보 없음\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: 스테이징 기본 검증 대상\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 관리자 계정\n- 필요 권한: NOTIFICATION_WRITE 권한 필요\n- 접근 범위: ADMIN_PROGRAM_SCOPE 범위 정책\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: UNMASKED_DEFAULT 개인정보 정책\n- 감사로그 저장: 필수\n- 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.\n\n### 상태값/화면 배지 기준\n- 조회 API는 응답 원본 status/code 값을 화면 배지 라벨과 분리해서 보관합니다. 라벨은 프론트 표시용, 원본 값은 후속 API 호출 조건으로 사용합니다.\n### Swagger에서 확인할 때\n- 목록 조회는 page/size/status/date/search 필터를 바꿔가며 응답이 화면 필터와 일치하는지 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: 2026-09-23 Notion recipient popup: accessible recipient name/contact are unmasked; every successful read writes fixed-reason privacy audit by MEMBER/ADMIN_ACCOUNT subject type and ID; raw contact remains server-resolved at send time.",
         "operationId": "recipientCandidates",
         "parameters": [
           {
@@ -65153,13 +65324,13 @@
           "로그 관리"
         ],
         "summary": "개인정보 조회 이력 조회",
-        "description": "### 이 API가 하는 일\n- 개인정보 조회 이력 조회\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: 로그 관리 (`null`)\n- 프론트 담당 영역: logs (`logs`)\n- 호출 방식: `GET /api/admin/logs/privacy-access`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: accessPurpose/accessorName/targetName/from/to/page/size\n- 응답 사용 위치: 개인정보 조회 이력 페이지 목록\n- 프론트 조회 키: `get_api_logs_privacy-access`\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: 라우트 준비 완료\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: 기본 스모크 검증 대상\n- 목데이터 대체: 04-3 개인정보 조회 이력: UNMASKED_VIEW only·accessPurpose/accessorName/targetName·보관클램프/BE export 없음.\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 관리자 계정\n- 필요 권한: LOG_READ 권한 필요\n- 접근 범위: 마스터 관리자만 가능\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: AUDIT_LOG_VIEW 개인정보 정책\n- 감사로그 저장: 필수\n- 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.\n\n### 상태값/화면 배지 기준\n- 개인정보/파일 API는 마스킹 응답과 원문 접근을 구분합니다. 원문 조회, export, 민감파일 다운로드는 감사로그가 저장되어야 성공으로 취급합니다.\n### Swagger에서 확인할 때\n- 감사/로그 API는 필터 기간, 대상 id, 관리자 권한에 따른 응답 차이를 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: 04-3 UNMASKED_VIEW only·보관클램프/export 없음",
+        "description": "### 이 API가 하는 일\n- 개인정보 조회 이력 조회\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: 로그 관리 (`null`)\n- 프론트 담당 영역: logs (`logs`)\n- 호출 방식: `GET /api/admin/logs/privacy-access`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: accessPurpose/accessorName/targetName/targetType/from/to/page/size\n- 응답 사용 위치: 개인정보 조회 이력 페이지 목록\n- 프론트 조회 키: `get_api_logs_privacy-access`\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: 라우트 준비 완료\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: 기본 스모크 검증 대상\n- 목데이터 대체: 04-3 개인정보 조회 이력: UNMASKED_VIEW only·accessPurpose/accessorName/targetName·보관클램프; targetType=NOTIFICATION_RECIPIENT includes legacy and typed notification batch rows; response targetType is persisted value.\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 관리자 계정\n- 필요 권한: LOG_READ 권한 필요\n- 접근 범위: 마스터 관리자만 가능\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: AUDIT_LOG_VIEW 개인정보 정책\n- 감사로그 저장: 필수\n- 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.\n\n### 상태값/화면 배지 기준\n- 개인정보/파일 API는 마스킹 응답과 원문 접근을 구분합니다. 원문 조회, export, 민감파일 다운로드는 감사로그가 저장되어야 성공으로 취급합니다.\n### Swagger에서 확인할 때\n- 감사/로그 API는 필터 기간, 대상 id, 관리자 권한에 따른 응답 차이를 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: 04-3 UNMASKED_VIEW only·보관클램프; targetType=NOTIFICATION_RECIPIENT includes legacy and typed MEMBER/ADMIN_ACCOUNT notification batch rows; response targetType is persisted value",
         "operationId": "privacyAccessLogs",
         "parameters": [
           {
             "name": "params",
             "in": "query",
-            "description": "쿼리 파라미터입니다. 요청값 출처: accessPurpose/accessorName/targetName/from/to/page/size",
+            "description": "쿼리 파라미터입니다. 요청값 출처: accessPurpose/accessorName/targetName/targetType/from/to/page/size",
             "required": true,
             "schema": {
               "type": "object",
@@ -65182,6 +65353,11 @@
             "name": "targetName",
             "in": "query",
             "description": "조회 대상(개인정보 열람 대상자명) 부분 검색 — 기능정의서 필터에는 없으나 API 지원"
+          },
+          {
+            "name": "targetType",
+            "in": "query",
+            "description": "조회 대상 유형. NOTIFICATION_RECIPIENT는 과거 및 신규 유형의 알림 배치 기록을 포함"
           },
           {
             "name": "from",
@@ -65236,7 +65412,7 @@
           "로그 관리"
         ],
         "summary": "개인정보 조회 이력 엑셀 다운로드",
-        "description": "### 이 API가 하는 일\n- 개인정보 조회 이력 엑셀 다운로드\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: 화면 직접 호출보다는 운영/진단 또는 내부 처리에서 사용합니다.\n- 호출 방식: `GET /api/admin/logs/privacy-access/export`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: Swagger 요청 폼 또는 화면 필터/선택값\n- 응답 사용 위치: 응답 본문을 화면 상태와 조회 캐시에 반영\n- 프론트 조회 키: 화면별 조회 키 정책에 따름\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: 준비 상태 정보 없음\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: 스테이징 기본 검증 대상\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 관리자 계정\n- 필요 권한: LOG_READ 권한 필요\n- 접근 범위: 마스터 관리자만 가능\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: AUDIT_LOG_VIEW 개인정보 정책\n- 감사로그 저장: 필수\n- 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.\n\n### 상태값/화면 배지 기준\n- 개인정보/파일 API는 마스킹 응답과 원문 접근을 구분합니다. 원문 조회, export, 민감파일 다운로드는 감사로그가 저장되어야 성공으로 취급합니다.\n### Swagger에서 확인할 때\n- 감사/로그 API는 필터 기간, 대상 id, 관리자 권한에 따른 응답 차이를 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: 2026-09-23 Notion 04-3 current filtered results XLSX export",
+        "description": "### 이 API가 하는 일\n- 개인정보 조회 이력 엑셀 다운로드\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: 화면 직접 호출보다는 운영/진단 또는 내부 처리에서 사용합니다.\n- 호출 방식: `GET /api/admin/logs/privacy-access/export`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: Swagger 요청 폼 또는 화면 필터/선택값\n- 응답 사용 위치: 응답 본문을 화면 상태와 조회 캐시에 반영\n- 프론트 조회 키: 화면별 조회 키 정책에 따름\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: 준비 상태 정보 없음\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: 스테이징 기본 검증 대상\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 관리자 계정\n- 필요 권한: LOG_READ 권한 필요\n- 접근 범위: 마스터 관리자만 가능\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: AUDIT_LOG_VIEW 개인정보 정책\n- 감사로그 저장: 필수\n- 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.\n\n### 상태값/화면 배지 기준\n- 개인정보/파일 API는 마스킹 응답과 원문 접근을 구분합니다. 원문 조회, export, 민감파일 다운로드는 감사로그가 저장되어야 성공으로 취급합니다.\n### Swagger에서 확인할 때\n- 감사/로그 API는 필터 기간, 대상 id, 관리자 권한에 따른 응답 차이를 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: 2026-09-23 Notion 04-3 current filtered results XLSX export; legacy targetType=NOTIFICATION_RECIPIENT includes typed notification batch rows",
         "operationId": "exportPrivacyAccessLogs",
         "parameters": [
           {
@@ -69057,6 +69233,30 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "summaries의 0부터 시작하는 페이지 번호. 음수는 0으로 보정. page/size를 모두 생략하면 전체 집계",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "summaries 페이지 크기(기본 20, 최대 200). 0 이하는 20. page/size를 모두 생략하면 전체 집계를 반환하고 summaryTotalCount로 전체 그룹 수를 알린다. items에는 적용하지 않는다",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 200
+            }
           }
         ],
         "responses": {
@@ -69135,6 +69335,30 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "0부터 시작하는 페이지 번호. 음수는 0으로 보정. page/size를 모두 생략하면 전체 목록",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "페이지 크기(기본 20, 최대 200). 0 이하는 20. page/size를 모두 생략하면 전체 목록을 반환하고 totalCount로 전체 건수를 알린다",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 200
             }
           }
         ],
@@ -71264,66 +71488,6 @@
             "description": "감사로그 저장 또는 서버 처리 실패입니다. 개인정보/민감파일 요청은 감사 실패 시 차단 정책(fail-closed 정책)으로 성공 처리하지 않습니다."
           }
         }
-      }
-    },
-    "/api/admin/files/downloads/raw/{encodedObjectName}": {
-      "get": {
-        "summary": "로컬 서명 관리자 다운로드 바이트 전송",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        },
-        "parameters": [
-          {
-            "name": "encodedObjectName",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ]
-      }
-    },
-    "/api/portal/files/downloads/raw/{encodedObjectName}": {
-      "get": {
-        "parameters": [
-          {
-            "name": "encodedObjectName",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "summary": "로컬 서명 회원포탈 다운로드 바이트 전송",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
-    "/api/portal/public/files/downloads/raw/{encodedObjectName}": {
-      "get": {
-        "summary": "로컬 서명 공개 다운로드 바이트 전송",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        },
-        "parameters": [
-          {
-            "name": "encodedObjectName",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ]
       }
     }
   },
@@ -75393,10 +75557,7 @@
       },
       "AttendanceManagerUpdateRequest": {
         "type": "object",
-        "required": [
-          "organizationApplicationId",
-          "participantId"
-        ],
+        "description": "UJAT 기관 열(organizationApplicationId) 출결 담당자 지정/해제 요청. 같은 교육일(scheduleId)에 기관이 여러 개면 열마다 담당자가 다르다. CMS 지역 배정 모달의 기관별 선택은 서로 덮어쓰지 않는다.",
         "properties": {
           "organizationApplicationId": {
             "type": "integer",
@@ -75404,13 +75565,17 @@
             "description": "배정 매트릭스 열 SSOT. AllocationColumn.organizationApplicationId. 생략·null·0 치환 금지."
           },
           "participantId": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "format": "int64",
-            "nullable": true,
             "description": "출결 담당자로 지정할 program_participant.id. 이 organizationApplicationId 열에 ASSIGNED인 봉사자만 허용. null이면 해당 열(scheduleId+organizationApplicationId)의 출결 담당을 해제한다. 0이나 다른 id로 치환하지 않는다. JSON null로 보낸다."
           }
         },
-        "description": "UJAT 기관 열(organizationApplicationId) 출결 담당자 지정/해제 요청. 같은 교육일(scheduleId)에 기관이 여러 개면 열마다 담당자가 다르다. CMS 지역 배정 모달의 기관별 선택은 서로 덮어쓰지 않는다."
+        "required": [
+          "organizationApplicationId"
+        ]
       },
       "CapacityLimitRequest": {
         "type": "object",
@@ -78812,6 +78977,23 @@
           }
         }
       },
+      "UjatConsentBundleDownloadRequest": {
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "description": "다운로드 목적. 학급 배정 경로에서는 생략 시 기본 목적 적용."
+          },
+          "password": {
+            "type": "string",
+            "description": "일회성 파일 암호. 8자 이상 영문·숫자·특수문자 포함, 공백 불가.",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "password"
+        ]
+      },
       "CancelApplicationRequest": {
         "type": "object",
         "properties": {
@@ -79828,44 +80010,6 @@
           }
         }
       },
-      "MemberPortalInquiryCreateRequest": {
-        "type": "object",
-        "properties": {
-          "category": {
-            "type": "string",
-            "maxLength": 255,
-            "minLength": 0
-          },
-          "programId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "title": {
-            "type": "string",
-            "maxLength": 255,
-            "minLength": 0
-          },
-          "content": {
-            "type": "string",
-            "maxLength": 5000,
-            "minLength": 0
-          },
-          "fileObjectIds": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "format": "int64"
-            },
-            "maxItems": 10,
-            "minItems": 0
-          }
-        },
-        "required": [
-          "category",
-          "content",
-          "title"
-        ]
-      },
       "MemberPortalInquiryAnswer": {
         "type": "object",
         "properties": {
@@ -79968,6 +80112,44 @@
             }
           }
         }
+      },
+      "MemberPortalInquiryCreateRequest": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "description": "사용 중 문의 카테고리가 없을 때만 생략 가능",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "programId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 0
+          },
+          "fileObjectIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "maxItems": 10,
+            "minItems": 0
+          }
+        },
+        "required": [
+          "content",
+          "title"
+        ]
       },
       "ResubmitRequest": {
         "type": "object",
@@ -81177,6 +81359,14 @@
             ],
             "description": "관리자 전용. MASTER가 등록한 관리자 계정이 임시 비밀번호 변경 전에 POST /api/admin/auth/identity/confirm 으로 본인인증을 확정해야 하면 true. true인 동안 POST /api/admin/auth/password/change는 409 ADMIN_IDENTITY_NOT_VERIFIED. 회원 토큰 응답은 null.",
             "example": true
+          },
+          "passwordExpired": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "회원 전용. 이메일·비밀번호로 로그인한 세션에서 로컬 비밀번호의 마지막 변경 후 90일이 지났거나 변경 시각이 없으면(password_changed_at NULL) true. 소셜(OAuth) 로그인 세션은 계정에 만료된 로컬 비밀번호가 있어도 항상 false이며 refresh 후에도 세션의 로그인 방식이 유지됩니다. 같은 회원이 비밀번호로 새로 로그인한 세션에는 만료 정책이 적용됩니다. 로그인 방식이 기록되기 전(배포 이전)에 시작된 세션은 소셜 세션이었더라도 비밀번호 세션과 같게 판정되며, 이런 세션은 최초 로그인 후 최대 12시간(회원 세션 절대 만료) 안에 끝나고 소셜로 다시 로그인하면 소셜 세션으로 기록됩니다(USER-FUNC-0001, 건너뛰기 없음). true인 동안 비밀번호 변경·세션 유지·GET /api/portal/auth/me 외 보호 API는 403 PASSWORD_EXPIRED. passwordChangeRequired(관리자 발급 임시 비밀번호)와 별개이며 동시에 true가 되지 않습니다. POST /api/portal/auth/password/change 성공 응답에서는 false. 관리자 토큰 응답은 null. 관리자 등록 회원 온보딩(adminProvisionedOnboardingRequired=true)과 동시에 true일 수 있으며, 이때는 현재 온보딩 단계 API와 비밀번호 변경 API를 모두 허용하고 서버는 둘 사이 순서를 강제하지 않습니다. 온보딩 단계가 PROFILE·IDENTITY이면 비밀번호 변경은 409(ADMIN_PROVISIONED_PROFILE_NOT_COMPLETED/ADMIN_PROVISIONED_IDENTITY_NOT_COMPLETED)로 거절되므로 해당 단계를 먼저 완료합니다.",
+            "example": false
           }
         }
       },
@@ -81465,6 +81655,17 @@
           },
           "message": {
             "type": "string"
+          },
+          "session": {
+            "description": "가입 직후 발급한 회원 로그인 세션. /api/portal/auth/login 응답과 같은 형식이며 refresh token은 로그인과 같은 HttpOnly 쿠키로도 내려갑니다. 가입 직후 SSO 계정 연결처럼 로그인이 필요한 API를 재로그인 없이 호출할 때 사용합니다. 즉시 로그인할 수 없는 회원이거나 세션 발급에 실패하면 null이며, 이때는 로그인 화면으로 보냅니다.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AuthTokenResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -81772,7 +81973,7 @@
             "description": "회원 비밀번호. Swagger 예시는 샘플 값이며 실제 비밀번호를 기록하지 않습니다.",
             "example": "sample-password",
             "maxLength": 200,
-            "minLength": 8
+            "minLength": 0
           }
         },
         "required": [
@@ -87651,11 +87852,13 @@
             "minLength": 1
           },
           "thirdPartyRecipient": {
-            "type": "string",
-            "nullable": true,
-            "minLength": 1,
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "제3자 동의 「제공받는 곳(기관명)」. trim 후 1~200자. CMS_PROGRESS_ADD(일반 GENERAL* 및 UJAT 교육 진행 추가 등록)에서 thirdPartyConsent=AGREE이면 필수이며 누락·공백·'-'는 422 VOLUNTEER_THIRD_PARTY_RECIPIENT_REQUIRED. wire에 빈 문자열·'-'를 보내지 말고 미입력은 null/생략. 저장 위치: form_response.raw_answers_jsonb 및 form_response_answer의 program-volunteer-application-seed-third-party(UJAT는 ujat-…-seed-third-party) 객체(dataRows[0][0]·fieldDataRows[0][0].value·thirdPartyRecipient).",
             "maxLength": 200,
-            "description": "제3자 동의 「제공받는 곳(기관명)」. trim 후 1~200자. CMS_PROGRESS_ADD(일반 GENERAL* 및 UJAT 교육 진행 추가 등록)에서 thirdPartyConsent=AGREE이면 필수이며 누락·공백·'-'는 422 VOLUNTEER_THIRD_PARTY_RECIPIENT_REQUIRED. wire에 빈 문자열·'-'를 보내지 말고 미입력은 null/생략. 저장 위치: form_response.raw_answers_jsonb 및 form_response_answer의 program-volunteer-application-seed-third-party(UJAT는 ujat-…-seed-third-party) 객체(dataRows[0][0]·fieldDataRows[0][0].value·thirdPartyRecipient)."
+            "minLength": 0
           },
           "id1365": {
             "type": [
@@ -87677,12 +87880,22 @@
             "$ref": "#/components/schemas/PreviousJaProgramRequest"
           },
           "previousUjatTerm": {
-            "$ref": "#/components/schemas/VolunteerPreviousUjatTermRequest"
+            "description": "사용자 홈 UJAT 봉사 신청서의 이전 활동 기수. CMS_PROGRESS_ADD에서는 생략 가능하며 없으면 기수를 invent하지 않습니다. certificateFileIds가 있으면 ADMIN이 업로드한 VOLUNTEER_APPLICATION_EVIDENCE(CLEAN·AVAILABLE)만 받으며 form_submission_file에 연결됩니다.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PreviousUjatTermRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "educationRegionCode": {
-            "type": "string",
-            "nullable": true,
-            "description": "사용자 홈 UJAT 봉사 신청서의 희망 교육 활동 지역. CMS_PROGRESS_ADD에서는 생략 가능. UJAT 교육지역 code. 불일치 시 400 UJAT_EDUCATION_REGION_CODE_UNKNOWN. 서울 치환 없음. 생략 시 지역 null."
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "사용자 홈 UJAT 봉사 신청서의 희망 교육 활동 지역. CMS_PROGRESS_ADD에서는 생략 가능. GET /api/admin/ujat/education-regions 의 code. 대소문자 무시. 없거나 매핑 실패 시 서울로 채우지 않습니다. 생략하면 preferred region은 null입니다."
           },
           "recruitHalf": {
             "type": [
@@ -87700,15 +87913,17 @@
             ]
           },
           "applicationType": {
-            "type": "string",
-            "nullable": true,
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "사용자 홈 UJAT 봉사 신청서 유형. CMS_PROGRESS_ADD에서는 생략 가능(없으면 NEW/기수를 invent하지 않음). UJAT_GRADUATE여도 freeTextItems 4문항(intro, educationExperience, necessity, jaExperience)은 필수입니다.",
             "enum": [
               "NEW",
               "UJAT_GRADUATE",
               "new",
               "ujat-graduate"
-            ],
-            "description": "사용자 홈 UJAT 봉사 신청서 유형. CMS_PROGRESS_ADD에서는 생략 가능(없으면 NEW/기수를 invent하지 않음). UJAT_GRADUATE여도 freeTextItems 4문항(intro, educationExperience, necessity, jaExperience)은 필수입니다."
+            ]
           },
           "freeTextItems": {
             "$ref": "#/components/schemas/FreeTextItemsRequest"
@@ -88240,28 +88455,32 @@
         "properties": {
           "semesterType": {
             "type": "string",
+            "description": "반기",
             "enum": [
               "FIRST_HALF",
               "SECOND_HALF"
             ],
-            "example": "SECOND_HALF",
-            "description": "반기"
+            "example": "SECOND_HALF"
           },
           "mode": {
-            "type": "string",
-            "nullable": true,
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "PREVIEW 또는 DOWNLOAD. 생략하면 PREVIEW.",
             "enum": [
               "PREVIEW",
               "DOWNLOAD"
             ],
-            "default": "PREVIEW",
-            "description": "PREVIEW 또는 DOWNLOAD. 생략하면 PREVIEW."
+            "example": "PREVIEW"
           },
           "fileName": {
-            "type": "string",
-            "nullable": true,
-            "example": "[JA Korea] CMS 어드민_1365 봉사시간 등록 양식_261110.xlsx",
-            "description": "mode=DOWNLOAD일 때 브라우저가 저장하는 파일명. 파일 다운로드 이력 파일명으로 기록합니다. 생략하면 서버 규칙 이름을 기록합니다. '/', '\\'는 ','로 저장합니다."
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "mode=DOWNLOAD일 때 브라우저가 저장하는 파일명. 파일 다운로드 이력 파일명으로 기록합니다. 생략하면 서버 규칙 이름을 기록합니다.",
+            "example": "[JA Korea] CMS 어드민_1365 봉사시간 등록 양식_261110.xlsx"
           }
         },
         "required": [
@@ -88276,30 +88495,27 @@
             "format": "int64"
           },
           "minutes": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "format": "int32",
-            "nullable": true,
             "description": "1365 인정 분. COMPLETED는 인정 분, ABSENT는 0, NOT_COMPLETED는 null."
           },
           "status": {
             "type": "string",
+            "description": "COMPLETED=종료+출석(PRESENT/LATE), ABSENT=종료+결석/공결(ABSENT/EXCUSED), NOT_COMPLETED=종료 전이거나 출결 미기록(FE는 -)",
             "enum": [
               "COMPLETED",
               "ABSENT",
               "NOT_COMPLETED"
-            ],
-            "description": "COMPLETED=종료+출석(PRESENT/LATE), ABSENT=종료+결석/공결(ABSENT/EXCUSED), NOT_COMPLETED=종료 전이거나 출결 미기록(FE는 -)"
+            ]
           },
           "shortfall": {
             "type": "boolean",
             "description": "COMPLETED이고 인정 분이 1365 인정 구간 길이보다 짧으면 true(지각·조퇴)."
           }
-        },
-        "required": [
-          "scheduleId",
-          "status",
-          "shortfall"
-        ]
+        }
       },
       "Ujat1365SemesterRegistrationFormColumn": {
         "type": "object",
@@ -88310,29 +88526,26 @@
           },
           "date": {
             "type": "string",
-            "nullable": true,
-            "example": "2026-11-06",
-            "description": "일정 시작일(Asia/Seoul)"
+            "description": "일정 시작일(Asia/Seoul)",
+            "example": "2026-11-06"
           },
           "completed": {
             "type": "boolean",
             "description": "일정 종료 시각이 지났으면 true"
           }
-        },
-        "required": [
-          "scheduleId",
-          "completed"
-        ]
+        }
       },
       "Ujat1365SemesterRegistrationFormColumns": {
         "type": "object",
         "properties": {
           "openingCeremony": {
-            "nullable": true,
             "description": "해당 반기 PRE_EDUCATION(발대식) 일정. 없으면 null.",
-            "allOf": [
+            "oneOf": [
               {
                 "$ref": "#/components/schemas/Ujat1365SemesterRegistrationFormColumn"
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -88343,10 +88556,7 @@
               "$ref": "#/components/schemas/Ujat1365SemesterRegistrationFormColumn"
             }
           }
-        },
-        "required": [
-          "sessions"
-        ]
+        }
       },
       "Ujat1365SemesterRegistrationFormResponse": {
         "type": "object",
@@ -88380,14 +88590,7 @@
               "$ref": "#/components/schemas/Ujat1365SemesterRegistrationFormVolunteer"
             }
           }
-        },
-        "required": [
-          "programId",
-          "semesterType",
-          "mode",
-          "columns",
-          "volunteers"
-        ]
+        }
       },
       "Ujat1365SemesterRegistrationFormVolunteer": {
         "type": "object",
@@ -88398,44 +88601,55 @@
           },
           "memberId": {
             "type": "integer",
-            "format": "int64",
-            "nullable": true
+            "format": "int64"
           },
           "name": {
-            "type": "string",
-            "nullable": true
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "birthDate": {
-            "type": "string",
-            "nullable": true,
-            "example": "1999-01-11",
-            "description": "생년월일 원문"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "생년월일 원문",
+            "example": "1999-01-11"
           },
           "external1365Id": {
-            "type": "string",
-            "nullable": true,
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "1365 ID 원문. 없으면 null."
           },
           "educationRegionCode": {
-            "type": "string",
-            "nullable": true,
+            "type": [
+              "string",
+              "null"
+            ],
             "example": "SEOUL"
           },
           "educationRegionName": {
-            "type": "string",
-            "nullable": true,
+            "type": [
+              "string",
+              "null"
+            ],
             "example": "서울"
           },
           "givenUp": {
             "type": "boolean",
-            "description": "활동 포기 여부. 포기 이후 교육일은 출결이 없으므로 NOT_COMPLETED."
+            "description": "활동 포기 여부. 포기 이후 교육일은 출결이 없으므로 NOT_COMPLETED입니다."
           },
           "openingCeremony": {
-            "nullable": true,
             "description": "columns.openingCeremony가 null이면 null.",
-            "allOf": [
+            "oneOf": [
               {
                 "$ref": "#/components/schemas/Ujat1365SemesterRegistrationFormCell"
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -88446,12 +88660,7 @@
               "$ref": "#/components/schemas/Ujat1365SemesterRegistrationFormCell"
             }
           }
-        },
-        "required": [
-          "participantId",
-          "givenUp",
-          "sessions"
-        ]
+        }
       },
       "OrganizationProgressRemovalRequest": {
         "type": "object",
@@ -92666,9 +92875,11 @@
             "description": "식사 가능 여부 및 안내 스냅샷. Portal guidance(meal 등)에서 프로젝션. 없으면 null. UJAT에서는 guidance meal이 잔여교재 배출 장소로도 쓰이므로 leftoverTextbookDisposal을 우선한다."
           },
           "parkingInfo": {
-            "type": "string",
-            "nullable": true,
-            "description": "기타 특이사항(주차·전달사항) 스냅샷. Portal guidance(other-notes 등)에서 프로젝션. 없으면 null. 성범죄 조회서 요청은 detail 전용 컬럼 없음(form sex-offense 단락)."
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "기타 특이사항(주차·전달사항) 스냅샷. Portal guidance(other-notes 등)에서 프로젝션. 없으면 null."
           },
           "snackAvailability": {
             "type": [
@@ -92846,31 +93057,39 @@
             "description": "UJAT 운영 학생 수. 활성 학생 명단 행 기준이며 없으면 null."
           },
           "textbookNameEn": {
-            "type": "string",
-            "nullable": true,
-            "description": "신청에 연결된 교재 영문명. 없으면 null."
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "신청에 연결된 교재 영문명. 교재가 없으면 null. 프로그램 공통 교재명으로 채우지 않습니다."
           },
           "textbookDeliveryStatus": {
-            "type": "string",
-            "nullable": true,
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "저장된 교재 배송 상태. 없으면 null. PREPARING으로 기본 채움하지 않습니다.",
             "enum": [
               "PREPARING",
               "SHIPPING",
               "DELIVERED",
               "NOT_APPLICABLE"
-            ],
-            "description": "저장된 교재 배송 상태. 없으면 null. PREPARING으로 기본 채움하지 않습니다."
+            ]
           },
           "kitCount": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "format": "int32",
-            "nullable": true,
             "description": "저장된 키트 수. UJAT는 저장값이 없으면 null이며 학생 수/24로 계산하지 않습니다. textbookKits와 같은 값입니다."
           },
           "bookCount": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "format": "int32",
-            "nullable": true,
             "description": "저장된 교재 권수. 없으면 null. textbookQuantity와 같은 값입니다."
           },
           "temporaryScheduleAssigned": {
@@ -99530,7 +99749,7 @@
           },
           "isImportant": {
             "type": "boolean",
-            "description": "상단 중요 표시",
+            "description": "상단 중요 표시. 생성 시 필수, 수정 시 생략하면 유지.",
             "example": true
           },
           "author": {
@@ -99553,7 +99772,7 @@
           },
           "status": {
             "type": "string",
-            "description": "상태",
+            "description": "상태. 생성 시 필수, 수정 시 생략하면 유지.",
             "enum": [
               "published",
               "임시저장",
@@ -99705,7 +99924,7 @@
           },
           "status": {
             "type": "string",
-            "description": "공개 여부/상태. 공개=published, 비공개=draft|임시저장. 미입력 시 DRAFT(비공개).",
+            "description": "공개 여부/상태. 공개=published, 비공개=draft|임시저장. 생성 시 필수, 수정 시 생략하면 유지.",
             "enum": [
               "published",
               "draft",
@@ -100849,7 +101068,7 @@
             "description": "관리자 비밀번호. Swagger 예시는 샘플 값이며 실제 비밀번호를 기록하지 않습니다.",
             "example": "sample-password",
             "maxLength": 200,
-            "minLength": 8
+            "minLength": 0
           }
         },
         "required": [
@@ -100913,7 +101132,7 @@
           "scheduledAt": {
             "type": "string",
             "format": "date-time",
-            "description": "알림 직접 설정 시 발송 예약 시각(UTC Instant). null이면 즉시 발송합니다."
+            "description": "승인 알림 직접 설정 시 발송 예약 시각(UTC Instant). null이면 즉시 발송합니다. 반려는 알림을 발송하지 않으므로 사용하지 않습니다."
           }
         }
       },
@@ -101010,7 +101229,7 @@
           "scheduledAt": {
             "type": "string",
             "format": "date-time",
-            "description": "일괄 결과 알림 예약 시각. null이면 즉시 발송"
+            "description": "일괄 승인 알림 예약 시각. null이면 즉시 발송. 일괄 반려는 알림을 발송하지 않으므로 사용하지 않습니다."
           }
         },
         "required": [
@@ -101191,7 +101410,7 @@
           "scheduledAt": {
             "type": "string",
             "format": "date-time",
-            "description": "결과 알림 예약 시각. null이면 즉시 발송"
+            "description": "승인 알림 예약 시각. null이면 즉시 발송. REJECTED는 알림을 발송하지 않으므로 사용하지 않습니다."
           }
         }
       },
@@ -101835,33 +102054,38 @@
       },
       "VolunteerActivityRegionUpdateRequest": {
         "type": "object",
-        "required": [
-          "educationRegionCode"
-        ],
+        "description": "봉사자 신청 희망 교육 활동 지역 수정. educationRegionCode는 지역 마스터 code(예: seoul, SEOUL, gyeonggi_south). 한글 라벨 금지.",
         "properties": {
           "educationRegionCode": {
             "type": "string",
+            "description": "ujat_education_region.code. 대소문자·하이픈/언더스코어는 마스터 code로 정규화한다.",
+            "example": "seoul",
             "maxLength": 100,
-            "description": "ujat_education_region.code. 예: seoul, SEOUL, gyeonggi_south. 한글 라벨 금지. 저장·응답은 마스터 code."
+            "minLength": 0
           }
-        }
+        },
+        "required": [
+          "educationRegionCode"
+        ]
       },
       "VolunteerActivityRegionUpdateResponse": {
         "type": "object",
+        "description": "봉사자 신청 희망 교육 활동 지역 수정 결과. GET 목록 preferredRegion/preferredRegionCode 및 상세 ujat.preferredActivityRegion과 같다.",
         "properties": {
           "applicationId": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "description": "봉사자 신청 id"
           },
           "preferredRegion": {
             "type": "string",
-            "description": "마스터 라벨. GET 목록 preferredRegion 및 상세 ujat.preferredActivityRegion과 동일",
-            "nullable": true
+            "description": "지역 마스터 라벨. 목록 preferredRegion·상세 ujat.preferredActivityRegion과 동일",
+            "example": "서울"
           },
           "preferredRegionCode": {
             "type": "string",
-            "description": "마스터 code. GET 목록 preferredRegionCode와 동일",
-            "nullable": true
+            "description": "저장된 지역 마스터 code. 요청 seoul은 SEOUL로 정규화. 목록 preferredRegionCode와 동일",
+            "example": "SEOUL"
           }
         }
       },
@@ -101948,7 +102172,7 @@
           },
           "termsAgreements": {
             "type": "array",
-            "description": "CMS 회원정보 수정으로는 약관·동의 상태를 바꾸지 않습니다(CMS_MEMBER_TERMS_NOT_EDITABLE, 409). 예외: 성범죄 경력 조회 동의서 서명 원본 연결 요청 1건(termsType=CRIMINAL_HISTORY_CHECK_CONSENT, agreed=true, evidenceFileObjectId 필수, filledDocument 없음). ① 유효한 동의가 있고 version이 그 동의의 version이며 원본이 없거나 같은 파일이면 원본만 연결합니다. 동의 일시·만료일은 바뀌지 않고, 같은 파일 재전송은 200(멱등)입니다. ② 그 밖의 경우(동의 없음·철회·만료, 이미 다른 원본이 연결된 동의에 새 원본을 보내는 재업로드, version이 다름)는 재동의로 처리합니다. 새 동의 이력을 만들어 동의 일시=요청 시각, 만료일=동의일로부터 1년으로 기록하고 새 원본을 연결하며, 이전 동의 이력과 원본은 그대로 보존합니다. 재동의 version은 현재 게시된 CRIMINAL_HISTORY_CHECK_CONSENT 약관 version이어야 하며, 다르면 409 CMS_TERMS_VERSION_STALE입니다. 원본 연결·재업로드·재동의 모두 현재 게시된 약관 version을 보내면 됩니다.",
+            "description": "약관·동의 변경. ① 관리자 등록 회원이 본인인증·온보딩 전(일반 수정이 허용되는 상태, 교사 전용 회원 제외)이면 선택 항목만 저장합니다: MARKETING, PORTRAIT_RIGHTS, PAYMENT_STATEMENT_CONSENT(PAYMENT_STATEMENT_PRE_CONSENT 별칭), FACILITATOR_PLEDGE, ADMINISTRATIVE_INFO_CONSENT, CRIMINAL_HISTORY_CHECK_CONSENT. 각 항목은 {termsType, version(현재 게시 version), required:false, agreed, filledDocument?}이며 보낸 항목만 바뀝니다. 동의(agreed=true) 시 동의서 4종(지급조서·교육진행자 서약서·행정정보 공동이용·초상권)은 filledDocument가 필요합니다(CONSENT_FILLED_DOCUMENT_REQUIRED, 400). 필수 항목(SERVICE_TERMS, PRIVACY_COLLECTION, MFA_SETUP_CONSENT)이 섞이면 전체를 거절합니다(CMS_REQUIRED_TERMS_IMMUTABLE, 400). 같은 종류 중복은 CMS_MEMBER_TERMS_DUPLICATE(400), 게시 version이 아니면 CMS_TERMS_VERSION_STALE(409). ② 회원이 본인인증·온보딩을 마쳤거나 직접 가입 회원·교사 전용 회원·학교 회원이면, 그리고 MASTER 수정 경로에서는 약관·동의 상태를 바꾸지 않습니다(CMS_MEMBER_TERMS_NOT_EDITABLE, 409). ③ 모든 회원 상태에서 허용되는 예외: 성범죄 경력 조회 동의서 서명 원본 연결 요청 1건(termsType=CRIMINAL_HISTORY_CHECK_CONSENT, agreed=true, evidenceFileObjectId 필수, filledDocument 없음). ① 유효한 동의가 있고 version이 그 동의의 version이며 원본이 없거나 같은 파일이면 원본만 연결합니다. 동의 일시·만료일은 바뀌지 않고, 같은 파일 재전송은 200(멱등)입니다. ② 그 밖의 경우(동의 없음·철회·만료, 이미 다른 원본이 연결된 동의에 새 원본을 보내는 재업로드, version이 다름)는 재동의로 처리합니다. 새 동의 이력을 만들어 동의 일시=요청 시각, 만료일=동의일로부터 1년으로 기록하고 새 원본을 연결하며, 이전 동의 이력과 원본은 그대로 보존합니다. 재동의 version은 현재 게시된 CRIMINAL_HISTORY_CHECK_CONSENT 약관 version이어야 하며, 다르면 409 CMS_TERMS_VERSION_STALE입니다. 원본 연결·재업로드·재동의 모두 현재 게시된 약관 version을 보내면 됩니다.",
             "items": {
               "$ref": "#/components/schemas/TermsAgreementRequest"
             },
@@ -107215,7 +107439,8 @@
             "type": "string"
           },
           "existingApplication": {
-            "$ref": "#/components/schemas/ExistingApplicationResponse"
+            "$ref": "#/components/schemas/ExistingApplicationResponse",
+            "description": "활성 또는 임시저장 신청만 반환. 취소 등 재신청 허용 상태의 이력은 제외합니다."
           }
         }
       },
@@ -109357,6 +109582,20 @@
               "MEMBER_SUBMITTED",
               "ADMIN_REGISTERED"
             ]
+          },
+          "recruitmentTargets": {
+            "type": "array",
+            "description": "모집 대상 코드 배열. 강사(INSTRUCTOR)·봉사자(VOLUNTEER) 신청은 신청한 모집 행의 강사·봉사자 모집 대상으로, 공개 프로그램 상세 GET /api/portal/programs/{programId}?recruitmentId=의 recruitmentTargets와 같은 규칙(봉사자 모집 행 volunteer_targets_jsonb 우선, 칼럼이 null이면 공고 상세 값, []로 저장되면 빈 배열). 참여자·기관(INDIVIDUAL·ORGANIZATION) 신청은 educationTargets와 같은 값. 없으면 빈 배열.",
+            "enum": [
+              "elementary",
+              "middle",
+              "high",
+              "university",
+              "adult"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -110180,6 +110419,77 @@
             "type": "string",
             "description": "Asia/Seoul 표시 라벨 yyyy년 M월 d일(요일) HH:mm ~ HH:mm",
             "example": "2026년 12월 2일(수) 17:00 ~ 17:30"
+          }
+        }
+      },
+      "UjatInstitutionGuideItem": {
+        "type": "object",
+        "description": "기관 1행. 같은 기관에 여러 일정·학급이 배정되어도 1행. 값은 조회 시점 기관 신청 답변(program-application-institution-seed-guidance)의 최신 값. 빈 값·공백만 있는 값은 null.",
+        "properties": {
+          "organizationApplicationId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "기관 신청 ID(행 키)."
+          },
+          "organizationName": {
+            "type": "string",
+            "description": "기관명 원문. …/schedules items[].organizationName과 같은 값. null·빈 문자열 금지."
+          },
+          "computerInRoom": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "검색 기기 사용 가능 여부 (6학년). guidance computer-in-room 원문(앞뒤 공백만 제거, 줄바꿈 유지). 없으면 null."
+          },
+          "waitingRoomLocation": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "대기 장소 안내. guidance waiting-place 원문(앞뒤 공백만 제거, 줄바꿈 유지). 없으면 null."
+          },
+          "leftoverTextbookDisposal": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "잔여교재 배출 장소. UJAT는 guidance meal 칸을 식사 안내가 아니라 잔여교재 배출 장소로 쓴다. 앞뒤 공백만 제거, 줄바꿈 유지. 없으면 null."
+          },
+          "parkingInfo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "기타 특이사항 (주차, 전달사항 등). guidance other-notes 원문(앞뒤 공백만 제거, 줄바꿈 유지). 없으면 null."
+          },
+          "snackAvailability": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "간식(ABC초콜릿) 제공 가능 여부. guidance snackAvailability. possible|impossible 외 값이거나 없으면 null.",
+            "enum": [
+              "possible",
+              "impossible"
+            ]
+          }
+        },
+        "required": [
+          "organizationApplicationId",
+          "organizationName"
+        ]
+      },
+      "UjatInstitutionGuideListResponse": {
+        "type": "object",
+        "description": "UJAT 봉사자 본인에게 배정된 기관별 안내사항. items는 항상 배열이며 배정 기관이 없으면 []. null 금지.",
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "배정 기관별 안내사항. 가장 이른 배정 교육일 오름차순, 같으면 organizationName, organizationApplicationId 오름차순.",
+            "items": {
+              "$ref": "#/components/schemas/UjatInstitutionGuideItem"
+            }
           }
         }
       },
@@ -111779,7 +112089,7 @@
               "null"
             ],
             "format": "int32",
-            "description": "교재 준비수량(정수). 화면 「교재 준비수량」정본. 학생 수와 같더라도 이 필드에 넣는다. 없으면 null."
+            "description": "교재 준비수량(정수). 화면 「교재 준비수량」정본. 학생 수와 같더라도 이 필드에 넣는다. 없으면 null. 슬롯 학생 수 스냅샷이 0이면 같은 학년·반의 학급 카탈로그(없으면 신청서) 학생 수로 채운다. 매칭이 없으면 null."
           },
           "textbookQuantityLabel": {
             "type": [
@@ -111827,7 +112137,7 @@
               "string",
               "null"
             ],
-            "description": "동의서 일괄 다운로드 GET path. JA 시스템 확인 요청이 있고 해당 일정에 배정 봉사자가 있을 때만 채운다. 없으면 null. 빈 문자열 금지. 필드 생략 금지.",
+            "description": "동의서 일괄 다운로드 POST path. JSON password 필수. JA 시스템 확인 요청이 있고 해당 일정 배정 봉사자 전원의 필수 동의서가 갖춰졌을 때만 채운다. 없으면 null. 빈 문자열 금지. 필드 생략 금지.",
             "example": "/api/portal/me/program-applications/ORGANIZATION/1/class-assignments/11/consent-documents"
           },
           "rows": {
@@ -113423,6 +113733,36 @@
             ],
             "description": "withdrawBlocked=true일 때의 사유 코드. 현재 값은 PORTAL_CONSENT_WITHDRAWAL_ACTIVE_PROGRAM_EXISTS 하나이며, false이면 null.",
             "example": "PORTAL_CONSENT_WITHDRAWAL_ACTIVE_PROGRAM_EXISTS"
+          },
+          "signupFilledDocumentAvailable": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "회원 단위 초상권 가입 작성본 열람 가능 여부. PORTRAIT_RIGHTS에만 true/false를 반환하며 프로그램 단위 조회에는 false입니다. true는 현재 결정된 가입 작성본의 메타데이터가 유효함을 뜻하며 실제 조회에서 복호화·해시를 다시 검사합니다. 동의 효력·참여 자격·전자서명 PDF 존재와 별개입니다."
+          }
+        }
+      },
+      "MemberPortalSignupPortraitFilledDocument": {
+        "type": "object",
+        "description": "회원 본인이 가입 당시 제출한 초상권 작성본. 전자서명 PDF 또는 서명 메타데이터가 아닙니다.",
+        "properties": {
+          "templateVersionId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "제출 당시 고정된 양식 버전 ID. 이전 작성본은 null일 수 있습니다."
+          },
+          "templateCode": {
+            "type": "string",
+            "example": "agreement-portrait"
+          },
+          "schemaJson": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "제출 당시 WritingFormDraft JSON 객체. 현재 양식이나 회원정보로 재구성하지 않습니다."
           }
         }
       },
@@ -113952,6 +114292,11 @@
           "passwordChangeRequired": {
             "type": "boolean",
             "description": "현재 임시 비밀번호 변경이 필요한지 여부"
+          },
+          "passwordExpired": {
+            "type": "boolean",
+            "description": "현재 요청 세션이 만료된 로컬 비밀번호를 변경해야 하는지 여부(USER-FUNC-0001). 이메일·비밀번호 로그인 세션에서 마지막 변경 후 90일이 지났거나 변경 시각이 없으면 true, 소셜(OAuth) 로그인 세션은 항상 false. 로그인·refresh 응답의 passwordExpired와 같은 규칙이며, 로그인 방식이 기록되기 전(배포 이전)에 시작된 세션은 비밀번호 세션과 같게 판정합니다. true이면 비밀번호 변경 화면으로 이동해야 하며 그 외 보호 API는 403 PASSWORD_EXPIRED. passwordChangeRequired와 별개이며 동시에 true가 되지 않습니다. 관리자 등록 회원 온보딩(adminProvisionedOnboardingRequired=true)과 동시에 true일 수 있으며, 이때는 현재 온보딩 단계 API와 비밀번호 변경 API를 모두 허용하고 서버는 둘 사이 순서를 강제하지 않습니다. 온보딩 단계가 PROFILE·IDENTITY이면 비밀번호 변경은 409(ADMIN_PROVISIONED_PROFILE_NOT_COMPLETED/ADMIN_PROVISIONED_IDENTITY_NOT_COMPLETED)로 거절되므로 해당 단계를 먼저 완료합니다.",
+            "example": false
           }
         }
       },
@@ -114158,7 +114503,8 @@
             "type": "string"
           },
           "hasAssignmentSubmission": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "회원 과제 제출 내역에서 현재 조회 가능한 본인 또는 해당 참가자 공유 과제/숙제(포털 일정 업로드 포함)의 제출 응답이 있는지 여부. 피드백 수정 요청(REJECTED) 및 완료(COMPLETED) 포함, 미제출·만료·설문류 제외."
           },
           "managerName": {
             "type": "string"
@@ -114238,7 +114584,7 @@
       },
       "AdminMemberConsentSummary": {
         "type": "object",
-        "description": "관리자 회원 상세 현재 동의 상태. consentType~withdrawBlockedReason은 포털 MemberPortalConsentSummary와 같은 값이다.\ncurrentConsentRecordId 이후 필드는 관리자 전용이며, 이 유형의 현재 상태를 결정한 기록 하나만 기준으로 한다(이전 기록의 작성본으로 대체하지 않는다).\n대표 기록 선택: 현재 상태가 전자서명 문서(documentId)로 정해졌으면 그 문서의 포털 전자서명 동의 기록(source_flow=PORTAL_E_SIGNATURE_{documentId})을,\n동의 기록으로 정해졌으면 그 기록을 쓴다. 동의 기록은 유형별 updated_at DESC, id DESC, 초상권은 포털 동의 요약과 같은 증빙 순서로 하나를 고른다.\n강사 역할 승인 등으로 같은 시각에 복사된 기록이 있어도 전자서명 문서가 현재 상태를 정했으면 그 문서의 기록이 선택된다.",
+        "description": "관리자 회원 상세 현재 동의 상태. consentType~signupFilledDocumentAvailable은 포털 MemberPortalConsentSummary와 같은 값이다.\ncurrentConsentRecordId 이후 필드는 관리자 전용이며, 이 유형의 현재 상태를 결정한 기록 하나만 기준으로 한다(이전 기록의 작성본으로 대체하지 않는다).\n대표 기록 선택: 현재 상태가 전자서명 문서(documentId)로 정해졌으면 그 문서의 포털 전자서명 동의 기록(source_flow=PORTAL_E_SIGNATURE_{documentId})을,\n동의 기록으로 정해졌으면 그 기록을 쓴다. 동의 기록은 유형별 updated_at DESC, id DESC, 초상권은 포털 동의 요약과 같은 증빙 순서로 하나를 고른다.\n강사 역할 승인 등으로 같은 시각에 복사된 기록이 있어도 전자서명 문서가 현재 상태를 정했으면 그 문서의 기록이 선택된다.",
         "properties": {
           "consentType": {
             "type": "string"
@@ -114260,7 +114606,7 @@
           },
           "status": {
             "type": "string",
-            "description": "현재 동의 상태. 화면 문구는 이 값으로 정한다.\n- NOT_APPLICABLE: 회원 유형상 해당 없음\n- NOT_AGREED: 동의한 적 없음(동의 기록 없음 포함)\n- AGREED: 동의(전자서명이 필요 없는 유형)\n- SIGNED: 전자서명 동의\n- CONSENTED: 보호자 동의 완료(GUARDIAN_CONSENT 원천 값)\n- EXPIRED: 동의 유효기간 만료. 재동의 필요\n- WITHDRAWN: 철회. 재동의 필요\n- POLICY_UPDATED: 동의한 약관 버전이 현재 게시 버전과 다름. 재동의 필요\n- SIGNATURE_REQUIRED: 동의 기록은 있으나 필요한 서명/작성본 증빙이 없음. 재동의 필요\n- DRAFT: 전자서명 작성 중(서명 전)\n- VOID: 무효 처리된 전자서명 문서(초상권)\n만료되면 agreed는 항상 false다(agreed=true와 expired=true는 함께 오지 않는다). EXPIRED와 WITHDRAWN은 서로 다른 값이다.\n부분 동의 여부는 status가 아니라 consentStatus(PARTIAL/DISAGREED)와 allItemsAgreed로 표시한다.",
+            "description": "현재 동의 상태. 화면 문구는 이 값으로 정한다.\n- NOT_APPLICABLE: 회원 유형상 해당 없음\n- NOT_AGREED: 동의한 적 없음(동의 기록 없음 포함)\n- AGREED: 동의(전자서명이 필요 없는 유형, 또는 CMS 회원 상세 수정에서 관리자가 작성·저장한 초상권·지급조서·교육진행자 서약서·행정정보 공동이용 동의서. 이 경우 signed=false)\n- SIGNED: 전자서명 동의\n- CONSENTED: 보호자 동의 완료(GUARDIAN_CONSENT 원천 값)\n- EXPIRED: 동의 유효기간 만료. 재동의 필요\n- WITHDRAWN: 철회. 재동의 필요\n- POLICY_UPDATED: 동의한 약관 버전이 현재 게시 버전과 다름. 재동의 필요\n- SIGNATURE_REQUIRED: 동의 기록은 있으나 필요한 서명/작성본 증빙이 없음. 재동의 필요\n- DRAFT: 전자서명 작성 중(서명 전)\n- VOID: 무효 처리된 전자서명 문서(초상권)\n만료되면 agreed는 항상 false다(agreed=true와 expired=true는 함께 오지 않는다). EXPIRED와 WITHDRAWN은 서로 다른 값이다.\n부분 동의 여부는 status가 아니라 consentStatus(PARTIAL/DISAGREED)와 allItemsAgreed로 표시한다.",
             "enum": [
               "NOT_APPLICABLE",
               "NOT_AGREED",
@@ -114349,6 +114695,13 @@
             ],
             "example": "PORTAL_CONSENT_WITHDRAWAL_ACTIVE_PROGRAM_EXISTS"
           },
+          "signupFilledDocumentAvailable": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "MemberPortalConsentSummary.signupFilledDocumentAvailable과 동일합니다. true이고 filledDocumentAvailable=true이며 filledDocumentRevealEndpoint가 있을 때 회원가입 초상권 작성본을 기존 관리자 사유·권한 검사를 거쳐 조회할 수 있습니다."
+          },
           "currentConsentRecordId": {
             "type": [
               "integer",
@@ -114414,7 +114767,7 @@
           },
           "signedPdfAvailable": {
             "type": "boolean",
-            "description": "signedDocumentId 문서의 서명이 들어간 전체 PDF(제출 당시 본문·입력 내용·서명 이미지)를 지금 열 수 있으면 true.                 실제 PDF 파일이 생성·검사 완료되어 있어야 true이며, true이면 signedPdfViewEndpoint 열람이 성공하는 조건과 같다.                 성범죄경력 동의서는 항상 false(업로드 원본이 동의서이므로 originalAvailable을 본다).                 「동의서 보기」 노출 기준: signedPdfAvailable 또는 originalAvailable이 true일 때. 둘 다 true이면 서명 PDF를 먼저 연다."
+            "description": "signedDocumentId 문서의 서명이 들어간 전체 PDF(제출 당시 본문·입력 내용·서명 이미지)를 지금 열 수 있으면 true.                 실제 PDF 파일이 생성·검사 완료되어 있어야 true이며, true이면 signedPdfViewEndpoint 열람이 성공하는 조건과 같다.                 성범죄경력 동의서는 항상 false(업로드 원본이 동의서이므로 originalAvailable을 본다).                 「동의서 보기」는 signedPdfAvailable 또는 originalAvailable이 true일 때 허용하며 둘 다 true이면 서명 PDF를 먼저 연다. 회원가입 초상권 작성본은 signupFilledDocumentAvailable과 filledDocumentAvailable이 true이고 조회 주소가 있을 때만 별도 열람한다."
           },
           "signedPdfViewEndpoint": {
             "type": [
@@ -114595,7 +114948,8 @@
             "type": "string"
           },
           "hasAssignmentSubmission": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "회원 과제 제출 내역에서 현재 조회 가능한 본인 또는 해당 참가자 공유 과제/숙제(포털 일정 업로드 포함)의 제출 응답이 있는지 여부. 피드백 수정 요청(REJECTED) 및 완료(COMPLETED) 포함, 미제출·만료·설문류 제외."
           },
           "managerName": {
             "type": "string"
@@ -114782,7 +115136,8 @@
             "type": "boolean"
           },
           "hasAssignmentSubmission": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "회원 과제 제출 내역에서 현재 조회 가능한 본인 또는 해당 참가자 공유 과제/숙제(포털 일정 업로드 포함)의 제출 응답이 있는지 여부. 피드백 수정 요청(REJECTED) 및 완료(COMPLETED) 포함, 미제출·만료·설문류 제외."
           },
           "managerName": {
             "type": "string"
@@ -117763,11 +118118,10 @@
               "string",
               "null"
             ],
+            "description": "UJAT 교육 진행 CMS 추가 등록이면 ADMIN_REGISTERED. 그 외 또는 확인 불가 출처는 null",
             "enum": [
-              "ADMIN_REGISTERED",
-              null
-            ],
-            "description": "UJAT 교육 진행 CMS 추가 등록이면 ADMIN_REGISTERED. 그 외 또는 기존 출처를 확인할 수 없으면 null. 상태값으로 출처를 추측하지 않습니다."
+              "ADMIN_REGISTERED"
+            ]
           }
         }
       },
@@ -121452,12 +121806,10 @@
           },
           "scheduleId": {
             "type": "integer",
-            "format": "int64",
-            "nullable": true
+            "format": "int64"
           },
           "educationRegionCode": {
-            "type": "string",
-            "nullable": true
+            "type": "string"
           },
           "reallocationRequired": {
             "type": "boolean"
@@ -121469,20 +121821,21 @@
             }
           },
           "existingPrimaryParticipantId": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "format": "int64",
-            "nullable": true,
             "description": "1인 배정 슬롯이면 기존 배정 봉사자 participantId. 선택한 후보는 두 번째 봉사자(SECONDARY)로 추가된다. 빈 슬롯·2인 슬롯이면 null. 2인 슬롯에서 이 값으로 추가 배정을 시도하지 않는다."
           },
           "assignedVolunteerCount": {
             "type": "integer",
+            "format": "int32",
             "description": "이 educationSlotId의 assignmentStatus=ASSIGNED distinct 인원. 0=빈 슬롯, 1=1인(SECONDARY 추가 가능), 2=가득 참. 같은 일정의 다른 학급·REASSIGNMENT_REQUIRED·giveUp·취소는 세지 않는다. omit/null 금지. GET candidates는 2인이어도 409가 아니라 200과 candidates=[] 을 반환한다. POST direct-assignment만 2인일 때 409."
           }
         },
         "required": [
-          "assignedVolunteerCount",
-          "candidates",
-          "reallocationRequired"
+          "assignedVolunteerCount"
         ]
       },
       "EducationProgressSummaryResponse": {
@@ -121720,17 +122073,17 @@
           },
           "educationSlotId": {
             "type": "integer",
-            "format": "int64",
-            "nullable": true
+            "format": "int64"
           },
           "assignmentGroupId": {
             "type": "string",
-            "format": "uuid",
-            "nullable": true
+            "format": "uuid"
           },
           "classLabel": {
-            "type": "string",
-            "nullable": true,
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "학급 라벨. ASSIGNED/REASSIGNMENT_REQUIRED는 class_label_snapshot, 없으면 교육 슬롯 class_label. UNASSIGNED는 null. 빈 문자열 금지"
           },
           "attendanceManager": {
@@ -121748,63 +122101,77 @@
           },
           "assignmentStatus": {
             "type": "string",
+            "description": "대문자. ASSIGNED | UNASSIGNED | REASSIGNMENT_REQUIRED",
             "enum": [
               "ASSIGNED",
               "UNASSIGNED",
               "REASSIGNMENT_REQUIRED"
-            ],
-            "description": "대문자. ASSIGNED | UNASSIGNED | REASSIGNMENT_REQUIRED. 라벨만 있고 상태 없는 셀 금지"
+            ]
           },
           "replacementParticipantId": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "format": "int64",
-            "nullable": true,
             "description": "대체 봉사자 program_participant.id. unavailable=false이면 null"
           },
           "replacementVolunteerName": {
-            "type": "string",
-            "nullable": true,
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "대체 봉사자 회원명 원문. 없으면 null. 빈 문자열 금지. unavailable=false이면 null"
           }
         }
       },
       "AllocationColumn": {
         "type": "object",
+        "description": "확정 기관 열 + 확정 기관이 없는 등록 교육일의 날짜 열. 날짜 열은 scheduleId·organizationApplicationId·organizationName·organizationRegion=null, educationSlots=[]",
         "properties": {
           "columnKey": {
             "type": "string"
           },
           "scheduleId": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "format": "int64"
           },
           "educationStartAt": {
             "type": "string",
             "format": "date-time",
-            "nullable": true,
             "description": "교육 시작 시각(offset date-time). 달력일은 Asia/Seoul. UTC date slice(0,10) 금지"
           },
           "organizationApplicationId": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "format": "int64"
           },
           "organizationName": {
-            "type": "string",
-            "nullable": true,
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "기관명. 없으면 null. 빈 문자열 금지"
           },
           "organizationRegion": {
-            "type": "string",
-            "nullable": true,
-            "description": "기관 시군구 또는 시/도. 없으면 null. 빈 문자열 금지"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "기관 시군구 또는 시/도. 없으면 null(빈 문자열 금지)"
           },
           "educationRegionCode": {
             "type": "string",
-            "nullable": true,
             "description": "확정 슬롯 ujat_organization_class_schedule_assignment.education_region_code. 기관 신청/임시배정/확정 일정에 저장된 코드. 기본값 SEOUL invent 금지"
           },
           "classCount": {
             "type": "integer",
+            "format": "int32",
             "description": "확정 학급 슬롯 수 참고값. 학급 행 SSOT가 아니며 classCount로 N반을 invent하지 않는다"
           },
           "educationSlots": {
@@ -121825,18 +122192,24 @@
             "description": "ujat_organization_class_schedule_assignment.id"
           },
           "classLabel": {
-            "type": "string",
-            "nullable": true,
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "슬롯 class_label 원문. 없으면 null. grade+className으로 합성하지 않음"
           },
           "grade": {
-            "type": "string",
-            "nullable": true,
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "학년 원문. 없으면 null"
           },
           "className": {
-            "type": "string",
-            "nullable": true,
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "반 이름 원문. 없으면 null"
           }
         }
@@ -121877,37 +122250,39 @@
           },
           "memberId": {
             "type": "integer",
-            "format": "int64",
-            "nullable": true
+            "format": "int64"
           },
           "volunteerName": {
             "type": "string",
             "description": "봉사자 표시명. 배정 매칭용 SSOT. null/빈 문자열 금지(회원명 원문)"
           },
           "contact": {
-            "type": "string",
-            "nullable": true,
-            "description": "목록용 마스킹 연락처(member.phone). PrivacyMaskingSupport.maskPhone. 원문이 없으면 null. 빈 문자열 금지. VolunteerApplicationListItemResponse.contact와 동일 정책"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "목록용 마스킹 연락처(member.phone). PrivacyMaskingSupport.maskPhone. 원문이 없으면 null. 빈 문자열 금지. 봉사 합격 목록 VolunteerApplicationListItemResponse.contact와 동일 정책"
           },
           "email": {
-            "type": "string",
-            "nullable": true,
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "목록용 마스킹 이메일(member.email). PrivacyMaskingSupport.maskEmail. 원문이 없으면 null. 빈 문자열 금지. VolunteerApplicationListItemResponse.email과 동일 정책"
           },
           "educationRegionCode": {
-            "type": "string",
-            "nullable": true
+            "type": "string"
           },
           "participantStatus": {
-            "type": "string",
-            "nullable": true
+            "type": "string"
           },
           "giveUp": {
             "type": "boolean"
           },
           "totalAssignedDays": {
             "type": "integer",
-            "description": "UJAT 교육 진행 배정일수. 이 응답 columns의 ASSIGNED 셀 distinct scheduleId 수. educationRegionCode가 있으면 그 지역 확정 일정과 그 지역 봉사자가 ASSIGNED인 다른 지역 일정을 포함한다. semesterType/recruitHalf가 있으면 그 반기만 센다(미지정이면 전 반기). cells=[]이면 0. 봉사 합격 목록 VolunteerApplicationListItemResponse.totalAssignedDays는 전 반기·전 지역이며 이 지역 필터 값으로 덮지 않는다"
+            "format": "int32",
+            "description": "UJAT 교육 진행 배정일수. 이 응답 columns의 ASSIGNED 셀 distinct scheduleId 수. educationRegionCode가 있으면 그 지역 확정 일정과, 그 지역 봉사자가 ASSIGNED인 다른 지역 일정을 포함한다. semesterType/recruitHalf가 있으면 그 반기만 센다(미지정이면 전 반기). cells=[]이면 0. 봉사 합격 목록 VolunteerApplicationListItemResponse.totalAssignedDays는 전 반기·전 지역이며 이 지역 필터 값으로 덮지 않는다"
           },
           "cells": {
             "type": "array",
@@ -124417,11 +124792,6 @@
       },
       "NotificationCatalogCategory": {
         "type": "object",
-        "required": [
-          "categoryCode",
-          "categoryLabel",
-          "variables"
-        ],
         "properties": {
           "categoryCode": {
             "type": "string",
@@ -124442,17 +124812,6 @@
       "NotificationCatalogVariableItem": {
         "type": "object",
         "description": "카탈로그 변수 1건. enabled=삽입/발송-피커 사용 허용 SSOT(값 존재와 무관). 알림톡 발송 피커(프로그램 지정 시): 본문 키 ⊆ catalog && enabled=true.",
-        "required": [
-          "key",
-          "token",
-          "requiresProgram",
-          "enabled",
-          "programGroups",
-          "recruitmentTypes",
-          "participantTypes",
-          "memberTypes",
-          "manualInputRequired"
-        ],
         "properties": {
           "key": {
             "type": "string",
@@ -124465,8 +124824,10 @@
             "example": "#{교육 진행 수업 시간}"
           },
           "description": {
-            "type": "string",
-            "nullable": true,
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "보조 설명. 시스템 전용 키는 「CMS Admin 수동 발송 불가」 안내. 없으면 null"
           },
           "requiresProgram": {
@@ -124479,47 +124840,37 @@
           },
           "programGroups": {
             "type": "array",
+            "description": "허용 프로그램 유형 그룹. 비면 제한 없음",
             "items": {
               "type": "string"
-            },
-            "description": "허용 프로그램 유형 그룹. 비면 제한 없음"
+            }
           },
           "recruitmentTypes": {
             "type": "array",
+            "description": "필요 모집 유형 PARTICIPANT|INSTRUCTOR|VOLUNTEER. 비면 제한 없음",
             "items": {
               "type": "string"
-            },
-            "description": "필요 모집 유형 PARTICIPANT|INSTRUCTOR|VOLUNTEER. 비면 제한 없음"
+            }
           },
           "participantTypes": {
             "type": "array",
+            "description": "허용 참여 유형. 비면 제한 없음. PARTICIPANT|INSTRUCTOR|VOLUNTEER.",
             "items": {
-              "type": "string",
-              "enum": [
-                "PARTICIPANT",
-                "INSTRUCTOR",
-                "VOLUNTEER"
-              ]
-            },
-            "description": "허용 참여 유형. 비면 제한 없음. PARTICIPANT|INSTRUCTOR|VOLUNTEER."
+              "type": "string"
+            }
           },
           "memberTypes": {
             "type": "array",
+            "description": "허용 회원 유형. 비면 제한 없음. GENERAL|SCHOOL_TEACHER|INSTRUCTOR|TEACHER_AND_INSTRUCTOR|ADMIN.",
             "items": {
-              "type": "string",
-              "enum": [
-                "GENERAL",
-                "SCHOOL_TEACHER",
-                "INSTRUCTOR",
-                "TEACHER_AND_INSTRUCTOR",
-                "ADMIN"
-              ]
-            },
-            "description": "허용 회원 유형. 비면 제한 없음. GENERAL|SCHOOL_TEACHER|INSTRUCTOR|TEACHER_AND_INSTRUCTOR|ADMIN."
+              "type": "string"
+            }
           },
           "sourceMode": {
-            "type": "string",
-            "nullable": true,
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "값 소스. SERVER_RESOLVED=서버 정본(요청 덮어쓰기 불가), MANUAL_ALLOWED=CMS 수동 발송 입력 허용, EVENT_ONLY=자동 이벤트 전용. enabled와 독립.",
             "enum": [
               "SERVER_RESOLVED",
@@ -124529,18 +124880,13 @@
           },
           "manualInputRequired": {
             "type": "boolean",
-            "description": "이번 발송에서 수신자별 직접 입력으로 받는 변수인지. programId 미전달(대상 프로그램 미선택)일 때만 true가 될 수 있다: EVENT_ONLY 또는 requiresProgram=true인 SERVER_RESOLVED 키(수신자 정보로 서버가 채우는 키 제외). programId가 있으면 항상 false(기존 검사·치환 그대로). FE는 템플릿 본문 키 중 이 값이 true인 키만 수신자 설정 입력 칼럼으로 그린다. 알림 링크 경로(MANUAL_ALLOWED)는 false: 칼럼 없이 보내면 서버가 템플릿별 기본 마이페이지 목록 경로(/mypage/education|lectures|volunteer, /mypage/settings?tab=consents)를 쓰고, 요청 값이 있으면 요청 값이 우선. 경로표에 없는 템플릿은 기존처럼 필수 누락 실패",
+            "description": "이번 발송에서 수신자별 직접 입력으로 받는 변수인지. programId 미전달(대상 프로그램 미선택)일 때만 true가 될 수 있다: EVENT_ONLY 또는 requiresProgram=true인 SERVER_RESOLVED 키(수신자 정보로 서버가 채우는 키 제외). programId가 있으면 항상 false(기존 검사·치환 그대로). FE는 템플릿 본문 키 중 이 값이 true인 키만 수신자 설정 입력 칼럼으로 그린다. 알림 링크 경로(MANUAL_ALLOWED)는 false: 칼럼 없이 보내면 서버가 템플릿별 기본 마이페이지 목록 경로를 쓰고 요청 값이 있으면 요청 값이 우선",
             "example": true
           }
         }
       },
       "NotificationTemplateVariableCatalogResponse": {
         "type": "object",
-        "required": [
-          "totalCount",
-          "categories",
-          "systemManualSendQaEnabled"
-        ],
         "properties": {
           "totalCount": {
             "type": "integer",
@@ -128039,12 +128385,14 @@
         "properties": {
           "items": {
             "type": "array",
+            "description": "최근 문의 미리보기. 답변 대기(RECEIVED/IN_PROGRESS) 먼저, 같으면 문의일시·inquiryId 내림차순으로 최대 itemLimit(50)건. 전체 문의 목록은 /api/admin/inquiries를 쓴다.",
             "items": {
               "$ref": "#/components/schemas/DashboardProgramInquiryResponse"
             }
           },
           "summaries": {
             "type": "array",
+            "description": "프로그램별 문의 집계(위젯 표의 행). page/size를 모두 생략하면 필터 적용 후 전체 그룹, 하나라도 보내면 해당 페이지. 범위를 벗어난 페이지는 빈 배열([])이며 null이 아니다.",
             "items": {
               "$ref": "#/components/schemas/DashboardProgramInquirySummaryResponse"
             }
@@ -128053,9 +128401,51 @@
             "type": "object",
             "additionalProperties": {
               "type": "string"
-            }
+            },
+            "description": "요청 쿼리 파라미터 그대로(echo). 페이지 메타데이터는 이 값이 아니라 summaryPage/summarySize/summaryTotalCount/summaryTotalPages를 쓴다."
+          },
+          "itemTotalCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "items와 같은 권한 범위·위젯 프로그램 필터로 센 전체 문의 수. itemLimit보다 크면 items는 잘린 미리보기다. items 길이로 추정하지 않는다."
+          },
+          "itemLimit": {
+            "type": "integer",
+            "format": "int32",
+            "description": "items 최대 건수(50)."
+          },
+          "summaryPage": {
+            "type": "integer",
+            "format": "int32",
+            "description": "summaries의 0부터 시작하는 현재 페이지 번호. page/size를 모두 생략하면 0. 음수는 0으로 보정한다."
+          },
+          "summarySize": {
+            "type": "integer",
+            "format": "int32",
+            "description": "summaries에 적용된 페이지 크기. size를 생략하거나 0 이하이면 20, 최대 200으로 보정한다. page/size를 모두 생략하면 반환한 전체 그룹 수."
+          },
+          "summaryTotalCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "필터 적용 후 전체 집계 그룹 수(프로그램별 1행, 프로그램 없는 문의는 프로그램명 스냅샷별 1행). summaries와 같은 권한 범위·위젯 프로그램 필터·그룹 규칙으로 계산한다. 문의 건수가 아니다."
+          },
+          "summaryTotalPages": {
+            "type": "integer",
+            "format": "int32",
+            "description": "summaries 전체 페이지 수 = ceil(summaryTotalCount / summarySize). summaryTotalCount가 0이면 0. page/size를 모두 생략하면 그룹이 있을 때 1."
           }
-        }
+        },
+        "required": [
+          "itemLimit",
+          "itemTotalCount",
+          "items",
+          "params",
+          "summaries",
+          "summaryPage",
+          "summarySize",
+          "summaryTotalCount",
+          "summaryTotalPages"
+        ]
       },
       "DashboardProgramInquiryResponse": {
         "type": "object",
@@ -128161,6 +128551,7 @@
         "properties": {
           "items": {
             "type": "array",
+            "description": "현재 페이지의 KPI 항목. page/size를 모두 생략하면 필터 적용 후 전체 항목. 범위를 벗어난 페이지는 빈 배열([])이며 null이 아니다.",
             "items": {
               "$ref": "#/components/schemas/DashboardKpiProgressResponse"
             }
@@ -128169,9 +128560,44 @@
             "type": "object",
             "additionalProperties": {
               "type": "string"
-            }
+            },
+            "description": "요청 쿼리 파라미터 그대로(echo). 페이지 메타데이터는 이 값이 아니라 page/size/totalCount/totalPages를 쓴다."
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "description": "0부터 시작하는 현재 페이지 번호. page/size를 모두 생략하면 0. 음수는 0으로 보정한다."
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32",
+            "description": "적용된 페이지 크기. size를 생략하거나 0 이하이면 20, 최대 200으로 보정한다. page/size를 모두 생략하면 반환한 전체 항목 수."
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "필터 적용 후 전체 KPI 대상 프로그램 수. 목록과 같은 권한 범위·위젯 프로그램 필터·프로그램별 최신 KPI 목표·제외 유형 규칙으로 계산한다. items 길이로 추정하지 않는다."
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64",
+            "description": "totalCount와 동일. 목록 API totalElements와 같은 의미."
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32",
+            "description": "전체 페이지 수 = ceil(totalCount / size). totalCount가 0이면 0. page/size를 모두 생략하면 항목이 있을 때 1."
           }
-        }
+        },
+        "required": [
+          "items",
+          "page",
+          "params",
+          "size",
+          "totalCount",
+          "totalElements",
+          "totalPages"
+        ]
       },
       "DashboardKpiProgressResponse": {
         "type": "object",
@@ -129366,1013 +129792,6 @@
           },
           "status": {
             "type": "string"
-          }
-        }
-      },
-      "OrganizationApplicationSession": {
-        "type": "object",
-        "description": "확정된 기관 교육 일정. GENERAL_ORGANIZATION 응답에서는 grade/className/classLabel을 반환하지 않으며, UJAT 등 기존 유형은 해당 정책에 따라 사용할 수 있습니다.",
-        "properties": {
-          "scheduleId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "sessionNo": {
-            "type": "integer",
-            "format": "int32",
-            "nullable": true
-          },
-          "scheduleName": {
-            "type": "string",
-            "nullable": true
-          },
-          "startAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true,
-            "description": "임시 배정 또는 승인 후 확정 진행일. UJAT 교육 진행 참여 기관 「교육 진행 일정」열"
-          },
-          "endAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "grade": {
-            "type": "string",
-            "nullable": true,
-            "description": "GENERAL_ORGANIZATION에서는 미반환. 다른 프로그램 유형의 기존 응답에만 사용합니다."
-          },
-          "className": {
-            "type": "string",
-            "nullable": true,
-            "description": "GENERAL_ORGANIZATION에서는 미반환. 다른 프로그램 유형의 기존 응답에만 사용합니다."
-          },
-          "classLabel": {
-            "type": "string",
-            "nullable": true,
-            "description": "GENERAL_ORGANIZATION에서는 미반환. 다른 프로그램 유형의 기존 응답에만 사용합니다."
-          },
-          "assignmentStatus": {
-            "type": "string",
-            "nullable": true
-          }
-        }
-      },
-      "OrganizationApplicationSessionResponse": {
-        "type": "object",
-        "properties": {
-          "scheduleId": {
-            "type": "integer",
-            "format": "int64",
-            "nullable": true
-          },
-          "requestedScheduleId": {
-            "type": "integer",
-            "format": "int64",
-            "nullable": true
-          },
-          "resolvedScheduleId": {
-            "type": "integer",
-            "format": "int64",
-            "nullable": true
-          },
-          "scheduleUnresolved": {
-            "type": "boolean",
-            "nullable": true
-          },
-          "sessionNo": {
-            "type": "integer",
-            "format": "int32",
-            "nullable": true
-          },
-          "scheduleName": {
-            "type": "string",
-            "nullable": true
-          },
-          "startAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "endAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "assignmentStatus": {
-            "type": "string",
-            "nullable": true
-          }
-        }
-      },
-      "VolunteerPreviousUjatTermRequest": {
-        "type": "object",
-        "required": [
-          "term",
-          "year"
-        ],
-        "properties": {
-          "term": {
-            "type": "string"
-          },
-          "year": {
-            "type": "string"
-          },
-          "certificateFileIds": {
-            "type": "array",
-            "nullable": true,
-            "items": {
-              "type": "string"
-            },
-            "description": "이전 기수 수료증 fileObjectId 문자열 목록. 숫자만 허용. 본인(ADMIN) 업로드·VOLUNTEER_APPLICATION_EVIDENCE·대상 PROGRAM owner·CLEAN·AVAILABLE/CONFIRMED. 연결 키는 ujat-program-application-volunteer-seed-previous-term. 없는 id/타 프로그램 owner/CERTIFICATE_TEMPLATE·CERTIFICATE_ASSET purpose → 400 VOLUNTEER_PREVIOUS_UJAT_FILE_INVALID. PENDING_SCAN·미확정 업로드 → 409 VOLUNTEER_PREVIOUS_UJAT_FILE_PENDING_SCAN."
-          }
-        }
-      },
-      "MemberPortalEducationScheduleItem": {
-        "type": "object",
-        "properties": {
-          "scheduleId": {
-            "type": "integer",
-            "format": "int64",
-            "nullable": true,
-            "description": "운영 program_schedule.id. 교육 진행 정의만 있고 운영 행이 없으면 null."
-          },
-          "sessionNo": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "title": {
-            "type": "string"
-          },
-          "startAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "endAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "allDay": {
-            "type": "boolean"
-          },
-          "locationName": {
-            "type": "string"
-          },
-          "address": {
-            "type": "string"
-          },
-          "addressDetail": {
-            "type": "string"
-          },
-          "scheduleStatus": {
-            "type": "string",
-            "description": "교육 진행 뱃지. COMPLETED | IN_PROGRESS | SCHEDULED | UNSCHEDULED. MATCHED는 지망 배정 코드이며 이 필드에 넣지 않는다."
-          },
-          "attendanceStatus": {
-            "type": "string",
-            "nullable": true,
-            "description": "PRESENT | LATE | ABSENT | EXCUSED. 예정·미기록이면 null."
-          },
-          "absenceReasonStatus": {
-            "type": "string"
-          },
-          "absenceReason": {
-            "type": "string",
-            "nullable": true,
-            "description": "저장된 결석 사유 본문"
-          },
-          "assignmentCount": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "surveyCount": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "satisfactionCount": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "availableActions": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "sessionLabel": {
-            "type": "string",
-            "nullable": true,
-            "description": "커리큘럼 행 라벨 원문(예: 1차시) 또는 TRAINED_TEACHER 기관 운영 일정의 지망 라벨(예: 1지망). MATCHED 지망을 커리큘럼 차시로 치환하지 않는다. 없으면 null."
-          },
-          "unitName": {
-            "type": "string",
-            "nullable": true
-          },
-          "content": {
-            "type": "string",
-            "nullable": true
-          },
-          "scheduleLabel": {
-            "type": "string",
-            "nullable": true
-          },
-          "scheduleName": {
-            "type": "string",
-            "nullable": true,
-            "description": "일정형 일정명. CMS 공통정보 scheduleDetails[].name 원문. 예: 오리엔테이션 / 개회식. 저장값이 없거나 정의와 매칭되지 않으면 null이며 scheduleLabel·운영 슬롯 제목으로 채우지 않는다."
-          },
-          "blockKind": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "PRE_EDUCATION",
-              "SUB",
-              "EVENT"
-            ]
-          },
-          "progressTimeLabel": {
-            "type": "string",
-            "nullable": true
-          },
-          "groupTimes": {
-            "type": "array",
-            "nullable": true,
-            "items": {
-              "$ref": "#/components/schemas/MemberPortalEducationScheduleGroupTime"
-            }
-          },
-          "assignment": {
-            "nullable": true,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MemberPortalEducationScheduleAssignment"
-              }
-            ]
-          },
-          "teamRole": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "LEADER",
-              "MEMBER",
-              "INDIVIDUAL"
-            ],
-            "description": "해당 회차 기준 본인 팀 역할. CMS scheduleDetails[].participationMethodLabel이 개인이면 INDIVIDUAL. 팀이면 회차 응답 스냅샷을 우선하고 없으면 현재 참여자 또는 신청 팀 정보를 사용합니다. 일정별 참여 라벨이 있는 프로그램에서 라벨 없는 회차(예: 사전교육)는 null이며 다른 회차 팀 정보로 합성하지 않습니다. 프로그램 단위 팀(공통/커리큘럼·행 라벨 없음)은 기존과 같이 팀 정보를 사용합니다. 비팀 프로그램·미확인 팀은 null."
-          },
-          "teamName": {
-            "type": "string",
-            "nullable": true,
-            "description": "해당 회차 기준 본인 팀명. INDIVIDUAL·비팀 프로그램·미확인 팀·일정별 참여 라벨 없는 회차(예: 사전교육)이면 null이며 다른 회차 값으로 합성하지 않습니다."
-          },
-          "assignmentStatus": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "ASSIGNED",
-              "UNASSIGNED",
-              "REASSIGNMENT_REQUIRED"
-            ],
-            "description": "UJAT 봉사자 일정 배정 상태. CMS allocation-matrix 셀과 같은 스냅샷. ASSIGNED | UNASSIGNED | REASSIGNMENT_REQUIRED. 비UJAT 또는 미배정이면 null"
-          },
-          "classLabel": {
-            "type": "string",
-            "nullable": true,
-            "description": "UJAT 봉사자 학급 라벨. allocation-matrix cell.classLabel과 동일 SSOT. UNASSIGNED는 null. 빈 문자열 금지. 비UJAT이면 null"
-          },
-          "organizationName": {
-            "type": "string",
-            "nullable": true,
-            "description": "UJAT 배정 기관명. 없으면 null. 빈 문자열 금지. locationName과 별개"
-          },
-          "preferenceRank": {
-            "type": "integer",
-            "format": "int32",
-            "nullable": true,
-            "description": "TRAINED_TEACHER 기관 신청 MATCHED 지망 순위(양수). 배열 index·session_no로 채우지 않는다. 없거나 해당 없으면 null."
-          }
-        }
-      },
-      "MemberPortalEducationScheduleGroupTime": {
-        "type": "object",
-        "properties": {
-          "startTime": {
-            "type": "string"
-          },
-          "endTime": {
-            "type": "string"
-          }
-        }
-      },
-      "MemberPortalEducationScheduleAssignment": {
-        "type": "object",
-        "description": "교육일정 회차 과제 블록. CMS 공통정보 회차별 과제 설정(assignmentEnabled·과제 제출 기간)이 ON인 회차에만 내려간다. INDIVIDUAL·ORGANIZATION 신청만 대상이며 INSTRUCTOR·VOLUNTEER는 항상 null. 과제 양식(form-binding)과 무관하다. 객체가 없으면 FE는 과제 UI를 숨긴다.",
-        "properties": {
-          "enabled": {
-            "type": "boolean"
-          },
-          "submitStartAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "submitEndAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "periodLabel": {
-            "type": "string",
-            "nullable": true
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "NOT_SUBMITTED",
-              "SUBMITTED",
-              "FEEDBACK",
-              "REVISION_SUBMITTED"
-            ]
-          },
-          "formResponseId": {
-            "type": "integer",
-            "format": "int64",
-            "nullable": true,
-            "description": "과제 제출 ID(form_response.id). 피드백이 있으면 피드백이 달린 제출본 ID이며 GET /api/portal/me/form-responses/{formResponseId}/feedback 키로 쓴다. 미제출이면 null(생략)."
-          },
-          "submissions": {
-            "type": "array",
-            "nullable": true,
-            "description": "최신 제출본의 파일·링크만 반환하며 이전 revision 이력은 포함하지 않는다. 미제출이면 null(생략).",
-            "items": {
-              "$ref": "#/components/schemas/MemberPortalEducationScheduleAssignmentSubmission"
-            }
-          },
-          "canSubmit": {
-            "type": "boolean",
-            "description": "최초 제출 가능. 과제 설정 ON, 제출 기간 내, 본인 참여 회차(scheduleId 존재), 미제출일 때 true. 현재 정책상 submitEndAt 이후 미제출 최초 제출은 허용하지 않습니다."
-          },
-          "canResubmit": {
-            "type": "boolean",
-            "description": "수정 제출 가능. 제출 이력 있음, 마감 전, 본인 제출, form_response.response_status가 SUBMITTED 또는 REJECTED일 때 true. APPROVED/COMPLETED면 false. GET /api/portal/me/form-responses/{formResponseId}/feedback 의 canResubmit과 동일 규칙."
-          },
-          "responseStatus": {
-            "type": "string",
-            "nullable": true,
-            "description": "제출본 form_response.response_status. 미제출이면 null(생략). APPROVED/REJECTED/SUBMITTED/COMPLETED 등. status(FEEDBACK 등)와 별도로 승인 여부를 구분한다.",
-            "enum": [
-              "SUBMITTED",
-              "APPROVED",
-              "REJECTED",
-              "COMPLETED"
-            ]
-          }
-        }
-      },
-      "MemberPortalEducationScheduleAssignmentSubmission": {
-        "type": "object",
-        "description": "최신 제출본의 파일·URL 항목만 반환한다. 이력 전체는 포함하지 않는다. kind=FILE이면 실제 file_object.id인 id·fileObjectId와 원본 fileName, kind=URL이면 실제 form_response_answer.id인 id와 저장된 url을 반환한다. 미해당 필드는 null/생략(NON_NULL).",
-        "properties": {
-          "id": {
-            "description": "안정적인 제출물 항목 ID. FILE은 실제 file_object.id, URL은 실제 form_response_answer.id입니다."
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "FILE",
-              "URL"
-            ]
-          },
-          "fileName": {
-            "type": "string",
-            "nullable": true,
-            "description": "FILE만. 원본 파일명."
-          },
-          "url": {
-            "type": "string",
-            "nullable": true,
-            "description": "URL만. 저장된 URL. 신규 제출은 https://만 허용한다."
-          },
-          "fileObjectId": {
-            "type": "integer",
-            "format": "int64",
-            "nullable": true,
-            "description": "FILE 항목의 file_object.id. 수정 제출 시 유지할 파일은 이 값을 fileObjectIds에 다시 보낸다. URL 항목에는 없다."
-          }
-        }
-      },
-      "MemberPortalAssignmentSubmissionRequest": {
-        "type": "object",
-        "description": "회차 과제 제출. POST는 최초 제출, PUT은 전달된 fileObjectIds와 urls를 최종 제출 집합으로 저장한다(이전 revision과 물리 파일은 보존). fileObjectIds와 urls 중 하나 이상 필수이며 파일 최대 10개·파일당 최대 20MB·전체 파일 용량 최대 100MB, URL 최대 20개, 파일·URL 합계 최대 20개다. 예: 파일만 {\"fileObjectIds\":[1001]}, URL만 {\"urls\":[\"https://drive.google.com/...\"]}, 혼합 {\"fileObjectIds\":[1001],\"urls\":[\"https://youtu.be/...\"]}.",
-        "properties": {
-          "fileObjectIds": {
-            "type": "array",
-            "maxItems": 10,
-            "description": "선택. 본인이 filePurpose=ASSIGNMENT_ATTACHMENT로 업로드·confirm하고 scanStatus=CLEAN, uploadStatus=AVAILABLE(레거시 CONFIRMED)인 파일. 파일당 최대 20MB, 전체 파일 용량 최대 100MB. 10개 초과는 422 ASSIGNMENT_FILE_COUNT_EXCEEDED. 빈 배열·생략 가능(urls가 있을 때).",
-            "items": {
-              "type": "integer",
-              "format": "int64"
-            }
-          },
-          "urls": {
-            "type": "array",
-            "maxItems": 20,
-            "description": "선택. https:// 만 허용. trim 후 검증, 최대 4096자, userinfo(user:pass@) 거부, 중복은 첫 등장만 유지. 빈 배열·생략 가능(fileObjectIds가 있을 때).",
-            "items": {
-              "type": "string",
-              "maxLength": 4096,
-              "example": "https://drive.google.com/file/d/..."
-            }
-          }
-        }
-      },
-      "ApiResponseIndividualSettlementReviewDecision": {
-        "type": "object",
-        "properties": {
-          "success": {
-            "type": "boolean"
-          },
-          "data": {
-            "$ref": "#/components/schemas/IndividualSettlementReviewDecision"
-          },
-          "message": {
-            "type": "string",
-            "nullable": true
-          },
-          "error": {
-            "$ref": "#/components/schemas/StructuredErrorResponse"
-          }
-        }
-      },
-      "StructuredErrorResponse": {
-        "type": "object",
-        "description": "공통 오류 응답입니다.",
-        "properties": {
-          "success": {
-            "type": "boolean",
-            "description": "성공 여부",
-            "example": false
-          },
-          "data": {
-            "nullable": true,
-            "description": "오류 응답에서는 null입니다."
-          },
-          "message": {
-            "type": "string",
-            "nullable": true,
-            "description": "사용자에게 표시할 안전한 오류 메시지"
-          },
-          "error": {
-            "$ref": "#/components/schemas/ApiErrorDetail",
-            "nullable": true,
-            "description": "MASKED에서는 null이며 UNMASKED에서만 원문"
-          },
-          "birthYear": {
-            "type": "integer",
-            "format": "int32",
-            "nullable": true,
-            "description": "기본 응답에서 표시 가능한 출생 연도"
-          }
-        }
-      },
-      "ApiErrorDetail": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "field": {
-            "type": "string",
-            "nullable": true
-          },
-          "traceId": {
-            "type": "string",
-            "nullable": true
-          },
-          "details": {
-            "type": "object",
-            "nullable": true,
-            "additionalProperties": {
-              "type": "string"
-            }
-          }
-        }
-      },
-      "IndividualSettlementReviewDecision": {
-        "type": "object",
-        "properties": {
-          "settlementApplicationId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "revisionNo": {
-            "type": "integer"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "APPROVED",
-              "REJECTED"
-            ]
-          },
-          "reviewedByAdminId": {
-            "type": "integer",
-            "format": "int64",
-            "nullable": true
-          },
-          "reviewedAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          }
-        }
-      },
-      "ApiResponseIndividualSettlementReviewDetail": {
-        "type": "object",
-        "properties": {
-          "success": {
-            "type": "boolean"
-          },
-          "data": {
-            "$ref": "#/components/schemas/IndividualSettlementReviewDetail"
-          },
-          "message": {
-            "type": "string",
-            "nullable": true
-          },
-          "error": {
-            "$ref": "#/components/schemas/StructuredErrorResponse"
-          }
-        }
-      },
-      "IndividualSettlementReviewDetail": {
-        "type": "object",
-        "description": "Settlement application detail including current status, immutable revision history, receipts, and available actions.",
-        "properties": {
-          "settlementApplicationId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "programId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "programName": {
-            "type": "string"
-          },
-          "individualApplicationId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "applicationStatus": {
-            "type": "string"
-          },
-          "participantId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "memberId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "memberName": {
-            "type": "string"
-          },
-          "programScheduleId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "scheduleName": {
-            "type": "string"
-          },
-          "scheduleStartAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "scheduleEndAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "status": {
-            "type": "string"
-          },
-          "latestRevisionNo": {
-            "type": "integer"
-          },
-          "revisions": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/IndividualSettlementReviewRevision"
-            }
-          },
-          "availableActions": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "applicationType": {
-            "type": "string",
-            "enum": [
-              "INDIVIDUAL",
-              "VOLUNTEER"
-            ],
-            "description": "참여자(INDIVIDUAL) 또는 봉사자(VOLUNTEER) 영수증 정산"
-          },
-          "volunteerApplicationId": {
-            "type": "integer",
-            "format": "int64",
-            "nullable": true,
-            "description": "VOLUNTEER 신청의 program_volunteer_application.id. INDIVIDUAL 신청은 null."
-          },
-          "institutionName": {
-            "type": "string",
-            "nullable": true,
-            "description": "최신 Revision 제출 시점의 참여 기관명(document_context_snapshot.institutionName). 정산 목록 기관명과 같은 기준(배정 기관 → 일정 단일 기관 → 일정 장소명)으로 제출 때 저장한 값이며 프로그램명·주소로 대신 채우지 않는다. 개인형(GENERAL_INDIVIDUAL) 프로그램은 항상 null(화면에서 열 숨김), 기관형에서 저장된 값이 없으면 null(화면 \"-\")."
-          },
-          "scheduledPaymentDate": {
-            "type": "string",
-            "format": "date",
-            "nullable": true,
-            "example": "2026-11-20",
-            "description": "지급(이체) 예정일(YYYY-MM-DD). 승인 때 보낸 scheduledPaymentDate로 만든 계좌 지급 건(sourceType=INDIVIDUAL_SETTLEMENT, sourceId=settlementApplicationId)의 expected_transfer_date 현재 값이다. 승인 전·반려 등 계좌 지급 건이 없으면 null(화면 \"-\")."
-          }
-        }
-      },
-      "IndividualSettlementReviewRevision": {
-        "type": "object",
-        "properties": {
-          "revisionId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "revisionNo": {
-            "type": "integer"
-          },
-          "status": {
-            "type": "string"
-          },
-          "rejectionReason": {
-            "type": "string",
-            "nullable": true
-          },
-          "submittedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "reviewedAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "reviewedByAdminId": {
-            "type": "integer",
-            "format": "int64",
-            "nullable": true
-          },
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/IndividualSettlementReviewItem"
-            }
-          },
-          "institutionName": {
-            "type": "string",
-            "nullable": true,
-            "description": "이 Revision 제출 시점의 참여 기관명(document_context_snapshot.institutionName). 개인형(GENERAL_INDIVIDUAL) 프로그램은 항상 null, 기관형에서 저장된 값이 없으면 null."
-          }
-        },
-        "required": [
-          "revisionId",
-          "revisionNo",
-          "status",
-          "submittedAt",
-          "items"
-        ]
-      },
-      "IndividualSettlementReviewItem": {
-        "type": "object",
-        "properties": {
-          "itemId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "itemType": {
-            "type": "string"
-          },
-          "itemName": {
-            "type": "string"
-          },
-          "amount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "evidenceRequired": {
-            "type": "boolean"
-          },
-          "description": {
-            "type": "string",
-            "nullable": true,
-            "description": "산출 항목 설명. 백엔드가 정산 제출 시점에 생성·저장한 값이며 이후 설정 변경에도 바뀌지 않는다. FE는 그대로 표시하고 조립·재생성하지 않는다. 없으면 null."
-          },
-          "receipts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/IndividualSettlementReviewReceipt"
-            }
-          },
-          "oneWayDistanceKm": {
-            "type": "number",
-            "format": "double",
-            "nullable": true,
-            "description": "제출 시점 편도 km 스냅샷. 기존 건은 null. 심사 화면은 이 값만 사용하고 거리를 다시 계산하지 않는다."
-          }
-        },
-        "required": [
-          "itemId",
-          "itemType",
-          "itemName",
-          "amount",
-          "evidenceRequired",
-          "receipts"
-        ]
-      },
-      "IndividualSettlementReviewReceipt": {
-        "type": "object",
-        "properties": {
-          "receiptId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "originalReceiptId": {
-            "type": "integer",
-            "format": "int64",
-            "nullable": true
-          },
-          "revisionNo": {
-            "type": "integer"
-          },
-          "expenseType": {
-            "type": "string"
-          },
-          "expenseDate": {
-            "type": "string",
-            "format": "date"
-          },
-          "amount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "description": {
-            "type": "string",
-            "nullable": true
-          },
-          "receiptStatus": {
-            "type": "string"
-          },
-          "files": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/IndividualSettlementReviewFileRef"
-            }
-          },
-          "transitLabel": {
-            "type": "string",
-            "nullable": true,
-            "description": "대중교통 수단 한글 라벨. 버스(시내·시외·고속 등) | 지하철 | 기차(KTX·SRT·무궁화호 등) | 항공기 | 기타. 없으면 null."
-          },
-          "transitCode": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "bus",
-              "subway",
-              "train",
-              "flight",
-              "other"
-            ],
-            "description": "대중교통 수단 코드. bus | subway | train | flight | other. 없으면 null."
-          }
-        },
-        "required": [
-          "receiptId",
-          "revisionNo",
-          "expenseType",
-          "expenseDate",
-          "amount",
-          "receiptStatus",
-          "files"
-        ]
-      },
-      "IndividualSettlementReviewFileRef": {
-        "type": "object",
-        "properties": {
-          "fileObjectId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "fileName": {
-            "type": "string"
-          },
-          "contentType": {
-            "type": "string"
-          },
-          "fileSize": {
-            "type": "integer",
-            "format": "int64",
-            "nullable": true
-          }
-        },
-        "required": [
-          "fileObjectId",
-          "fileName",
-          "contentType"
-        ]
-      },
-      "PageResponseIndividualSettlementReviewListItem": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/IndividualSettlementReviewListItem"
-            }
-          },
-          "page": {
-            "type": "integer"
-          },
-          "size": {
-            "type": "integer"
-          },
-          "totalElements": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "totalPages": {
-            "type": "integer"
-          }
-        }
-      },
-      "IndividualSettlementReviewListItem": {
-        "type": "object",
-        "properties": {
-          "settlementApplicationId": {
-            "type": "integer",
-            "format": "int64",
-            "nullable": true,
-            "description": "개인 정산 신청 ID. rowType=NOT_APPLIED(정산 신청 전 봉사 일정) 행만 null."
-          },
-          "programId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "individualApplicationId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "participantId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "memberId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "memberName": {
-            "type": "string"
-          },
-          "programScheduleId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "scheduleName": {
-            "type": "string"
-          },
-          "scheduleStartAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "scheduleEndAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "latestRevisionNo": {
-            "type": "integer",
-            "nullable": true,
-            "description": "rowType=NOT_APPLIED 행은 null."
-          },
-          "status": {
-            "type": "string",
-            "nullable": true,
-            "description": "최신 Revision 상태. rowType=NOT_APPLIED 행은 null(화면 처리 현황 \"-\")."
-          },
-          "totalAmount": {
-            "type": "integer",
-            "format": "int64",
-            "nullable": true,
-            "description": "최신 Revision 신청 금액 합계. rowType=NOT_APPLIED 행은 null(화면 금액 \"-\")."
-          },
-          "submittedAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "reviewedAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "rejected": {
-            "type": "boolean"
-          },
-          "rejectionReason": {
-            "type": "string",
-            "nullable": true
-          },
-          "applicationType": {
-            "type": "string",
-            "enum": [
-              "INDIVIDUAL",
-              "VOLUNTEER"
-            ],
-            "description": "참여자(INDIVIDUAL) 또는 봉사자(VOLUNTEER) 영수증 정산"
-          },
-          "volunteerApplicationId": {
-            "type": "integer",
-            "format": "int64",
-            "nullable": true,
-            "description": "VOLUNTEER 신청의 program_volunteer_application.id. INDIVIDUAL 신청은 null."
-          },
-          "rowType": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "SETTLEMENT_APPLICATION",
-              "NOT_APPLIED"
-            ],
-            "description": "참여 봉사자 정산 현황(programId+participantId+applicationType=VOLUNTEER)에서만 채운다. SETTLEMENT_APPLICATION=정산 신청 행, NOT_APPLIED=정산 신청 전인 배정 봉사 일정 행(settlementApplicationId·status·totalAmount·latestRevisionNo null, 상세·승인·반려 대상 아님). 다른 조회에서는 null."
-          },
-          "lectureProgressStatus": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "SCHEDULED",
-              "COMPLETED",
-              "GAVE_UP"
-            ],
-            "description": "참여 봉사자 정산 현황에서만 채우는 봉사 일정 진행 여부(강사 정산 현황 lectureProgressStatus와 같은 규칙). SCHEDULED=진행 예정(일정 종료 전), COMPLETED=진행 완료(일정 종료), GAVE_UP=활동 포기 시점에 걸친 일정. 다른 조회에서는 null."
-          },
-          "scheduleKind": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "PRE_EDUCATION",
-              "EDUCATION",
-              "CLOSING",
-              "SESSION"
-            ],
-            "description": "일정 종류(program_schedule.schedule_kind). 강사 정산 현황 scheduleKind와 같은 값. 모든 조회에서 채우며, 값이 비어 있는 일정은 null."
-          },
-          "paymentStatus": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "WAITING_PAYMENT",
-              "FAILED",
-              "PAID"
-            ],
-            "description": "영수증 [확인] 때 만든 계좌 지급 건(sourceType=INDIVIDUAL_SETTLEMENT, sourceId=settlementApplicationId)의 현재 지급 상태. PAID=계좌 지급 완료(화면 처리 현황 「계좌 지급 완료」, 지급조서 일괄 다운로드 대상). 승인 전·반려·미신청(NOT_APPLIED) 등 계좌 지급 건이 없으면 null. status(Revision 상태)는 바꾸지 않는다."
-          }
-        }
-      },
-      "IndividualSettlementReviewRequest": {
-        "type": "object",
-        "required": [
-          "expectedRevisionNo"
-        ],
-        "properties": {
-          "expectedRevisionNo": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "reason": {
-            "type": "string",
-            "description": "Optional decision reason used to explain rejection of a settlement revision."
-          },
-          "scheduledPaymentDate": {
-            "type": "string",
-            "format": "date",
-            "nullable": true,
-            "example": "2026-11-20",
-            "description": "승인(확인) 시 필수. 계좌 지급 예정일, KST 기준 오늘 또는 이후. 강사 지급조서 확인과 같은 규칙이며 누락 시 400 SCHEDULED_PAYMENT_DATE_REQUIRED, 오늘 이전이면 400 SCHEDULED_PAYMENT_DATE_MUST_BE_TODAY_OR_LATER. 승인하면 이 날짜로 계좌 지급 건(sourceType=INDIVIDUAL_SETTLEMENT, WAITING_PAYMENT)이 만들어진다. 반려에는 쓰지 않는다."
           }
         }
       },

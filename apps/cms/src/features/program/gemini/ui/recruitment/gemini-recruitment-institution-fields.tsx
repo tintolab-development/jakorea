@@ -104,7 +104,7 @@ export type GeminiRecruitmentInstitutionFieldsProps = {
   onChange?: (patch: Partial<GeminiRecruitmentFormFieldValues>) => void
   showAnnouncementRow?: boolean
   applicationPeriod?: [Dayjs | null, Dayjs | null] | null
-  applicationPeriodReadOnly?: boolean
+  applicationPeriodStartLocked?: boolean
   onApplicationPeriodChange?: (dates: [Dayjs | null, Dayjs | null] | null) => void
   trainingRequestPeriod?: [Dayjs | null, Dayjs | null] | null
   onTrainingRequestPeriodChange?: (dates: [Dayjs | null, Dayjs | null] | null) => void
@@ -129,7 +129,7 @@ export function GeminiRecruitmentInstitutionFields({
   onChange,
   showAnnouncementRow = true,
   applicationPeriod = null,
-  applicationPeriodReadOnly = false,
+  applicationPeriodStartLocked = false,
   onApplicationPeriodChange,
   trainingRequestPeriod = null,
   onTrainingRequestPeriodChange,
@@ -267,20 +267,20 @@ export function GeminiRecruitmentInstitutionFields({
       <DetailInfoForm.Row type="double">
         <DetailInfoForm.Field
           label="기관 모집 기간"
-          readOnlyDisplay={applicationPeriodReadOnly}
           validationKey={GEMINI_RECRUITMENT_VALIDATION_KEYS.applicationPeriod}
           view={formatRecruitmentPeriodRange(
             values.applicationPeriodStart ?? '',
             values.applicationPeriodEnd ?? ''
           )}
           edit={
-            isEdit && !applicationPeriodReadOnly && onApplicationPeriodChange ? (
+            isEdit && onApplicationPeriodChange ? (
               <div className={MAX_SUFFIX_CLASS}>
                 <GeminiRecruitmentPeriodDatePicker
                   value={applicationPeriod}
                   onChange={onApplicationPeriodChange}
                   placeholder={applicationPeriodPlaceholder}
                   dateOnly
+                  lockedRangeEdge={applicationPeriodStartLocked ? 'start' : undefined}
                 />
               </div>
             ) : undefined

@@ -265,7 +265,8 @@ export function mapGeminiRecruitmentSnapshotToCreateRequest(
     businessStartDate: business.start,
     businessEndDate: business.end,
     applicationStartDate: optionalDate(persist.applicationPeriodStart),
-    applicationEndDate: optionalDate(persist.applicationPeriodEnd),
+    // 모집 종료 시각 — BE는 YYYY-MM-DD만 그날 23:59:59.999(KST)로 저장한다(ISO 시각은 그대로 저장).
+    applicationEndDate: seoulDateKey(persist.applicationPeriodEnd) ?? undefined,
     trainingRequestStartDate: optionalDate(persist.trainingRequestPeriodStart),
     trainingRequestEndDate: optionalDate(persist.trainingRequestPeriodEnd),
     educationStructure,
@@ -330,17 +331,28 @@ function wireGeminiOptionalDate(
   clearFields.push(apiField)
 }
 
+/** 날짜 전용 값은 서울 00:00으로 읽고, 서울 달력 날짜로 비교한다. */
+function seoulDateKey(value: string | null | undefined): string | null {
+  const trimmed = value?.trim()
+  if (!trimmed) return null
+  const ms = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(trimmed) ? trimmed + 'T00:00:00+09:00' : trimmed)
+  if (!Number.isFinite(ms)) return null
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date(ms))
+}
+
 /**
- * 일반 프로그램 `participantLocked` 와 동일.
- * 모집 시작 후 참여자 모집 창을 PATCH에 넣으면 BE가 recruitments 충돌로 거절한다.
+ * 모집 시작 뒤 — 일반 프로그램과 같이 시작일은 고정하고 종료일만 수정한다.
+ * 시작일·사업 기간은 PATCH에서 빼고, 종료일은 저장된 값과 날짜가 다를 때만 보낸다
+ * (바꾸지 않은 저장이 모집 창 보호에 걸리지 않게).
  */
 function omitLockedParticipantRecruitmentWindow(
   body: ProgramUpdateRequest,
-  persist: ReturnType<typeof buildGeminiRecruitmentPersistSnapshot>
+  persist: ReturnType<typeof buildGeminiRecruitmentPersistSnapshot>,
+  existingApplicationPeriodEnd: string | null | undefined
 ): ProgramUpdateRequest {
   const {
     applicationStartDate: _applicationStartDate,
-    applicationEndDate: _applicationEndDate,
+    applicationEndDate,
     businessStartDate: _businessStartDate,
     businessEndDate: _businessEndDate,
     ...rest
@@ -350,15 +362,64 @@ function omitLockedParticipantRecruitmentWindow(
     applicationPeriodEnd: _applicationPeriodEnd,
     ...persistRest
   } = persist
+  const nextEndKey = lockedGeminiApplicationEndDate(applicationEndDate, existingApplicationPeriodEnd)
+  // 종료일은 서울 날짜(YYYY-MM-DD)로만 보내 그날 23:59:59.999까지 포함되게 한다.
+  // 모집 기간 미러는 서버가 정본 종료일로 다시 채우므로 보내지 않는다.
   return {
     ...rest,
+    ...(nextEndKey != null ? { applicationEndDate: nextEndKey } : {}),
     serviceDetailJson: JSON.stringify({ geminiRecruitment: persistRest }),
   }
 }
 
+/** 모집 시작 뒤 바뀐 종료일의 서울 날짜. 저장된 값을 모르거나 같은 날짜면 null. */
+function lockedGeminiApplicationEndDate(
+  nextEnd: string | null | undefined,
+  existingEnd: string | null | undefined
+): string | null {
+  const existingEndKey = seoulDateKey(existingEnd)
+  const nextEndKey = seoulDateKey(nextEnd)
+  return existingEndKey != null && nextEndKey != null && existingEndKey !== nextEndKey
+    ? nextEndKey
+    : null
+}
+
+/**
+ * 모집 시작 뒤 종료일만 바뀐 저장 — `{ applicationEndDate }` 하나만 보낸다(JA-45).
+ * 다른 항목도 바뀌었거나 종료일이 그대로면 null(기존 전체 저장 경로).
+ */
+export function buildGeminiEndOnlyUpdateRequest(
+  draft: GeminiRecruitmentInfoEditDraft,
+  baseDraft: GeminiRecruitmentInfoEditDraft,
+  existingApplicationPeriodEnd: string | null | undefined
+): ProgramUpdateRequest | null {
+  const applicationEndDate = lockedGeminiApplicationEndDate(
+    draft.applicationPeriodEnd,
+    existingApplicationPeriodEnd
+  )
+  if (applicationEndDate == null) return null
+  const {
+    applicationPeriodStart: _nextStart,
+    applicationPeriodEnd: _nextEnd,
+    ...nextRest
+  } = draft
+  const {
+    applicationPeriodStart: _baseStart,
+    applicationPeriodEnd: _baseEnd,
+    ...baseRest
+  } = baseDraft
+  const keys = new Set([...Object.keys(nextRest), ...Object.keys(baseRest)])
+  for (const key of keys) {
+    const next = (nextRest as Record<string, unknown>)[key]
+    const base = (baseRest as Record<string, unknown>)[key]
+    if (JSON.stringify(next) !== JSON.stringify(base)) return null
+  }
+  return { applicationEndDate }
+}
+
 export function mapGeminiRecruitmentDetailToUpdateRequest(
   draft: GeminiRecruitmentInfoEditDraft,
-  options?: { recruitmentWindowLocked?: boolean }
+  options?: { recruitmentWindowLocked?: boolean; existingApplicationPeriodEnd?: string | null }
 ): ProgramUpdateRequest {
   const persist = buildGeminiRecruitmentPersistSnapshot(draft)
   const contactName = persist.inquiryContactName.trim() || undefined
@@ -394,7 +455,8 @@ export function mapGeminiRecruitmentDetailToUpdateRequest(
     businessStartDate: business.start,
     businessEndDate: business.end,
     applicationStartDate: optionalDate(persist.applicationPeriodStart),
-    applicationEndDate: optionalDate(persist.applicationPeriodEnd),
+    // 모집 종료 시각 — BE는 YYYY-MM-DD만 그날 23:59:59.999(KST)로 저장한다(ISO 시각은 그대로 저장).
+    applicationEndDate: seoulDateKey(persist.applicationPeriodEnd) ?? undefined,
     ...(educationStructure != null ? { educationStructure } : {}),
     educationForm: persist.educationForm,
     targetLevels: targetLevels as ProgramUpdateRequest['targetLevels'],
@@ -431,7 +493,7 @@ export function mapGeminiRecruitmentDetailToUpdateRequest(
   if (!targetLevel) clearFields.push('targetLevel')
   if (clearFields.length > 0) body.clearFields = clearFields
   if (options?.recruitmentWindowLocked) {
-    return omitLockedParticipantRecruitmentWindow(body, persist)
+    return omitLockedParticipantRecruitmentWindow(body, persist, options.existingApplicationPeriodEnd)
   }
   return body
 }

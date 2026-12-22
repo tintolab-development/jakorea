@@ -33,6 +33,7 @@ import { CmsInput } from '@/shared/ui/cms-input'
 import type { CmsInputProps } from '@/shared/ui/cms-input'
 import { CmsSelect } from '@/shared/ui/cms-select'
 import { FieldSearchIcon } from '@/shared/ui/icons'
+import { useCloseOnHistoryBackInScope } from '@/shared/hooks/use-close-on-history-back'
 import './school-search.css'
 
 export const SCHOOL_SEARCH_PAGE_SIZE = 10
@@ -55,8 +56,14 @@ export type SchoolLevel = (typeof SCHOOL_LEVEL_OPTIONS)[number]['value']
  */
 export const SCHOOL_SEARCH_NEIS_LEVELS = ['초등학교', '중학교', '고등학교'] as const satisfies readonly SchoolLevel[]
 
+/**
+ * 대학교·전문대학(CareerNet)만 노출할 때 사용 — 예: 강사 학력 대학·대학원, UJAT 봉사자 대학교.
+ * 학교급은 미리 고르지 않고 둘 다 검색한다.
+ */
+export const SCHOOL_SEARCH_HIGHER_ED_LEVELS = ['대학교', '전문대학'] as const satisfies readonly SchoolLevel[]
+
 const K12_LEVELS: ReadonlySet<SchoolLevel> = new Set(SCHOOL_SEARCH_NEIS_LEVELS)
-const HIGHER_ED_LEVELS: ReadonlySet<SchoolLevel> = new Set(['대학교', '전문대학'])
+const HIGHER_ED_LEVELS: ReadonlySet<SchoolLevel> = new Set(SCHOOL_SEARCH_HIGHER_ED_LEVELS)
 
 function isHigherEdLevel(level: string): level is '대학교' | '전문대학' {
   return HIGHER_ED_LEVELS.has(level as SchoolLevel)
@@ -290,6 +297,7 @@ export function SchoolSearch({
     setKeywordValidationError(null)
     resetResults()
   }, [lockedLevel, resetResults])
+  useCloseOnHistoryBackInScope(open, closeModal)
 
   const openModal = useCallback(() => {
     if (disabled) return

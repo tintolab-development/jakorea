@@ -5,6 +5,7 @@ import {
   getImpactStoryIdFromPath,
   IMPACT_STORIES_PATH,
   ImpactStoryAdjacentNav,
+  readImpactStoriesListReturnPath,
   useImpactStoryDetail,
   type ImpactStoryDetail,
   type ImpactStoryDetailStatus,
@@ -19,7 +20,7 @@ import {
   PFText,
 } from '@/shared/ui'
 import styles from './page.module.css'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 function formatViewCount(count: number) {
   return count.toLocaleString('ko-KR')
@@ -111,19 +112,22 @@ function ImpactStoryBody({ detail, body }: { detail: ImpactStoryDetail; body: st
 
 export function ImpactStoryDetailPage() {
   const navigate = useNavigate()
-  const storyId = getImpactStoryIdFromPath()
-  const { data: detail, status, adjacent, refetch } = useImpactStoryDetail(storyId)
+  const location = useLocation()
+  const storyId = getImpactStoryIdFromPath(location.pathname)
+  // 목록에서 들어오면 `?from=`에 보던 탭·검색어·페이지가 담긴 목록 주소가 있다.
+  const listReturnPath = readImpactStoriesListReturnPath(location.search)
+  const { data: detail, status, adjacent, refetch } = useImpactStoryDetail(storyId, listReturnPath)
 
   const handleBackToList = () => {
     if (window.history.length > 1) {
       window.history.back()
       return
     }
-    navigate(IMPACT_STORIES_PATH)
+    navigate(listReturnPath ?? IMPACT_STORIES_PATH)
   }
 
   const handleGoToList = () => {
-    navigate(IMPACT_STORIES_PATH)
+    navigate(listReturnPath ?? IMPACT_STORIES_PATH)
   }
 
   if (status !== 'ready' || !detail) {
@@ -226,7 +230,11 @@ export function ImpactStoryDetailPage() {
           )}
 
           <div className={styles.footerNav}>
-            <ImpactStoryAdjacentNav previous={adjacent.previous} next={adjacent.next} />
+            <ImpactStoryAdjacentNav
+              previous={adjacent.previous}
+              next={adjacent.next}
+              from={listReturnPath}
+            />
 
             <div className={styles.listAction}>
               <PFButton

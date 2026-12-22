@@ -15,7 +15,7 @@ export type EducationBusinessField = {
   /** 1-based 노출 순서 */
   sortOrder: number
   isActive: boolean
-  /** 고정 표시명 — 관리 화면에서 수정 불가 (API에도 displayName 없음) */
+  /** 사업분야명(displayName) — 수정 가능·필수(최대 100자). 구분은 이름이 아니라 id·fieldCode로 한다 */
   name: string
   description: string
   /** 비어 있으면 홈/관리 안내 placeholder 노출 */

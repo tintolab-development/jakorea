@@ -6,7 +6,12 @@
  */
 import assert from 'node:assert/strict'
 import { parseHomeHref, resolveHomeHref } from './href.ts'
-import { createPendingHomeMainView, mergePublicMainWithFallback } from './map-public-main.ts'
+import {
+  createPendingHomeMainView,
+  DESIGNED_PERFORMANCE_BOTTOM_TEXT,
+  mergePublicMainWithFallback,
+  splitPerformanceBottomText,
+} from './map-public-main.ts'
 import { isWithinDisplayPeriod } from './period.ts'
 import type { HomeMainFallback } from './view.ts'
 
@@ -82,8 +87,30 @@ assert.equal(emptyLists.heroes.length, 0)
 assert.equal(emptyLists.strips.length, 0)
 assert.equal(emptyLists.partnerRows.length, 0)
 assert.equal(emptyLists.socialLinks.length, 0)
+assert.equal(
+  emptyLists.socialLinks.some(link => link.href === fallback.socialLinks[0]!.href),
+  false,
+)
 assert.equal(emptyLists.programs.length, 0)
 assert.equal(emptyLists.popups.length, 0)
+
+const mappedSocial = mergePublicMainWithFallback(
+  {
+    socialLinks: [
+      {
+        channelCode: 'INSTAGRAM',
+        channelName: 'JA Korea 인스타그램',
+        externalUrl: 'https://www.instagram.com/jakorea_official/',
+        displayOrder: 1,
+      },
+    ],
+  },
+  fallback,
+)
+assert.equal(mappedSocial.source, 'remote')
+assert.equal(mappedSocial.socialLinks.length, 1)
+assert.equal(mappedSocial.socialLinks[0]?.href, 'https://www.instagram.com/jakorea_official/')
+assert.equal(mappedSocial.socialLinks[0]?.channelCode, 'INSTAGRAM')
 
 const pending = createPendingHomeMainView(fallback)
 assert.equal(pending.source, 'pending')
@@ -155,6 +182,33 @@ const escapedTitle = mergePublicMainWithFallback(
   fallback,
 )
 assert.deepEqual(escapedTitle.heroes[0]?.titleLines, ['첫줄', '둘째줄'])
+assert.equal(escapedTitle.heroes[0]?.eyebrow, '')
+assert.equal(escapedTitle.heroes[0]?.description, '')
+
+const heroCopies = mergePublicMainWithFallback(
+  {
+    heroes: [
+      { id: 3, displayOrder: 3, topText: ' ', mainTitle: '\\n', bottomText: '' },
+      { id: 1, displayOrder: 1, topText: '상단 A', mainTitle: '제목 A', bottomText: '하단 A', imageUrl: '/a.png', linkUrl: 'https://example.com/a' },
+      { id: 2, displayOrder: 2, topText: '상단 B', mainTitle: '', bottomText: '하단 B', imageUrl: '/b.png' },
+      { id: 4, displayOrder: 4, mainTitle: '제목 D', bottomText: '첫줄\n둘째줄' },
+      { id: 5, displayOrder: 5, topText: '상단 E', mainTitle: '제목 E' },
+    ],
+  },
+  fallback,
+).heroes
+assert.deepEqual(heroCopies.map(slide => [slide.id, slide.eyebrow, slide.titleLines, slide.description]), [
+  ['hero-1', '상단 A', ['제목 A'], '하단 A'],
+  ['hero-2', '상단 B', [], '하단 B'],
+  ['hero-3', '', [], ''],
+  ['hero-4', '', ['제목 D'], '첫줄\n둘째줄'],
+  ['hero-5', '상단 E', ['제목 E'], ''],
+])
+assert.equal(heroCopies[0]?.imageUrl, '/a.png')
+assert.equal(heroCopies[0]?.href, 'https://example.com/a')
+assert.equal(heroCopies[0]?.external, true)
+assert.equal(heroCopies[2]?.imageUrl, fallback.heroes[0]?.imageUrl)
+assert.deepEqual(mergePublicMainWithFallback(null, fallback).heroes, fallback.heroes)
 assert.equal(merged.heroes[0]?.href, '/about')
 assert.equal(merged.heroes[0]?.external, false)
 assert.equal(merged.educationTitle, '원격 교육 제목')
@@ -314,5 +368,29 @@ const missing = mergePublicMainWithFallback(null, fallback)
 assert.equal(missing.source, 'fallback')
 assert.equal(missing.youtubeUrl, fallback.youtubeUrl)
 assert.equal(missing.programs.length, 0)
+
+// 기존 디자인의 문구라도 원격 개행을 없애거나 고정 JSX로 치환하지 않는다.
+const fourLineBottom = '학생들이\n스스로 미래를 설계하도록\n전국 200여개 지역의\nJA 네트워크가 함께합니다'
+const splitEmphasisBottom = '학생들이 스스로\n미래를 설계하도록 전국 200여개 지역의 JA 네트워크가\n함께합니다'
+const customBottom = '새로운 문구\n두 번째 줄\n세 번째 줄\n네 번째 줄\n다섯 번째 줄'
+for (const bottomText of [DESIGNED_PERFORMANCE_BOTTOM_TEXT, fourLineBottom, splitEmphasisBottom, customBottom, DESIGNED_PERFORMANCE_BOTTOM_TEXT.replace('\n', ' ')]) {
+  const result = mergePublicMainWithFallback({ performance: { bottomText } }, fallback)
+  assert.equal(result.performanceBottomText, bottomText)
+  const parts = splitPerformanceBottomText(bottomText)
+  assert.equal(parts.map(part => part.text).join(''), bottomText)
+}
+assert.deepEqual(
+  splitPerformanceBottomText(fourLineBottom).filter(part => part.emphasized).map(part => part.text),
+  ['스스로 미래를 설계', 'JA 네트워크가 함께'],
+)
+assert.deepEqual(
+  splitPerformanceBottomText(splitEmphasisBottom).filter(part => part.emphasized).map(part => part.text),
+  ['스스로\n미래를 설계', 'JA 네트워크가\n함께'],
+)
+assert.deepEqual(splitPerformanceBottomText(customBottom), [{ text: customBottom, emphasized: false }])
+assert.equal(mergePublicMainWithFallback({ performance: { bottomText: '첫줄\\n둘째줄' } }, fallback).performanceBottomText, '첫줄\n둘째줄')
+assert.equal(mergePublicMainWithFallback({ performance: { bottomText: '첫줄\r\n둘째줄' } }, fallback).performanceBottomText, '첫줄\n둘째줄')
+assert.equal(mergePublicMainWithFallback({ performance: { bottomText: ' ' } }, fallback).performanceBottomText, fallback.performanceBottomText)
+assert.equal(mergePublicMainWithFallback(null, fallback).performanceBottomText, fallback.performanceBottomText)
 
 console.log('map-public-main.selfcheck: ok')

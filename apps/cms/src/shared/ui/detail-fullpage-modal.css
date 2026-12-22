@@ -685,3 +685,40 @@
   .filter-table-layout__divider {
   display: none;
 }
+
+/*
+ * 본문 목록 표 fill (`detail-fullpage-table-fill.ts`) — CMS 목록 화면(widgets/layout/layout.css)과 같은 모양.
+ * 행 아래 빈 공간이 생기므로 마지막 행 아래 선을 다시 그리고,
+ * 0건이면 안내 행이 표 박스 전체를 채워 안내가 가운데에 온다(안내 행 아래 선 없음).
+ */
+.detail-fullpage-modal .ant-table-container[data-detail-table-fill] .ant-table-tbody > tr:last-child > td {
+  border-bottom: 1px solid var(--table-line, #e0e0e0) !important;
+}
+
+.detail-fullpage-modal .ant-table-container[data-detail-table-fill]:has(.ant-table-placeholder) {
+  display: flex;
+  flex-direction: column;
+}
+
+.detail-fullpage-modal
+  .ant-table-container[data-detail-table-fill]:has(.ant-table-placeholder)
+  > :is(.ant-table-content, .ant-table-body) {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.detail-fullpage-modal
+  .ant-table-container[data-detail-table-fill]:has(.ant-table-placeholder)
+  > :is(.ant-table-content, .ant-table-body)
+  > table {
+  flex: 1 0 auto;
+}
+
+.detail-fullpage-modal
+  .ant-table-container[data-detail-table-fill]
+  .ant-table-tbody
+  > tr.ant-table-placeholder
+  > td {
+  border-bottom: none !important;
+}

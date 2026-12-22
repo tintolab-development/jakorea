@@ -30,4 +30,15 @@ export interface CareerPostingAdminDetail {
   updatedAt?: string;
   buttonLabel?: string | null;
   linkUrl?: string | null;
+  /** Optional local wall-clock time in Asia/Seoul; null denotes an unspecified legacy time. */
+  publishedTime?: string | null;
+  /** Optional local wall-clock time in Asia/Seoul; null denotes an unspecified legacy time. */
+  recruitStartTime?: string | null;
+  /** Optional local wall-clock time in Asia/Seoul; null denotes an unspecified legacy time. */
+  recruitEndTime?: string | null;
+  /**
+     * Public detail view count; same value as CareerPostingAdminItem.viewCount. 0 right after create.
+     * @minimum 0
+     */
+  viewCount?: number;
 }

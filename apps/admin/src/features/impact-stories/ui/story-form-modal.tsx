@@ -2,7 +2,7 @@
  * 임팩트 스토리 등록·수정 모달
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import dayjs, { type Dayjs } from 'dayjs'
 import { AdminFieldFrame } from '@jakorea/admin-ui'
 import { DetailInfoForm } from '@jakorea/form-template-runtime'
@@ -16,6 +16,7 @@ import { DEFAULT_AUTHOR } from '@/features/impact-stories/api/store'
 import { shouldUseImpactStoriesRemoteApi } from '@/features/impact-stories/api/capabilities'
 import { useStoryWysiwygEditor } from '@/features/impact-stories/hooks/use-story-wysiwyg-editor'
 import { IMPACT_STORY_PIN_MAX } from '@/features/impact-stories/lib/pin-limits'
+import { canEnableNewStoryPin } from '@/features/impact-stories/lib/pinned-count-query'
 import {
   getRemoteRichTextBodyError,
   isEmptyAdminHtml,
@@ -68,6 +69,11 @@ function readFileAsDataUrl(file: File): Promise<string> {
   })
 }
 
+/** 새로 고른 파일은 File 크기, 이미 올라간 첨부는 서버 sizeBytes */
+function attachmentsTotalBytes(list: readonly ImpactStoryAttachment[]): number {
+  return sumAttachmentBytes(list.map(att => ({ size: att.file?.size ?? att.sizeBytes ?? 0 })))
+}
+
 function mimeFromFile(file: File): ImpactStoryAttachment['mime'] {
   return generalAttachmentMimeFromFile(file)
 }
@@ -79,8 +85,8 @@ type Props = {
   mode: 'create' | 'edit'
   initial?: ImpactStory | null
   categories: ImpactStoryCategory[]
-  /** 현재 고정 건수 (본인 제외). 핀 상한 검증용 */
-  pinnedCountExcludingSelf?: number
+  /** 현재 고정 건수 (본인 제외). null이면 조회 실패·로딩 — 신규 고정 불가 */
+  pinnedCountExcludingSelf?: number | null
   confirmLoading?: boolean
   deleteLoading?: boolean
   onCancel: () => void
@@ -93,7 +99,7 @@ export function StoryFormModal({
   mode,
   initial,
   categories,
-  pinnedCountExcludingSelf = 0,
+  pinnedCountExcludingSelf = null,
   confirmLoading,
   deleteLoading,
   onCancel,
@@ -103,11 +109,14 @@ export function StoryFormModal({
   const { showAlert } = useCmsAlert()
   const [publishedAt, setPublishedAt] = useState<Dayjs | null>(null)
   const [categoryId, setCategoryId] = useState('')
-  const [isPublic, setIsPublic] = useState(true)
-  const [isPinned, setIsPinned] = useState(false)
+  // 등록 시 라디오는 기본 비선택 — 사용자가 직접 고른다 (null: 제어 상태로 두되 어느 라디오도 선택하지 않음)
+  const [isPublic, setIsPublic] = useState<boolean | null>(null)
+  const [isPinned, setIsPinned] = useState<boolean | null>(null)
   const [title, setTitle] = useState('')
   const [thumbnail, setThumbnail] = useState<ImpactStoryAttachment | null>(null)
   const [attachments, setAttachments] = useState<ImpactStoryAttachment[]>([])
+  /** 읽는 중(목록에 아직 안 들어간) 파일 — 연달아 추가할 때도 총 용량·개수에 포함 */
+  const pendingAttachmentRef = useRef({ count: 0, bytes: 0 })
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
 
   const initialMarkdown = useMemo(() => {
@@ -159,8 +168,8 @@ export function StoryFormModal({
     } else {
       setPublishedAt(null)
       setCategoryId('')
-      setIsPublic(true)
-      setIsPinned(false)
+      setIsPublic(null)
+      setIsPinned(null)
       setTitle('')
       setThumbnail(null)
       setAttachments([])
@@ -217,22 +226,31 @@ export function StoryFormModal({
   const handleFilesChange = useCallback(
     async (files: File[]) => {
       if (files.length === 0) return
+      const pending = pendingAttachmentRef.current
       const error = validateGeneralAttachmentBatch({
         incoming: files,
-        existingCount: attachments.length,
-        existingBytes: sumAttachmentBytes(attachments.map(att => att.file ?? { size: 0 })),
+        existingCount: attachments.length + pending.count,
+        existingBytes: attachmentsTotalBytes(attachments) + pending.bytes,
       })
       if (error) {
         showAlert({ title: '안내', content: error })
         return
       }
-      const accepted: ImpactStoryAttachment[] = []
-      for (let i = 0; i < files.length; i++) {
-        const next = await readAcceptedFile(files[i]!, `new-${Date.now()}-${i}`)
-        if (next) accepted.push(next)
-      }
-      if (accepted.length > 0) {
-        setAttachments(prev => [...prev, ...accepted])
+      const incomingBytes = sumAttachmentBytes(files)
+      pending.count += files.length
+      pending.bytes += incomingBytes
+      try {
+        const accepted: ImpactStoryAttachment[] = []
+        for (let i = 0; i < files.length; i++) {
+          const next = await readAcceptedFile(files[i]!, `new-${Date.now()}-${i}`)
+          if (next) accepted.push(next)
+        }
+        if (accepted.length > 0) {
+          setAttachments(prev => [...prev, ...accepted])
+        }
+      } finally {
+        pending.count -= files.length
+        pending.bytes -= incomingBytes
       }
     },
     [attachments, readAcceptedFile, showAlert]
@@ -243,7 +261,7 @@ export function StoryFormModal({
   }, [])
 
   const handleSubmit = useCallback(() => {
-    if (!publishedAt || !publishedAt.isValid()) {
+    if (!publishedAt || !publishedAt.isValid() || isPublic === null || isPinned === null) {
       showAlert(REQUIRED_FIELDS_INCOMPLETE_ALERT)
       return
     }
@@ -274,12 +292,23 @@ export function StoryFormModal({
       showAlert({ title: '입력 확인', content: bodyError })
       return
     }
-    if (isPinned && pinnedCountExcludingSelf >= IMPACT_STORY_PIN_MAX) {
-      showAlert({
-        title: '상단 고정 제한',
-        content: `상단 고정 게시글은 최대 ${IMPACT_STORY_PIN_MAX}개까지 설정 가능합니다.`,
-      })
-      return
+    const wasPinned = mode === 'edit' && Boolean(initial?.isPinned)
+    const pinningNewly = isPinned && !wasPinned
+    if (pinningNewly) {
+      if (pinnedCountExcludingSelf === null) {
+        showAlert({
+          title: '상단 고정 확인 불가',
+          content: '고정 게시글 수를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+        })
+        return
+      }
+      if (pinnedCountExcludingSelf >= IMPACT_STORY_PIN_MAX) {
+        showAlert({
+          title: '상단 고정 제한',
+          content: `상단 고정 게시글은 최대 ${IMPACT_STORY_PIN_MAX}개까지 설정 가능합니다.`,
+        })
+        return
+      }
     }
     onSubmit({
       categoryId,
@@ -310,6 +339,8 @@ export function StoryFormModal({
 
   const titleText = mode === 'edit' ? '게시글 수정' : '게시글 등록'
   const submitLabel = mode === 'edit' ? '저장' : '등록'
+  const wasPinned = mode === 'edit' && Boolean(initial?.isPinned)
+  const pinEnableBlocked = !wasPinned && !canEnableNewStoryPin(pinnedCountExcludingSelf)
 
   return (
     <>
@@ -390,7 +421,7 @@ export function StoryFormModal({
                 <AdminFieldFrame size="medium" label="공개 여부" required>
                   <CmsRadioGroup
                     size="medium"
-                    value={isPublic ? 'public' : 'private'}
+                    value={isPublic === null ? null : isPublic ? 'public' : 'private'}
                     onChange={e => setIsPublic(e.target.value === 'public')}
                   >
                     <CmsRadio size="medium" value="public">
@@ -406,13 +437,13 @@ export function StoryFormModal({
                 <AdminFieldFrame size="medium" label="상단 고정" required>
                   <CmsRadioGroup
                     size="medium"
-                    value={isPinned ? 'on' : 'off'}
+                    value={isPinned === null ? null : isPinned ? 'on' : 'off'}
                     onChange={e => setIsPinned(e.target.value === 'on')}
                   >
                     <CmsRadio size="medium" value="off">
                       고정 안 함
                     </CmsRadio>
-                    <CmsRadio size="medium" value="on">
+                    <CmsRadio size="medium" value="on" disabled={!wasPinned && pinEnableBlocked}>
                       고정
                     </CmsRadio>
                   </CmsRadioGroup>
@@ -491,7 +522,7 @@ export function StoryFormModal({
                     accept={ATTACHMENT_ACCEPT.general}
                     buttonLabel="파일 추가"
                     fileNames={fileNames}
-                    currentTotalBytes={sumAttachmentBytes(attachments.map(att => att.file ?? { size: 0 }))}
+                    currentTotalBytes={attachmentsTotalBytes(attachments)}
                     maxTotalBytes={ATTACHMENT_MULTI_TOTAL_MAX_BYTES}
                     guideLines={ATTACH_GUIDE}
                     onFilesChange={files => {

@@ -1,4 +1,8 @@
-import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
+import { useEffect, useMemo, useRef, useState, useCallback, useSyncExternalStore } from 'react'
+import {
+  getRecruitTypedInterviewBridgeGeneration,
+  subscribeRecruitTypedInterviewBridge,
+} from '@/features/program/shared/lib/recruit-typed-interview-record-bridge'
 import type { Dayjs } from 'dayjs'
 import dayjs from 'dayjs'
 import type { VolunteerInterviewScheduleEditSeed } from '@/features/program/shared/lib/volunteer-interview-schedule-edit-seed'
@@ -657,7 +661,15 @@ function VolunteerInterviewScheduleTemplateUi({
   formInterviewPeriod?: [Dayjs, Dayjs] | null
   protectedInterviewSlots?: readonly InterviewProtectedSlot[]
 }) {
-  const blockScope = `${overlayStore}|${overlayNamespace ?? ''}`
+  // 초안 복원으로 브리지 레코드가 통째로 바뀌면 저장된 예외 일정 블록을 다시 읽는다.
+  const bridgeGeneration = useSyncExternalStore(
+    subscribeRecruitTypedInterviewBridge,
+    getRecruitTypedInterviewBridgeGeneration,
+    getRecruitTypedInterviewBridgeGeneration
+  )
+  const blockScope = `${overlayStore}|${overlayNamespace ?? ''}${
+    overlayStore === 'recruit' ? `|g${bridgeGeneration}` : ''
+  }`
   const readSavedBlockKeys = () =>
     listVolunteerInterviewExceptionBlockIds(
       readVolunteerInterviewLiveRecord(overlayStore),

@@ -12,6 +12,7 @@ import {
   inlineReadOnlyTabIndex,
   type InlineReadOnlyLook,
 } from './inline-readonly'
+import { resolveMaxLengthCount } from './max-length-count'
 
 /** 로그인 등 CMS와 동일한 52px 인풋을 위해 `xlarge`를 허용한다. 32px는 `compact`. */
 export type CmsInputSize = CmsControlSize | 'xlarge' | 'compact'
@@ -43,6 +44,7 @@ export const CmsInput = forwardRef<InputRef, CmsInputProps>(
         className={[className, inlineCn].filter(Boolean).join(' ') || undefined}
         tabIndex={inlineReadOnlyTabIndex(rest.readOnly, inlineReadOnly, tabIndex)}
         {...rest}
+        count={resolveMaxLengthCount(rest.maxLength, rest.count)}
       />
     )
   }

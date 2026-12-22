@@ -1,8 +1,4 @@
 import { useCallback, useRef } from 'react'
-import {
-  IDENTITY_MODULE_IDLE_DESCRIPTION,
-  IDENTITY_MODULE_IDLE_TITLE,
-} from '@jakorea/domain/shared/identity-module-copy'
 import type { UseSignUpReturn } from '@/features/auth/sign-up'
 import { useGuardianBridgeVerification } from '@/features/auth/identity-verification'
 import { PFButton, PFText } from '@/shared/ui'
@@ -51,20 +47,11 @@ export function GuardianIdentityStep({ signUp }: GuardianIdentityStepProps) {
           </PFButton>
         }
       >
-        <div className={styles.stepContent}>
-          <div className={styles.identityModule}>
-            <PFText as="p" typo="bd-sm-rg" color="neutral-warm-500">
-              {IDENTITY_MODULE_IDLE_TITLE}
-              <br />
-              {IDENTITY_MODULE_IDLE_DESCRIPTION}
-            </PFText>
-            {(errorMessage || guardian.identity.errorMessage) ? (
-              <PFText as="p" typo="bd-sm-md" color="error" className={styles.stepMessage}>
-                {errorMessage ?? guardian.identity.errorMessage}
-              </PFText>
-            ) : null}
-          </div>
-        </div>
+        {(errorMessage || guardian.identity.errorMessage) ? (
+          <PFText as="p" typo="bd-sm-md" color="error" className={styles.stepMessage}>
+            {errorMessage ?? guardian.identity.errorMessage}
+          </PFText>
+        ) : null}
       </SignUpStepLayout>
     </SignUpLayout>
   )

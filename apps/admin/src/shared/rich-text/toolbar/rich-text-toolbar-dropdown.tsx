@@ -1,8 +1,8 @@
 import { RtChevronDownIcon } from '@jakorea/rich-text/icons'
-import type { EmojiItem } from '@jakorea/rich-text'
-import { filterEmojis, getEmojiQuickPickItems } from '@jakorea/rich-text'
+import type { EmojiCatalogItem } from '@jakorea/rich-text'
+import { EMOJI_PICKER_COPY, useEmojiPicker } from '@jakorea/rich-text/react'
 import { Dropdown, Input, type MenuProps } from 'antd'
-import { useMemo, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 export type ToolbarDropdownProps = {
   label: ReactNode
@@ -71,6 +71,7 @@ export function ToolbarDropdown({
         disabled={disabled}
         open={open}
         onOpenChange={onOpenChange}
+        destroyOnHidden
         getPopupContainer={() => document.body}
         popupRender={() => (
           <div
@@ -166,39 +167,127 @@ export function EmojiPickerGrid({
   onPick,
 }: {
   disabled?: boolean
-  onPick: (name: string) => void
+  onPick: (item: EmojiCatalogItem) => void
 }) {
-  const [query, setQuery] = useState('')
-  const quickPick = useMemo(() => getEmojiQuickPickItems(), [])
-  const filtered = useMemo(() => filterEmojis(query, 64), [query])
-  const items = query.trim() ? filtered : quickPick.length > 0 ? quickPick : filtered
+  const {
+    status,
+    reload,
+    query,
+    setQuery,
+    searching,
+    results,
+    sections,
+    currentKey,
+    setScrollContainer,
+    registerSection,
+    scrollToSection,
+    handleScroll,
+    remember,
+  } = useEmojiPicker()
+
+  const renderCell = (item: EmojiCatalogItem, keyPrefix: string) => (
+    <button
+      key={`${keyPrefix}-${item.unicode}`}
+      type="button"
+      className="rich-text-toolbar__emoji-cell"
+      title={item.label}
+      aria-label={item.label}
+      disabled={disabled}
+      role="option"
+      aria-selected={false}
+      onMouseDown={event => event.preventDefault()}
+      onClick={() => {
+        remember(item)
+        onPick(item)
+      }}
+    >
+      {item.unicode}
+    </button>
+  )
 
   return (
     <div className="rich-text-toolbar__emoji-picker">
       <Input
         size="small"
-        placeholder="이모지 검색"
+        placeholder={EMOJI_PICKER_COPY.searchPlaceholder}
         value={query}
         disabled={disabled}
         allowClear
         onChange={event => setQuery(event.target.value)}
         onMouseDown={event => event.stopPropagation()}
       />
-      <div className="rich-text-toolbar__emoji-grid" role="listbox" aria-label="이모지">
-        {items.map((emoji: EmojiItem) => (
-          <button
-            key={emoji.name}
-            type="button"
-            className="rich-text-toolbar__emoji-cell"
-            title={emoji.name}
-            disabled={disabled}
-            role="option"
-            onMouseDown={event => event.preventDefault()}
-            onClick={() => onPick(emoji.name)}
-          >
-            {emoji.emoji ?? `:${emoji.name}:`}
-          </button>
-        ))}
+      {status === 'ready' && !searching ? (
+        <div className="rich-text-toolbar__emoji-tabs" role="tablist" aria-label="이모지 분류">
+          {sections.map(section => (
+            <button
+              key={section.key}
+              type="button"
+              role="tab"
+              aria-selected={section.key === currentKey}
+              aria-label={section.label}
+              title={section.label}
+              className={[
+                'rich-text-toolbar__emoji-tab',
+                section.key === currentKey ? 'rich-text-toolbar__emoji-tab--active' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              onMouseDown={event => event.preventDefault()}
+              onClick={() => scrollToSection(section.key)}
+            >
+              {section.icon}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <div
+        ref={setScrollContainer}
+        className="rich-text-toolbar__emoji-scroll"
+        onScroll={searching ? undefined : handleScroll}
+      >
+        {status === 'loading' ? (
+          <p className="rich-text-toolbar__emoji-message">{EMOJI_PICKER_COPY.loading}</p>
+        ) : null}
+        {status === 'error' ? (
+          <div className="rich-text-toolbar__emoji-message">
+            <p>{EMOJI_PICKER_COPY.error}</p>
+            <button
+              type="button"
+              className="rich-text-toolbar__emoji-retry"
+              onMouseDown={event => event.preventDefault()}
+              onClick={reload}
+            >
+              {EMOJI_PICKER_COPY.retry}
+            </button>
+          </div>
+        ) : null}
+        {status === 'ready' && searching ? (
+          results.length > 0 ? (
+            <div
+              className="rich-text-toolbar__emoji-grid"
+              role="listbox"
+              aria-label={EMOJI_PICKER_COPY.searchResultLabel}
+            >
+              {results.map(item => renderCell(item, 'search'))}
+            </div>
+          ) : (
+            <p className="rich-text-toolbar__emoji-message">{EMOJI_PICKER_COPY.noResult}</p>
+          )
+        ) : null}
+        {status === 'ready' && !searching
+          ? sections.map(section => (
+              <section
+                key={section.key}
+                ref={registerSection(section.key)}
+                className="rich-text-toolbar__emoji-section"
+              >
+                <h4 className="rich-text-toolbar__emoji-section-title">{section.label}</h4>
+                <div className="rich-text-toolbar__emoji-grid" role="listbox" aria-label={section.label}>
+                  {section.items.map(item => renderCell(item, section.key))}
+                </div>
+              </section>
+            ))
+          : null}
       </div>
     </div>
   )

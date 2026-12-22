@@ -9,7 +9,7 @@ import type { AdminMemberConsentSummaryFilledDocumentUnavailableReason } from '.
 import type { AdminMemberConsentSummaryStatus } from './adminMemberConsentSummaryStatus';
 
 /**
- * 관리자 회원 상세 현재 동의 상태. consentType~withdrawBlockedReason은 포털 MemberPortalConsentSummary와 같은 값이다.
+ * 관리자 회원 상세 현재 동의 상태. consentType~signupFilledDocumentAvailable은 포털 MemberPortalConsentSummary와 같은 값이다.
  * currentConsentRecordId 이후 필드는 관리자 전용이며, 이 유형의 현재 상태를 결정한 기록 하나만 기준으로 한다(이전 기록의 작성본으로 대체하지 않는다).
  * 대표 기록 선택: 현재 상태가 전자서명 문서(documentId)로 정해졌으면 그 문서의 포털 전자서명 동의 기록(source_flow=PORTAL_E_SIGNATURE_{documentId})을,
  * 동의 기록으로 정해졌으면 그 기록을 쓴다. 동의 기록은 유형별 updated_at DESC, id DESC, 초상권은 포털 동의 요약과 같은 증빙 순서로 하나를 고른다.
@@ -26,7 +26,7 @@ export interface AdminMemberConsentSummary {
      * 현재 동의 상태. 화면 문구는 이 값으로 정한다.
      * - NOT_APPLICABLE: 회원 유형상 해당 없음
      * - NOT_AGREED: 동의한 적 없음(동의 기록 없음 포함)
-     * - AGREED: 동의(전자서명이 필요 없는 유형)
+     * - AGREED: 동의(전자서명이 필요 없는 유형, 또는 CMS 회원 상세 수정에서 관리자가 작성·저장한 초상권·지급조서·교육진행자 서약서·행정정보 공동이용 동의서. 이 경우 signed=false)
      * - SIGNED: 전자서명 동의
      * - CONSENTED: 보호자 동의 완료(GUARDIAN_CONSENT 원천 값)
      * - EXPIRED: 동의 유효기간 만료. 재동의 필요
@@ -60,6 +60,8 @@ export interface AdminMemberConsentSummary {
   listed?: boolean | null;
   withdrawBlocked?: boolean;
   withdrawBlockedReason?: string | null;
+  /** MemberPortalConsentSummary.signupFilledDocumentAvailable과 동일합니다. true이고 filledDocumentAvailable=true이며 filledDocumentRevealEndpoint가 있을 때 회원가입 초상권 작성본을 기존 관리자 사유·권한 검사를 거쳐 조회할 수 있습니다. */
+  signupFilledDocumentAvailable?: boolean | null;
   /** 이 유형의 현재 상태를 결정한 동의 기록 id(consent-records의 consentRecordId). 대응하는 동의 기록이 없으면 null. */
   currentConsentRecordId?: number | null;
   /** currentConsentRecordId 기록의 작성본을 지금 열 수 있으면 true. true이면 filled-document 조회가 성공하는 조건과 같다. */
@@ -76,7 +78,7 @@ export interface AdminMemberConsentSummary {
   signedDocumentRevealEndpoint?: string | null;
   /** 철회 일시. status=WITHDRAWN일 때만 값이 있고, 그 외 상태는 null이다. 현재 상태를 결정한 기록(동의 기록 또는 전자서명 문서)의 철회 시각이다. */
   withdrawnAt?: string | null;
-  /** signedDocumentId 문서의 서명이 들어간 전체 PDF(제출 당시 본문·입력 내용·서명 이미지)를 지금 열 수 있으면 true.                 실제 PDF 파일이 생성·검사 완료되어 있어야 true이며, true이면 signedPdfViewEndpoint 열람이 성공하는 조건과 같다.                 성범죄경력 동의서는 항상 false(업로드 원본이 동의서이므로 originalAvailable을 본다).                 「동의서 보기」 노출 기준: signedPdfAvailable 또는 originalAvailable이 true일 때. 둘 다 true이면 서명 PDF를 먼저 연다. */
+  /** signedDocumentId 문서의 서명이 들어간 전체 PDF(제출 당시 본문·입력 내용·서명 이미지)를 지금 열 수 있으면 true.                 실제 PDF 파일이 생성·검사 완료되어 있어야 true이며, true이면 signedPdfViewEndpoint 열람이 성공하는 조건과 같다.                 성범죄경력 동의서는 항상 false(업로드 원본이 동의서이므로 originalAvailable을 본다).                 「동의서 보기」는 signedPdfAvailable 또는 originalAvailable이 true일 때 허용하며 둘 다 true이면 서명 PDF를 먼저 연다. 회원가입 초상권 작성본은 signupFilledDocumentAvailable과 filledDocumentAvailable이 true이고 조회 주소가 있을 때만 별도 열람한다. */
   signedPdfAvailable?: boolean;
   /** signedPdfAvailable=true일 때만 값이 있다. POST, 본문 reason 필수, 파일 암호 없이 PDF 바이트(inline)를 반환한다. */
   signedPdfViewEndpoint?: string | null;

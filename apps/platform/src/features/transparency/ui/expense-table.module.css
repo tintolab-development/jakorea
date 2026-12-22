@@ -225,29 +225,45 @@
   font-weight: 600;
 }
 
+/*
+ * PC — 시안 11001-159210 지출 표 (폭 1440 기준)
+ * - 머리글(높이 78, 모서리 24, 좌우 48) 아래 8px 띄움
+ * - 목록은 좌우 16 안쪽, 그룹은 상하좌우 32 여백 → 글자 기준 좌우 끝은 48
+ * - 항목 사이 줄: 세로 구분선(구분 칸 오른쪽)부터 금액 끝(오른쪽 48 안)까지
+ * - 그룹 구분 줄·지출총계 배경: 좌우 16 안쪽까지
+ * - 세로 구분선: 그룹 위아래 여백 32에는 닿지 않음
+ * 표 칸에는 안쪽 길이의 테두리를 줄 수 없어 줄·배경을 background 레이어로 그린다.
+ */
 @media (--bp-pc-up) {
   .table {
+    --expense-line: var(--color-border-default);
+    --expense-list-inset: var(--spacing-16);
+    --expense-edge: var(--spacing-48);
+    --expense-group-pad: var(--spacing-32);
+    --expense-head-gap: var(--spacing-8);
+
     table-layout: fixed;
   }
 
+  /* 1440 기준 422(16+32+구분 374) / 나머지(영역) / 100(비율) / 448(금액 400+32+16) */
   .colCategory {
-    width: 18%;
-    min-width: 18%;
+    width: 29.31%;
+    min-width: 0;
   }
 
   .colArea {
-    width: 42%;
-    min-width: 42%;
+    width: auto;
+    min-width: 0;
   }
 
   .colRatio {
-    width: 20%;
-    min-width: 20%;
+    width: 6.94%;
+    min-width: 0;
   }
 
   .colAmount {
-    width: 20%;
-    min-width: 20%;
+    width: 31.11%;
+    min-width: 0;
   }
 
   .pcOnly {
@@ -267,23 +283,37 @@
     display: none;
   }
 
-  .groupCell {
-    display: table-cell;
+  .headCell {
+    padding: var(--spacing-24) 0;
   }
 
   .headArea,
-  .headMetrics,
   .areaCell {
     text-align: center;
     border-radius: 0;
   }
 
+  /* 비율 칸은 머리글·값·소계 모두 가운데 정렬. 좁은 PC에서 칸보다 긴 값은 양옆으로 넘쳐 보이게 둔다 */
+  .ratioCell,
+  .subtotalCell.ratioCell {
+    overflow: visible;
+    text-align: center;
+  }
+
+  /* 금액 머리글도 값과 같이 오른쪽 정렬 */
+  .headMetrics {
+    text-align: right;
+    border-radius: 0;
+  }
+
   .headCell:first-child {
-    border-radius: 40px 0 0 40px;
+    padding-left: var(--expense-edge);
+    border-radius: var(--radius-24) 0 0 var(--radius-24);
   }
 
   .headCell:last-child {
-    border-radius: 0 40px 40px 0;
+    padding-right: var(--expense-edge);
+    border-radius: 0 var(--radius-24) var(--radius-24) 0;
   }
 
   .amountValue {
@@ -293,14 +323,103 @@
     font-weight: inherit;
   }
 
+  /* 항목 행: 상하 32, 아래 줄(세로 구분선 ~ 금액 끝) */
   .cell {
+    min-height: 0;
+    padding-block: var(--spacing-32);
+    padding-inline: 0;
+    border-top: none;
+    border-bottom: none;
+    background: linear-gradient(var(--expense-line), var(--expense-line)) left bottom / 100% 1px
+      no-repeat;
     white-space: nowrap;
   }
 
-  /* 시안: 지출총계 행 primary/700 */
+  .cell.amountCell {
+    padding-right: var(--expense-edge);
+    background-size: calc(100% - var(--expense-edge)) 1px;
+  }
+
+  /* 기본 규칙의 그룹 시작 윗줄은 시안에 없다 (그룹 구분은 앞 그룹 아래 줄 하나) */
+  .groupStartRow .cell,
+  .groupStartRow .groupCell {
+    border-top: none;
+  }
+
+  /* 그룹 첫 행: 그룹 위 여백 32 추가, 첫 그룹은 머리글 아래 8 추가 */
+  .groupFirstRow .cell {
+    padding-top: calc(var(--expense-group-pad) + var(--spacing-32));
+  }
+
+  .groupFirstRow:not(.groupStartRow) .cell {
+    padding-top: calc(var(--expense-head-gap) + var(--expense-group-pad) + var(--spacing-32));
+  }
+
+  /* 구분 칸: 왼쪽 48 안에서 가운데, 오른쪽 세로 구분선 + 그룹 아래 줄(왼쪽 16 안부터) */
+  .groupCell {
+    display: table-cell;
+    padding: 0 0 0 var(--expense-edge);
+    border-top: none;
+    border-right: none;
+    background:
+      linear-gradient(var(--expense-line), var(--expense-line)) right 0 top var(--expense-group-pad) /
+        1px calc(100% - var(--expense-group-pad) * 2) no-repeat,
+      linear-gradient(var(--expense-line), var(--expense-line)) right bottom /
+        calc(100% - var(--expense-list-inset)) 1px no-repeat;
+  }
+
+  .groupFirstRow:not(.groupStartRow) .groupCell {
+    background-position:
+      right 0 top calc(var(--expense-head-gap) + var(--expense-group-pad)),
+      right bottom;
+    background-size:
+      1px calc(100% - var(--expense-head-gap) - var(--expense-group-pad) * 2),
+      calc(100% - var(--expense-list-inset)) 1px;
+  }
+
+  /* 소계 행: 자기 줄 없음, 아래 그룹 여백 32 뒤 그룹 구분 줄(오른쪽 16 안까지) */
+  .groupLastRow .cell,
+  .groupLastRow .subtotalCell {
+    padding-bottom: calc(var(--spacing-32) + var(--expense-group-pad));
+    border-bottom: none;
+  }
+
+  .groupLastRow .cell.amountCell {
+    background-size: calc(100% - var(--expense-list-inset)) 1px;
+  }
+
+  /* 지출총계 행: 배경·아래 줄 모두 좌우 16 안쪽, 글자 24 primary/700 */
   .totalRow .cell {
-    background: var(--color-neutral-cool-80);
+    padding-block: var(--spacing-32);
+    border-bottom: none;
+    background:
+      linear-gradient(var(--expense-line), var(--expense-line)) left bottom / 100% 1px no-repeat,
+      linear-gradient(var(--color-neutral-cool-80), var(--color-neutral-cool-80)) left top /
+        100% 100% no-repeat;
     color: var(--color-primary-700);
+    font-size: 24px;
+    letter-spacing: -0.24px;
+  }
+
+  .totalRow .totalLabel {
+    padding-left: var(--expense-edge);
+    border-right: none;
+    background-position:
+      right bottom,
+      right top;
+    background-size:
+      calc(100% - var(--expense-list-inset)) 1px,
+      calc(100% - var(--expense-list-inset)) 100%;
+  }
+
+  .totalRow .cell.amountCell {
+    padding-right: var(--expense-edge);
+    background-position:
+      left bottom,
+      left top;
+    background-size:
+      calc(100% - var(--expense-list-inset)) 1px,
+      calc(100% - var(--expense-list-inset)) 100%;
   }
 
   .totalRow .amountValue {

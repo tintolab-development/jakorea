@@ -118,7 +118,7 @@ export function omitOptionalDisagreedPreRegisterTerms<
 }
 
 export type AdminAccountCreateConsentFields = PreRegisterRadioConsentFields & {
-  consentMfaSetup: PreRegisterConsentValue
+  consentMfaSetup: PreRegisterConsentFieldValue
 }
 
 /**

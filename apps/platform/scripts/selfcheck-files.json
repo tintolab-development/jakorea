@@ -22,8 +22,12 @@
   "src/features/program/lib/apply-form-paragraph-ids.selfcheck.ts",
   "src/features/program/api/list-query.selfcheck.ts",
   "src/features/introduction/lib/introduction-scroll-phase.selfcheck.ts",
+  "src/features/introduction/lib/achievement-data.selfcheck.ts",
   "src/features/textbook/lib/build-directory-rows.selfcheck.ts",
+  "src/features/textbook/api/mappers.selfcheck.ts",
   "src/features/textbook/lib/list-query.selfcheck.ts",
+  "src/features/textbook/api/parse-public-education-overview.selfcheck.ts",
+  "src/features/textbook/lib/target-name-catalog.selfcheck.ts",
   "src/features/textbook/lib/list-thumbnail.selfcheck.ts",
   "src/features/auth/sign-up/lib/agreement/agreement.logic.selfcheck.ts",
   "src/features/auth/sign-up/lib/profile/profile.logic.selfcheck.ts",
@@ -56,6 +60,7 @@
   "src/features/directions/api/mappers.selfcheck.ts",
   "src/features/people/api/mappers.selfcheck.ts",
   "src/features/introduction/api/mappers.selfcheck.ts",
+  "src/features/introduction/lib/footer-related-sites.selfcheck.ts",
   "src/features/analytics/lib/route-metrics.selfcheck.ts",
   "src/features/program/ui/apply-institution-basic-info/profile-defaults.selfcheck.ts",
   "src/features/mypage/education/applications/lib/student-roster-upload-policy.selfcheck.ts",
@@ -91,5 +96,9 @@
   "src/features/mypage/education/settlements/lib/gemini-settlement-status.selfcheck.ts",
   "src/features/mypage/education/applications/lib/ujat-volunteer-application-content-from-answers.selfcheck.ts",
   "src/features/mypage/education/notices/lib/format.selfcheck.ts",
-  "src/features/mypage/education/applications/lib/volunteer-application-extras-from-answers.selfcheck.ts"
+  "src/features/mypage/education/applications/lib/volunteer-application-extras-from-answers.selfcheck.ts",
+  "src/features/talent-donation/lib/talent-apply-input-rules.selfcheck.ts",
+  "src/features/talent-donation/lib/talent-attachment-fields.selfcheck.ts",
+  "src/features/auth/password-expired/notice.selfcheck.ts",
+  "src/shared/lib/public-post-adjacent.selfcheck.ts"
 ]

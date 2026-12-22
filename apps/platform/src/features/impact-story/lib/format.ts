@@ -1,23 +1,22 @@
-/** 목록 메타용 — 예: 2026년 8월 15일 */
+import { toSeoulDisplayParts } from '../../../shared/lib/format-display-date.ts'
+
+/** 목록 메타용 — 예: 2026년 8월 15일 (브라우저 시간대와 관계없이 서울 날짜) */
 export function formatPublishedAtLabel(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  const y = date.getFullYear()
-  const m = date.getMonth() + 1
-  const d = date.getDate()
-  return `${y}년 ${m}월 ${d}일`
+  const parts = toSeoulDisplayParts(iso)
+  if (!parts) return ''
+  return `${parts.year}년 ${parts.month}월 ${parts.day}일`
 }
 
-/** 상세 메타용 — 예: 2026년 8월 15일 오전 12:00 */
+/** 상세 메타용 — 예: 2026년 8월 15일 오전 12:00 (서울 시각) */
 export function formatPublishedAtDetailLabel(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return '-'
+  const parts = toSeoulDisplayParts(iso)
+  if (!parts) return '-'
 
-  const y = date.getFullYear()
-  const m = date.getMonth() + 1
-  const d = date.getDate()
-  const hours24 = date.getHours()
-  const minutes = String(date.getMinutes()).padStart(2, '0')
+  const y = parts.year
+  const m = parts.month
+  const d = parts.day
+  const hours24 = parts.hour
+  const minutes = String(parts.minute).padStart(2, '0')
   const period = hours24 < 12 ? '오전' : '오후'
   const hours12 = hours24 % 12 || 12
   return `${y}년 ${m}월 ${d}일 ${period} ${hours12}:${minutes}`

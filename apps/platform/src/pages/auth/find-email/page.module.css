@@ -13,27 +13,13 @@
   gap: var(--spacing-32);
 }
 
-.identityModule {
-  display: flex;
-  width: 100%;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--spacing-12);
-  padding: var(--spacing-24);
-  border-radius: var(--radius-16);
-  background: var(--color-neutral-cool-50);
-  text-align: center;
-}
-
-.identityModule p {
-  margin: 0;
-}
-
 .submitButton {
   width: 100%;
 }
 
+/* 본인인증 오류 — 설명과 버튼 사이(회원가입 `.stepMessage`와 같은 간격) */
 .errorMessage {
-  margin: 0;
+  width: 100%;
+  margin: calc(var(--spacing-24) * -1) 0 var(--spacing-24);
+  padding-left: var(--spacing-8);
 }

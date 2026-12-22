@@ -13,6 +13,8 @@ export type ParsedAuthTokenResponse = {
   tokenType?: string
   expiresInSeconds?: number
   passwordChangeRequired?: boolean
+  /** 비밀번호 90일 경과 — true일 때만 안내. 필드가 없으면 undefined */
+  passwordExpired?: boolean
   adminProvisionedOnboardingRequired?: boolean
   adminProvisionedOnboardingStep?: string
   registeredByAdmin?: boolean
@@ -54,6 +56,7 @@ export function parseAuthTokenResponse(payload: unknown): ParsedAuthTokenRespons
       typeof body.passwordChangeRequired === 'boolean'
         ? body.passwordChangeRequired
         : undefined,
+    passwordExpired: typeof body.passwordExpired === 'boolean' ? body.passwordExpired : undefined,
     adminProvisionedOnboardingRequired:
       typeof body.adminProvisionedOnboardingRequired === 'boolean'
         ? body.adminProvisionedOnboardingRequired

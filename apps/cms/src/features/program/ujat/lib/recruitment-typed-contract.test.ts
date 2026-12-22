@@ -3,6 +3,7 @@ import timezone from 'dayjs/plugin/timezone'
 import utc from 'dayjs/plugin/utc'
 import { describe, expect, it } from 'vitest'
 import {
+  dropBlankInterviewExceptions,
   interviewConfigFromLegacyOverlay,
   interviewConfigToLegacyOverlayRecord,
   mapUjatVolunteerTargetsToApi,
@@ -142,5 +143,34 @@ describe('JA60 canonical interview edit seed', () => {
       .toEqual({ schemaVersion: 1, selectedSlotKeys: [] })
     expect(resolveUjatRecruitmentEditInterviewSeed({ selectedSlotKeys: ['555-666'] }, saved, legacy))
       .toEqual({ schemaVersion: 1, selectedSlotKeys: ['555-666'] })
+  })
+})
+
+describe('저장된 면접 설정의 빈 예외 일정', () => {
+  const blank = { id: '1', exceptionDate: '', selectedSlotKeys: [] }
+  const dated = { id: '2', exceptionDate: '2026-12-10', selectedSlotKeys: [] }
+  const slotted = { id: '3', exceptionDate: '', selectedSlotKeys: ['1-2'] }
+
+  it('날짜도 슬롯도 없는 예외 일정만 버리고 하나라도 있는 예외 일정은 남긴다', () => {
+    expect(
+      dropBlankInterviewExceptions({ schemaVersion: 1, exceptions: [blank, dated, slotted] })
+    ).toEqual({ schemaVersion: 1, exceptions: [dated, slotted] })
+  })
+
+  it('편집 seed를 만들 때 예전 초안의 빈 예외 일정을 버린다', () => {
+    expect(
+      resolveUjatRecruitmentEditInterviewSeed(
+        { selectedSlotKeys: ['1-2'], exceptions: [blank, { ...blank, id: '9' }] },
+        undefined,
+        undefined
+      )
+    ).toEqual({ schemaVersion: 1, selectedSlotKeys: ['1-2'], exceptions: [] })
+  })
+
+  it('예외 일정이 없거나 설정이 비어 있으면 그대로 둔다', () => {
+    const config = { schemaVersion: 1 as const, exceptions: [dated] }
+    expect(dropBlankInterviewExceptions(config)).toBe(config)
+    expect(dropBlankInterviewExceptions(null)).toBeNull()
+    expect(dropBlankInterviewExceptions(undefined)).toBeUndefined()
   })
 })

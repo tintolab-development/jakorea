@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { impactStoryDetailPath } from '@/features/impact-story'
 import chevronLeftUrl from '../image/icon/chevron-left.svg'
 import chevronRightUrl from '../image/icon/chevron-right.svg'
 import type { CareersFeaturedStory } from '../model/types'
@@ -33,6 +35,30 @@ function StoryNavButton({
   )
 }
 
+/** 연결된 임팩트 스토리가 있으면 표지·글자 영역 전체를 임팩트 스토리 상세 링크로 감싼다 */
+function StoryBody({
+  impactStoryId,
+  title,
+  children,
+}: {
+  impactStoryId?: string
+  title: string
+  children: ReactNode
+}) {
+  if (!impactStoryId) {
+    return <div className={styles.carousel}>{children}</div>
+  }
+  return (
+    <Link
+      className={`${styles.carousel} ${styles.carouselLink}`}
+      to={impactStoryDetailPath(impactStoryId)}
+      aria-label={`${title} 상세 보기`}
+    >
+      {children}
+    </Link>
+  )
+}
+
 export function FeaturedStoryCarousel({ stories }: FeaturedStoryCarouselProps) {
   const [index, setIndex] = useState(0)
   const current = stories.length > 0 ? stories[index % stories.length] : undefined
@@ -56,7 +82,7 @@ export function FeaturedStoryCarousel({ stories }: FeaturedStoryCarouselProps) {
 
   return (
     <section className={styles.section} aria-roledescription="carousel" aria-label="스토리">
-      <div className={styles.carousel}>
+      <StoryBody impactStoryId={story.impactStoryId} title={story.title}>
         <div className={styles.media}>
           {imageUrl ? (
             <img
@@ -96,7 +122,7 @@ export function FeaturedStoryCarousel({ stories }: FeaturedStoryCarouselProps) {
             </PFText>
           </div>
         </div>
-      </div>
+      </StoryBody>
 
       <div className={styles.controls}>
         <StoryNavButton direction="left" label="이전 스토리" onClick={goPrev} />

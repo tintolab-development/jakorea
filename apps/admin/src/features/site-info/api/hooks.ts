@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { SiteInfo, SiteInfoSaveInput } from '@/entities/site-info/model/types'
+import type { SiteInfoSaveInput } from '@/entities/site-info/model/types'
+import { isOptimisticLockConflictError } from '@/shared/lib/api-error-message'
 import { siteInfoQueryKeys } from './query-keys'
 import { getSiteInfoService, saveSiteInfoService } from './service'
 
@@ -19,11 +20,13 @@ export function useSiteInfo(enabled = true) {
 export function useSaveSiteInfo() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: SiteInfoSaveInput) => {
-      const cached = queryClient.getQueryData<SiteInfo>(siteInfoQueryKeys.detail())
-      return saveSiteInfoService(input, cached)
-    },
+    mutationFn: (input: SiteInfoSaveInput) => saveSiteInfoService(input),
     retry: false,
+    onError: async error => {
+      if (isOptimisticLockConflictError(error)) {
+        await queryClient.invalidateQueries({ queryKey: siteInfoQueryKeys.detail() })
+      }
+    },
     onSuccess: data => {
       // PUT이 전체 SiteInfo를 반환하므로 setQueryData만 — invalidate 금지
       queryClient.setQueryData(siteInfoQueryKeys.detail(), data)

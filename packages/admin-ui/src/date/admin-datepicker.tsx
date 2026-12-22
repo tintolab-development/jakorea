@@ -297,6 +297,10 @@ export interface AdminDateRangePickerProps
   oneMonthFromStart?: boolean
   /** `same-day`(기본): 시작+1개월 동일일. `inclusive-month`: 시작+1개월−1일 (Admin 기존) */
   oneMonthEndMode?: 'same-day' | 'inclusive-month'
+  /** 분리 RangePicker — 시작 패널 확인. 미전달 시 `onOk`와 동일(기존 호환). */
+  onStartOk?: DatePickerProps['onOk']
+  /** 분리 RangePicker — 종료 패널 확인. 미전달 시 `onOk`와 동일(기존 호환). */
+  onEndOk?: DatePickerProps['onOk']
 }
 
 const AdminDateRangePickerRender: ForwardRefRenderFunction<
@@ -332,9 +336,15 @@ const AdminDateRangePickerRender: ForwardRefRenderFunction<
     error = false,
     status,
     classNames,
+    onOk,
+    onStartOk,
+    onEndOk,
     ...rest
   } = props
   const startPickerRef = useRef<InternalDatePickerRef>(null)
+  const legacyPanelOk = onOk as DatePickerProps['onOk'] | undefined
+  const startPanelOk: DatePickerProps['onOk'] | undefined = onStartOk ?? legacyPanelOk
+  const endPanelOk: DatePickerProps['onOk'] | undefined = onEndOk ?? legacyPanelOk
   const framed = shouldRenderFieldFrame(props, label)
   const disabledAll = typeof disabled === 'boolean' ? disabled : Boolean(disabled?.[0] && disabled?.[1])
   const { isError, message: resolvedMessage } = useAdminFieldStatus({
@@ -458,6 +468,7 @@ const AdminDateRangePickerRender: ForwardRefRenderFunction<
           showNow={false}
           value={start}
           onChange={handleStartChange}
+          onOk={startPanelOk}
           allowClear={resolvedAllowClear}
           disabled={disabledStart}
           placeholder={placeholderTuple[0]}
@@ -487,6 +498,7 @@ const AdminDateRangePickerRender: ForwardRefRenderFunction<
           showNow={false}
           value={end}
           onChange={handleEndChange}
+          onOk={endPanelOk}
           allowClear={resolvedAllowClear}
           disabled={disabledEnd}
           placeholder={placeholderTuple[1]}

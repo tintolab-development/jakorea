@@ -78,7 +78,7 @@ exports[`gemini recruit save parity (part3 step1) > reset(시드 억제) → col
 exports[`gemini recruit save parity (part3 step1) > seed → snapshot → geminiRecruitment create payload > create 1`] = `
 {
   "additionalContentHtml": "추가",
-  "applicationEndDate": "2026-11-10T00:00:00.000Z",
+  "applicationEndDate": "2026-11-10",
   "applicationMethod": "지원 방법",
   "applicationStartDate": "2026-11-01T00:00:00.000Z",
   "attachmentFileNames": [

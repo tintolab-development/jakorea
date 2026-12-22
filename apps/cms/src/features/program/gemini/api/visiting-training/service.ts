@@ -13,6 +13,7 @@ import {
 import {
   mapGeminiOrganizationApplicationToRow,
   mapGeminiRecruitmentDetailToDetail,
+  buildGeminiEndOnlyUpdateRequest,
   mapGeminiRecruitmentDetailToUpdateRequest,
   mapGeminiRecruitmentItemToApprovedRow,
   mapGeminiRecruitmentItemToRow,
@@ -367,6 +368,9 @@ export async function updateGeminiRecruitment(
   options: {
     existingTrainingRequestPeriodStart: string | null | undefined
     existingApplicationPeriodStart: string | null | undefined
+    existingApplicationPeriodEnd?: string | null
+    /** 수정 시작 시점의 초안 — 모집 시작 뒤 종료일만 바뀌었는지 가린다 */
+    baseDraft?: GeminiRecruitmentInfoEditDraft
   }
 ): Promise<GeminiRecruitmentDetail | null> {
   assertRemoteReady()
@@ -374,8 +378,18 @@ export async function updateGeminiRecruitment(
   if (!canGeminiRecruitmentInfoEdit(options.existingTrainingRequestPeriodStart)) {
     throw new Error(getGeminiRecruitmentInfoEditBlockedAlertMessage())
   }
+  const applicationPeriodLocked = isGeminiApplicationPeriodLocked(options.existingApplicationPeriodStart)
+  // 모집 시작 뒤 종료일만 바뀐 저장 — 종료일 하나만 보내고 이미지·썸네일·첨부 처리는 하지 않는다.
+  const endOnly = applicationPeriodLocked && options.baseDraft
+    ? buildGeminiEndOnlyUpdateRequest(draft, options.baseDraft, options.existingApplicationPeriodEnd)
+    : null
+  if (endOnly) {
+    await updateGeminiRecruitmentInfoRemote(programId, endOnly)
+    return getGeminiRecruitmentDetail(programId)
+  }
   const request = mapGeminiRecruitmentDetailToUpdateRequest(draft, {
-    recruitmentWindowLocked: isGeminiApplicationPeriodLocked(options.existingApplicationPeriodStart),
+    recruitmentWindowLocked: applicationPeriodLocked,
+    existingApplicationPeriodEnd: options.existingApplicationPeriodEnd,
   })
   const prepared = await prepareProgramInlineImageBind(programId, request)
   const body = (prepared.didAdopt ? prepared.rewritten : request) as ProgramUpdateRequest

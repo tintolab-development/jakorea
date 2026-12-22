@@ -5,7 +5,7 @@ import {
   MYPAGE_VOLUNTEER_PATH,
 } from '@/features/mypage/lib/constants'
 import { PortraitGuardianInfoModal } from '@/features/mypage/settings/ui/portrait-guardian-info-modal'
-import { PFButton, PFModal, PFText } from '@/shared/ui'
+import { PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS, PFButton, PFModal, PFText } from '@/shared/ui'
 import type {
   ProgramNotEligibleVariant,
   ProgramRequiredConsentVariant,
@@ -100,7 +100,7 @@ export function ProgramApplyGateModals({
         showCloseButton={false}
       >
         <div className={styles.content}>
-          <div className={styles.textBlock}>
+          <div className={`${styles.textBlock} ${PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS}`}>
             <PFText as="h2" typo="hl-lg" color="black" className={styles.title}>
               신청 대상이 아닙니다.
             </PFText>
@@ -140,7 +140,7 @@ export function ProgramApplyGateModals({
         showCloseButton={false}
       >
         <div className={styles.content}>
-          <div className={styles.textBlock}>
+          <div className={`${styles.textBlock} ${PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS}`}>
             <PFText as="h2" typo="hl-lg" color="black" className={styles.title}>
               이미 신청한 프로그램입니다
             </PFText>
@@ -188,7 +188,7 @@ export function ProgramApplyRequiredConsentModal({
   return (
     <PFModal open={open} size="sm" onClose={onClose} mobilePlacement="full" showCloseButton={false}>
       <div className={`${styles.content} ${styles.requiredConsentContent}`}>
-        <div className={styles.textBlock}>
+        <div className={`${styles.textBlock} ${PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS}`}>
           <PFText as="h2" typo="hl-lg" color="black" className={styles.title}>
             필수 항목에 동의해 주세요.
           </PFText>
@@ -250,7 +250,7 @@ export function ProgramApplyCompleteModal({
   return (
     <PFModal open={open} size="sm" onClose={onClose} mobilePlacement="full" showCloseButton={false}>
       <div className={styles.content}>
-        <div className={styles.textBlock}>
+        <div className={`${styles.textBlock} ${PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS}`}>
           <PFText as="h2" typo="hl-lg" color="black" className={styles.title}>
             신청이 완료되었어요
           </PFText>

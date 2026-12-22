@@ -222,7 +222,8 @@ function TextbookFormBody({
   const isCreate = mode === 'create'
   const canEdit = mode === 'create' || mode === 'edit'
 
-  const [isActive, setIsActive] = useState(true)
+  // 등록 시 사용 여부는 기본 비선택 — 사용자가 직접 고른다 (null: 어느 라디오도 선택하지 않음)
+  const [isActive, setIsActive] = useState<boolean | null>(null)
   const [businessFieldId, setBusinessFieldId] = useState<string | undefined>()
   const [educationTargetIds, setEducationTargetIds] = useState<string[]>([])
   const [educationEffect, setEducationEffect] = useState('')
@@ -293,7 +294,7 @@ function TextbookFormBody({
       setUnitCount(String(initial.unitCount || ''))
       setUnitSessionText(initial.unitSessionText)
     } else {
-      setIsActive(true)
+      setIsActive(null)
       setBusinessFieldId(undefined)
       setEducationTargetIds([])
       setEducationEffect('')
@@ -385,7 +386,7 @@ function TextbookFormBody({
   }, [])
 
   const handleSubmit = useCallback(() => {
-    if (!businessFieldId) {
+    if (isActive === null || !businessFieldId) {
       showAlert(REQUIRED_FIELDS_INCOMPLETE_ALERT)
       return
     }

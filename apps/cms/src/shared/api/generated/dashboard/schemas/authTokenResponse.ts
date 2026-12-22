@@ -33,4 +33,6 @@ export interface AuthTokenResponse {
   ageGroup?: AuthTokenResponseAgeGroup;
   /** 관리자 전용. MASTER가 등록한 관리자 계정이 임시 비밀번호 변경 전에 POST /api/admin/auth/identity/confirm 으로 본인인증을 확정해야 하면 true. true인 동안 POST /api/admin/auth/password/change는 409 ADMIN_IDENTITY_NOT_VERIFIED. 회원 토큰 응답은 null. */
   identityVerificationRequired?: boolean | null;
+  /** 회원 전용. 이메일·비밀번호로 로그인한 세션에서 로컬 비밀번호의 마지막 변경 후 90일이 지났거나 변경 시각이 없으면(password_changed_at NULL) true. 소셜(OAuth) 로그인 세션은 계정에 만료된 로컬 비밀번호가 있어도 항상 false이며 refresh 후에도 세션의 로그인 방식이 유지됩니다. 같은 회원이 비밀번호로 새로 로그인한 세션에는 만료 정책이 적용됩니다. 로그인 방식이 기록되기 전(배포 이전)에 시작된 세션은 소셜 세션이었더라도 비밀번호 세션과 같게 판정되며, 이런 세션은 최초 로그인 후 최대 12시간(회원 세션 절대 만료) 안에 끝나고 소셜로 다시 로그인하면 소셜 세션으로 기록됩니다(USER-FUNC-0001, 건너뛰기 없음). true인 동안 비밀번호 변경·세션 유지·GET /api/portal/auth/me 외 보호 API는 403 PASSWORD_EXPIRED. passwordChangeRequired(관리자 발급 임시 비밀번호)와 별개이며 동시에 true가 되지 않습니다. POST /api/portal/auth/password/change 성공 응답에서는 false. 관리자 토큰 응답은 null. 관리자 등록 회원 온보딩(adminProvisionedOnboardingRequired=true)과 동시에 true일 수 있으며, 이때는 현재 온보딩 단계 API와 비밀번호 변경 API를 모두 허용하고 서버는 둘 사이 순서를 강제하지 않습니다. 온보딩 단계가 PROFILE·IDENTITY이면 비밀번호 변경은 409(ADMIN_PROVISIONED_PROFILE_NOT_COMPLETED/ADMIN_PROVISIONED_IDENTITY_NOT_COMPLETED)로 거절되므로 해당 단계를 먼저 완료합니다. */
+  passwordExpired?: boolean | null;
 }

@@ -36,6 +36,8 @@ export function parseAuthTokenResponse(payload: unknown): AuthTokenResponse & {
       typeof root.passwordChangeRequired === 'boolean'
         ? root.passwordChangeRequired
         : undefined,
+    passwordExpired:
+      typeof root.passwordExpired === 'boolean' ? root.passwordExpired : undefined,
     adminProvisionedOnboardingRequired:
       typeof root.adminProvisionedOnboardingRequired === 'boolean'
         ? root.adminProvisionedOnboardingRequired

@@ -180,6 +180,7 @@ function cloneOrg(data: FooterOrgInfo): FooterOrgInfoSaveInput {
     logoFileName: data.logoFileName,
     logoAssetId: data.logoAssetId,
     logoFile: null,
+    version: data.version,
   }
 }
 
@@ -204,6 +205,7 @@ export function FooterOrgInfoSection() {
   const { showAlert } = useCmsAlert()
   const query = useFooterOrgInfo()
   const saveMutation = useSaveFooterOrgInfo()
+  const inFlightRef = useRef(false)
   const data = query.data
 
   const [isEditing, setIsEditing] = useState(false)
@@ -235,6 +237,7 @@ export function FooterOrgInfoSection() {
   }, [data, syncTextDraft])
 
   const handleCancel = useCallback(() => {
+    if (inFlightRef.current) return
     if (data) {
       const next = cloneOrg(data)
       setDraft(next)
@@ -287,6 +290,7 @@ export function FooterOrgInfoSection() {
   )
 
   const handleSave = useCallback(async () => {
+    if (inFlightRef.current || saveMutation.isPending) return
     const text = textDraftRef.current
     if (!draft || !text) return
     if (
@@ -335,6 +339,7 @@ export function FooterOrgInfoSection() {
       setEmailError('올바른 이메일 주소 형식으로 입력해 주세요.')
       return
     }
+    inFlightRef.current = true
     try {
       await saveMutation.mutateAsync({ ...draft, ...text })
       setIsEditing(false)
@@ -345,7 +350,9 @@ export function FooterOrgInfoSection() {
         setEmailError('올바른 이메일 주소 형식으로 입력해 주세요.')
       }
       showAlert(footerOrgSaveFailureAlert(error))
-      void query.refetch()
+      await query.refetch()
+    } finally {
+      inFlightRef.current = false
     }
   }, [draft, query, saveMutation, showAlert])
 
@@ -437,6 +444,7 @@ export function FooterOrgInfoSection() {
                 size="h40"
                 type="button"
                 loading={saveMutation.isPending}
+                disabled={saveMutation.isPending}
                 onClick={() => {
                   void handleSave()
                 }}

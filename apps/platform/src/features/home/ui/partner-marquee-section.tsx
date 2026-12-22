@@ -7,6 +7,7 @@ import { useHomeMain } from '../api/use-home-main'
 import type { HomeDonationCta } from '../lib/view'
 import type { HomePartnerLogo } from '../lib/home-fallback-content'
 import { gridCellsFromPartnerRows } from '../lib/split-partner-logo-rows'
+import { PartnerLogoChip } from './partner-logo-chip'
 import { SkeletonBlock } from './skeleton-block'
 import styles from './partner-marquee-section.module.css'
 
@@ -17,13 +18,7 @@ function LogoChips({ logos, hidden }: { logos: readonly HomePartnerLogo[]; hidde
   return (
     <ul className={styles.logoGroup} aria-hidden={hidden || undefined}>
       {logos.map((logo, index) => (
-        <li className={styles.logoChip} key={`${logo.name}-${index}`}>
-          {logo.logoUrl ? (
-            <img className={styles.logoImage} src={logo.logoUrl} alt={logo.name} />
-          ) : (
-            <span className={styles.logoText}>{logo.name}</span>
-          )}
-        </li>
+        <PartnerLogoChip logo={logo} key={`${logo.name}-${index}`} />
       ))}
     </ul>
   )
@@ -68,7 +63,7 @@ function PartnerHeader() {
   return (
     <div className={styles.header}>
       <p className={styles.eyebrow}>Our Partners in Education</p>
-      <h2 className={styles.title}>배움에 함께하는 후원 기업들</h2>
+      <h2 className={styles.title}>배움에 함께하는 파트너들</h2>
     </div>
   )
 }
@@ -134,13 +129,7 @@ export function PartnerMarqueeSection() {
           <ul className={styles.logoGrid} aria-label="후원 기업 로고">
             {gridCells.map((logo, index) =>
               logo ? (
-                <li className={styles.logoChip} key={`${logo.name}-${index}`}>
-                  {logo.logoUrl ? (
-                    <img className={styles.logoImage} src={logo.logoUrl} alt={logo.name} />
-                  ) : (
-                    <span className={styles.logoText}>{logo.name}</span>
-                  )}
-                </li>
+                <PartnerLogoChip logo={logo} key={`${logo.name}-${index}`} />
               ) : (
                 <li className={styles.logoGridEmpty} key={`empty-${index}`} aria-hidden />
               ),

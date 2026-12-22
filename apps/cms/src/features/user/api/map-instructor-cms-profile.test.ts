@@ -1,3 +1,4 @@
+import dayjs from 'dayjs'
 import { describe, expect, it } from 'vitest'
 import {
   buildLegacyFlatFieldsFromCmsProfile,
@@ -261,5 +262,27 @@ describe('map-instructor-cms-profile', () => {
 
     expect(profile.education.college4).toHaveLength(1)
     expect(profile.education.college4?.[0]?.schoolName).toBe('연세대학교')
+  })
+
+  it('JA Korea 활동 기간은 일 단위(YYYY-MM-DD)로 보내고 폼으로 되돌릴 때 날짜를 유지한다', () => {
+    const profile = instructorProfileFormValuesToCmsProfile({
+      ...INITIAL_VALUES,
+      jaKoreaRows: [
+        {
+          title: 'HSBC/HKU Business Case Competition',
+          note: '',
+          periodStart: dayjs('2026-02-15'),
+          periodEnd: dayjs('2026-09-15'),
+        },
+      ],
+    })
+    expect(profile.jaKoreaActivities[0]).toMatchObject({
+      periodStart: '2026-02-15',
+      periodEnd: '2026-09-15',
+    })
+
+    const back = instructorCmsProfileToFormValues(profile)
+    expect(back.jaKoreaRows?.[0]?.periodStart?.format('YYYY.MM.DD')).toBe('2026.02.15')
+    expect(back.jaKoreaRows?.[0]?.periodEnd?.format('YYYY.MM.DD')).toBe('2026.09.15')
   })
 })

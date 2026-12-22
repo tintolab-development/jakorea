@@ -165,14 +165,11 @@ describe('지급조서 발급 — 회차와 차시 구분', () => {
     expect(options.lectureFeeCalculationValues?.sessionCount).toBe('0')
   })
 
-  it('파일명은 일정 칸 원문 단위(차시/회차)를 그대로 쓴다', () => {
-    const withSession = (lectureSessionDisplay: string) =>
-      buildPaymentStatementIssuanceFileNameFromCalculation({
-        ...baseInput,
-        blocks: baseInput.blocks.map(block => ({ ...block, lectureSessionDisplay })),
-      })
-    expect(withSession('3차시')).toMatch(/_3차시$/)
-    expect(withSession('2 ~ 3차시')).toMatch(/_2-3차시$/)
-    expect(withSession('2026-08-15 09:00~10:00 · 1회차')).toMatch(/_1회차$/)
+  it('파일명은 [JA Korea] 지급조서_수취인_YYMMDD(서울) 규칙을 따른다', () => {
+    const name = buildPaymentStatementIssuanceFileNameFromCalculation(
+      { ...baseInput, instructorNameKo: '김/강사' },
+      new Date('2026-11-09T23:30:00Z')
+    )
+    expect(name).toBe('[JA Korea] 지급조서_김,강사_261110')
   })
 })

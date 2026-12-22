@@ -89,6 +89,9 @@ function unwrapTokenResponse(payload: unknown): AuthTokenResponse {
           typeof refreshToken === 'string' && refreshToken.length > 0 ? refreshToken : undefined,
         tokenType: typeof o.tokenType === 'string' ? o.tokenType : undefined,
         expiresInSeconds: typeof o.expiresInSeconds === 'number' ? o.expiresInSeconds : undefined,
+        passwordChangeRequired:
+          typeof o.passwordChangeRequired === 'boolean' ? o.passwordChangeRequired : undefined,
+        passwordExpired: typeof o.passwordExpired === 'boolean' ? o.passwordExpired : undefined,
       }
     }
   }

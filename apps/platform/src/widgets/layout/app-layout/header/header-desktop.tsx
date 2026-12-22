@@ -29,6 +29,7 @@ type HeaderDesktopProps = {
   transparent?: boolean
   inverse?: boolean
   onDarkSurface?: boolean
+  hideBottomLine?: boolean
 }
 
 function NavigationSubMenuItem({
@@ -115,6 +116,7 @@ export function HeaderDesktop({
   transparent = false,
   inverse = false,
   onDarkSurface = false,
+  hideBottomLine = false,
 }: HeaderDesktopProps) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -225,6 +227,7 @@ export function HeaderDesktop({
     transparent ? styles.headerTransparent : undefined,
     inverse ? styles.headerInverse : undefined,
     onDarkSurface ? styles.headerOnDark : undefined,
+    hideBottomLine ? styles.headerNoBottomLine : undefined,
     isNavOpen ? styles.headerNavOpen : undefined,
   ]
     .filter(Boolean)

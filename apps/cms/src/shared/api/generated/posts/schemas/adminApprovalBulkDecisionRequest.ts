@@ -22,6 +22,6 @@ export interface AdminApprovalBulkDecisionRequest {
   reason?: string;
   roleCode?: string;
   requestedRoleCode?: string;
-  /** 일괄 결과 알림 예약 시각. null이면 즉시 발송 */
+  /** 일괄 승인 알림 예약 시각. null이면 즉시 발송. 일괄 반려는 알림을 발송하지 않으므로 사용하지 않습니다. */
   scheduledAt?: string;
 }

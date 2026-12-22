@@ -12,6 +12,8 @@ export type HeaderProps = {
   inverse?: boolean
   /** active/indicator까지 흰색 (headerTheme=inverse, PC only) */
   onDarkSurface?: boolean
+  /** PC GNB 하단 라인 숨김 (메가메뉴 열림 상태는 제외). 모바일 바는 적용하지 않음 */
+  hideBottomLine?: boolean
 }
 
 export function Header({
@@ -20,6 +22,7 @@ export function Header({
   transparent,
   inverse,
   onDarkSurface,
+  hideBottomLine,
 }: HeaderProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const gnb = useSiteGnb()
@@ -38,6 +41,7 @@ export function Header({
         transparent={transparent}
         inverse={inverse}
         onDarkSurface={onDarkSurface}
+        hideBottomLine={hideBottomLine}
       />
       <HeaderMobileMenu
         groups={gnb.groups}

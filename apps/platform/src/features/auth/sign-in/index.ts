@@ -31,15 +31,17 @@ export type {
   UpdatePortalProfileRequest,
 } from './api'
 export {
+  completePortalLoginSession,
   formatPortalProfileUpdateError,
   getLoginApiErrorMessage,
   isLoginInvalidCredentialsApiError,
   isLoginNetworkError,
-  LOGIN_INVALID_CREDENTIALS_FIELD_MESSAGES,
+  LOGIN_INVALID_CREDENTIALS_ALERT_COPY,
   isPasswordRecentlyUsedApiError,
   readLoginApiServerMessage,
   resolveLoginApiFailureAlert,
 } from './lib'
+export type { PortalLoginSessionTokens } from './lib'
 export {
   usePortalLoginMutation,
   usePortalMeQuery,

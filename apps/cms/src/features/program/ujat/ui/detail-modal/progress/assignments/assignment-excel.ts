@@ -49,6 +49,7 @@ export function resolveUjatAssignmentSessionExcelFilename(
     .map(part => part.trim())
     .filter(Boolean)
     .join('_')
-    .replace(/[\\/:*?"<>|]/g, '')
+    .replace(/[/\\]/g, ',')
+    .replace(/[:*?"<>|]/g, '')
   return label ? `과제관리_${label}` : '과제관리'
 }

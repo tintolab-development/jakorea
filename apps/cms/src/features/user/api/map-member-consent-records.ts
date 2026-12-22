@@ -130,13 +130,6 @@ function formatConsentedAt(iso: string | undefined): string | undefined {
   return parsed.format('YYYY.MM.DD HH:mm:ss')
 }
 
-function formatConsentDate(iso: string | undefined): string | undefined {
-  if (!iso?.trim()) return undefined
-  const parsed = dayjs(iso)
-  if (!parsed.isValid()) return iso
-  return parsed.format('YYYY.MM.DD')
-}
-
 function agreementToFieldValue(
   agreement: AgreementOverlay,
   label: string
@@ -145,7 +138,7 @@ function agreementToFieldValue(
   const agreedAtDisplay = formatConsentedAt(agreement.agreedAt)
 
   if (DOCUMENT_LABELS.has(label)) {
-    /** 동의서형 항목은 모두 기간제 — Summary status=EXPIRED면 「동의 만료」 + 만료일 */
+    /** 동의서형 항목은 모두 기간제 — Summary status=EXPIRED면 「동의 만료」 + 만료 일시 (시안: 동의·철회와 같은 YYYY.MM.DD HH:mm:ss) */
     const expired = agreement.expired === true
     return {
       type: 'document',
@@ -154,7 +147,7 @@ function agreementToFieldValue(
       consentStatus: agreement.consentStatus,
       allItemsAgreed: agreement.allItemsAgreed,
       ...(expired
-        ? { expired: true, expiredAtDisplay: formatConsentDate(agreement.expiresAt) }
+        ? { expired: true, expiredAtDisplay: formatConsentedAt(agreement.expiresAt) }
         : {}),
       ...(agreement.withdrawnAt
         ? { withdrawnAtDisplay: formatConsentedAt(agreement.withdrawnAt) }
@@ -231,18 +224,6 @@ function consentIndexKeys(consentType: string | undefined, label?: string): stri
   return [...new Set(keys)]
 }
 
-function lookupConsentIndex<T>(
-  map: Map<string, T>,
-  consentType: string | undefined,
-  label?: string
-): T | undefined {
-  for (const key of consentIndexKeys(consentType, label)) {
-    const hit = map.get(key)
-    if (hit) return hit
-  }
-  return undefined
-}
-
 function readTermsConsentRecordId(row: TermsAgreementRow): number | undefined {
   const value = (row as TermsAgreementRow & { consentRecordId?: number | null }).consentRecordId
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined
@@ -259,16 +240,46 @@ function toConsentRecordDocumentMeta(record: MemberConsentRecordResponse): Parti
   }
 }
 
+function isApplicableConsentSummary(summary: AdminMemberConsentSummary): boolean {
+  if (summary.applicable === false) return false
+  return (summary.status ?? '').trim().toUpperCase() !== 'NOT_APPLICABLE'
+}
+
+/**
+ * 같은 키(유형·표시 라벨)에 Summary가 둘 이상이면 해당되는 쪽을 남긴다.
+ * 예: 만 14세 미만은 `PRIVACY_COLLECTION`=NOT_APPLICABLE, `CHILD_PRIVACY_COLLECTION`=AGREED —
+ * 둘 다 「개인정보 수집·이용 동의」 칸이므로 아동 동의 값을 써야 한다.
+ */
 function buildConsentSummaryTypeMap(
   summaries: AdminMemberConsentSummary[]
 ): Map<string, AdminMemberConsentSummary> {
   const map = new Map<string, AdminMemberConsentSummary>()
   for (const row of summaries) {
     for (const key of consentIndexKeys(row.consentType)) {
+      const existing = map.get(key)
+      if (existing && isApplicableConsentSummary(existing) && !isApplicableConsentSummary(row)) {
+        continue
+      }
       map.set(key, row)
     }
   }
   return map
+}
+
+/** 유형 키 → 라벨 키 순으로 찾되, 해당 없음(NOT_APPLICABLE)보다 해당되는 Summary를 우선한다 */
+function lookupConsentSummary(
+  map: Map<string, AdminMemberConsentSummary>,
+  consentType: string | undefined,
+  label: string
+): AdminMemberConsentSummary | undefined {
+  let fallback: AdminMemberConsentSummary | undefined
+  for (const key of consentIndexKeys(consentType, label)) {
+    const hit = map.get(key)
+    if (!hit) continue
+    if (isApplicableConsentSummary(hit)) return hit
+    fallback ??= hit
+  }
+  return fallback
 }
 
 function buildTermsAgreementLabelMap(
@@ -405,9 +416,16 @@ function toSummaryOverlay(summary: AdminMemberConsentSummary): AgreementOverlay 
     originalViewEndpoint: summary.originalViewEndpoint ?? undefined,
     originalDownloadEndpoint: summary.originalDownloadEndpoint ?? undefined,
     statusLabel: resolveConsentSummaryStatusLabel(summary),
-    /** filled/signedDocumentAvailable은 노출 판단에 쓰지 않는다 (BE 회신 1번) */
+    /**
+     * 서명 PDF·업로드 원본이 있으면 그 파일을 연다 (BE 회신 1번).
+     * 관리자가 회원 상세 수정에서 작성한 동의서는 서명본 없이 작성본만 있으므로 작성본을 연다 (BE 회신 2026-12-18).
+     * 회원이 서명했는데 서명 PDF만 없는 경우는 지금처럼 숨긴다.
+     */
     documentViewable:
-      agreed && (summary.signedPdfAvailable === true || summary.originalAvailable === true),
+      agreed &&
+      (summary.signedPdfAvailable === true ||
+        summary.originalAvailable === true ||
+        (summary.filledDocumentAvailable === true && summary.signedDocumentAvailable !== true)),
   }
 }
 
@@ -422,7 +440,7 @@ function buildLabelMapFromSummaries(
     for (const field of row.fields) {
       if (field.value.type === 'empty_half' || !field.label.trim()) continue
       const typeKey = resolveCanonicalTermsTypeForLabel(field.label)
-      const summary = lookupConsentIndex(summaryMap, typeKey, field.label)
+      const summary = lookupConsentSummary(summaryMap, typeKey, field.label)
       if (!summary) continue
       labelMap.set(field.label, toSummaryOverlay(summary))
     }

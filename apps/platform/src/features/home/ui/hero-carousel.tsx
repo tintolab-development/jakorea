@@ -86,10 +86,14 @@ export function HeroCarousel({ slides: slidesProp, autoplayMs = HOME_HERO_AUTOPL
   const [index, setIndex] = useState(0)
   const [outgoingIndex, setOutgoingIndex] = useState<number | null>(null)
   const [isPlaying, setIsPlaying] = useState(true)
+  const [isPageVisible, setIsPageVisible] = useState(() =>
+    typeof document === 'undefined' ? true : !document.hidden,
+  )
   const indexRef = useRef(0)
 
   const total = slides.length
-  const shouldAutoplay = isPlaying && !prefersReducedMotion && total > 1
+  /** 배너별 진행 바가 autoplayMs 동안 차오르고, 다 차면 다음 배너로 넘어간다 */
+  const canAutoplay = !prefersReducedMotion && total > 1
   const imageUrls = slides.map(slide => slide.imageUrl ?? '').join('\n')
 
   indexRef.current = index
@@ -103,24 +107,25 @@ export function HeroCarousel({ slides: slidesProp, autoplayMs = HOME_HERO_AUTOPL
     }
   }, [imageUrls])
 
+  // 탭이 가려진 동안에는 진행 바를 멈춰 배너가 넘어가지 않게 한다
   useEffect(() => {
-    if (!shouldAutoplay) return
-
-    const timer = window.setInterval(() => {
-      if (document.hidden) return
-      const current = indexRef.current
-      setOutgoingIndex(current)
-      setIndex((current + 1) % total)
-    }, autoplayMs)
-
-    return () => window.clearInterval(timer)
-  }, [shouldAutoplay, autoplayMs, total])
+    const handleVisibilityChange = () => setIsPageVisible(!document.hidden)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
+  }, [])
 
   useEffect(() => {
     if (outgoingIndex == null) return
     const timer = window.setTimeout(() => setOutgoingIndex(null), HERO_FADE_MS)
     return () => window.clearTimeout(timer)
   }, [outgoingIndex])
+
+  const advanceSlide = () => {
+    if (total < 2) return
+    const current = indexRef.current
+    setOutgoingIndex(current)
+    setIndex((current + 1) % total)
+  }
 
   if (source === 'pending' && !slidesProp) {
     return (
@@ -175,16 +180,22 @@ export function HeroCarousel({ slides: slidesProp, autoplayMs = HOME_HERO_AUTOPL
 
       <div className={styles.inner}>
         <div className={styles.copy}>
-          <p className={styles.eyebrow}>{activeSlide.eyebrow}</p>
-          <h1 className={styles.title}>
-            {titleLines.map((line, lineIndex) => (
-              <span className={styles.titleLine} key={`${line}-${lineIndex}`}>
-                {lineIndex > 0 ? <br /> : null}
-                {line}
-              </span>
-            ))}
-          </h1>
-          <p className={styles.description}>{activeSlide.description}</p>
+          {activeSlide.eyebrow ? (
+            <p className={styles.eyebrow}>{activeSlide.eyebrow}</p>
+          ) : null}
+          {titleLines.length > 0 ? (
+            <h1 className={styles.title}>
+              {titleLines.map((line, lineIndex) => (
+                <span className={styles.titleLine} key={`${line}-${lineIndex}`}>
+                  {lineIndex > 0 ? <br /> : null}
+                  {line}
+                </span>
+              ))}
+            </h1>
+          ) : null}
+          {activeSlide.description ? (
+            <p className={styles.description}>{activeSlide.description}</p>
+          ) : null}
         </div>
 
         <div className={styles.controls}>
@@ -208,10 +219,20 @@ export function HeroCarousel({ slides: slidesProp, autoplayMs = HOME_HERO_AUTOPL
             </span>
 
             <span className={styles.progressTrack} aria-hidden="true">
-              <span
-                className={styles.progressFill}
-                style={{ width: `${((safeIndex + 1) / total) * 100}%` }}
-              />
+              {canAutoplay ? (
+                // 배너가 바뀔 때마다 key로 다시 마운트해 0%부터 차오른다
+                <span
+                  key={safeIndex}
+                  className={styles.progressFill}
+                  style={{
+                    animationDuration: `${autoplayMs}ms`,
+                    animationPlayState: isPlaying && isPageVisible ? 'running' : 'paused',
+                  }}
+                  onAnimationEnd={advanceSlide}
+                />
+              ) : (
+                <span className={`${styles.progressFill} ${styles.progressFillStatic}`} />
+              )}
             </span>
           </div>
         </div>

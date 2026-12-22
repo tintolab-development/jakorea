@@ -24,15 +24,14 @@ import {
   INSTRUCTOR_FORM_PLACEHOLDERS,
   INSTRUCTOR_FORM_SECTION_DESCRIPTIONS,
 } from '@jakorea/domain/instructor/form-copy'
-import { CAREER_NET_UNIV_SCH1 } from '@jakorea/location/career-net'
 import {
   CmsCheckbox,
   CmsCircleAddButton,
   CmsDatePicker,
   CmsInput,
   CmsSelect,
+  SCHOOL_SEARCH_HIGHER_ED_LEVELS,
   SchoolSearch,
-  UniversitySearch,
 } from '@/shared/ui'
 import { DetailInfoForm } from '@/shared/components/detail-info-form'
 import { ItemDeleteButton } from '@/features/template/ui/shared/item-delete-button'
@@ -162,25 +161,23 @@ function SchoolNameField({
 function UniversityNameField({
   name,
   width = 220,
-  defaultSch1 = '',
 }: {
   name: (string | number)[]
   width?: number | string
-  defaultSch1?: string
 }) {
   const form = Form.useFormInstance()
   const value = (Form.useWatch(name, form) as string | undefined) ?? ''
 
   return (
     <Form.Item name={name} noStyle>
-      <UniversitySearch
+      <SchoolSearch
         value={value}
         onChange={next => form.setFieldValue(name, next)}
         /* 시안(14661:55226): 대학교·대학원 행도 고등학교와 같은 「학교명」 */
         placeholder={INSTRUCTOR_FORM_PLACEHOLDERS.educationSchoolName}
         inputSize="small"
         width={width}
-        defaultSch1={defaultSch1}
+        allowedSchoolLevels={SCHOOL_SEARCH_HIGHER_ED_LEVELS}
       />
     </Form.Item>
   )
@@ -364,11 +361,7 @@ export function InstructorRegisterEducationSection() {
                           />
                           <DetailInfoForm.InputsSeparator />
                           <div className="instructor-register-education__school-major">
-                            <UniversityNameField
-                              name={[field.name, 'schoolName']}
-                              width={200}
-                              defaultSch1={CAREER_NET_UNIV_SCH1.college}
-                            />
+                            <UniversityNameField name={[field.name, 'schoolName']} width={200} />
                             <Form.Item name={[field.name, 'major']} noStyle>
                               <CmsInput placeholder={INSTRUCTOR_FORM_PLACEHOLDERS.major} inputSize="small" width={200} />
                             </Form.Item>
@@ -421,11 +414,7 @@ export function InstructorRegisterEducationSection() {
                           />
                           <DetailInfoForm.InputsSeparator />
                           <div className="instructor-register-education__school-major">
-                            <UniversityNameField
-                              name={[field.name, 'schoolName']}
-                              width={200}
-                              defaultSch1={CAREER_NET_UNIV_SCH1.university4}
-                            />
+                            <UniversityNameField name={[field.name, 'schoolName']} width={200} />
                             <Form.Item name={[field.name, 'major']} noStyle>
                               <CmsInput placeholder={INSTRUCTOR_FORM_PLACEHOLDERS.major} inputSize="small" width={200} />
                             </Form.Item>

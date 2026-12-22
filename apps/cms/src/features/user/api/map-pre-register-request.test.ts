@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { mapCreateUserRequestToPreRegisterIndividual } from './map-pre-register-request'
+import {
+  mapCreateUserRequestToPreRegisterIndividual,
+  mapCreateUserRequestToPreRegisterInstructor,
+} from './map-pre-register-request'
+import { instructorProfileFormValuesToCmsProfile } from './map-instructor-cms-profile'
+import { INITIAL_VALUES } from '@/features/user/shared/ui/instructor-profile-form'
 import { ADMIN_PRE_REGISTER_TERMS_VERSION } from './build-pre-register-terms-agreements'
 import type { CreateUserRequest } from '@/entities/user/api/user-service'
 
@@ -231,5 +236,26 @@ describe('mapCreateUserRequestToPreRegisterIndividual', () => {
         })
       )
     ).toThrow(/학교를 검색해 선택해 주세요/)
+  })
+})
+
+describe('mapCreateUserRequestToPreRegisterInstructor', () => {
+  it('JA 평가 등급은 profile.defaultJaGrade로 보내지 않고 jaEvaluation만 보낸다', () => {
+    const jaEvaluation = { scores: [] } as unknown as NonNullable<CreateUserRequest['jaEvaluation']>
+    const body = mapCreateUserRequestToPreRegisterInstructor({
+      email: 'ins@test.com',
+      name: '강사',
+      role: 'INSTRUCTOR',
+      instructorCmsProfile: instructorProfileFormValuesToCmsProfile({
+        ...INITIAL_VALUES,
+        jaEvaluationGrade: 'B',
+      }),
+      jaEvaluation,
+    } as CreateUserRequest)
+
+    expect(body.profile).toBeDefined()
+    expect(body.profile).not.toHaveProperty('defaultJaGrade')
+    expect(body).not.toHaveProperty('jaGrade')
+    expect(body.jaEvaluation).toBe(jaEvaluation)
   })
 })

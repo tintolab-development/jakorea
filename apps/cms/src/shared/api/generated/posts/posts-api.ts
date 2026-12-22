@@ -708,7 +708,7 @@ const notices = (
  * - 호출 방식: `POST /api/admin/content/notices`
  *
  * ### 화면/프론트 사용 기준
- * - 요청값 출처: 폼 상태 or 선택 행 action payload
+ * - 요청값 출처: 등록 필수값 title·content·category(또는 categoryId)·status·isImportant(true/false). status 기본값 없음.
  * - 응답 사용 위치: 변경 결과 then 관련 조회 키 갱신
  * - 프론트 조회 키: `post_admin_notices`
  * - 구현 상태: 구현 완료
@@ -741,7 +741,7 @@ const notices = (
  * - 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.
  * - 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.
  * - 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.
- * - 검토 메모: Auto-synced from implemented controller route
+ * - 검토 메모: 등록 필수값 title·content·category(또는 categoryId)·status·isImportant(true/false). status 기본값 없음.
  * @summary POST /api/admin/content/notices
  */
 const createNotice = (
@@ -984,7 +984,7 @@ const faqs = (
  * - 호출 방식: `POST /api/admin/content/faqs`
  *
  * ### 화면/프론트 사용 기준
- * - 요청값 출처: 폼 상태 or 선택 행 action payload
+ * - 요청값 출처: 등록 필수값 question·answer·category(또는 categoryId)·status. status 기본값 없음.
  * - 응답 사용 위치: 변경 결과 then 관련 조회 키 갱신
  * - 프론트 조회 키: `post_admin_faqs`
  * - 구현 상태: 구현 완료
@@ -1017,7 +1017,7 @@ const faqs = (
  * - 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.
  * - 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.
  * - 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.
- * - 검토 메모: Auto-synced from implemented controller route
+ * - 검토 메모: 등록 필수값 question·answer·category(또는 categoryId)·status. status 기본값 없음.
  * @summary POST /api/admin/content/faqs
  */
 const createFaq = (

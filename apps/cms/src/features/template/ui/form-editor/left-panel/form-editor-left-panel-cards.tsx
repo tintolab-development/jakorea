@@ -42,7 +42,6 @@ import {
   useHideParagraphSelectionChrome,
   useLockParagraphHeading,
   useRegistrationApplicationParagraphLayout,
-  useShowParagraphActiveOutline,
 } from '@/features/template/context/paragraph-selection-chrome-context'
 import { useIsTemplateManagementScreen } from '@/features/template/ui/template-management/detail-view-mode-context'
 
@@ -211,12 +210,10 @@ function PinnedFormCardInner({
     registrationWizardHighlight.attemptId > 0 &&
     registrationWizardHighlight.isParagraphIncomplete(paragraph.id)
   const hideSelectionChrome = useHideParagraphSelectionChrome()
-  const forceActiveOutline = useShowParagraphActiveOutline()
   const showSelectionChrome = showEditorChrome && !hideSelectionChrome
   const registrationApplicationLayout = useRegistrationApplicationParagraphLayout()
   const stableApplicationLayout = showEditorChrome && registrationApplicationLayout
-  const showActiveOutline =
-    showSelectionChrome || (showEditorChrome && (forceActiveOutline || stableApplicationLayout))
+  const showActiveOutline = showSelectionChrome || stableApplicationLayout
   // Reserve the exact selected footer's layout; unselected controls are inert and hidden.
   const renderSelectedFooter = isSelected || stableApplicationLayout
 
@@ -428,12 +425,10 @@ function SortableMiddleFormCardInner({
     registrationWizardHighlight.attemptId > 0 &&
     registrationWizardHighlight.isParagraphIncomplete(paragraph.id)
   const hideSelectionChrome = useHideParagraphSelectionChrome()
-  const forceActiveOutline = useShowParagraphActiveOutline()
   const showSelectionChrome = showEditorChrome && !hideSelectionChrome
   const registrationApplicationLayout = useRegistrationApplicationParagraphLayout()
   const stableApplicationLayout = showEditorChrome && registrationApplicationLayout
-  const showActiveOutline =
-    showSelectionChrome || (showEditorChrome && (forceActiveOutline || stableApplicationLayout))
+  const showActiveOutline = showSelectionChrome || stableApplicationLayout
   // Reserve the exact selected footer's layout; unselected controls are inert and hidden.
   const renderSelectedFooter = isSelected || stableApplicationLayout
 

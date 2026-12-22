@@ -77,8 +77,9 @@ export function NoticeFormModal({
 }: Props) {
   const { showAlert } = useCmsAlert()
   const [publishedAt, setPublishedAt] = useState<Dayjs | null>(null)
-  const [isPublic, setIsPublic] = useState(true)
-  const [isPinned, setIsPinned] = useState(false)
+  // 등록 시 라디오는 기본 비선택 — 사용자가 직접 고른다 (null: 제어 상태로 두되 어느 라디오도 선택하지 않음)
+  const [isPublic, setIsPublic] = useState<boolean | null>(null)
+  const [isPinned, setIsPinned] = useState<boolean | null>(null)
   const [title, setTitle] = useState('')
   const [attachments, setAttachments] = useState<NoticeAttachment[]>([])
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
@@ -122,8 +123,8 @@ export function NoticeFormModal({
       setAttachments(initial.attachments.map(a => ({ ...a })))
     } else {
       setPublishedAt(null)
-      setIsPublic(true)
-      setIsPinned(false)
+      setIsPublic(null)
+      setIsPinned(null)
       setTitle('')
       setAttachments([])
     }
@@ -179,7 +180,7 @@ export function NoticeFormModal({
   }, [])
 
   const handleSubmit = useCallback(() => {
-    if (!publishedAt || !publishedAt.isValid()) {
+    if (!publishedAt || !publishedAt.isValid() || isPublic === null || isPinned === null) {
       showAlert(REQUIRED_FIELDS_INCOMPLETE_ALERT)
       return
     }
@@ -299,7 +300,7 @@ export function NoticeFormModal({
                 <AdminFieldFrame size="medium" label="공개 여부" required>
                   <CmsRadioGroup
                     size="medium"
-                    value={isPublic ? 'public' : 'private'}
+                    value={isPublic === null ? null : isPublic ? 'public' : 'private'}
                     onChange={e => setIsPublic(e.target.value === 'public')}
                   >
                     <CmsRadio size="medium" value="public">
@@ -315,7 +316,7 @@ export function NoticeFormModal({
                 <AdminFieldFrame size="medium" label="상단 고정" required>
                   <CmsRadioGroup
                     size="medium"
-                    value={isPinned ? 'on' : 'off'}
+                    value={isPinned === null ? null : isPinned ? 'on' : 'off'}
                     onChange={e => setIsPinned(e.target.value === 'on')}
                   >
                     <CmsRadio size="medium" value="off">

@@ -392,8 +392,8 @@ function UjatProgramRegistrationFullpageModalInner({
             // 화면 안에서도 선택 후 드래그로 순서를 바꿀 수 있게 한다.
             value={flow.phase !== 'application'}
           >
-            {/* 등록폼은 템플릿 편집이 아닌 작성 — 단락 제목·설명 고정, 빈 설명 숨김 */}
-            <LockParagraphHeadingContext.Provider value={flow.phase === 'program'}>
+            {/* 등록폼은 템플릿 편집이 아닌 작성 — 공통·모집 정보 단락 제목·설명 고정(눌러도 편집 칸으로 바뀌지 않음), 빈 설명 숨김 */}
+            <LockParagraphHeadingContext.Provider value={flow.phase !== 'application'}>
               <RegistrationApplicationParagraphLayoutContext.Provider
                 value={flow.phase === 'application'}
               >

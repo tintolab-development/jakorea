@@ -57,7 +57,9 @@ import {
   checkTalentApplyPeriodLive,
   collectTalentApplyFieldErrors,
   hasTalentApplyFieldErrors,
+  isTalentApplyPhoneRepeatedDigits,
   talentApplyBirthDateMessage,
+  TALENT_APPLY_REPEATED_PHONE_MESSAGE,
   type TalentApplyFieldErrors,
 } from '../lib/validate-apply-form'
 import styles from './apply-form.module.css'
@@ -188,6 +190,9 @@ export function TalentDonationApplyForm() {
   const [successOpen, setSuccessOpen] = useState(false)
   const [attachedFiles, setAttachedFiles] = useState<Array<{ id: string; file: File }>>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
+  /** isPending 반영 전 연속 submit·Enter 중복 호출 차단 (응답 유실 idempotency와 별개) */
+  const submitInFlightRef = useRef(false)
+  const submitSucceededRef = useRef(false)
   const mutation = useCreatePublicTalentApplication()
 
   const sidoOptions = getSidoOptions()
@@ -261,9 +266,17 @@ export function TalentDonationApplyForm() {
   const birthDateErrorMessage = talentApplyBirthDateMessage(values.birthDate)
   const periodLive = checkTalentApplyPeriodLive(values.periodStart, values.periodEnd)
   const periodErrorMessage = periodLive.message
+  const repeatedPhoneMessage =
+    values.phone.trim() && isTalentApplyPhoneRepeatedDigits(values.phone)
+      ? TALENT_APPLY_REPEATED_PHONE_MESSAGE
+      : null
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+
+    if (successOpen || submitSucceededRef.current || submitInFlightRef.current) {
+      return
+    }
 
     const nextErrors = collectTalentApplyFieldErrors(values)
     setErrors(nextErrors)
@@ -281,6 +294,7 @@ export function TalentDonationApplyForm() {
       return
     }
 
+    submitInFlightRef.current = true
     mutation.mutate(
       {
         body: {
@@ -303,10 +317,15 @@ export function TalentDonationApplyForm() {
         attachmentFiles: attachedFiles.map(item => item.file),
       },
       {
-        onSuccess: () => setSuccessOpen(true),
+        onSuccess: () => {
+          submitSucceededRef.current = true
+          setSuccessOpen(true)
+        },
         // 시안 「네트워크 오류 / 처리 제한 / 처리 실패」 — 서버 업무 메시지는 설명에 그대로
-        onError: error =>
-          setAlert(resolvePlatformErrorAlert(error, { serverMessage: serverMessageFromError })),
+        onError: error => {
+          submitInFlightRef.current = false
+          setAlert(resolvePlatformErrorAlert(error, { serverMessage: serverMessageFromError }))
+        },
       },
     )
   }
@@ -406,11 +425,16 @@ export function TalentDonationApplyForm() {
                 width="100%"
                 placeholder={PH.phone}
                 value={values.phone}
-                error={Boolean(errors.phone)}
+                error={Boolean(errors.phone) || Boolean(repeatedPhoneMessage)}
                 onValueChange={handlePhoneChange}
                 inputMode="tel"
                 autoComplete="tel"
               />
+              {repeatedPhoneMessage ? (
+                <PFText as="p" typo="bd-sm-rg" color="error" className={styles.fieldErrorText}>
+                  {repeatedPhoneMessage}
+                </PFText>
+              ) : null}
             </div>
 
             <div className={styles.field}>
@@ -706,7 +730,12 @@ export function TalentDonationApplyForm() {
         </section>
 
         <div className={styles.submit}>
-          <PFButton type="submit" size="xlarge" width="100%" disabled={mutation.isPending}>
+          <PFButton
+            type="submit"
+            size="xlarge"
+            width="100%"
+            disabled={mutation.isPending || successOpen}
+          >
             {mutation.isPending ? '접수 중' : TALENT_APPLY_SUBMIT_LABEL}
           </PFButton>
         </div>

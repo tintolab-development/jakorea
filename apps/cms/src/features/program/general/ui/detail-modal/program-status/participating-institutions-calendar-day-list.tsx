@@ -4,7 +4,8 @@
 
 import { useState } from 'react'
 import { calendarListItemBackground } from '@/shared/components/calendar/lib/calendar-list-item-background'
-import { CmsCheckbox, EmptyState } from '@/shared/ui'
+import { CmsCheckbox } from '@/shared/ui'
+import { CalendarListEmptyState } from '@/shared/components/calendar/ui/calendar-list-empty-state'
 import { StatusTag } from '@/shared/components/status-tag'
 import type {
   ParticipatingSchoolRow,
@@ -188,7 +189,7 @@ export function ParticipatingInstitutionsCalendarDayList({
       }
     >
       {sortedEvents.length === 0 ? (
-        <EmptyState description="해당 날짜에 일정이 없습니다" />
+        <CalendarListEmptyState />
       ) : (
         sortedEvents.map(ev => {
           const { row, sessionsOnDate, educationGrade } = ev.originalItem

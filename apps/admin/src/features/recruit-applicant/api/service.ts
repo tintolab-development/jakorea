@@ -2,6 +2,7 @@ import axios from 'axios';
 import type { RecruitApplicant, RecruitApplicantDetail, RecruitApplicantListFilter, } from '@/entities/recruit-applicant/model/types';
 import { toAdminListPage, type AdminListPage } from '@/shared/lib/admin-infinite-list';
 import { getJAKoreaHomepageAdminAPICareersSubset } from '@/shared/api/generated/careers/careers-api';
+import type { List15Params } from '@/shared/api/generated/careers/schemas/list15Params';
 import { defaultXlsxFilename, downloadRemoteLogExcel } from '@/features/logs/shared/lib/download-binary';
 import { mapCareerTalentApplicationDetail, mapCareerTalentApplicationListItem, toNumericId, toTalentApplicationExportParams, toTalentApplicationListParams, } from './mappers';
 import { downloadHomepageProtectedAttachment, homepageRecruitAttachmentUrl } from '@/shared/lib/protected-attachment-download';
@@ -15,7 +16,8 @@ function careersApi() {
 }
 /** 원격 목록 — 필터·totalCount 는 서버 응답을 그대로 사용한다. */
 async function listRemote(filter: RecruitApplicantListFilter | undefined, page: number): Promise<AdminListPage<RecruitApplicant>> {
-    const response = await careersApi().list15(toTalentApplicationListParams(filter, page));
+    // 생성 클라이언트 타입은 관심 직무 하나만 받는다. 쉼표로 이은 여러 값은 서버가 받는다(#103).
+    const response = await careersApi().list15(toTalentApplicationListParams(filter, page) as List15Params);
     const items = (response.items ?? [])
         .map(mapCareerTalentApplicationListItem)
         .filter((row): row is RecruitApplicant => row != null);

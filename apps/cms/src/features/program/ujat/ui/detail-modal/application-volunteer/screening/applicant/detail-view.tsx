@@ -41,6 +41,7 @@ import {
   APPLICATION_ACTION_CANCEL_FINAL_PASS,
   hasExplicitApplicationAction,
 } from '@/features/program/shared/lib/application-available-actions'
+import { resolveUjatDocScreeningDetailActions } from './doc-screening-actions'
 import '@/shared/components/detail-info-form/detail-info-form.css'
 import './detail.css'
 
@@ -51,6 +52,10 @@ type DocScreeningDetailProps = {
   applicant: UjatVolunteerApplicantRow
   onDocumentReject: () => void
   onDocumentApprove: () => void
+  /** 서류 합격 처리된 신청 — 「승인 취소」 */
+  onCancelDocumentApproval?: () => void
+  /** 서류 불합격 처리된 신청 — 「반려 취소」 */
+  onCancelDocumentRejection?: () => void
   openManagerDropdown: { rowId: string; manager: 'A' | 'B' } | null
   setOpenManagerDropdown: (value: { rowId: string; manager: 'A' | 'B' } | null) => void
   onManagerAEvaluationChange: (id: string, evaluation: UjatManagerEvaluation) => void
@@ -421,34 +426,60 @@ export function ApplicantDetailView(props: ApplicantDetailViewProps) {
   const {
     onDocumentReject,
     onDocumentApprove,
+    onCancelDocumentApproval,
+    onCancelDocumentRejection,
     openManagerDropdown,
     setOpenManagerDropdown,
     onManagerAEvaluationChange,
     onManagerBEvaluationChange,
   } = props
+  // 처리 전: 서류 반려·서류 승인 / 서류 합격: 승인 취소 / 서류 불합격: 반려 취소 (+ 개인정보 상세보기)
+  const docActions = resolveUjatDocScreeningDetailActions(applicant)
 
   return (
     <div className="applicant-detail">
       <div className="applicant-detail__header">
         <div className="program-detail-fullpage-modal__header-actions">
-          <>
-          <CmsButton
-            type="button"
-            variant="delete"
-            size="large"
-            onClick={onDocumentReject}
-          >
-            서류 반려
-          </CmsButton>
-          <CmsButton
-            type="button"
-            variant="secondary"
-            size="large"
-            onClick={onDocumentApprove}
-          >
-            서류 승인
-          </CmsButton>
+          {docActions.cancelApproval ? (
+            <CmsButton
+              type="button"
+              variant="delete"
+              size="large"
+              onClick={onCancelDocumentApproval}
+            >
+              승인 취소
+            </CmsButton>
+          ) : null}
+          {docActions.cancelRejection ? (
+            <CmsButton
+              type="button"
+              variant="delete"
+              size="large"
+              onClick={onCancelDocumentRejection}
+            >
+              반려 취소
+            </CmsButton>
+          ) : null}
+          {docActions.decide ? (
+            <>
+              <CmsButton
+                type="button"
+                variant="delete"
+                size="large"
+                onClick={onDocumentReject}
+              >
+                서류 반려
+              </CmsButton>
+              <CmsButton
+                type="button"
+                variant="secondary"
+                size="large"
+                onClick={onDocumentApprove}
+              >
+                서류 승인
+              </CmsButton>
             </>
+          ) : null}
           <PersonalInfoRevealButton
             disabled={programPrivacyPending}
             labelMode="stickyReveal"

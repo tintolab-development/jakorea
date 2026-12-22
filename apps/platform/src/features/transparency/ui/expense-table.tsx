@@ -1,14 +1,16 @@
 import { Fragment } from 'react'
-import { formatKrwAmount } from '../lib/format'
+import { formatFinanceTableTotalPercent, formatKrwAmount } from '../lib/format'
 import type { ExpenseDetailGroup } from '../model/types'
 import styles from './expense-table.module.css'
 
 type ExpenseTableProps = {
   groups: readonly ExpenseDetailGroup[]
   totalAmount: number
+  totalRatio?: number
 }
 
-export function ExpenseTable({ groups, totalAmount }: ExpenseTableProps) {
+export function ExpenseTable({ groups, totalAmount, totalRatio }: ExpenseTableProps) {
+  const totalPercentLabel = formatFinanceTableTotalPercent(totalRatio)
   return (
     <table className={styles.table}>
       <colgroup>
@@ -116,9 +118,11 @@ export function ExpenseTable({ groups, totalAmount }: ExpenseTableProps) {
           <td className={[styles.cell, styles.areaCell, styles.totalAreaCell].join(' ')}>
             <span className={styles.mobileOnlyInline}>지출총계</span>
           </td>
-          <td className={[styles.cell, styles.ratioCell, styles.pcOnly].join(' ')}>100.0%</td>
+          <td className={[styles.cell, styles.ratioCell, styles.pcOnly].join(' ')}>
+            {totalPercentLabel}
+          </td>
           <td className={[styles.cell, styles.amountCell, styles.metricsCell].join(' ')}>
-            <span className={styles.mobilePercent}>100.0%</span>
+            <span className={styles.mobilePercent}>{totalPercentLabel}</span>
             <span className={styles.amountValue}>{formatKrwAmount(totalAmount)}</span>
           </td>
         </tr>

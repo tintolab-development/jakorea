@@ -60,6 +60,33 @@ function resolveLegacyText(value: string | undefined, fallback: string, legacy: 
     : text
 }
 
+function normalizeMetricNewlines(value: string): string {
+  return value.replace(/\r\n?/g, '\n')
+}
+
+function compactMetricCopy(value: string): string {
+  return value.replace(/\s+/g, '').replace(/·/g, '')
+}
+
+/**
+ * 핵심 지표 설명만. 미입력·저장된 레거시 원문이면 시드.
+ * 같은 문장에서 공백·개행만 바꾼 관리자 입력은 그대로 둔다.
+ */
+function resolveMetricDescription(
+  value: string | undefined,
+  fallback: string,
+  legacy: string | undefined,
+): string {
+  if (typeof value !== 'string') return fallback
+  const text = normalizeMetricNewlines(value)
+  if (text.trim() === '') return fallback
+  if (legacy == null) return text
+  const legacyText = normalizeMetricNewlines(legacy)
+  if (compactMetricCopy(text) !== compactMetricCopy(legacyText)) return text
+  if (text === legacyText) return fallback
+  return text
+}
+
 export type CorporateSponsorshipView = {
   titleLines: string[]
   descriptionLines: string[]
@@ -93,7 +120,7 @@ export function overlayCorporateWhyCards(
       ...seed,
       badge: resolveLegacyText(item.name, seed.badge, LEGACY_METRIC_LABELS[id]),
       titleLines: splitAuthoritativePublicTextLines(item.title, seed.titleLines),
-      description: resolveLegacyText(
+      description: resolveMetricDescription(
         item.description,
         seed.description,
         LEGACY_METRIC_DESCRIPTIONS[id],

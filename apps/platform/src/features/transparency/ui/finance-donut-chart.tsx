@@ -42,9 +42,8 @@ const MIN_LABEL_GAP_DENSE = 68
 const TEXT_CLEARANCE = 16
 /** 퍼센트 ↔ 금액 간격 — Figma gap 16px */
 const VALUE_TSPAN_GAP = 16
-/** 세그먼트 사이 흰 라이닝 (Figma pie stroke) */
-const SEGMENT_STROKE = '#ffffff'
-const SEGMENT_STROKE_WIDTH = 2
+/** 시안 11001-159210 도넛 조각에는 테두리가 없다 (recharts 기본 흰 stroke 끔) */
+const SEGMENT_STROKE = 'none'
 /** 콜아웃 리더선 — Figma Vector ≈ 1px */
 const CALLOUT_STROKE_WIDTH = 1
 /** 콜아웃 여백을 포함한 기본 SVG 높이 */
@@ -262,7 +261,6 @@ export function FinanceDonutChart({
               labelLine={false}
               label={renderCallout}
               stroke={SEGMENT_STROKE}
-              strokeWidth={SEGMENT_STROKE_WIDTH}
               style={{ outline: 'none', cursor: 'default' }}
             >
               {slices.map(slice => (
@@ -270,7 +268,6 @@ export function FinanceDonutChart({
                   key={slice.id}
                   fill={slice.color}
                   stroke={SEGMENT_STROKE}
-                  strokeWidth={SEGMENT_STROKE_WIDTH}
                 />
               ))}
             </Pie>

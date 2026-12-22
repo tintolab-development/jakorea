@@ -184,7 +184,7 @@ export function GeminiRecruitmentInfoTab({
               showAnnouncementRow={false}
               deferTextCommit
               applicationPeriod={applicationPeriod}
-              applicationPeriodReadOnly={isGeminiApplicationPeriodLocked(detail.applicationPeriodStart)}
+              applicationPeriodStartLocked={isGeminiApplicationPeriodLocked(detail.applicationPeriodStart)}
               onApplicationPeriodChange={dates =>
                 commitDateRange(dates, (start, end) =>
                   onDraftChange({

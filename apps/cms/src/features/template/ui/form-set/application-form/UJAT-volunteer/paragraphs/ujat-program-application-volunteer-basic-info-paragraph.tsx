@@ -9,7 +9,7 @@ import { DetailInfoForm } from '@/shared/components/detail-info-form'
 import { CmsInput } from '@/shared/ui/cms-input'
 import { CmsRadio, CmsRadioGroup } from '@/shared/ui/cms-radio'
 import { CmsSelect } from '@/shared/ui/cms-select'
-import { UniversitySearch } from '@/shared/ui/university-search'
+import { SCHOOL_SEARCH_HIGHER_ED_LEVELS, SchoolSearch } from '@/shared/ui/school-search'
 import { useIsTemplateManagementScreen } from '@/features/template/ui/template-management/detail-view-mode-context'
 import type { UjatProgramApplicationVolunteerType } from '@/features/template/ui/form-set/application-form/UJAT-volunteer/paragraph-body'
 import {
@@ -30,7 +30,7 @@ const APPLICATION_ROUTE_OPTIONS = UJAT_PROGRAM_APPLICATION_VOLUNTEER_ROUTE_OPTIO
 type BasicInfoFieldsProps = {
   applicationType: UjatProgramApplicationVolunteerType
   onApplicationTypeChange: (next: UjatProgramApplicationVolunteerType) => void
-  /** 템플릿 편집: 검색 팝업 없이 인풋만. 실제 작성: UniversitySearch 팝업 */
+  /** 템플릿 편집: 검색 팝업 없이 인풋만. 실제 작성: SchoolSearch(대학교·전문대학) 팝업 */
   isTemplateAuthoringMode?: boolean
 }
 
@@ -75,12 +75,13 @@ function UjatProgramApplicationVolunteerBasicInfoFieldRows({
       onChange={e => setUniversityName(e.target.value)}
     />
   ) : (
-    <UniversitySearch
+    <SchoolSearch
       inputSize="small"
       width={240}
       placeholder="학교명을 입력해 주세요"
       value={universityName}
       onChange={setUniversityName}
+      allowedSchoolLevels={SCHOOL_SEARCH_HIGHER_ED_LEVELS}
     />
   )
 

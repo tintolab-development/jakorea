@@ -56,4 +56,6 @@ export interface ApplicationListItemResponse {
   educationFormScheduleDetail?: ApplicationListItemResponseEducationFormScheduleDetail;
   /** 강사(INSTRUCTOR) 신청의 출처. MEMBER_SUBMITTED=회원이 직접 신청, ADMIN_REGISTERED=CMS 관리자가 참여 강사로 직접 등록(신청 행 자동 생성). ADMIN_REGISTERED이면 FE는 안내사항 [신청 정보] 버튼을 숨긴다(USER-FUNC-0252). 승인 완료 상태라 '신청 내용' 탭은 노출되지 않으며, 기관별 강의 가능 일정에 '-' 같은 대체 표시나 별도 문구를 만들지 않는다. 강사 외 신청 유형은 null. */
   applicationSource?: ApplicationListItemResponseApplicationSource;
+  /** 모집 대상 코드 배열. 강사(INSTRUCTOR)·봉사자(VOLUNTEER) 신청은 신청한 모집 행의 강사·봉사자 모집 대상으로, 공개 프로그램 상세 GET /api/portal/programs/{programId}?recruitmentId=의 recruitmentTargets와 같은 규칙(봉사자 모집 행 volunteer_targets_jsonb 우선, 칼럼이 null이면 공고 상세 값, []로 저장되면 빈 배열). 참여자·기관(INDIVIDUAL·ORGANIZATION) 신청은 educationTargets와 같은 값. 없으면 빈 배열. */
+  recruitmentTargets?: string[];
 }

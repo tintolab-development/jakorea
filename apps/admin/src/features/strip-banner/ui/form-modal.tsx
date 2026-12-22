@@ -79,8 +79,9 @@ function StripBannerFormBody({
   const [formMode, setFormMode] = useState<'view' | 'edit'>(variant === 'create' ? 'edit' : 'view')
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
 
-  const [isActive, setIsActive] = useState(() =>
-    variant === 'detail' && initial ? initial.isActive : true
+  // 등록 시 라디오(사용 여부·연결 링크)는 기본 비선택 — 사용자가 직접 고른다 (null: 어느 라디오도 선택하지 않음)
+  const [isActive, setIsActive] = useState<boolean | null>(() =>
+    variant === 'detail' && initial ? initial.isActive : null
   )
   const [text, setText] = useState(() => (variant === 'detail' && initial ? initial.text : ''))
   const [periodRange, setPeriodRange] = useState<[Dayjs | null, Dayjs | null]>(() => {
@@ -92,8 +93,9 @@ function StripBannerFormBody({
     }
     return [null, null]
   })
-  const [linkEnabled, setLinkEnabled] = useState(() =>
-    variant === 'detail' && initial ? initial.linkEnabled : true
+  // 비선택(null)일 때 링크 입력은 미연결과 같이 비활성 — [연결]을 골라야 입력할 수 있다
+  const [linkEnabled, setLinkEnabled] = useState<boolean | null>(() =>
+    variant === 'detail' && initial ? initial.linkEnabled : null
   )
   const [linkUrl, setLinkUrl] = useState(() =>
     variant === 'detail' && initial ? initial.linkUrl : ''
@@ -107,7 +109,7 @@ function StripBannerFormBody({
 
   const validateAndBuild = useCallback((): StripBannerFormValues | null => {
     const trimmed = text.trim()
-    if (!trimmed) {
+    if (isActive === null || !trimmed) {
       showAlert(REQUIRED_FIELDS_INCOMPLETE_ALERT)
       return null
     }
@@ -128,7 +130,7 @@ function StripBannerFormBody({
       showAlert(buildPublishPeriodExpiredAlert('띠배너는'))
       return null
     }
-    if (linkEnabled && !linkUrl.trim()) {
+    if (linkEnabled === null || (linkEnabled && !linkUrl.trim())) {
       showAlert(REQUIRED_FIELDS_INCOMPLETE_ALERT)
       return null
     }

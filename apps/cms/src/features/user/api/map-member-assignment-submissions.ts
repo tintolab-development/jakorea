@@ -3,6 +3,7 @@ import { formatYmdSpacedParenWeekday } from '@/shared/lib/format-date-korean-wee
 import type { MemberAssignmentSubmissionResponse } from '@/shared/api/generated/members/schemas/memberAssignmentSubmissionResponse'
 import type {
   AssignmentSubmissionDetail,
+  AssignmentSubmissionItem,
   AssignmentSubmissionRowStatusKey,
   AssignmentSubmissionTableRow,
   AssignmentTeamRoleKey,
@@ -33,7 +34,16 @@ function mapTeamRole(raw?: string): AssignmentTeamRoleKey {
 
 function mapSubmissionStatus(raw?: string): AssignmentSubmissionRowStatusKey {
   const v = raw?.trim().toUpperCase()
-  if (v === 'SUBMITTED' || v === 'APPROVED' || v === 'COMPLETED') return 'submitted'
+  /** 승인·수정 요청(피드백) 뒤에도 제출한 내역이다. 서버 목록 기준 `SUBMITTED_STATUSES`와 같게 센다. */
+  if (
+    v === 'SUBMITTED' ||
+    v === 'APPROVED' ||
+    v === 'CONFIRMED' ||
+    v === 'REJECTED' ||
+    v === 'COMPLETED'
+  ) {
+    return 'submitted'
+  }
   if (v === 'SCHEDULED' || v === 'PENDING') return 'scheduled'
   if (v === 'NONE') return 'none'
   return 'not_submitted'
@@ -49,6 +59,67 @@ function formatSubmittedAt(value?: string): string {
   if (!value?.trim()) return '-'
   const parsed = dayjs(value)
   return parsed.isValid() ? formatYmdSpacedParenWeekday(parsed) : value
+}
+
+/** 서버가 설문 행 일정 칸에 양식 코드를 그대로 보낼 때 쓰는 화면 용어 */
+const FORM_TYPE_SESSION_LABELS: Record<string, string> = {
+  SURVEY: '설문조사',
+  SATISFACTION: '만족도조사',
+  SATISFACTION_SURVEY: '만족도조사',
+  PROGRAM_SATISFACTION: '만족도조사',
+  LECTURE_EVALUATION: '강의평가',
+}
+
+/** 「교육 진행 일정」 칸 — 영문 양식 코드(`SATISFACTION` 등)는 한글 용어로 바꾼다. */
+function resolveEducationSessionLabel(label: string | undefined, submittedAt: string | undefined): string {
+  const trimmed = label?.trim()
+  if (!trimmed) return formatSubmittedAt(submittedAt)
+  return FORM_TYPE_SESSION_LABELS[trimmed.toUpperCase()] ?? trimmed
+}
+
+function finitePositiveId(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined
+}
+
+/** 링크는 http(s)만 연다 */
+function safeHttpUrl(raw: string | undefined): string | undefined {
+  const trimmed = raw?.trim()
+  return trimmed && /^https?:\/\//i.test(trimmed) ? trimmed : undefined
+}
+
+/** 「제출 파일」 칸 — 서버 `files[]`·`links[]`. `files[]`가 없으면 `submissionFileIds[]`로만 만든다. */
+function mapSubmissionItems(
+  item: MemberAssignmentSubmissionResponse,
+  submissionFileIds: number[] | undefined
+): AssignmentSubmissionItem[] {
+  const files: AssignmentSubmissionItem[] = (item.files ?? []).flatMap(file => {
+    const fileObjectId = finitePositiveId(file.fileObjectId)
+    const submissionFileId = finitePositiveId(file.submissionFileId)
+    if (fileObjectId == null && submissionFileId == null) return []
+    return [
+      {
+        kind: 'file' as const,
+        fileName: file.originalFileName?.trim() || '제출 파일',
+        ...(fileObjectId != null ? { fileObjectId } : {}),
+        ...(submissionFileId != null ? { submissionFileId } : {}),
+        ...(typeof file.downloadable === 'boolean' ? { downloadable: file.downloadable } : {}),
+      },
+    ]
+  })
+  const fallbackFiles: AssignmentSubmissionItem[] =
+    files.length === 0
+      ? (submissionFileIds ?? []).map((submissionFileId, index, ids) => ({
+          kind: 'file' as const,
+          fileName: ids.length > 1 ? `제출 파일 ${index + 1}` : '제출 파일',
+          submissionFileId,
+        }))
+      : []
+  const links: AssignmentSubmissionItem[] = (item.links ?? []).flatMap(link => {
+    const href = safeHttpUrl(link.url)
+    if (!href) return []
+    return [{ kind: 'link' as const, label: link.displayName?.trim() || href, href }]
+  })
+  return [...files, ...fallbackFiles, ...links]
 }
 
 function formatPeriodLabel(start?: string, end?: string, label?: string): string {
@@ -85,8 +156,10 @@ export function mapMemberAssignmentSubmissionsToDetail(
       roundNumber: extended.roundNumber ?? null,
       teamRole: mapTeamRole(extended.teamRole),
       teamName: extended.teamName?.trim() || '-',
-      educationDateLabel:
-        extended.educationSessionLabel?.trim() || formatSubmittedAt(item.submittedAt),
+      educationDateLabel: resolveEducationSessionLabel(
+        extended.educationSessionLabel,
+        item.submittedAt
+      ),
       assignmentPeriodLabel: formatPeriodLabel(
         extended.assignmentPeriodStart,
         extended.assignmentPeriodEnd,
@@ -100,6 +173,7 @@ export function mapMemberAssignmentSubmissionsToDetail(
         : mapSubmissionStatus(item.responseStatus),
       canViewAssignment: canViewFromFiles || canViewFromCount || formResponseId != null,
       submissionFileIds,
+      submissionItems: mapSubmissionItems(item, submissionFileIds),
       formResponseId,
     }
   })

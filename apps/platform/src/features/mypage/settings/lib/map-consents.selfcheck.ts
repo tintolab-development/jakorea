@@ -132,6 +132,17 @@ const expired = buildConsentItemsFromSummaries([
 assert.equal(expired.basicItems[0]?.agreed, false)
 assert.equal(expired.basicItems[0]?.hint, '프로그램을 신청하시려면 다시 동의해 주세요.')
 
+/** 초상권 — 동의한 적 없음(NOT_AGREED)이면 reconsentRequired여도 「다시 동의」 안내 없음. 철회는 유지 */
+const portraitNeverAgreed = buildConsentItemsFromSummaries([
+  { consentType: 'PORTRAIT_RIGHTS', agreed: false, status: 'NOT_AGREED', reconsentRequired: true },
+])
+assert.equal(portraitNeverAgreed.basicItems[0]?.agreed, false)
+assert.equal(portraitNeverAgreed.basicItems[0]?.hint, undefined)
+const portraitWithdrawn = buildConsentItemsFromSummaries([
+  { consentType: 'PORTRAIT_RIGHTS', agreed: false, status: 'WITHDRAWN', reconsentRequired: true },
+])
+assert.equal(portraitWithdrawn.basicItems[0]?.hint, '프로그램을 신청하시려면 다시 동의해 주세요.')
+
 /** 만료 안내 — 동의서별 기획 문구, 행정정보는 문구 없음, 목록 외 항목은 공통 문구 */
 const expiredDocuments = buildConsentItemsFromSummaries([
   { consentType: 'FACILITATOR_PLEDGE', agreed: true, expired: true },

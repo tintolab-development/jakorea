@@ -28,21 +28,11 @@
   gap: var(--spacing-8);
 }
 
-.identityModule {
-  display: flex;
+/* 본인인증 오류 — 설명과 [휴대폰 본인인증하기] 버튼 사이(회원가입 `.stepMessage`와 같은 간격) */
+.identityErrorMessage {
   width: 100%;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--spacing-12);
-  padding: var(--spacing-24);
-  border-radius: var(--radius-8);
-  background: var(--color-neutral-white-60);
-  text-align: center;
-}
-
-.identityModule p {
-  margin: 0;
+  margin: calc(var(--spacing-24) * -1) 0 var(--spacing-24);
+  padding-left: var(--spacing-8);
 }
 
 .statusMessage {

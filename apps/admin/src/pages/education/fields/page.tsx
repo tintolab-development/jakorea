@@ -18,7 +18,19 @@ import {
   EducationBusinessFieldDragHandle,
   EducationBusinessFieldsSortableTable,
 } from '@/features/education-business-field/ui/sortable-table'
-import { CmsButton, CmsInput, CmsTextArea, showSaveCompletedAlert, useCmsAlert } from '@/shared/ui'
+import {
+  CmsButton,
+  CmsInput,
+  CmsTextArea,
+  REQUIRED_FIELDS_INCOMPLETE_ALERT,
+  showSaveCompletedAlert,
+  useCmsAlert,
+} from '@/shared/ui'
+import { requiredColumnTitle } from '@/features/education-business-field/ui/required-column-title'
+import {
+  BUSINESS_FIELD_NAME_MAX_LENGTH,
+  businessFieldSaveFailureAlert,
+} from '@/features/education-business-field/lib/save-failure-alert'
 import {
   CMS_TABLE_NO_COL_CLASS,
   CMS_TABLE_SORT_COL_CLASS,
@@ -28,6 +40,7 @@ import {
 
 import './page.css'
 type DraftRow = {
+  name: string
   description: string
   guideText: string
 }
@@ -44,6 +57,7 @@ function buildDraft(mainText: string, fields: EducationBusinessField[]): DraftSt
       fields.map(row => [
         row.id,
         {
+          name: row.name,
           description: row.description,
           guideText: row.guideText,
         },
@@ -53,6 +67,16 @@ function buildDraft(mainText: string, fields: EducationBusinessField[]): DraftSt
 }
 
 const GUIDE_PLACEHOLDER = '작성된 안내사항이 없습니다'
+
+/** Figma 35:23147 사업분야 관리_수정 — 사업분야명 220 · 설명 텍스트·안내사항 같은 폭(529:529) */
+const FIELD_NAME_COLUMN_WIDTH = 220
+const FIELD_TEXT_COLUMN_MIN_WIDTH = 280
+
+function inlineFieldClass(isEditing: boolean) {
+  return isEditing
+    ? 'education-fields-inline-field education-fields-inline-field--edit'
+    : 'education-fields-inline-field education-fields-inline-field--readonly'
+}
 
 export function EducationFieldsPage() {
   const { showAlert } = useCmsAlert()
@@ -126,25 +150,27 @@ export function EducationFieldsPage() {
 
   const handleSave = useCallback(async () => {
     if (!draft) return
+    const patches = fields.map(row => ({
+      id: row.id,
+      name: draft.rows[row.id]?.name ?? row.name,
+      description: draft.rows[row.id]?.description ?? row.description,
+      guideText: draft.rows[row.id]?.guideText ?? row.guideText,
+    }))
+    // 시안 필수(*) — 사업분야명·설명 텍스트
+    if (patches.some(row => !row.name.trim() || !row.description.trim())) {
+      showAlert(REQUIRED_FIELDS_INCOMPLETE_ALERT)
+      return
+    }
     try {
       await saveMutation.mutateAsync({
         mainText: draft.mainText,
-        patches: fields.map(row => ({
-          id: row.id,
-          // 사업분야명은 고정(기획·API) — 수정 불가
-          name: row.name,
-          description: draft.rows[row.id]?.description ?? row.description,
-          guideText: draft.rows[row.id]?.guideText ?? row.guideText,
-        })),
+        patches,
       })
       setDraft(null)
       setIsEditing(false)
       showSaveCompletedAlert()
-    } catch {
-      showAlert({
-        title: '저장 실패',
-        content: '사업분야 저장에 실패했습니다. 다시 시도해 주세요.',
-      })
+    } catch (error) {
+      showAlert(businessFieldSaveFailureAlert(error))
     }
   }, [draft, fields, saveMutation, showAlert])
 
@@ -181,35 +207,38 @@ export function EducationFieldsPage() {
         ),
       },
       {
-        title: '사업분야명',
+        title: isEditing ? requiredColumnTitle('사업분야명') : '사업분야명',
         key: 'name',
-        width: 160,
+        width: FIELD_NAME_COLUMN_WIDTH,
         align: 'center',
         render: (_value, record) => (
           <CmsInput
-            className="education-fields-inline-field education-fields-inline-field--readonly"
+            className={inlineFieldClass(isEditing)}
             inputSize="medium"
             width="100%"
-            value={record.name}
-            readOnly
-            tabIndex={-1}
+            value={draft?.rows[record.id]?.name ?? record.name}
+            maxLength={BUSINESS_FIELD_NAME_MAX_LENGTH}
+            readOnly={!isEditing}
+            tabIndex={isEditing ? 0 : -1}
+            onChange={e => {
+              if (!isEditing) return
+              handleRowFieldChange(record.id, 'name', e.target.value)
+            }}
             aria-label={`사업분야명 ${record.sortOrder}`}
           />
         ),
       },
       {
-        title: '설명 텍스트',
+        title: isEditing ? requiredColumnTitle('설명 텍스트') : '설명 텍스트',
         key: 'description',
+        // 유연 열 — 안내사항과 남는 폭을 같이 나눈다
+        minWidth: FIELD_TEXT_COLUMN_MIN_WIDTH,
         align: 'center',
         render: (_value, record) => {
           const value = draft?.rows[record.id]?.description ?? record.description
           return (
             <CmsTextArea
-              className={
-                isEditing
-                  ? 'education-fields-inline-field education-fields-inline-field--edit'
-                  : 'education-fields-inline-field education-fields-inline-field--readonly'
-              }
+              className={inlineFieldClass(isEditing)}
               inputSize="medium"
               width="100%"
               layout="fixed"
@@ -230,17 +259,14 @@ export function EducationFieldsPage() {
       {
         title: '안내사항',
         key: 'guideText',
-        width: 280,
+        // 유연 열 — 설명 텍스트와 남는 폭을 같이 나눈다
+        minWidth: FIELD_TEXT_COLUMN_MIN_WIDTH,
         align: 'center',
         render: (_value, record) => {
           const value = draft?.rows[record.id]?.guideText ?? record.guideText
           return (
             <CmsTextArea
-              className={
-                isEditing
-                  ? 'education-fields-inline-field education-fields-inline-field--edit'
-                  : 'education-fields-inline-field education-fields-inline-field--readonly'
-              }
+              className={inlineFieldClass(isEditing)}
               inputSize="medium"
               width="100%"
               layout="fixed"
@@ -323,11 +349,7 @@ export function EducationFieldsPage() {
                   view={null}
                   edit={
                     <CmsInput
-                      className={
-                        isEditing
-                          ? 'education-fields-inline-field education-fields-inline-field--edit'
-                          : 'education-fields-inline-field education-fields-inline-field--readonly'
-                      }
+                      className={inlineFieldClass(isEditing)}
                       inputSize="medium"
                       width="100%"
                       value={displayMainText}

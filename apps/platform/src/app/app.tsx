@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { RouterProvider } from 'react-router-dom'
 import { PlatformAuthRestoreNoticeModal } from '@/features/auth/session/auth-restore-notice-modal'
+import { PasswordExpiredNoticeModal } from '@/features/mypage/settings/ui/password-expired-notice-modal'
 import { router } from './router'
 
 const subscribeRouter = (onChange: () => void) => router.subscribe(() => onChange())
@@ -17,6 +18,7 @@ export function App() {
     <>
       <RouterProvider router={router} />
       <PlatformAuthRestoreNoticeModal currentPath={currentPath} navigate={navigateWithRouter} />
+      <PasswordExpiredNoticeModal />
     </>
   )
 }

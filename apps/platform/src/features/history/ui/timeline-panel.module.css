@@ -69,8 +69,13 @@
   color: var(--color-primary-700);
 }
 
+/* 모바일: Figma 9197:82239 Headline/Small — 20 / 600 / 150% / -0.2px */
 .title {
   margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 150%;
+  letter-spacing: -0.2px;
 }
 
 .list {
@@ -125,6 +130,14 @@
 
   .tab {
     font-size: 20px;
+  }
+
+  /* PC: Heading/Small(typo-hd-sm) 그대로 */
+  .title {
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 144%;
+    letter-spacing: 0;
   }
 
   .item {

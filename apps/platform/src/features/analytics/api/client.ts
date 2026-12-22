@@ -19,6 +19,7 @@ function unwrapEnvelope<T>(payload: unknown): T {
 
 const SKIP_AUTH: SkipAuthConfig = {
   timeout: 8_000,
+  withCredentials: true,
   skipAuth: true,
   skipRefresh: true,
 } as SkipAuthConfig
@@ -34,6 +35,10 @@ export async function postVisitorSession(): Promise<VisitorSessionResponse> {
 }
 
 /** POST /api/public/analytics/events */
-export async function postMetricEvent(metricCode: string): Promise<void> {
-  await axiosClient.post('/api/public/analytics/events', { metricCode }, SKIP_AUTH)
+export async function postMetricEvent(metricCode: string, targetId?: string): Promise<void> {
+  await axiosClient.post(
+    '/api/public/analytics/events',
+    targetId === undefined ? { metricCode } : { metricCode, targetId },
+    SKIP_AUTH,
+  )
 }

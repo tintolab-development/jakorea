@@ -108,4 +108,4 @@ export const CTA_SECTION_TITLE_LINES = [
 
 export const CTA_SECTION_BUTTON_LABEL = '기업후원 문의하기'
 
-export const PARTNER_SECTION_TITLE = '함께해준 기업들'
+export const PARTNER_SECTION_TITLE = '배움에 함께하는 파트너들'

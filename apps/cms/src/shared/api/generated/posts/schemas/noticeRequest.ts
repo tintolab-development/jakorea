@@ -19,7 +19,7 @@ export interface NoticeRequest {
   title?: string;
   /** 공지 본문 */
   content?: string;
-  /** 상단 중요 표시 */
+  /** 상단 중요 표시. 생성 시 필수, 수정 시 생략하면 유지. */
   isImportant?: boolean;
   /** 작성자 표시명 */
   author?: string;
@@ -27,6 +27,6 @@ export interface NoticeRequest {
   hasAttachment?: boolean;
   /** 업로드 완료 후 공지 생성 시 함께 귀속할 NOTICE_ATTACHMENT fileObject ID 목록 */
   fileObjectIds?: number[];
-  /** 상태 */
+  /** 상태. 생성 시 필수, 수정 시 생략하면 유지. */
   status?: NoticeRequestStatus;
 }

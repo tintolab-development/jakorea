@@ -383,24 +383,26 @@ export function DetailModal({ open, content, loading = false, onClose }: DetailM
                 {content.modalTags.length > 0 ? (
                   <div className={styles.tags}>
                     {content.modalTags.map(tag => (
-                      <PFCategoryBadge
-                        key={tag.label}
-                        size="small"
-                        iconVariant="primary"
-                        icon={
-                          tag.icon ? (
-                            <img
-                              src={TAG_ICON_SRC[tag.icon]}
-                              alt=""
-                              width={18}
-                              height={18}
-                              aria-hidden="true"
-                            />
-                          ) : undefined
-                        }
-                      >
-                        {tag.label}
-                      </PFCategoryBadge>
+                      <span key={tag.label} className={styles.tagSlot}>
+                        <PFCategoryBadge
+                          className={styles.targetBadge}
+                          size="small"
+                          iconVariant="primary"
+                          icon={
+                            tag.icon ? (
+                              <img
+                                src={TAG_ICON_SRC[tag.icon]}
+                                alt=""
+                                width={18}
+                                height={18}
+                                aria-hidden="true"
+                              />
+                            ) : undefined
+                          }
+                        >
+                          {tag.label}
+                        </PFCategoryBadge>
+                      </span>
                     ))}
                   </div>
                 ) : null}

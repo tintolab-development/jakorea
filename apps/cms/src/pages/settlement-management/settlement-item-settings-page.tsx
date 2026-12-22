@@ -2,8 +2,8 @@
  * 정산 관리 > 정산 항목 설정 — 임금 / 지급 / 공제 카테고리 카드 목록
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { App, Dropdown, Spin } from 'antd'
+import { useCallback, useMemo, useState } from 'react'
+import { Dropdown, Spin } from 'antd'
 import type { MenuProps } from 'antd'
 import { useAuthStore } from '@/features/auth/model/auth-store'
 import {
@@ -30,6 +30,7 @@ import { shouldUseSettlementRemote } from '@/features/settlement-management/hook
 import { isPaymentItemCalculationBasisWithSiblings } from '@/features/settlement-management/api/settlement-configs/payment-item-calculation-basis'
 import { useCmsAlert } from '@/shared/ui/cms-alert-modal-provider'
 import { ConfirmModal } from '@/shared/ui/confirm-modal'
+import { showDeleteCompletedAlert } from '@/shared/ui/show-delete-completed-alert'
 import {
   SettlementItemCardMoreIcon,
   SettlementItemSettingIcon,
@@ -48,7 +49,6 @@ export default function SettlementItemSettingsPage() {
   const configQuery = useSettlementConfigQuery(settlementConfigsRemote)
   const sectionsQuery = useSettlementConfigSectionsQuery(settlementConfigsRemote)
   const { showAlert } = useCmsAlert()
-  const { message } = App.useApp()
   const authUser = useAuthStore(s => s.user)
   const canEditSettlementConfig = useMemo(() => {
     const codes = authUser?.permissionCodes
@@ -67,8 +67,6 @@ export default function SettlementItemSettingsPage() {
   const [selectedItem, setSelectedItem] = useState<SettlementItemSettingRow | null>(null)
   const [pendingBasisDeleteItem, setPendingBasisDeleteItem] =
     useState<SettlementItemSettingRow | null>(null)
-  const [duplicatedItemId, setDuplicatedItemId] = useState<number | null>(null)
-  const notifiedDuplicatedItemIdRef = useRef<number | null>(null)
 
   const sections = useMemo(() => {
     if (settlementConfigsRemote) {
@@ -87,19 +85,13 @@ export default function SettlementItemSettingsPage() {
     return map
   }, [sections])
 
-  useEffect(() => {
-    if (duplicatedItemId == null || !itemById.has(`p-${duplicatedItemId}`)) return
-    if (notifiedDuplicatedItemIdRef.current === duplicatedItemId) return
-    notifiedDuplicatedItemIdRef.current = duplicatedItemId
-    void message.success('지급 항목이 복사되었습니다.')
-  }, [duplicatedItemId, itemById, message])
-
   const deleteRemotePaymentItem = useCallback(
     (item: SettlementItemSettingRow, apiItemId: number) => {
       deletePaymentMutation.mutate(apiItemId, {
         onSuccess: () => {
           setPendingBasisDeleteItem(null)
           setSelectedItem(cur => (cur?.id === item.id ? null : cur))
+          showDeleteCompletedAlert()
         },
         onError: error => {
           setPendingBasisDeleteItem(null)
@@ -138,6 +130,7 @@ export default function SettlementItemSettingsPage() {
             : section
         )
       )
+      showDeleteCompletedAlert()
     },
     [configQuery.data?.config, deleteRemotePaymentItem, settlementConfigsRemote, showAlert]
   )
@@ -163,9 +156,6 @@ export default function SettlementItemSettingsPage() {
         duplicatePaymentMutation.mutate(
           { itemId: item.apiItemId, currentConfig },
           {
-            onSuccess: ({ duplicatedItemId: newItemId }) => {
-              setDuplicatedItemId(newItemId)
-            },
             onError: error => {
               void showAlert({
                 title: '복사 실패',

@@ -40,6 +40,8 @@ export function EducationBusinessFieldsSortableTable({
         dataSource={items}
         columns={columns}
         pagination={false}
+        // 고정 레이아웃 — 설명 텍스트·안내사항(유연 열)이 남는 폭을 글자 양과 무관하게 같이 나눈다
+        tableLayout="fixed"
         components={{ body: { row: AdminSortableTableRow } }}
       />
     </AdminSortableDndShell>

@@ -17,6 +17,30 @@
   padding-bottom: 10px;
 }
 
+/*
+ * 프로그램 상세 정보 탭(모든 유형) — 등록 화면용 60px 대신 다른 DetailInfoForm과 같은 공통 규격
+ * (행 52px · 라벨 위아래 8px · 값 위아래 12px). 등록 위저드·템플릿 관리는 위 60px 유지.
+ */
+.program-detail-fullpage-modal__info-tab
+  .program-registration-paragraph
+  .detail-info-form__field:not(:has(.education-schedule-preview-lines)) {
+  min-height: 52px;
+}
+
+.program-detail-fullpage-modal__info-tab
+  .program-registration-paragraph
+  .detail-info-form__field-label {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.program-detail-fullpage-modal__info-tab
+  .program-registration-paragraph
+  .detail-info-form__field-content {
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
 /* 라디오 활성화 시 Ant 기본 전환·스케일 애니메이션 제거 — 즉시 선택 상태 반영 */
 .program-registration-paragraph .ant-radio,
 .program-registration-paragraph .ant-radio .ant-radio-inner,

@@ -108,3 +108,41 @@ describe('JA-45 guarded editor transport', () => {
     expect(putProgramAttachments).not.toHaveBeenCalled()
   })
 })
+
+describe('JA-45 Gemini end-only save after recruitment start', () => {
+  beforeEach(() => { vi.clearAllMocks() })
+
+  it('sends only the Seoul end date and skips file writes when only the end date changed', async () => {
+    const base = draft({
+      applicationPeriodStart: '2000-01-01', applicationPeriodEnd: '2099-01-10',
+      attachmentFileNames: ['old.pdf'], attachmentFileObjectIds: [7],
+    })
+    await updateGeminiRecruitment(
+      '5',
+      { ...base, applicationPeriodEnd: '2099-01-19T15:00:00.000Z' },
+      {
+        existingTrainingRequestPeriodStart: '2099-02-01', existingApplicationPeriodStart: '2000-01-01',
+        existingApplicationPeriodEnd: '2099-01-10', baseDraft: base,
+      }
+    ).catch(() => undefined)
+    expect(updateGeminiRecruitmentInfoRemote).toHaveBeenCalledTimes(1)
+    expect(updateGeminiRecruitmentInfoRemote).toHaveBeenCalledWith('5', { applicationEndDate: '2099-01-20' })
+    expect(mapUpdateRequest).not.toHaveBeenCalled()
+    expect(fetchProgramAttachments).not.toHaveBeenCalled()
+    expect(putProgramAttachments).not.toHaveBeenCalled()
+  })
+
+  it('keeps the full save path when other information changed too', async () => {
+    const base = draft({ applicationPeriodStart: '2000-01-01', applicationPeriodEnd: '2099-01-10' })
+    await updateGeminiRecruitment(
+      '5',
+      { ...base, applicationPeriodEnd: '2099-01-20', notes: '변경' },
+      {
+        existingTrainingRequestPeriodStart: '2099-02-01', existingApplicationPeriodStart: '2000-01-01',
+        existingApplicationPeriodEnd: '2099-01-10', baseDraft: base,
+      }
+    ).catch(() => undefined)
+    expect(mapUpdateRequest).toHaveBeenCalledTimes(1)
+    expect(updateGeminiRecruitmentInfoRemote).toHaveBeenCalledTimes(1)
+  })
+})

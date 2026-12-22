@@ -17,6 +17,7 @@ import type {
   HomePartnerLogo,
 } from './home-fallback-content.ts'
 import { partnerRowsFromOrderedLogos } from './split-partner-logo-rows.ts'
+import { toSeoulDisplayParts } from '../../../shared/lib/format-display-date.ts'
 
 /**
  * Fallback 규율
@@ -27,7 +28,8 @@ import { partnerRowsFromOrderedLogos } from './split-partner-logo-rows.ts'
  *     → `[]`이거나 생략이면 **빈 목록**. mock을 되살리지 않는다.
  *   - 프로그램 카드는 public main이 아니라 CMS `GET /api/portal/programs` 를 쓴다.
  *   - 기간 만료·문구 없는 행은 제외. 남은 게 0이면 빈 목록.
- *   - 스칼라(제목·유튜브·CTA·실적 숫자)만 빈 값이면 필드 단위 fallback.
+ *   - 히어로의 미입력 문구는 비노출. 해당 배너의 다른 필드와 전체 fallback은 유지.
+ *   - 그 외 스칼라(제목·유튜브·CTA·실적 숫자)의 기존 필드 단위 fallback 유지.
  */
 function readString(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined
@@ -72,21 +74,31 @@ function overlayStat(
   return { ...fallback, value: formatCount(count) }
 }
 
-function normalizeBottomText(value: string | undefined, fallback: string | null): string | null {
-  if (!value) return fallback
-  const compact = value.replace(/\s+/g, '')
-  const fallbackCompact = (fallback ?? '').replace(/\s+/g, '')
-  if (fallbackCompact && compact === fallbackCompact) return null
-  const designed =
-    '학생들이스스로미래를설계하도록전국200여개지역의JA네트워크가함께합니다'
-  if (compact === designed) return null
-  return value
+/** 기존 시안의 정확한 두 줄 문구. 같은 줄바꿈일 때 기존 JSX를 유지한다. */
+export const DESIGNED_PERFORMANCE_BOTTOM_TEXT =
+  '학생들이 스스로 미래를 설계하도록\n전국 200여개 지역의 JA 네트워크가 함께합니다'
+
+const performanceEmphasisPattern = new RegExp(
+  '(' + ['스스로미래를설계', 'JA네트워크가함께'].map(text => [...text].join('\\s*')).join('|') + ')',
+  'u',
+)
+
+/** 공백을 무시한 비교는 기존 강조 적용 여부에만 사용하고 원문은 절대 대체하지 않는다. */
+export function splitPerformanceBottomText(value: string): { text: string; emphasized: boolean }[] {
+  if (value.replace(/\s+/g, '') !== DESIGNED_PERFORMANCE_BOTTOM_TEXT.replace(/\s+/g, '')) {
+    return [{ text: value, emphasized: false }]
+  }
+  return value.split(performanceEmphasisPattern).map((text, index) => ({
+    text,
+    emphasized: index % 2 === 1,
+  }))
 }
 
+/** 브라우저 시간대와 관계없이 서울 날짜 — 어드민 게시일과 같은 날로 보인다 */
 function formatPublishedAtLabel(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  return `${date.getFullYear()}년 ${date.getMonth() + 1}월 ${date.getDate()}일`
+  const parts = toSeoulDisplayParts(iso)
+  if (!parts) return ''
+  return `${parts.year}년 ${parts.month}월 ${parts.day}일`
 }
 
 function mapFeaturedStory(
@@ -131,9 +143,9 @@ function mapHeroes(
     const href = link ? parseHomeHref(link) : undefined
     return {
       id: hero.id != null ? `hero-${hero.id}` : seed.id,
-      eyebrow: readMultiline(hero.topText) ?? seed.eyebrow,
-      titleLines: mainTitle ? splitTitleLines(mainTitle) : seed.titleLines,
-      description: readMultiline(hero.bottomText) ?? seed.description,
+      eyebrow: readMultiline(hero.topText) ?? '',
+      titleLines: mainTitle ? splitTitleLines(mainTitle) : [],
+      description: readMultiline(hero.bottomText) ?? '',
       placeholderBackground: seed.placeholderBackground,
       imageUrl: readString(hero.imageUrl) ?? seed.imageUrl,
       href: href?.href,
@@ -304,10 +316,8 @@ export function mergePublicMainWithFallback(
     highlight: fallback.highlight
       ? overlayStat(fallback.highlight, remote.performance?.youthBeneficiaryCount)
       : null,
-    performanceBottomText: normalizeBottomText(
-      readString(remote.performance?.bottomText),
-      fallback.performanceBottomText,
-    ),
+    performanceBottomText:
+      readMultiline(remote.performance?.bottomText) ?? fallback.performanceBottomText,
     partnerRows: mapPartnerRows(remote.sponsors),
     donationTitle: readString(remote.donation?.title) ?? fallback.donationTitle,
     donationCta1: mapDonationCta(

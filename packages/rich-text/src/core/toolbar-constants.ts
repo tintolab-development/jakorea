@@ -15,19 +15,3 @@ export const LIST_OPTIONS: { value: ListTypeValue; label: string }[] = [
   { value: 'bullet', label: '글머리 목록' },
   { value: 'ordered', label: '번호 목록' },
 ]
-
-/** 툴바 빠른 선택용 이모지 (Tiptap emoji `name`) */
-export const EMOJI_QUICK_PICK_NAMES = [
-  'grinning',
-  'joy',
-  'heart_eyes',
-  '+1',
-  'clap',
-  'fire',
-  'sparkles',
-  'white_check_mark',
-  'x',
-  'warning',
-  'bulb',
-  'memo',
-] as const

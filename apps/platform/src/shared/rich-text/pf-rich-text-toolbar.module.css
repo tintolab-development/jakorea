@@ -204,19 +204,78 @@
   font-size: 14px;
 }
 
+/* 이모지 선택창 — Mac·iPhone처럼 분류 탭 + 분류별 전체 목록(한 스크롤) */
 .emojiPicker {
   display: flex;
-  width: 240px;
+  width: 312px;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--spacing-8);
+}
+
+.emoji-tabs {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.emoji-tab {
+  display: inline-flex;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+  font-size: 17px;
+  line-height: 1;
+  opacity: 0.55;
+  cursor: pointer;
+}
+
+.emoji-tab:hover,
+.emoji-tab-active {
+  background: var(--color-neutral-cool-50);
+  opacity: 1;
+}
+
+.emoji-scroll {
+  position: relative;
+  max-height: 260px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.emoji-section + .emoji-section {
+  margin-top: var(--spacing-8);
+}
+
+.emoji-section-title {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 4px 2px;
+  background: var(--color-neutral-white);
+}
+
+.emoji-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-8);
+  padding: var(--spacing-24) 0;
+  text-align: center;
 }
 
 .emojiGrid {
   display: grid;
-  max-height: 200px;
   grid-template-columns: repeat(8, 1fr);
   gap: 4px;
-  overflow-y: auto;
 }
 
 .emojiCell {
@@ -229,6 +288,7 @@
   border: none;
   border-radius: 4px;
   background: transparent;
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
   font-size: 18px;
   line-height: 1;
   cursor: pointer;

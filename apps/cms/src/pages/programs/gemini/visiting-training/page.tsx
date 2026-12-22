@@ -83,8 +83,9 @@ export function GeminiVisitingTrainingPage() {
     [setSearchParams]
   )
 
+  // 루트 래퍼 없이 탭·목록을 화면 루트(layout-content-outlet) 바로 아래에 둔다 — 공통 목록 fill(layout.css)이 목록 카드를 찾도록
   return (
-    <div>
+    <>
       <CmsTextTabs
         className="gemini-visiting-training-page__tabs"
         variant="list"
@@ -121,6 +122,6 @@ export function GeminiVisitingTrainingPage() {
           />
         </Suspense>
       ) : null}
-    </div>
+    </>
   )
 }

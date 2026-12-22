@@ -38,10 +38,10 @@
 
 .year {
   grid-area: year;
-  z-index: 2;
-  /* 모바일: 연도와 사진을 겹치지 않게 분리한다(QA-0459). PC는 아래 절대 배치로 덮어쓴다. */
-  margin: 0 0 var(--spacing-8);
-  color: rgb(255 255 255 / 8%);
+  z-index: 0;
+  /* 모바일 시안 9197:82142 — 연도(80) 아래 20px을 사진이 덮는다(세로 gap -20, 사진이 위). PC는 아래 절대 배치로 덮어쓴다. */
+  margin: 0 0 -20px;
+  color: rgb(255 255 255 / 4%);
   font-family: var(--font-family-number);
   font-size: 80px;
   font-weight: 400;
@@ -51,8 +51,19 @@
   user-select: none;
 }
 
+/* 연도 SVG — 글자 상자 높이 = 글자 크기(line-height 1). 색 투명도는 .year color와 같게 둔다 */
+.yearMark {
+  display: block;
+  width: auto;
+  /* 전역 reset의 max-width:100% — 사진 영역 밖(1920·1960)에 놓이면 폭이 0으로 줄어 사라진다 */
+  max-width: none;
+  height: 1em;
+  opacity: 0.04;
+}
+
 .media {
   position: relative;
+  z-index: 1;
   grid-area: media;
   overflow: hidden;
   border-radius: var(--radius-24);
@@ -98,7 +109,8 @@
 
 .caption {
   grid-area: caption;
-  margin: var(--spacing-12) 0 0;
+  /* 모바일 시안 — 사진·설명 gap 10 */
+  margin: var(--spacing-10) 0 0;
   font-size: 14px;
   line-height: 150%;
   opacity: 0.7;

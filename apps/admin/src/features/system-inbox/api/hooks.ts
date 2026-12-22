@@ -13,11 +13,7 @@ import {
   parseUnreadCount,
   type SystemInboxListItem,
 } from './mappers'
-import {
-  markInboxItemReadLocally,
-  mergeConfirmedInboxItem,
-  nextUnreadCountAfterRead,
-} from './inbox-cache'
+import { mergeConfirmedInboxItem } from './inbox-cache'
 
 const LIST_STALE_MS = 15_000
 const COUNT_STALE_MS = 15_000
@@ -64,30 +60,6 @@ export function useReadSystemInboxItem(adminId: string | undefined) {
   return useMutation({
     mutationFn: (numericId: number) => readSystemInboxItemService(numericId),
     retry: false,
-    onMutate: async numericId => {
-      await queryClient.cancelQueries({ queryKey: systemInboxQueryKeys.scope(id) })
-      const listKey = systemInboxQueryKeys.list(id, INBOX_PAGE_SIZE)
-      const countKey = systemInboxQueryKeys.unreadCount(id)
-      const previousList = queryClient.getQueryData<HomepageAdminSystemNotificationItem[]>(listKey)
-      const previousCount = queryClient.getQueryData<number>(countKey)
-      const readAt = new Date().toISOString()
-      queryClient.setQueryData<HomepageAdminSystemNotificationItem[]>(listKey, current =>
-        markInboxItemReadLocally(current ?? [], numericId, readAt),
-      )
-      const nextCount = nextUnreadCountAfterRead(previousCount, previousList, numericId)
-      if (typeof nextCount === 'number') {
-        queryClient.setQueryData(countKey, nextCount)
-      }
-      return { previousList, previousCount }
-    },
-    onError: (_error, _numericId, context) => {
-      if (!context) return
-      queryClient.setQueryData(
-        systemInboxQueryKeys.list(id, INBOX_PAGE_SIZE),
-        context.previousList,
-      )
-      queryClient.setQueryData(systemInboxQueryKeys.unreadCount(id), context.previousCount)
-    },
     onSuccess: item => {
       queryClient.setQueryData<HomepageAdminSystemNotificationItem[]>(
         systemInboxQueryKeys.list(id, INBOX_PAGE_SIZE),

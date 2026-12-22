@@ -140,16 +140,30 @@
   }
 
   .panelFullPageMobile {
+    --pf-modal-full-page-padding-x: var(--spacing-20);
+
     width: 100%;
     max-width: 100%;
     height: 100%;
     max-height: 100%;
     min-height: 0;
     overflow: auto;
-    padding: var(--spacing-28) var(--spacing-20);
+    padding: var(--spacing-28) var(--pf-modal-full-page-padding-x);
     border: 0;
     border-radius: 0;
     box-shadow: none;
+  }
+
+  /*
+   * 전체 화면 팝업 안에서 본문만 스크롤할 때 — 스크롤 영역을 팝업 좌우 여백까지 넓혀
+   * 스크롤바가 입력칸 옆(안쪽)이 아니라 화면 끝에 붙게 한다. 내용 위치는 그대로다.
+   * 사용: PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS (감싸는 요소가 가로로 잘라내지 않아야 한다)
+   */
+  .panelFullPageMobile .fullPageScrollArea {
+    width: calc(100% + var(--pf-modal-full-page-padding-x) * 2);
+    max-width: none;
+    margin-inline: calc(var(--pf-modal-full-page-padding-x) * -1);
+    padding-inline: var(--pf-modal-full-page-padding-x);
   }
 
   .panelFullPageMobile .closeButton {

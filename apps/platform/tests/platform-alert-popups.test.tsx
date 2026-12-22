@@ -12,10 +12,6 @@ import {
   isCertificateIssuancePeriodExpiredMessage,
 } from '../src/features/mypage/education/applications/lib/certificate-reason-messages'
 import {
-  NETWORK_ERROR_ALERT_CONTENT,
-  NETWORK_ERROR_ALERT_TITLE,
-} from '../src/shared/lib/network-error-message'
-import {
   PLATFORM_ALERT_COPY,
   PLATFORM_REQUIRED_NOT_FILLED_TITLE,
 } from '../src/shared/lib/platform-alert-copy'
@@ -42,8 +38,8 @@ describe('Platform 공통 팝업 문구 (사용자 플랫폼 14491-2533)', () =>
   })
 
   it('네트워크 오류 안내는 Platform 시안 문구를 쓴다(CMS 문구와 별개)', () => {
-    expect(NETWORK_ERROR_ALERT_TITLE).toBe('일시적인 네트워크 오류가 발생했어요.')
-    expect(NETWORK_ERROR_ALERT_CONTENT).toBe('잠시 후 다시 시도해 주세요.')
+    expect(PLATFORM_ALERT_COPY.networkError.title).toBe('일시적인 네트워크 오류가 발생했어요.')
+    expect(PLATFORM_ALERT_COPY.networkError.description).toBe('잠시 후 다시 시도해 주세요.')
   })
 
   it('정산 필수 항목 미입력 팝업 제목은 시안 문구다', () => {

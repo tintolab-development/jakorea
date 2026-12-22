@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react'
 import '@/shared/ui/cross-table.css'
 import { DetailInfoForm } from '@/shared/components/detail-info-form'
+import { CmsInput } from '@/shared/ui/cms-input'
 import { CmsNumericInput } from '@/shared/ui/numeric-input'
 import type { UjatInstitutionEducationSemesterKey } from '../education-schedule'
 import type { UjatScheduleAssignRegionState } from './types'
@@ -18,25 +18,17 @@ const COLUMN_HEADERS = [
   '봉사단 교육 진행일 수',
 ] as const
 
-function ComputedCell({
-  filled,
-  placeholder,
-  children,
-}: {
-  filled: boolean
-  placeholder: string
-  children: ReactNode
-}) {
+/** 산출값 칸 — 공통 비활성 입력으로 그려 값이 있어도 비활성 글자 스타일을 유지한다 */
+function ComputedCell({ value, placeholder }: { value: string; placeholder: string }) {
   return (
-    <span
-      className={
-        filled
-          ? 'ujat-schedule-assign-estimation__computed ujat-schedule-assign-estimation__computed--filled'
-          : 'ujat-schedule-assign-estimation__computed'
-      }
-    >
-      {filled ? children : placeholder}
-    </span>
+    <CmsInput
+      disabled
+      inputSize="small"
+      width="100%"
+      value={value}
+      placeholder={placeholder}
+      aria-label={placeholder}
+    />
   )
 }
 
@@ -112,11 +104,13 @@ export function UjatInstitutionScheduleAssignEstimationTable({
                   </td>
                   <td className="cross-table__cell cross-table__cell--data">
                     <ComputedCell
-                      filled={semesterClassTotals[semester.key] > 0}
+                      value={
+                        semesterClassTotals[semester.key] > 0
+                          ? String(semesterClassTotals[semester.key])
+                          : ''
+                      }
                       placeholder="예상 학급 수"
-                    >
-                      {semesterClassTotals[semester.key]}
-                    </ComputedCell>
+                    />
                   </td>
                   <td className="cross-table__cell cross-table__cell--data">
                     <CmsNumericInput
@@ -133,11 +127,13 @@ export function UjatInstitutionScheduleAssignEstimationTable({
                   </td>
                   <td className="cross-table__cell cross-table__cell--data">
                     <ComputedCell
-                      filled={volunteerEducationDays[semester.key] != null}
+                      value={
+                        volunteerEducationDays[semester.key] != null
+                          ? formatVolunteerEducationDays(volunteerEducationDays[semester.key])
+                          : ''
+                      }
                       placeholder="예상 봉사단 교육 진행일 수"
-                    >
-                      {formatVolunteerEducationDays(volunteerEducationDays[semester.key])}
-                    </ComputedCell>
+                    />
                   </td>
                 </tr>
               ))}

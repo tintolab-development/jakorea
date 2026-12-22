@@ -9,16 +9,23 @@ import { useUserDetailFullpageShell } from './user-detail-fullpage-shell-context
 import { InstitutionDeleteBlockedModal } from '@/features/user/shared/ui/institution-delete-blocked-modal'
 import { JaGradeEvaluationModal } from '@/features/user/detail/ui/modal/ja-grade-evaluation-modal'
 import { isMembersRemoteEnabled } from '@/features/user/api/member-remote-capabilities'
-import { resolveMemberApplicationIdFromApplication } from '@/features/user/api/member-program-history-ids'
+import {
+  resolveMemberApplicationIdFromApplication,
+  resolveMemberApplicationTypeFromApplication,
+} from '@/features/user/api/member-program-history-ids'
 import { fetchApplicationAssignmentSubmissionsRemote } from '@/features/user/api/members-api-client'
 import {
-  bulkDownloadMemberAssignmentSubmissionsRemote,
+  downloadMemberApplicationAssignmentFilesZipRemote,
   fetchApplicationLectureAttendanceRemote,
+  formatAssignmentFilesDownloadErrorMessage,
 } from '@/features/user/api/member-program-history-api-client'
 import { mapMemberAssignmentSubmissionsToDetail } from '@/features/user/api/map-member-assignment-submissions'
 import { mapMemberLectureAttendanceToDetail } from '@/features/user/api/map-member-lecture-attendance'
-import { downloadFromBulkEndpoint } from '@/features/user/api/download-bulk-endpoint'
-import { getMemberApiErrorMessage } from '@/features/user/api/get-member-api-error'
+import {
+  downloadBlob,
+  generateFilename,
+  ruleFileNameFromContentDisposition,
+} from '@/shared/utils/file-download'
 import { useCmsAlert } from '@/shared/ui/cms-alert-modal-provider'
 
 export function UserDetailFullpageModalsStack() {
@@ -127,22 +134,30 @@ export function UserDetailFullpageModalsStack() {
   const [assignmentBulkDownloading, setAssignmentBulkDownloading] = useState(false)
 
   const handleAssignmentBulkDownload = useCallback(async () => {
-    if (memberId == null || assignmentId == null) return
+    if (memberId == null || assignmentId == null || assignmentApplication == null) return
     setAssignmentBulkDownloading(true)
     try {
-      const response = await bulkDownloadMemberAssignmentSubmissionsRemote(memberId, assignmentId)
-      if (response.downloadEndpoint) {
-        await downloadFromBulkEndpoint(response.downloadEndpoint, '과제_일괄')
-      }
+      // 서버 명세의 과제 ZIP API(assignment-files/download) — 프로그램 참여자 상세와 같은 경로.
+      const { zip, contentDisposition } = await downloadMemberApplicationAssignmentFilesZipRemote({
+        memberId,
+        applicationId: assignmentId,
+        applicationType: resolveMemberApplicationTypeFromApplication(assignmentApplication),
+      })
+      const fileName = ruleFileNameFromContentDisposition(
+        contentDisposition,
+        generateFilename(`과제_일괄_${displayUser.name.trim() || '회원'}`, 'zip')
+      )
+      // 서버가 파일별 다운로드 감사 로그를 남긴다.
+      await downloadBlob(zip, fileName, { skipAccessLog: true })
     } catch (error) {
       showAlert({
         title: '안내',
-        content: getMemberApiErrorMessage(error, '과제 일괄 다운로드에 실패했습니다.'),
+        content: formatAssignmentFilesDownloadErrorMessage(error),
       })
     } finally {
       setAssignmentBulkDownloading(false)
     }
-  }, [memberId, assignmentId, showAlert])
+  }, [memberId, assignmentId, assignmentApplication, displayUser.name, showAlert])
 
   return (
     <>

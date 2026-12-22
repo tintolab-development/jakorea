@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {
+  findHistoryPeriodId,
   resolveHistorySelection,
   resolveYearForPeriod,
 } from '../lib/achievement-data.ts'
@@ -12,7 +13,42 @@ import {
 
 assert.deepEqual(toDisplayLines('한 줄'), ['한 줄'])
 assert.deepEqual(toDisplayLines('첫\n둘'), ['첫', '둘'])
+assert.deepEqual(toDisplayLines('첫\n\n둘'), ['첫', '', '둘'])
 assert.deepEqual(toDisplayLines('  '), [])
+
+assert.equal(
+  mapPublicOrganization({ worldwide: { guidanceText: '1줄\n2줄\n3줄' } }).worldwide.description,
+  '1줄\n2줄\n3줄',
+)
+assert.equal(mapPublicOrganization({ globalValues: [] }).globalValues.length, 0)
+assert.equal(
+  mapHistoryByYear([{ year: 2020, month: 1, content: '첫 줄\n둘째 줄' }])[2020]?.months[0]
+    ?.items[0],
+  '첫 줄\n둘째 줄',
+)
+
+const gvSorted = mapPublicOrganization({
+  globalValues: [
+    {
+      id: 2,
+      itemCode: 'VALUE_2',
+      mainText: 'B',
+      subText: 'b',
+      displayOrder: 2,
+    },
+    {
+      id: 1,
+      itemCode: 'VALUE_1',
+      mainText: 'A',
+      subText: 'a',
+      displayOrder: 1,
+    },
+  ],
+})
+assert.deepEqual(
+  gvSorted.globalValues.map(item => item.iconUrl),
+  ['VALUE_1', 'VALUE_2'],
+)
 
 const mapped = mapPublicOrganization({
   introduction: {
@@ -94,28 +130,71 @@ const mapped = mapPublicOrganization({
 })
 
 assert.equal(mapped.hero.introLines.length, 2)
-assert.equal(mapped.hero.introMobile, 'JA Korea는 청소년의 무한한 가능성을 믿습니다')
-/* Global Value: Admin 연동 전까지 응답(2건)과 무관하게 FE 하드코딩 6항목 */
-assert.equal(mapped.globalValues.length, 6)
-assert.deepEqual(
-  mapped.globalValues.map(item => item.number),
-  ['01', '02', '03', '04', '05', '06'],
+assert.equal(
+  mapped.hero.introMobile,
+  'JA Korea는\n청소년의 무한한 가능성을 믿습니다',
 )
+assert.equal(mapped.globalValues.length, 2)
 assert.deepEqual(
   mapped.globalValues.map(item => item.iconUrl),
-  ['VALUE_1', 'VALUE_2', 'VALUE_3', 'VALUE_4', 'VALUE_6', 'VALUE_5'],
+  ['VALUE_1', 'VALUE_2'],
 )
 assert.equal(mapped.globalValues[0]?.koreanTitle, '청소년의 무한한 잠재력에 대한 믿음')
 assert.deepEqual(mapped.globalValues[0]?.englishTitleLines, [
-  'BELIEVE IN THE BOUNDLESS',
-  'POTENTIAL OF YOUNG PEOPLE',
+  'BELIEVE IN THE BOUNDLESS POTENTIAL OF YOUNG PEOPLE',
 ])
-assert.equal(mapped.globalValues[4]?.englishTitleLines.length, 1)
+
+const gvWithNewline = mapPublicOrganization({
+  globalValues: [
+    {
+      id: 1,
+      itemCode: 'VALUE_1',
+      mainText: 'LINE ONE\nLINE TWO',
+      subText: '국문',
+      displayOrder: 1,
+    },
+  ],
+})
+assert.deepEqual(gvWithNewline.globalValues[0]?.englishTitleLines, ['LINE ONE', 'LINE TWO'])
+
+assert.equal(mapPublicOrganization({ globalValues: [] }).globalValues.length, 0)
 assert.equal(
-  mapped.globalValues[4]?.koreanTitle,
-  '우리가 활동하는 지역사회의 다양성을 반영하기 위해,\n임직원·봉사자·이사회에 다양한 배경, 관점, 재능 확보',
+  mapPublicOrganization({
+    globalValues: [
+      {
+        id: 3,
+        itemCode: 'VALUE_3',
+        mainText: 'ONLY',
+        subText: '하나',
+        displayOrder: 1,
+      },
+    ],
+  }).globalValues.length,
+  1,
 )
-assert.equal(mapped.globalValues[5]?.koreanTitle, '파트너십과 협업을 통한 영향력 확대')
+const gvThree = mapPublicOrganization({
+  globalValues: [
+    { id: 2, itemCode: 'VALUE_2', mainText: 'B', subText: 'b', displayOrder: 2 },
+    { id: 1, itemCode: 'VALUE_1', mainText: 'A', subText: 'a', displayOrder: 1 },
+    { id: 3, itemCode: 'VALUE_3', mainText: 'C', subText: 'c', displayOrder: 3 },
+  ],
+})
+assert.deepEqual(
+  gvThree.globalValues.map(item => item.iconUrl),
+  ['VALUE_1', 'VALUE_2', 'VALUE_3'],
+)
+const longMain = 'A'.repeat(200)
+const gvSix = mapPublicOrganization({
+  globalValues: Array.from({ length: 6 }, (_, i) => ({
+    id: i + 1,
+    itemCode: `VALUE_${i + 1}` as const,
+    mainText: longMain,
+    subText: `sub-${i + 1}`,
+    displayOrder: 6 - i,
+  })),
+})
+assert.equal(gvSix.globalValues.length, 6)
+assert.equal(gvSix.globalValues[0]?.englishTitleLines[0], longMain)
 assert.equal(mapped.worldwide.globalLinkHref, 'https://www.jaworldwide.org/')
 assert.equal(
   mapped.worldwide.regions.find(r => r.id === 'americas')?.href,
@@ -140,6 +219,9 @@ const mixedYears = mapHistoryByYear([
   { year: 2020, month: 1, content: '과거 연혁' },
 ])
 assert.deepEqual(resolveHistorySelection(mixedYears), { periodId: '2021-2025', year: 2024 })
+const futureYears = mapHistoryByYear([{ year: 2027, month: 3, content: '미래 연혁' }])
+assert.equal(findHistoryPeriodId(2027), '2026-now')
+assert.equal(resolveYearForPeriod('2026-now', futureYears), 2027)
 assert.equal(resolveYearForPeriod('2026-now', mixedYears), 2026)
 assert.equal(resolveYearForPeriod('2021-2025', mixedYears), 2024)
 assert.equal(resolveYearForPeriod('2016-2020', mixedYears), 2020)

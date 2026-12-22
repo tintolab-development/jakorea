@@ -22,21 +22,8 @@
   word-break: keep-all;
 }
 
-/* 회원가입 본인인증 단계 `.identityModule` 과 같은 회색 안내 박스 */
-.identityModule {
-  display: flex;
-  align-self: stretch;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--spacing-12);
-  padding: var(--spacing-24);
-  border-radius: var(--radius-8);
-  background: var(--color-neutral-white-60);
-  text-align: center;
-}
-
-.identityModule p {
+.errorMessage {
+  width: 100%;
   margin: 0;
 }
 

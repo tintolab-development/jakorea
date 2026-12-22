@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type Key } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type Key } from 'react'
 import { Switch } from 'antd'
 import { CmsDataTable } from '@/shared/ui/cms-data-table'
 import type { ColumnsType } from 'antd/es/table'
@@ -7,6 +7,7 @@ import type {
   HistoryCreateInput,
   HistoryItem,
   HistoryListFilter,
+  HistorySortKey,
   PublicFilterValue,
 } from '@/entities/history-awards-certs/model/types'
 import {
@@ -24,6 +25,13 @@ import {
   deleteFailureAlert,
 } from '@/features/history-awards-certs/lib/delete-guards'
 import { historyAwardsCertsListRowNo } from '@/features/history-awards-certs/lib/list-row-no'
+import {
+  HISTORY_LIST_SORT_OPTIONS,
+  isSortOnlySearchParamsChange,
+  parseHistorySortParam,
+  pendingWithUrlSortOnly,
+  writeHistorySortParam,
+} from '@/features/history-awards-certs/lib/list-sort-filter'
 import { HistoryFormModal } from '@/features/history-awards-certs/ui/form-modal'
 import {
   FILTER_CONTROL_MAX_WIDTH_PX,
@@ -61,8 +69,11 @@ import {
   showUpdateCompletedAlert,
 } from '@/shared/ui'
 
-const YEAR_OPTIONS = Array.from({ length: 20 }, (_, i) => {
-  const y = 2026 - i
+const YEAR_FILTER_MIN = 1900
+const YEAR_FILTER_MAX = 2200
+
+const YEAR_OPTIONS = Array.from({ length: YEAR_FILTER_MAX - YEAR_FILTER_MIN + 1 }, (_, i) => {
+  const y = YEAR_FILTER_MAX - i
   return { label: `${y}년`, value: String(y) }
 })
 
@@ -81,6 +92,7 @@ type HistoryPendingFilters = {
   month: string
   content: string
   created: PendingDateRange
+  sort: HistorySortKey
 }
 
 const INITIAL_PENDING: HistoryPendingFilters = {
@@ -89,6 +101,7 @@ const INITIAL_PENDING: HistoryPendingFilters = {
   month: '',
   content: '',
   created: null,
+  sort: 'event',
 }
 
 const createdSyncRef: UrlDateRangePendingSyncRef = { hadCompleteInUrl: false }
@@ -113,6 +126,8 @@ function parseApplied(searchParams: URLSearchParams): HistoryListFilter {
   const to = ymdFromParam(searchParams.get('h_cto'))
   if (from) filter.createdFrom = from
   if (to) filter.createdTo = to
+  const sort = parseHistorySortParam(searchParams.get('h_sort'))
+  if (sort === 'created') filter.sort = 'created'
   return filter
 }
 
@@ -148,6 +163,12 @@ const searchSyncRules: readonly TableSearchParamRule<HistoryPendingFilters>[] = 
       applyDateRangeToSearchParams(nextParams, f.created, 'h_cfrom', 'h_cto')
     },
   },
+  {
+    kind: 'apply',
+    apply: (nextParams, f) => {
+      writeHistorySortParam(nextParams, f.sort)
+    },
+  },
 ]
 
 function periodAsPickerValue(period: PendingDateRange): [Dayjs | null, Dayjs | null] {
@@ -157,6 +178,7 @@ function periodAsPickerValue(period: PendingDateRange): [Dayjs | null, Dayjs | n
 
 export function HistoryPanel() {
   const { showAlert } = useCmsAlert()
+  const previousSearchQueryRef = useRef<string | null>(null)
 
   const {
     pendingFilters,
@@ -165,11 +187,19 @@ export function HistoryPanel() {
     applied: appliedFilter,
     applySearch,
     hasActiveFilters,
+    patchSearchParams,
   } = useListFilterUrl<HistoryPendingFilters, HistoryListFilter>({
     initialPending: INITIAL_PENDING,
     paramConfig: searchSyncRules,
     parseApplied,
     syncPendingFromUrl: ({ searchParams, setPendingFilters: setPending }) => {
+      const sort = parseHistorySortParam(searchParams.get('h_sort'))
+      const previousQuery = previousSearchQueryRef.current
+      previousSearchQueryRef.current = searchParams.toString()
+      if (isSortOnlySearchParamsChange(previousQuery, searchParams, 'h_sort')) {
+        setPending(prev => pendingWithUrlSortOnly(prev, sort))
+        return
+      }
       const isPublic = parsePublic(searchParams.get('h_public'))
       const year = searchParams.get('h_year') ?? ''
       const month = searchParams.get('h_month') ?? ''
@@ -191,12 +221,14 @@ export function HistoryPanel() {
           month,
           content,
           created,
+          sort,
         }
         if (
           prev.isPublic === next.isPublic &&
           prev.year === next.year &&
           prev.month === next.month &&
           prev.content === next.content &&
+          prev.sort === next.sort &&
           pendingDateRangeTupleEqual(prev.created, next.created)
         ) {
           return prev
@@ -228,10 +260,25 @@ export function HistoryPanel() {
 
   useInvalidateOnWindowEvent(HISTORY_CHANGED_EVENT, historyAwardsCertsQueryKeys.history.lists())
 
+  useEffect(() => {
+    setSelectedRowKeys([])
+  }, [appliedFilter])
+
   const handleSearch = useCallback(() => {
     applySearch()
     setSelectedRowKeys([])
   }, [applySearch])
+
+  const handleSortChange = useCallback(
+    (sort: HistorySortKey) => {
+      setPendingFilters(prev => pendingWithUrlSortOnly(prev, sort))
+      setSelectedRowKeys([])
+      patchSearchParams(params => {
+        writeHistorySortParam(params, sort)
+      })
+    },
+    [patchSearchParams, setPendingFilters],
+  )
 
   const handleTogglePublic = useCallback(
     (id: string, isPublic: boolean) => {
@@ -445,6 +492,16 @@ export function HistoryPanel() {
                   value={pendingFilters.content}
                   onChange={value => patchPendingFilters(prev => ({ ...prev, content: value }))}
                   onPressEnter={handleSearch}
+                />
+              </div>
+              <div className="admin-filter-area__field admin-filter-area__field--control">
+                <p className="admin-filter-area__label">정렬</p>
+                <CmsSelect
+                  inputSize="medium"
+                  width={FILTER_CONTROL_MAX_WIDTH_PX}
+                  value={pendingFilters.sort}
+                  onChange={v => handleSortChange((v as HistorySortKey) ?? 'event')}
+                  options={HISTORY_LIST_SORT_OPTIONS}
                 />
               </div>
               <div className="admin-filter-area__field admin-filter-area__field--date-range">

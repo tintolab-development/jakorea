@@ -1,26 +1,15 @@
 import { useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { processSocialLoginSessionReturn } from '@jakorea/social-auth'
-import {
-  beginAgeTransitionLoginScope,
-  resolvePostLoginPath,
-} from '@/features/auth/age-transition'
-import { expiresAtFromExpiresInSeconds } from '@/features/auth/sign-in'
-import { applyAuthTokenAgeGroupToMeCache } from '@/features/auth/sign-in/lib/apply-auth-token-age-group'
+import { resolvePostLoginPath } from '@/features/auth/age-transition'
+import { completePortalLoginSession } from '@/features/auth/sign-in'
 import {
   isPortalSocialAuthLoginRemoteEnabled,
   platformSocialAuthClient,
   rememberRecentSocialLoginProvider,
   resolveSocialProviderParam,
 } from '@/features/auth/social-auth'
-import { platformQueryKeys } from '@/shared/api/query-keys'
-import {
-  clearAuthTokens,
-  queryClient,
-  setAuthTokens,
-  setDevAuthLoggedIn,
-  setDevMemberProfile,
-} from '@/shared/lib'
+import { clearAuthTokens, setDevAuthLoggedIn } from '@/shared/lib'
 import { PFLoadingSpinner } from '@/shared/ui'
 import {
   resolveSocialLoginReturnPath,
@@ -87,23 +76,12 @@ export function SocialLoginCompletePage() {
           return
 
         case 'authenticated': {
-          queryClient.removeQueries({ queryKey: platformQueryKeys.auth.me() })
-          queryClient.removeQueries({ queryKey: platformQueryKeys.auth.memberProfile() })
-          queryClient.removeQueries({ queryKey: platformQueryKeys.auth.ageTransition() })
-          beginAgeTransitionLoginScope()
-          setAuthTokens({
-            accessToken: outcome.tokens.accessToken,
-            refreshToken: outcome.tokens.refreshToken,
-            expiresAt: expiresAtFromExpiresInSeconds(outcome.tokens.expiresInSeconds),
-          })
-          applyAuthTokenAgeGroupToMeCache(outcome.tokens.ageGroup)
+          completePortalLoginSession(outcome.tokens)
           // 로그인 화면 「최근 로그인한 방법이에요」 안내용 — provider 키만 이 브라우저에 저장한다
           const recentProvider = resolveSocialProviderParam(params.get('provider'))
           if (recentProvider) {
             rememberRecentSocialLoginProvider(recentProvider)
           }
-          setDevMemberProfile('individual')
-          setDevAuthLoggedIn(false)
           const nextPath = await resolvePostLoginPath(redirectAfterLogin())
           // 로그인 완료 — 보관한 intent·returnUrl 정리 (다음 소셜 로그인에 남지 않도록)
           oauthState.clearOAuthIntent()

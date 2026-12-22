@@ -114,7 +114,7 @@ describe('adaptUjatEducationProgressSummary', () => {
     expect(result.volunteerSummary.rows[1]?.row.regions.SEOUL).toBe(0)
     expect(result.volunteerSummary.rows[2]?.row.regions.SEOUL).toBe(5)
     expect(result.volunteerSummary.rows[3]?.row.regions.SEOUL).toBe(5)
-    expect(result.volunteerSummary.rows[3]?.mergedTotalOnly).toBeUndefined()
+    expect(result.volunteerSummary.rows[3]?.mergedTotalOnly).toBe(true)
   })
 
   it('미집계 null을 0으로 바꾸지 않고 반기 합을 FE에서 만들지 않는다', () => {

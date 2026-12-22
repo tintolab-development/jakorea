@@ -12,6 +12,7 @@ import {
   PFAttachedFileList,
   PFButton,
   PFModal,
+  PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS,
   PFRequiredMissingAlert,
   PFText,
   PFTextInput,
@@ -271,7 +272,7 @@ export function CorporateDonationInquiryModal({
         className={styles.panel}
       >
           <form className={styles.form} onSubmit={handleFormSubmit(handleSubmit, handleInvalidSubmit)} noValidate>
-            <div className={styles.body}>
+            <div className={`${styles.body} ${PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS}`}>
               <div className={styles.fields}>
                 <Controller
                   name="companyName"

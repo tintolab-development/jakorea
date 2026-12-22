@@ -47,6 +47,7 @@ import {
   PFFormFileAttach,
   PFItemDeleteButton,
   PFModal,
+  PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS,
   PFText,
 } from '@/shared/ui'
 import styles from './notice-write-modal.module.css'
@@ -254,7 +255,7 @@ export function EducationProgramNoticeWriteModal({
         mobilePlacement="full"
         className={styles.modal}
       >
-        <div className={styles.body}>
+        <div className={`${styles.body} ${PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS}`}>
           {!editing ? (
             <div className={styles.audienceField}>
               <div className={styles.audienceLabel}>

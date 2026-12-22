@@ -1,9 +1,5 @@
 import { useCallback, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  IDENTITY_MODULE_IDLE_DESCRIPTION,
-  IDENTITY_MODULE_IDLE_TITLE,
-} from '@jakorea/domain/shared/identity-module-copy'
 import { lookupFindEmail, stashFoundEmail } from '@/features/auth/find-email'
 import {
   getIdentityApiErrorMessage,
@@ -113,21 +109,13 @@ export function FindEmailPage() {
         </PFText>
       </div>
 
+      {displayError ? (
+        <PFText as="p" typo="bd-sm-md" color="error" className={styles.errorMessage}>
+          {displayError}
+        </PFText>
+      ) : null}
+
       <div className={styles.content}>
-        <div className={styles.identityModule}>
-          <PFText as="p" typo="bd-sm-rg" color="neutral-warm-500">
-            {IDENTITY_MODULE_IDLE_TITLE}
-            <br />
-            {IDENTITY_MODULE_IDLE_DESCRIPTION}
-          </PFText>
-        </div>
-
-        {displayError ? (
-          <PFText as="p" typo="bd-sm-md" color="error" className={styles.errorMessage}>
-            {displayError}
-          </PFText>
-        ) : null}
-
         <PFButton
           size="xlarge"
           className={styles.submitButton}

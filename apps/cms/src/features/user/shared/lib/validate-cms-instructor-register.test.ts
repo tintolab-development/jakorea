@@ -27,6 +27,9 @@ describe('collectCmsInstructorRegisterValidation', () => {
   it('기본 정보 미입력 시 missingRequired', () => {
     const { missingRequired } = collectCmsInstructorRegisterValidation({
       ...INITIAL_VALUES,
+      // 신규 등록 라디오는 미선택으로 시작 — 완성된 입력을 만들 때 직접 고른다
+      memberType: 'general' as const,
+      isBusinessIncome: 'no' as const,
       name: '',
       birthDate: '',
       contact: '',
@@ -38,6 +41,9 @@ describe('collectCmsInstructorRegisterValidation', () => {
   it('경력(experienced) 행 미입력 시 missingRequired', () => {
     const { missingRequired } = collectCmsInstructorRegisterValidation({
       ...INITIAL_VALUES,
+      // 신규 등록 라디오는 미선택으로 시작 — 완성된 입력을 만들 때 직접 고른다
+      memberType: 'general' as const,
+      isBusinessIncome: 'no' as const,
       name: '홍길동',
       gender: 'male',
       birthDate: '1990-01-01',
@@ -64,6 +70,9 @@ describe('collectCmsInstructorRegisterValidation', () => {
   it('자유 작성 미입력이어도 missingRequired가 아니다', () => {
     const { missingRequired } = collectCmsInstructorRegisterValidation({
       ...INITIAL_VALUES,
+      // 신규 등록 라디오는 미선택으로 시작 — 완성된 입력을 만들 때 직접 고른다
+      memberType: 'general' as const,
+      isBusinessIncome: 'no' as const,
       ...FILLED_EDUCATION,
       name: '홍길동',
       gender: 'male',
@@ -92,6 +101,8 @@ describe('collectCmsInstructorRegisterValidation', () => {
   it('교사 회원도 자유 작성은 선택이되, 소속은 학교·재직현황으로 분기한다', () => {
     const teacherBase = {
       ...INITIAL_VALUES,
+      // 신규 등록 라디오는 미선택으로 시작 — 완성된 입력을 만들 때 직접 고른다
+      isBusinessIncome: 'no' as const,
       ...FILLED_EDUCATION,
       name: '홍길동',
       gender: 'male' as const,
@@ -130,6 +141,9 @@ describe('collectCmsInstructorRegisterValidation', () => {
   it('학력사항 미입력 시 missingRequired', () => {
     const base = {
       ...INITIAL_VALUES,
+      // 신규 등록 라디오는 미선택으로 시작 — 완성된 입력을 만들 때 직접 고른다
+      memberType: 'general' as const,
+      isBusinessIncome: 'no' as const,
       ...FILLED_EDUCATION,
       name: '홍길동',
       gender: 'male' as const,

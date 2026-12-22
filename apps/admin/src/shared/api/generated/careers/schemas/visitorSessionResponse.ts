@@ -9,4 +9,5 @@
 export interface VisitorSessionResponse {
   counted?: boolean;
   ttlSeconds?: number;
+  confirmationRequired?: boolean;
 }

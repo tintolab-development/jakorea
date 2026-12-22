@@ -17,6 +17,7 @@ import {
   showRegisterCompletedAlert,
 } from '@/shared/ui'
 import type { SchoolSearchSelection, SchoolSearchSelectMeta } from '@/shared/ui'
+import { CloseOnHistoryBackScope, useCloseOnHistoryBack } from '@/shared/hooks/use-close-on-history-back'
 import { useCmsAlert } from '@/shared/ui/cms-alert-modal-provider'
 import {
   REQUIRED_FIELDS_INCOMPLETE_ALERT_MESSAGE,
@@ -95,6 +96,7 @@ export function SchoolRegisterModal({
   const [form] = Form.useForm<SchoolRegisterModalFormValues>()
   const institutionName = Form.useWatch('institutionName', form) ?? ''
   const roadAddress = Form.useWatch('roadAddress', form) ?? ''
+  useCloseOnHistoryBack(open, onClose)
 
   useEffect(() => {
     if (open) {
@@ -162,107 +164,111 @@ export function SchoolRegisterModal({
   }
 
   return (
-    <ContentModal
-      open={open}
-      onCancel={onClose}
-      title="학교 신규 등록"
-      width={800}
-      className="school-register-modal"
-      titleBodyGap="section"
-      footer={
-        <>
-          <CmsButton variant="secondary" size="medium" type="button" onClick={onClose}>
-            취소
-          </CmsButton>
-          <CmsButton
-            variant="primary"
-            size="medium"
-            type="submit"
-            form={FORM_ID}
-            loading={loading}
-            disabled={loading} >
-            신규 등록
-          </CmsButton>
-        </>
-      }
-    >
-      <Form<SchoolRegisterModalFormValues>
-        id={FORM_ID}
-        form={form}
-        layout="vertical"
-        initialValues={INITIAL_VALUES}
-        requiredMark={false}
-        onFinish={handleSubmitAttempt}
+    <CloseOnHistoryBackScope value>
+      <ContentModal
+        open={open}
+        onCancel={onClose}
+        title="학교 신규 등록"
+        width={800}
+        className="school-register-modal"
+        titleBodyGap="section"
+        footer={
+          <>
+            <CmsButton variant="secondary" size="medium" type="button" onClick={onClose}>
+              취소
+            </CmsButton>
+            <CmsButton
+              variant="primary"
+              size="medium"
+              type="submit"
+              form={FORM_ID}
+              loading={loading}
+              disabled={loading} >
+              신규 등록
+            </CmsButton>
+          </>
+        }
       >
-        <Form.Item name="neisCode" hidden>
-          <input type="hidden" />
-        </Form.Item>
-        <Form.Item name="regionSido" hidden>
-          <input type="hidden" />
-        </Form.Item>
-        <Form.Item name="regionSigungu" hidden>
-          <input type="hidden" />
-        </Form.Item>
-        <Form.Item name="zipCode" hidden>
-          <input type="hidden" />
-        </Form.Item>
-        <Form.Item name="phone" hidden>
-          <input type="hidden" />
-        </Form.Item>
-        <DetailInfoForm title="기본 정보" mode="edit">
-          <DetailInfoForm.Row type="single">
-            <DetailInfoForm.Field
-              label="기관명"
-              required
-              view="-"
-              edit={
-                <Form.Item name="institutionName" noStyle>
-                  <SchoolSearch
-                    value={institutionName}
-                    onChange={nextInstitutionName =>
-                      form.setFieldValue('institutionName', nextInstitutionName)
-                    }
-                    onSelect={handleSchoolSelect}
-                    placeholder="기관명"
-                    inputSize="small"
-                    width={SCHOOL_REGISTER_INPUT_WIDTH}
-                  />
-                </Form.Item>
-              }
-            />
-          </DetailInfoForm.Row>
-          <DetailInfoForm.Row type="single">
-            <DetailInfoForm.Field
-              label="기관 소재지"
-              fullRow
-              view="-"
-              edit={
-                <div className="detail-info-form-inputs-wrapper-no-gap school-register-modal__address-row">
-                  <Form.Item name="roadAddress" noStyle>
-                    <CmsInput
-                      value={roadAddress}
-                      readOnly
-                      disabled
-                      placeholder="건물명, 도로명 또는 지번"
+        <Form<SchoolRegisterModalFormValues>
+          id={FORM_ID}
+          form={form}
+          layout="vertical"
+          initialValues={INITIAL_VALUES}
+          requiredMark={false}
+          onFinish={handleSubmitAttempt}
+        >
+          <Form.Item name="neisCode" hidden>
+            <input type="hidden" />
+          </Form.Item>
+          <Form.Item name="regionSido" hidden>
+            <input type="hidden" />
+          </Form.Item>
+          <Form.Item name="regionSigungu" hidden>
+            <input type="hidden" />
+          </Form.Item>
+          <Form.Item name="zipCode" hidden>
+            <input type="hidden" />
+          </Form.Item>
+          <Form.Item name="phone" hidden>
+            <input type="hidden" />
+          </Form.Item>
+          <DetailInfoForm title="기본 정보" mode="edit">
+            <DetailInfoForm.Row type="single">
+              <DetailInfoForm.Field
+                label="기관명"
+                required
+                view="-"
+                edit={
+                  <Form.Item name="institutionName" noStyle>
+                    <SchoolSearch
+                      value={institutionName}
+                      onChange={nextInstitutionName =>
+                        form.setFieldValue('institutionName', nextInstitutionName)
+                      }
+                      onSelect={handleSchoolSelect}
+                      placeholder="기관명"
                       inputSize="small"
                       width={SCHOOL_REGISTER_INPUT_WIDTH}
                     />
                   </Form.Item>
-                  <DetailInfoForm.InputsSeparator />
-                  <Form.Item name="detailAddress" noStyle>
-                    <CmsInput
-                      placeholder="상세 주소"
-                      inputSize="small"
-                      width={SCHOOL_REGISTER_INPUT_WIDTH}
-                      disabled={!roadAddress.trim()}
-                    />
-                  </Form.Item>
-                </div>
-              }
-            />
-          </DetailInfoForm.Row>
-        </DetailInfoForm>
-      </Form>
-    </ContentModal>
+                }
+              />
+            </DetailInfoForm.Row>
+            <DetailInfoForm.Row type="single">
+              <DetailInfoForm.Field
+                label="기관 소재지"
+                // 직접 입력하지 않아도 학교 검색 선택 시 자동으로 채워지는 필수값
+                required
+                fullRow
+                view="-"
+                edit={
+                  <div className="detail-info-form-inputs-wrapper-no-gap school-register-modal__address-row">
+                    <Form.Item name="roadAddress" noStyle>
+                      <CmsInput
+                        value={roadAddress}
+                        readOnly
+                        disabled
+                        placeholder="건물명, 도로명 또는 지번"
+                        inputSize="small"
+                        width={SCHOOL_REGISTER_INPUT_WIDTH}
+                      />
+                    </Form.Item>
+                    <DetailInfoForm.InputsSeparator />
+                    <Form.Item name="detailAddress" noStyle>
+                      <CmsInput
+                        placeholder="상세 주소"
+                        inputSize="small"
+                        width={SCHOOL_REGISTER_INPUT_WIDTH}
+                        disabled={!roadAddress.trim()}
+                      />
+                    </Form.Item>
+                  </div>
+                }
+              />
+            </DetailInfoForm.Row>
+          </DetailInfoForm>
+        </Form>
+      </ContentModal>
+    </CloseOnHistoryBackScope>
   )
 }

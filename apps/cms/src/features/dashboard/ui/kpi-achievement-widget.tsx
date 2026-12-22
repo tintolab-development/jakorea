@@ -12,6 +12,7 @@ import {
 import { LoadingButton } from '@/shared/ui'
 import { useDashboardSettingsStore } from '../model/dashboard-settings-store'
 import { useKpiAchievementList } from '../hooks/use-kpi-achievement-list'
+import { formatDashboardHeaderTotalCount } from '../api/adapters/dashboard-adapters'
 import { DashboardWidgetQueryError } from './dashboard-widget-query-error'
 import { DashboardWidgetEmpty } from './dashboard-widget-empty'
 import { WidgetTitleWithHandle } from './widget-title-with-handle'
@@ -114,9 +115,10 @@ export function KpiAchievementWidget() {
   const navigate = useNavigate()
   const allowedProgramIds =
     useDashboardSettingsStore(s => s.widgetProgramIds[WIDGET_KEY]) ?? EMPTY_IDS
-  const { data: list = [], isLoading: loading, isError } = useKpiAchievementList(allowedProgramIds)
-
-  const totalCount = list.length
+  const { data, isLoading: loading, isError } = useKpiAchievementList(allowedProgramIds)
+  const list = data?.items ?? []
+  // 서버 전체 건수 — 받은 카드 수로 대체하지 않는다(없으면 「총 -」)
+  const totalCountLabel = formatDashboardHeaderTotalCount(data?.totalCount ?? null)
   const morePath =
     list.length === 1 ? kpiEducationRecordsPath(list[0]?.programTitle) : kpiEducationRecordsPath()
 
@@ -127,7 +129,7 @@ export function KpiAchievementWidget() {
         <WidgetTitleWithHandle>
           <span className="widget-card-title">사업 별 KPI 대비 달성률</span>
           <Text type="secondary" className="kpi-achievement-widget__total-count">
-            총 {totalCount}건
+            {totalCountLabel}
           </Text>
           <Text type="secondary" className="kpi-achievement-widget__description">
             최종 달성 인원은 프로그램 종료 시점까지 참여한 학생 수이며, 해당 항목의 목표 인원은 프로그램

@@ -73,7 +73,14 @@
   opacity: 0;
 }
 
-.filePicker:focus-within button {
+/* 투명 input이 버튼을 덮고 있어 버튼 자체 :hover가 걸리지 않는다 — 영역 hover 때 글자만 민트, 테두리는 기본 유지 */
+.filePicker:hover button:not(:disabled) {
+  border-color: var(--color-border-default);
+  color: var(--color-primary-500);
+}
+
+/* 마우스 클릭 때는 테두리를 그리지 않고, 키보드로 들어왔을 때만 포커스 표시 */
+.filePicker:has(:focus-visible) button {
   outline: 2px solid var(--color-border-focus);
   outline-offset: 2px;
 }
@@ -249,6 +256,11 @@
     overscroll-behavior: contain;
   }
 
+  /* 본문 스크롤 영역(PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS)이 좌우 여백까지 넓어지므로 가로로 잘라내지 않는다 */
+  .form {
+    overflow-x: visible;
+  }
+
   .body {
     flex: 1 1 auto;
     min-height: 0;
@@ -257,5 +269,11 @@
   .actions {
     flex: 0 0 auto;
     padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* xlarge 최소 폭 160px × 2 + 간격이 좁은 화면 폭을 넘어 좌우 여백 밖으로 나가지 않게, 두 버튼이 같은 폭으로 나눠 쓴다 */
+  .actions > button {
+    flex: 1 1 0;
+    min-width: 0;
   }
 }

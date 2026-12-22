@@ -38,8 +38,12 @@ export type RecruitPosting = {
   /** ISO 또는 YYYY-MM-DD. Admin 목록·상세용. */
   recruitStart: string
   recruitEnd: string
-  /** Platform 게시일. 날짜 또는 ISO datetime. */
+  /** Platform 게시일. Admin SSOT는 YYYY-MM-DD — 시각은 publishedTime. */
   publishedAt: string
+  /** HH:mm:ss. 응답에 없으면 undefined(레거시·미등록). */
+  publishedTime?: string
+  recruitStartTime?: string
+  recruitEndTime?: string
   /** Admin 작성일시. */
   createdAt: string
   /** 조회수 — 목록 OpenAPI에 없으면 0 */
@@ -70,8 +74,12 @@ export type RecruitPostingCreateInput = {
   /** 모집 | 발표 (등록). 수정 시 모집완료 유지용 `closed` 가능 */
   status: RecruitPostingFormStatus | 'closed'
   publishedAt: string
+  /** create 시 필수(폼 시각). update 시 undefined면 wire 생략(기존 보존). */
+  publishedTime?: string
   recruitStart: string
   recruitEnd: string
+  recruitStartTime?: string
+  recruitEndTime?: string
   authorName: string
   attachments: RecruitPostingAttachment[]
   buttonLabel: string

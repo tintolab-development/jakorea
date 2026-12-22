@@ -29,11 +29,26 @@ export function categoryKeyFromName(name: string | undefined): ImpactStoryCatego
   return CATEGORY_KEY_BY_LABEL[name.trim()] ?? 'story'
 }
 
+const NUMERIC_CATEGORY_KEY = /^\d+$/
+
+/** 서버 카테고리 ID 문자열 키인지 (`'12'`) */
+export function isNumericImpactCategoryKey(key: string): key is `${number}` {
+  return NUMERIC_CATEGORY_KEY.test(key)
+}
+
+/**
+ * 탭·주소 키 → 서버 카테고리 ID.
+ * ID 문자열이면 서버 목록에 있을 때만, 고정 이름 키(`story` 등)면 같은 이름의 서버 카테고리로 찾는다.
+ */
 export function categoryIdFromKey(
   categories: readonly { id: number; name: string }[],
   key: ImpactStoryListCategory
 ): number | undefined {
   if (key === 'all') return undefined
+  if (isNumericImpactCategoryKey(key)) {
+    const id = Number(key)
+    return categories.some(item => item.id === id) ? id : undefined
+  }
   const label = IMPACT_STORY_CATEGORY_LABEL[key]
   const found = categories.find(item => item.name.trim() === label)
   return found?.id

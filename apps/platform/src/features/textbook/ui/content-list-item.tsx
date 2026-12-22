@@ -1,9 +1,8 @@
 import type { KeyboardEvent } from 'react'
 import type { TextbookContent, TextbookTag } from '../model/types'
 import { FallbackImage } from '@/features/careers'
-import { PFCategoryBadge, PFText } from '@/shared/ui'
+import { PFCategoryBadge, PFCircleIconButton, PFText } from '@/shared/ui'
 import defaultTextbookThumbnailUrl from '@/shared/assets/illustration/illust-book.svg'
-import searchIconUrl from '@/shared/assets/icons/search-white-24.svg'
 import badgeClassIconUrl from '../image/icon/badge-class-20.svg'
 import styles from './content-list-item.module.css'
 
@@ -98,25 +97,27 @@ export function ContentListItem({ content, onClick }: ContentListItemProps) {
         {listTags.length > 0 ? (
           <div className={styles.tags}>
             {listTags.map(tag => (
-              <PFCategoryBadge
-                key={tag.label}
-                size="large"
-                variant="secondary"
-                iconVariant="secondary"
-                icon={
-                  tag.icon ? (
-                    <img
-                      src={TAG_ICON_SRC[tag.icon]}
-                      alt=""
-                      width={20}
-                      height={20}
-                      aria-hidden="true"
-                    />
-                  ) : undefined
-                }
-              >
-                {tag.label}
-              </PFCategoryBadge>
+              <span key={tag.label} className={styles.tagSlot}>
+                <PFCategoryBadge
+                  className={styles.targetBadge}
+                  size="large"
+                  variant="secondary"
+                  iconVariant="secondary"
+                  icon={
+                    tag.icon ? (
+                      <img
+                        src={TAG_ICON_SRC[tag.icon]}
+                        alt=""
+                        width={20}
+                        height={20}
+                        aria-hidden="true"
+                      />
+                    ) : undefined
+                  }
+                >
+                  {tag.label}
+                </PFCategoryBadge>
+              </span>
             ))}
           </div>
         ) : null}
@@ -149,9 +150,7 @@ export function ContentListItem({ content, onClick }: ContentListItemProps) {
             ) : null}
           </div>
         </div>
-        <span className={styles.searchButton} aria-hidden="true">
-          <img className={styles.searchIcon} src={searchIconUrl} alt="" width={24} height={24} />
-        </span>
+        <PFCircleIconButton icon="search" decorative />
       </div>
     </div>
   )

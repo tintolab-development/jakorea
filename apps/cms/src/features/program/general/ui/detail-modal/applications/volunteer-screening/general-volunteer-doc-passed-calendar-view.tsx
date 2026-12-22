@@ -8,7 +8,7 @@ import type { Dayjs } from 'dayjs'
 import dayjs from 'dayjs'
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter'
 import isSameOrBefore from 'dayjs/plugin/isSameOrBefore'
-import { EmptyState } from '@/shared/ui'
+import { CalendarListEmptyState } from '@/shared/components/calendar/ui/calendar-list-empty-state'
 import type { GeneralVolunteerApplicantRow } from '@/features/program/general/model/volunteer-applicant'
 import type { GeneralVolunteerInterviewCalendarEvent } from '@/features/program/general/lib/general-volunteer-interview-calendar-events'
 import {
@@ -89,7 +89,7 @@ function GeneralVolunteerDocPassedCalendarRightList({
   return (
     <div className={rows.length === 0 ? 'calendar-list calendar-list--empty' : 'calendar-list'}>
       {rows.length === 0 ? (
-        <EmptyState description="해당 날짜에 일정이 없습니다" />
+        <CalendarListEmptyState />
       ) : (
         rows.map(row => {
           const colors = resolveRowColors?.(row) ?? SCHEDULE_COLORS[0]

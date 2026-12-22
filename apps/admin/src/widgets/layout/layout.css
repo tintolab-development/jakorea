@@ -122,7 +122,25 @@
   .ant-table-wrapper.cms-data-table
   .ant-table-container
   > :is(.ant-table-content, .ant-table-body) {
-  margin-bottom: -1px;
+  /* 가로 스크롤 표는 스크롤바 자리(--table-scroll-gutter-x)만큼 음수 여백이 있어 -1px가 덮인다 — 그 값에 1px를 더 겹친다 */
+  margin-bottom: calc(-1 * var(--table-scroll-gutter-x, 0px) - 1px) !important;
+}
+
+/*
+ * 가로 스크롤 표(scroll.x) — 행이 적어도 스크롤 영역(.ant-table-content)을 표 박스 끝까지 늘려
+ * 가로 스크롤바가 마지막 행 바로 아래가 아니라 표 박스 맨 아래(테두리 밖 여백)에 오게 한다. 표(table)는 위쪽에 붙어 있다.
+ */
+.layout-content-outlet
+  > .homepage-action-guard
+  > :has(> :is(.filter-table-layout, .admin-list-card)):not(
+    :has(> :is(.filter-table-layout, .admin-list-card) ~ :is(.filter-table-layout, .admin-list-card))
+  )
+  > :is(.filter-table-layout, .admin-list-card)
+  .ant-table-wrapper.cms-data-table
+  .ant-table-scroll-horizontal:not(.ant-table-fixed-header)
+  > .ant-table-container
+  > .ant-table-content {
+  flex: 1 0 auto;
 }
 
 /*
@@ -141,7 +159,7 @@
   flex: 1 0 auto;
   display: flex;
   flex-direction: column;
-  margin-bottom: 0;
+  margin-bottom: calc(-1 * var(--table-scroll-gutter-x, 0px)) !important;
 }
 
 .layout-content-outlet

@@ -15,11 +15,8 @@ import {
 import { socialLinkQueryKeys } from '@/features/social-link/api/query-keys'
 import { SOCIAL_LINKS_CHANGED_EVENT } from '@/features/social-link/api/store'
 import { socialLinkMutationFailureAlert } from '@/features/social-link/lib/mutation-failure-alert'
-import {
-  findInvalidHttpLinkChannels,
-  socialLinkUrlFormatAlert,
-  socialLinkUrlRequiredAlert,
-} from '@/features/social-link/lib/url-validation'
+import { decideSocialLinkToggleActive } from '@/features/social-link/lib/toggle-active'
+import { validateSocialLinkDraftSave } from '@/features/social-link/lib/url-validation'
 import {
   SocialLinkDragHandle,
   SocialLinksSortableTable,
@@ -32,7 +29,6 @@ import {
   CMS_TABLE_USAGE_COL_CLASS,
   TABLE_COLUMN_WIDTHS,
 } from '@/shared/constants/table'
-import { isLastActiveToggleOff, minActiveRequiredAlert } from '@/shared/lib/min-active-guard'
 
 import './page.css'
 function buildDraftUrls(rows: SocialLink[]): Record<string, string> {
@@ -70,26 +66,14 @@ export function SocialLinksPage() {
 
   const handleToggleActive = useCallback(
     (id: string, isActive: boolean) => {
-      if (isLastActiveToggleOff(rows, id, isActive)) {
-        showAlert(minActiveRequiredAlert('소셜 링크는'))
+      const decision = decideSocialLinkToggleActive(rows, id, isActive)
+      if (decision.type === 'skip') return
+      if (decision.type === 'alert') {
+        showAlert(decision.alert)
         return
       }
-      if (isActive) {
-        const row = rows.find(item => item.id === id)
-        if (!row) return
-        const url = row.linkUrl.trim()
-        if (!url) {
-          showAlert(socialLinkUrlRequiredAlert([row.name]))
-          return
-        }
-        const invalid = findInvalidHttpLinkChannels([{ ...row, linkUrl: url }])
-        if (invalid.length > 0) {
-          showAlert(socialLinkUrlFormatAlert(invalid))
-          return
-        }
-      }
 
-      void setActiveMutation.mutateAsync({ id, isActive }).catch(error => {
+      void setActiveMutation.mutateAsync({ id: decision.id, isActive: decision.isActive }).catch(error => {
         showAlert(
           socialLinkMutationFailureAlert(
             error,
@@ -123,17 +107,9 @@ export function SocialLinksPage() {
       linkUrl: draftUrls[row.id] ?? row.linkUrl,
     }))
 
-    const missingRequired = draftRows
-      .filter(row => row.isActive && row.linkUrl.trim().length === 0)
-      .map(row => row.name)
-    if (missingRequired.length > 0) {
-      showAlert(socialLinkUrlRequiredAlert(missingRequired))
-      return
-    }
-
-    const invalidFormat = findInvalidHttpLinkChannels(draftRows)
-    if (invalidFormat.length > 0) {
-      showAlert(socialLinkUrlFormatAlert(invalidFormat))
+    const invalid = validateSocialLinkDraftSave(draftRows)
+    if (invalid) {
+      showAlert(invalid)
       return
     }
 

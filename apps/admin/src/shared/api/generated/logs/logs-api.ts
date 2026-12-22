@@ -7,6 +7,7 @@
  */
 import type {
   AdminAccountActionCreateRequest,
+  AdminAccountActionEvidence,
   AdminAccountActionsParams,
   ClientErrorReportRequest,
   ExportAdminAccountActionsParams,
@@ -15,6 +16,7 @@ import type {
   ExportPrivacyAccessParams,
   ExportSystemIssuesParams,
   FileDownloadsParams,
+  LoginAttemptEvidence,
   MemberLoginCreateRequest,
   MemberLoginsParams,
   PageResponseAdminAccountActionLogItem,
@@ -45,8 +47,8 @@ const systemIssues = (
     }
 
 /**
- * Internal ingest for collectors (JA CMS / Platform / Homepage services). Admin log list screens must not POST. Writes are append-only. Homepage 5xx failures are also appended internally by GlobalExceptionHandler. Not used by Admin list UI. Detail PATCH is out of scope.
- * @summary Ingest Homepage system-issue evidence
+ * Compatibility endpoint. Actor and receipt time are resolved by the server; raw values are discarded.
+ * @summary Report a legacy Homepage screen error
  */
 const createSystemIssue = (
     systemIssueCreateRequest: SystemIssueCreateRequest,
@@ -70,8 +72,8 @@ const memberLogins = (
     }
 
 /**
- * Internal ingest for collectors (JA CMS / Platform / Homepage services). Admin log list screens must not POST. Writes are append-only. Homepage Admin JWT success is also appended internally (audience=ADMIN). Use this POST for Platform USER logins (and tests). Not used by Admin list UI.
- * @summary Ingest member/admin login evidence
+ * Internal ingest for collectors (JA CMS / Platform / Homepage services). Admin log list screens must not POST. Writes are append-only. Collector-only compatibility endpoint; ADMIN login observations are internal.
+ * @summary Ingest legacy Platform member login evidence
  */
 const createMemberLogin = (
     memberLoginCreateRequest: MemberLoginCreateRequest,
@@ -84,8 +86,19 @@ const createMemberLogin = (
       options);
     }
 
+const createLoginAttempt = (
+    loginAttemptEvidence: LoginAttemptEvidence,
+ options?: SecondParameter<typeof customInstance<void>>,) => {
+      return customInstance<void>(
+      {url: `/api/admin/logs/login-attempts`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: loginAttemptEvidence
+    },
+      options);
+    }
+
 /**
- * Admin Error Boundary report. Any signed-in Homepage administrator may call it; the reporter comes from the token. Tokens, e-mail, phone numbers and input values are masked before insert. Stored in the bug/issue history with source=CLIENT. appCode must be ADMIN. More than 20 per administrator or 300 overall per minute returns 429 TOO_MANY_REQUESTS.
+ * Admin Error Boundary report. Any signed-in Homepage administrator may call it; the reporter comes from the token. Only diagnostic type, route template, frame coordinates and browser family are stored; raw values are discarded. Stored in the bug/issue history with source=CLIENT. appCode must be ADMIN. More than 20 per administrator or 300 overall per minute returns 429 TOO_MANY_REQUESTS.
  * @summary Report a Homepage Admin screen error
  */
 const reportClientError = (
@@ -110,8 +123,8 @@ const adminAccountActions = (
     }
 
 /**
- * Internal ingest for collectors (JA CMS / Platform / Homepage services). Admin log list screens must not POST. Writes are append-only. Homepage does not own account APIs; JA CMS should POST after create/deactivate/profile/permission/password/identity re-verify using the same ingest bearer as member-logins. Not used by Admin list UI.
- * @summary Ingest admin account-processing evidence
+ * Internal ingest for collectors (JA CMS / Platform / Homepage services). Admin log list screens must not POST. Writes are append-only. Collector-only compatibility endpoint. Prefer /admin-account-actions/v2.
+ * @summary Ingest legacy admin account-processing evidence
  */
 const createAdminAccountAction = (
     adminAccountActionCreateRequest: AdminAccountActionCreateRequest,
@@ -120,6 +133,21 @@ const createAdminAccountAction = (
       {url: `/api/admin/logs/admin-account-actions`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: adminAccountActionCreateRequest
+    },
+      options);
+    }
+
+/**
+ * Internal ingest for collectors (JA CMS / Platform / Homepage services). Admin log list screens must not POST. Writes are append-only. Only whitelisted change names and homepage permission snapshots are accepted; secret values are not representable.
+ * @summary Ingest authoritative administrator account action evidence
+ */
+const createAdminAccountActionEvidence = (
+    adminAccountActionEvidence: AdminAccountActionEvidence,
+ options?: SecondParameter<typeof customInstance<void>>,) => {
+      return customInstance<void>(
+      {url: `/api/admin/logs/admin-account-actions/v2`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: adminAccountActionEvidence
     },
       options);
     }
@@ -194,14 +222,16 @@ const exportAdminAccountActions = (
       options);
     }
 
-return {systemIssues,createSystemIssue,memberLogins,createMemberLogin,reportClientError,adminAccountActions,createAdminAccountAction,exportSystemIssues,privacyAccess,exportPrivacyAccess,exportMemberLogins,fileDownloads,exportFileDownloads,exportAdminAccountActions}};
+return {systemIssues,createSystemIssue,memberLogins,createMemberLogin,createLoginAttempt,reportClientError,adminAccountActions,createAdminAccountAction,createAdminAccountActionEvidence,exportSystemIssues,privacyAccess,exportPrivacyAccess,exportMemberLogins,fileDownloads,exportFileDownloads,exportAdminAccountActions}};
 export type SystemIssuesResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaHomepageAdminAPILogsSubset>['systemIssues']>>>
 export type CreateSystemIssueResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaHomepageAdminAPILogsSubset>['createSystemIssue']>>>
 export type MemberLoginsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaHomepageAdminAPILogsSubset>['memberLogins']>>>
 export type CreateMemberLoginResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaHomepageAdminAPILogsSubset>['createMemberLogin']>>>
+export type CreateLoginAttemptResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaHomepageAdminAPILogsSubset>['createLoginAttempt']>>>
 export type ReportClientErrorResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaHomepageAdminAPILogsSubset>['reportClientError']>>>
 export type AdminAccountActionsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaHomepageAdminAPILogsSubset>['adminAccountActions']>>>
 export type CreateAdminAccountActionResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaHomepageAdminAPILogsSubset>['createAdminAccountAction']>>>
+export type CreateAdminAccountActionEvidenceResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaHomepageAdminAPILogsSubset>['createAdminAccountActionEvidence']>>>
 export type ExportSystemIssuesResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaHomepageAdminAPILogsSubset>['exportSystemIssues']>>>
 export type PrivacyAccessResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaHomepageAdminAPILogsSubset>['privacyAccess']>>>
 export type ExportPrivacyAccessResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getJAKoreaHomepageAdminAPILogsSubset>['exportPrivacyAccess']>>>

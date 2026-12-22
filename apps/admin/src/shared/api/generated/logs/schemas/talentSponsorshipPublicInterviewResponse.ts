@@ -11,5 +11,6 @@ export interface TalentSponsorshipPublicInterviewResponse {
   mainText?: string;
   subText?: string;
   buttonLabel?: string;
-  linkedStoryId?: number;
+  linkedStoryId?: number | null;
+  thumbnailUrl?: string | null;
 }

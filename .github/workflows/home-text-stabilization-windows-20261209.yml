@@ -1,0 +1,146 @@
+name: 홈페이지 문구 안정화 로컬 검증
+on:
+  push:
+    branches: [fix/home-text-stabilization-20261209]
+    paths:
+      - 'apps/platform/**'
+      - '.github/workflows/home-text-stabilization-windows-20261209.yml'
+permissions:
+  contents: read
+concurrency:
+  group: home-text-stabilization-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  HUSKY: '0'
+  GIT_CONFIG_COUNT: '1'
+  GIT_CONFIG_KEY_0: core.longpaths
+  GIT_CONFIG_VALUE_0: 'true'
+  npm_config_virtual_store_dir_max_length: '40'
+  NODE_OPTIONS: --max-old-space-size=5120
+  BASE_SHA: ed2874d30e067cea39ae5c65440802f412d13e2d
+  VITE_API_BASE_URL: https://example.invalid
+  VITE_HOMEPAGE_API_BASE_URL: https://example.invalid
+  VITE_OAUTH_BACKEND_ORIGIN: https://example.invalid
+  VITE_PLATFORM_PUBLIC_ORIGIN: https://example.invalid
+  VITE_ADDRESS_API_KEY: ci-placeholder
+  VITE_NEIS_API_KEY: ci-placeholder
+  VITE_CAREER_NET_API_KEY: ci-placeholder
+jobs:
+  focused:
+    if: github.repository == 'tintolab-development/jakorea' && github.ref == 'refs/heads/fix/home-text-stabilization-20261209' && github.event_name == 'push'
+    runs-on: [self-hosted, windows, x64]
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: 'powershell -NoProfile -ExecutionPolicy Bypass -Command ". ''{0}''"'
+        working-directory: ci-home-text
+    steps:
+      - name: 전용 CI 디렉터리에 정확한 커밋 체크아웃
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: ci-home-text
+          clean: true
+          fetch-depth: 20
+          persist-credentials: false
+      - name: 변경 범위 및 격리 검사
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:GITHUB_REPOSITORY -ne 'tintolab-development/jakorea' -or $env:GITHUB_REF -ne 'refs/heads/fix/home-text-stabilization-20261209' -or $env:GITHUB_EVENT_NAME -ne 'push') { throw 'Unexpected repository, branch or event' }
+          foreach ($key in @('AWS_ACCESS_KEY_ID','AWS_SECRET_ACCESS_KEY','AWS_SESSION_TOKEN','AWS_PROFILE')) {
+            if ([Environment]::GetEnvironmentVariable($key)) { throw "Unsafe AWS environment: $key" }
+          }
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'Commit mismatch' }
+          if ((git config --get core.longpaths).Trim() -ne 'true') { throw 'Long path guard failed' }
+          if (git status --porcelain --untracked-files=normal) { throw 'Unexpected source tree changes' }
+          git merge-base --is-ancestor $env:BASE_SHA HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Baseline is not an ancestor' }
+          $allowed = @(
+            'apps/platform/src/features/home/lib/map-public-main.ts',
+            'apps/platform/src/features/home/lib/map-public-main.selfcheck.ts',
+            'apps/platform/src/features/home/ui/hero-carousel.tsx',
+            'apps/platform/src/features/home/ui/achievement-section.tsx',
+            'apps/platform/tests/home-text-visual-regression.mjs',
+            '.github/workflows/home-text-stabilization-windows-20261209.yml'
+          )
+          $changed = @(git diff --name-only $env:BASE_SHA HEAD)
+          if ($LASTEXITCODE -ne 0 -or $changed.Count -ne $allowed.Count) { throw 'Unexpected file count' }
+          foreach ($file in $changed) {
+            if ($file -notin $allowed) { throw "Unapproved file: $file" }
+          }
+          Write-Host 'DESIGN_SCOPE_GUARD=PASS|CSS=UNCHANGED|SHARED=UNCHANGED|ADMIN_CMS=UNCHANGED'
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.3
+          run_install: false
+          package_json_file: ci-home-text/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: ci-home-text/pnpm-lock.yaml
+      - name: 잠금 파일 기준 의존성 설치
+        run: |
+          pnpm install --frozen-lockfile --config.virtual-store-dir-max-length=40
+          if ($LASTEXITCODE -ne 0) { throw 'Install failed' }
+      - name: 홈페이지 의존 워크스페이스 빌드
+        run: |
+          pnpm --filter platform build:workspace-deps
+          if ($LASTEXITCODE -ne 0) { throw 'Workspace build failed' }
+      - name: 홈페이지 문구 및 기존 데이터 매핑 집중 테스트
+        run: |
+          node --experimental-strip-types --experimental-transform-types apps/platform/src/features/home/lib/map-public-main.selfcheck.ts
+          if ($LASTEXITCODE -ne 0) { throw 'Home mapper selfcheck failed' }
+          node --experimental-strip-types --experimental-transform-types apps/platform/src/shared/lib/public-text-authoritative.selfcheck.ts
+          if ($LASTEXITCODE -ne 0) { throw 'Public text selfcheck failed' }
+          Write-Host 'HOME_TEXT_FOCUSED_TESTS=PASS'
+      - name: 변경 앱 타입 및 변경 파일 린트
+        run: |
+          pnpm --filter platform typecheck
+          if ($LASTEXITCODE -ne 0) { throw 'Platform typecheck failed' }
+          pnpm --filter platform exec eslint src/features/home/lib/map-public-main.ts src/features/home/lib/map-public-main.selfcheck.ts src/features/home/ui/hero-carousel.tsx src/features/home/ui/achievement-section.tsx --max-warnings=-1
+          if ($LASTEXITCODE -ne 0) { throw 'Changed file lint failed' }
+          Write-Host 'HOME_TEXT_TYPECHECK_LINT=PASS'
+      - name: 기존 Playwright Chromium 준비
+        run: |
+          pnpm --filter cms exec playwright install chromium
+          if ($LASTEXITCODE -ne 0) { throw 'Chromium install failed' }
+      - name: 실제 홈페이지 수정 전후 화면 비교
+        env:
+          HOME_TEXT_VISUAL_DIR: ${{ runner.temp }}/home-text-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $files = @(
+            'apps/platform/src/features/home/lib/map-public-main.ts',
+            'apps/platform/src/features/home/ui/hero-carousel.tsx',
+            'apps/platform/src/features/home/ui/achievement-section.tsx'
+          )
+          try {
+            git restore --source=$env:BASE_SHA --worktree -- @files
+            if ($LASTEXITCODE -ne 0) { throw 'Baseline restore failed' }
+            node apps/platform/tests/home-text-visual-regression.mjs baseline
+            if ($LASTEXITCODE -ne 0) { throw 'Baseline visual check failed' }
+          } finally {
+            git restore --source=$env:GITHUB_SHA --worktree -- @files
+            if ($LASTEXITCODE -ne 0) { throw 'Candidate restore failed' }
+          }
+          git diff --exit-code
+          if ($LASTEXITCODE -ne 0) { throw 'Candidate checkout mismatch' }
+          node apps/platform/tests/home-text-visual-regression.mjs candidate
+          if ($LASTEXITCODE -ne 0) { throw 'Candidate visual check failed' }
+          Write-Host 'HOME_TEXT_VISUAL_GATE=PASS'
+      - name: 홈페이지 배포용 빌드 및 소스 정합성
+        run: |
+          pnpm --filter platform build
+          if ($LASTEXITCODE -ne 0) { throw 'Platform build failed' }
+          git diff --exit-code
+          if ($LASTEXITCODE -ne 0) { throw 'Unexpected tracked changes' }
+          Write-Host 'HOME_TEXT_PREMERGE=PASS|DEPLOYMENT=NONE'
+      - name: 수정 전후 화면 증거 보관
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: home-text-visual-${{ github.sha }}
+          path: ${{ runner.temp }}/home-text-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 7

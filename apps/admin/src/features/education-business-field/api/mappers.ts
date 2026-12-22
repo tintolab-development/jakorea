@@ -99,6 +99,8 @@ export function toBusinessCatalogUpdateRequest(
     const patch = patchById.get(row.id)
     return {
       id: Number(row.id),
+      // BE 필수 — 4개 항목 모두 보낸다(바꾸지 않은 항목은 현재 이름). 서버도 앞뒤 공백을 지우고 저장한다.
+      displayName: (patch?.name ?? row.name).trim(),
       description: patch?.description ?? row.description,
       notice: patch?.guideText ?? row.guideText,
       enabled: row.isActive,

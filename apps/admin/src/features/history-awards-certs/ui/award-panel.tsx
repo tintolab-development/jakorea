@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type Key } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type Key } from 'react'
 import { Switch } from 'antd'
 import { CmsDataTable } from '@/shared/ui/cms-data-table'
 import type { ColumnsType } from 'antd/es/table'
@@ -7,6 +7,7 @@ import type {
   AwardCreateInput,
   AwardItem,
   AwardListFilter,
+  AwardSortKey,
   PublicFilterValue,
 } from '@/entities/history-awards-certs/model/types'
 import {
@@ -24,6 +25,13 @@ import {
   deleteFailureAlert,
 } from '@/features/history-awards-certs/lib/delete-guards'
 import { historyAwardsCertsListRowNo } from '@/features/history-awards-certs/lib/list-row-no'
+import {
+  AWARD_LIST_SORT_OPTIONS,
+  isSortOnlySearchParamsChange,
+  parseAwardSortParam,
+  pendingWithUrlSortOnly,
+  writeAwardSortParam,
+} from '@/features/history-awards-certs/lib/list-sort-filter'
 import { AwardFormModal } from '@/features/history-awards-certs/ui/form-modal'
 import {
   FILTER_CONTROL_MAX_WIDTH_PX,
@@ -67,6 +75,7 @@ type AwardPendingFilters = {
   organization: string
   awarded: PendingDateRange
   created: PendingDateRange
+  sort: AwardSortKey
 }
 
 const INITIAL_PENDING: AwardPendingFilters = {
@@ -75,6 +84,7 @@ const INITIAL_PENDING: AwardPendingFilters = {
   organization: '',
   awarded: null,
   created: null,
+  sort: 'date',
 }
 
 const awardedSyncRef: UrlDateRangePendingSyncRef = { hadCompleteInUrl: false }
@@ -102,6 +112,8 @@ function parseApplied(searchParams: URLSearchParams): AwardListFilter {
   const createdTo = ymdFromParam(searchParams.get('a_cto'))
   if (createdFrom) filter.createdFrom = createdFrom
   if (createdTo) filter.createdTo = createdTo
+  const sort = parseAwardSortParam(searchParams.get('a_sort'))
+  if (sort === 'created') filter.sort = 'created'
   return filter
 }
 
@@ -133,6 +145,12 @@ const searchSyncRules: readonly TableSearchParamRule<AwardPendingFilters>[] = [
       applyDateRangeToSearchParams(nextParams, f.created, 'a_cfrom', 'a_cto')
     },
   },
+  {
+    kind: 'apply',
+    apply: (nextParams, f) => {
+      writeAwardSortParam(nextParams, f.sort)
+    },
+  },
 ]
 
 function periodAsPickerValue(period: PendingDateRange): [Dayjs | null, Dayjs | null] {
@@ -142,6 +160,7 @@ function periodAsPickerValue(period: PendingDateRange): [Dayjs | null, Dayjs | n
 
 export function AwardPanel() {
   const { showAlert } = useCmsAlert()
+  const previousSearchQueryRef = useRef<string | null>(null)
 
   const {
     pendingFilters,
@@ -150,11 +169,19 @@ export function AwardPanel() {
     applied: appliedFilter,
     applySearch,
     hasActiveFilters,
+    patchSearchParams,
   } = useListFilterUrl<AwardPendingFilters, AwardListFilter>({
     initialPending: INITIAL_PENDING,
     paramConfig: searchSyncRules,
     parseApplied,
     syncPendingFromUrl: ({ searchParams, setPendingFilters: setPending }) => {
+      const sort = parseAwardSortParam(searchParams.get('a_sort'))
+      const previousQuery = previousSearchQueryRef.current
+      previousSearchQueryRef.current = searchParams.toString()
+      if (isSortOnlySearchParamsChange(previousQuery, searchParams, 'a_sort')) {
+        setPending(prev => pendingWithUrlSortOnly(prev, sort))
+        return
+      }
       const isPublic = parsePublic(searchParams.get('a_public'))
       const title = searchParams.get('a_title') ?? ''
       const organization = searchParams.get('a_org') ?? ''
@@ -183,11 +210,13 @@ export function AwardPanel() {
           organization,
           awarded,
           created,
+          sort,
         }
         if (
           prev.isPublic === next.isPublic &&
           prev.title === next.title &&
           prev.organization === next.organization &&
+          prev.sort === next.sort &&
           pendingDateRangeTupleEqual(prev.awarded, next.awarded) &&
           pendingDateRangeTupleEqual(prev.created, next.created)
         ) {
@@ -220,10 +249,25 @@ export function AwardPanel() {
 
   useInvalidateOnWindowEvent(AWARD_CHANGED_EVENT, historyAwardsCertsQueryKeys.award.lists())
 
+  useEffect(() => {
+    setSelectedRowKeys([])
+  }, [appliedFilter])
+
   const handleSearch = useCallback(() => {
     applySearch()
     setSelectedRowKeys([])
   }, [applySearch])
+
+  const handleSortChange = useCallback(
+    (sort: AwardSortKey) => {
+      setPendingFilters(prev => pendingWithUrlSortOnly(prev, sort))
+      setSelectedRowKeys([])
+      patchSearchParams(params => {
+        writeAwardSortParam(params, sort)
+      })
+    },
+    [patchSearchParams, setPendingFilters],
+  )
 
   const handleTogglePublic = useCallback(
     (id: string, isPublic: boolean) => {
@@ -446,6 +490,16 @@ export function AwardPanel() {
                   }
                   placeholder={['시작일', '종료일']}
                   allowClear
+                />
+              </div>
+              <div className="admin-filter-area__field admin-filter-area__field--control">
+                <p className="admin-filter-area__label">정렬</p>
+                <CmsSelect
+                  inputSize="medium"
+                  width={FILTER_CONTROL_MAX_WIDTH_PX}
+                  value={pendingFilters.sort}
+                  onChange={v => handleSortChange((v as AwardSortKey) ?? 'date')}
+                  options={AWARD_LIST_SORT_OPTIONS}
                 />
               </div>
               <div className="admin-filter-area__field admin-filter-area__field--date-range">

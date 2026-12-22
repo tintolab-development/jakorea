@@ -21,7 +21,7 @@
 
 .title {
   margin: 0;
-  text-align: left;
+  text-align: center;
   word-break: keep-all;
 }
 
@@ -138,7 +138,6 @@
   }
 
   .title {
-    text-align: left;
     font-size: 48px;
     font-weight: 700;
     line-height: 67px;

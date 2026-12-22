@@ -6,12 +6,12 @@
  * OpenAPI spec version: v1
  */
 import type { Export2CareerType } from './export2CareerType';
-import type { Export2JobInterest } from './export2JobInterest';
+import type { Export2JobInterestItem } from './export2JobInterestItem';
 import type { Export2Status } from './export2Status';
 
 export type Export2Params = {
 status?: Export2Status;
-jobInterest?: Export2JobInterest;
+jobInterest?: Export2JobInterestItem[];
 name?: string;
 phone?: string;
 email?: string;

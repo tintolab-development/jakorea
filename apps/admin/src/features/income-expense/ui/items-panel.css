@@ -4,16 +4,16 @@
   gap: 24px;
   width: 100%;
   min-width: 0;
-  min-height: 0;
-  flex: 1;
+}
+
+.income-expense-panel > .income-expense-summary {
+  flex-shrink: 0;
 }
 
 /* 항목 툴바 ↔ 테이블 — admin-list-toolbar 기본 16px */
 .income-expense-panel__list {
   display: flex;
   flex-direction: column;
-  flex: 1;
-  min-height: 0;
   min-width: 0;
 }
 
@@ -21,10 +21,11 @@
   flex-shrink: 0;
 }
 
+/* 세로 스크롤은 layout-content — 좁은 화면 가로만 */
 .income-expense-panel__table-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
 }
 
 .income-expense-panel__input-suffix {

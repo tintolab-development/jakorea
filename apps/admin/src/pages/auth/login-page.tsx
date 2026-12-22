@@ -14,6 +14,7 @@ import { MfaVerificationModal } from '@/features/auth/ui/mfa-verification-modal'
 import { LoginAdminApprovalPendingNotice } from '@/features/auth/ui/login-admin-approval-pending-notice'
 import { isAdminLoginApprovalPendingError } from '@/features/auth/errors/admin-login-approval-pending-error'
 import { useLoginAttempts } from '@/features/auth/hooks/use-login-attempts'
+import { isLoginCredentialMismatchError } from '@/features/auth/lib/login-credential-mismatch'
 import { LOGIN_POLICY } from '@/shared/constants/login-policy'
 import {
   canShowDevRoleLogin,
@@ -86,7 +87,9 @@ export function LoginPage() {
         return
       }
 
-      recordFailure()
+      if (isLoginCredentialMismatchError(loginError)) {
+        recordFailure()
+      }
       console.error('login failed', loginError)
     } finally {
       setLoginSubmitting(false)

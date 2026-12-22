@@ -24,6 +24,7 @@ function ProtectedFileDownloadHost({
 
   useLayoutEffect(() => {
     bind.current = input => {
+      if (confirmLoadingRef.current) return
       setSession(input)
     }
   }, [bind])
@@ -36,11 +37,13 @@ function ProtectedFileDownloadHost({
   const handleConfirm = useCallback(async (password: string) => {
     const current = sessionRef.current
     if (!current || confirmLoadingRef.current) return
+    confirmLoadingRef.current = true
     setConfirmLoading(true)
     try {
       await current.download(password)
       setSession(null)
     } finally {
+      confirmLoadingRef.current = false
       setConfirmLoading(false)
     }
   }, [])

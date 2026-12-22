@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   buildTextbooksListPath,
   buildThemeSections,
+  withBusinessFieldTabLabels,
   DetailModal,
   ContentListItem,
   readTextbookDetailIdFromLocation,
@@ -9,9 +10,11 @@ import {
   TEXTBOOK_CATEGORY_TAB_ITEMS,
   ThemeSection,
   TextbookSort,
+  usePublicEducationOverview,
   usePublicTextbookDetail,
   usePublicTextbookDirectory,
   usePublicTextbookList,
+  usePublicTextbookPageTargetCatalog,
   type TextbookCategoryFilter,
   type TextbookSortKey,
   type TextbooksListParams,
@@ -29,9 +32,18 @@ import styles from './page.module.css'
 export function TextbooksPage() {
   const [params, setParams] = useState(readTextbooksListParams)
   const [selectedId, setSelectedId] = useState<string | null>(readTextbookDetailIdFromLocation)
-  const directory = usePublicTextbookDirectory()
-  const list = usePublicTextbookList(params)
-  const themeSections = useMemo(() => buildThemeSections(directory.items), [directory.items])
+  const pageCatalog = usePublicTextbookPageTargetCatalog(params, selectedId)
+  const overview = usePublicEducationOverview()
+  const directory = usePublicTextbookDirectory(pageCatalog)
+  const list = usePublicTextbookList(params, pageCatalog)
+  const themeSections = useMemo(
+    () => buildThemeSections(directory.items, overview.businessFields),
+    [directory.items, overview.businessFields],
+  )
+  const categoryTabItems = useMemo(
+    () => withBusinessFieldTabLabels(TEXTBOOK_CATEGORY_TAB_ITEMS, overview.businessFields),
+    [overview.businessFields],
+  )
   const selectedBase = useMemo(() => {
     if (!selectedId) return null
     return (
@@ -42,7 +54,8 @@ export function TextbooksPage() {
   }, [directory.items, list.items, selectedId])
   const { content: selectedContent, isPending: isDetailPending } = usePublicTextbookDetail(
     selectedId,
-    selectedBase
+    selectedBase,
+    pageCatalog,
   )
 
   useEffect(() => {
@@ -105,12 +118,34 @@ export function TextbooksPage() {
 
       <div className={styles.content}>
         <header className={styles.hero}>
-          <PFText as="span" typo="hl-lg" color="primary-700" className={styles.heroLabel}>
-            교육 콘텐츠
-          </PFText>
-          <PFText as="h1" typo="page-title-md" color="black" className={styles.heroTitle}>
-            JA Korea는 다양한 교육 콘텐츠로 청소년의 배움과 성장을 돕습니다.
-          </PFText>
+          {overview.isPending ? (
+            <PFLoadingSpinner label="교육 소개를 불러오는 중" />
+          ) : overview.isError ? (
+            <>
+              <PFText as="h1" typo="hl-lg" color="primary-700" className={styles.heroLabel}>
+                교육 콘텐츠
+              </PFText>
+              <PFText as="p" typo="bd-md-rg" color="neutral-cool-600">
+                교육 소개를 불러오지 못했습니다.
+              </PFText>
+              <PFButton variant="tertiary" size="large" onClick={overview.refetch}>
+                다시 시도
+              </PFButton>
+            </>
+          ) : overview.introText ? (
+            <>
+              <PFText as="span" typo="hl-lg" color="primary-700" className={styles.heroLabel}>
+                교육 콘텐츠
+              </PFText>
+              <PFText as="h1" typo="page-title-md" color="black" className={styles.heroTitle}>
+                {overview.introText}
+              </PFText>
+            </>
+          ) : (
+            <PFText as="h1" typo="hl-lg" color="primary-700" className={styles.heroLabel}>
+              교육 콘텐츠
+            </PFText>
+          )}
         </header>
 
         {directory.isPending ? (
@@ -137,7 +172,7 @@ export function TextbooksPage() {
         <div className={styles.catalog}>
           <div className={styles.tabs}>
             <PFTabs
-              items={TEXTBOOK_CATEGORY_TAB_ITEMS}
+              items={categoryTabItems}
               value={activeTab}
               onChange={category =>
                 updateParams({ category: category as TextbookCategoryFilter, page: 1 })

@@ -85,7 +85,12 @@ import './user-list-page.css'
 import '@/features/user/shared/ui/member-management-small-screen.css'
 import { getUserListFilterFields } from './user-list-filter-fields'
 import { institutionHasRegisteredTeachers } from '@/features/user/shared/lib/institution-delete-guard'
-import { InstitutionDeleteBlockedModal } from '@/features/user/shared/ui/institution-delete-blocked-modal'
+import {
+  INSTITUTION_DELETE_BLOCKED_DESCRIPTION,
+  INSTITUTION_DELETE_BLOCKED_TITLE,
+  InstitutionDeleteBlockedModal,
+} from '@/features/user/shared/ui/institution-delete-blocked-modal'
+import { isSchoolDeleteBlockedError } from '@/features/user/api/lib/school-delete-blocked-error'
 import {
   useTablePage,
   EMPTY_TABLE_PAGE_CONTEXT,
@@ -1133,6 +1138,13 @@ export function UserListPage() {
         showDeleteCompletedAlert()
       }
     } catch (error) {
+      if (isSchoolDeleteBlockedError(error)) {
+        // 소속 교사·회원·참여 이력으로 서버가 막은 경우 — 시안 「학교 삭제 불가 안내」
+        setDeleteModalOpen(false)
+        setInstitutionDeleteBlockedCount(toDelete.length)
+        setInstitutionDeleteBlockedOpen(true)
+        return
+      }
       handleError(error, { defaultMessage: '회원 삭제에 실패했습니다.' })
       showAlert({
         title: '안내',
@@ -1184,6 +1196,15 @@ export function UserListPage() {
           })
         }
       } catch (error) {
+        if (isSchoolDeleteBlockedError(error)) {
+          // 회원 상세 위에서는 공통 알림(최상단)으로 같은 시안 문구를 띄운다
+          showAlert({
+            title: INSTITUTION_DELETE_BLOCKED_TITLE,
+            content: INSTITUTION_DELETE_BLOCKED_DESCRIPTION,
+            confirmLabel: '확인',
+          })
+          throw error
+        }
         handleError(error, { defaultMessage: '회원 삭제에 실패했습니다.' })
         showAlert({
           title: '안내',

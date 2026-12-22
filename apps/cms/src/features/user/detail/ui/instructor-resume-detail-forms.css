@@ -18,19 +18,77 @@
   border-radius: 8px;
 }
 
-/* 시안 4427:53835: 이력 카드 날짜 Medium 16 #3D3D3D 불투명 (QA 2026-11-15) */
-.instructor-resume-detail-forms__form .instructor-resume-row-left {
-  width: 180px;
-  min-width: 180px;
+/*
+ * 시안 4427:53835 섹션 제목 — 「학력사항」 Bold 18 · 140% #3D3D3D, 개수 Bold 18 Brand/500
+ * 제목 좌우 8 · 제목과 개수 사이 8 (제목 오른쪽 여백 8만, 개수 앞 여백 없음) · 제목과 카드 사이 10
+ */
+.instructor-resume-detail-forms__form > .detail-info-form__header {
+  margin-bottom: 10px;
+}
+
+.instructor-resume-detail-forms__form .detail-info-form__header-lead {
+  align-items: center;
+}
+
+.instructor-resume-detail-forms__form .detail-info-form__title {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 140%;
+  padding: 0 8px;
   color: var(--default-BK, #3d3d3d);
+}
+
+.instructor-resume-detail-forms__form .instructor-resume-section-count {
+  margin-left: 0;
+  color: var(--Brand-500, #00a0af);
+}
+
+/* 카드 — 테두리 #E0E0E0 · 모서리 8 (본문 테두리가 카드 외곽) */
+.instructor-resume-detail-forms__form > .detail-info-form__body {
+  border-radius: 8px;
+}
+
+/*
+ * 이력 행 — 날짜 Medium 16 · 150% #3D3D3D 50% / 이름 Bold 16 · 140% / 부가 Medium 16 · 150%, 행 높이 24
+ * 날짜 칸: 기간(학력·경력·JA 활동) 최소 180 · 연도만(자격·수상) 44, 날짜와 이름 사이 16
+ */
+.instructor-resume-detail-forms__form .instructor-resume-row {
+  gap: 16px;
+}
+
+.instructor-resume-detail-forms__form .instructor-resume-row-left {
+  /* JA 활동 「2026.02.15 ~ 2026.09.15」는 시안상 181 — 최소 180, 더 길면 글자 너비대로 */
+  width: auto;
+  min-width: 180px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 150%;
+  color: var(--default-BK, #3d3d3d);
+  opacity: 0.5;
+  white-space: nowrap;
 }
 
 /* resume.css 연도형(--single-year) min-width 40 !important 보다 우선 */
 .instructor-resume-detail-forms__form .instructor-resume-row-left.instructor-resume-row-left--single-year {
-  min-width: 180px !important;
+  width: 44px;
+  min-width: 44px !important;
 }
 
-.instructor-resume-detail-forms__form .instructor-resume-row-right,
+.instructor-resume-detail-forms__form .instructor-resume-row-right {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 150%;
+  color: #3d3d3d;
+}
+
+.instructor-resume-detail-forms__form .instructor-resume-emphasis {
+  font-weight: 700;
+  line-height: 140%;
+}
+
 .instructor-resume-detail-forms__form .instructor-resume-role {
   color: #3d3d3d;
 }

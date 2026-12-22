@@ -14,6 +14,7 @@ import {
   isBirthDateInputIncomplete,
   isValidBirthDateFormValue,
 } from '@/shared/ui/date-text-input'
+import { useCloseOnHistoryBack } from '@/shared/hooks/use-close-on-history-back'
 import { DetailInfoForm } from '@/shared/components/detail-info-form'
 import { isValidKoreanPhoneNumber } from '@/shared/utils/phone-validation'
 import { isValidJakoreaEmail } from '@/features/auth/lib/jakorea-email'
@@ -60,7 +61,7 @@ export interface AdminRegisterModalFormValues {
   consentTermsOfService: ConsentValue | undefined
   consentPersonalInfo: ConsentValue | undefined
   consentMarketing: ConsentValue
-  consentMfaSetup: ConsentValue
+  consentMfaSetup: ConsentValue | undefined
 }
 
 export interface AdminRegisterModalProps {
@@ -92,13 +93,15 @@ const INITIAL_VALUES: AdminRegisterModalFormValues = {
   consentTermsOfService: undefined,
   consentPersonalInfo: undefined,
   consentMarketing: 'disagree',
-  consentMfaSetup: 'agree',
+  // 2단계 인증 설정 동의도 미선택으로 시작 — 동의로 미리 채우지 않는다.
+  consentMfaSetup: undefined,
 }
 
 /** 필수 동의 — 미선택이면 필수 항목 미입력 안내 */
 const ADMIN_REGISTER_REQUIRED_CONSENT_SELECTION_KEYS = [
   'consentTermsOfService',
   'consentPersonalInfo',
+  'consentMfaSetup',
 ] as const
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -192,6 +195,7 @@ export function AdminRegisterModal({
     form.resetFields()
     onClose()
   }
+  useCloseOnHistoryBack(open, handleClose)
 
   const handleFinish = async (values: AdminRegisterModalFormValues) => {
     try {
@@ -270,7 +274,8 @@ export function AdminRegisterModal({
             type="submit"
             form={FORM_ID}
             loading={loading}
-            disabled={loading} >
+            disabled={loading}
+          >
             신규 등록
           </CmsButton>
         </>
@@ -319,7 +324,7 @@ export function AdminRegisterModal({
                     <DetailInfoForm.InputsSeparator />
                     <Form.Item
                       name="birthDate"
-                      style={FORM_ITEM_STYLE}
+                      style={{ ...FORM_ITEM_STYLE, width: 200 }}
                       trigger="onValueChange"
                       getValueFromEvent={(value: string) => value}
                     >
@@ -327,7 +332,7 @@ export function AdminRegisterModal({
                         placeholder="생년월일 8자리"
                         maxLength={10}
                         inputSize="small"
-                        width={200}
+                        width="100%"
                       />
                     </Form.Item>
                   </span>
@@ -383,7 +388,7 @@ export function AdminRegisterModal({
             title="약관 및 동의"
             mode="edit"
             className="admin-register-modal__section admin-register-modal__section--terms"
-            description="* 미동의 시 서비스 가입 및 관리자 활동에 제한이 있을 수 있습니다."
+            description="당사자의 서면 동의를 확인한 후 동의 항목을 처리해 주세요."
           >
             <DetailInfoForm.Row type="double">
               <DetailInfoForm.Field

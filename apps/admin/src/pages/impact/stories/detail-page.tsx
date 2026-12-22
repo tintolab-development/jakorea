@@ -22,6 +22,7 @@ import { impactStoriesQueryKeys } from '@/features/impact-stories/api/query-keys
 import { IMPACT_STORIES_CHANGED_EVENT } from '@/features/impact-stories/api/store'
 import { impactStoryMutationFailureAlert } from '@/features/impact-stories/lib/mutation-failure-alert'
 import { isPinLimitError } from '@/features/impact-stories/lib/pin-limits'
+import { resolvePinnedCountExcludingSelf } from '@/features/impact-stories/lib/pinned-count-query'
 import { StoryFormModal, type StoryFormValues } from '@/features/impact-stories/ui/story-form-modal'
 import { StoryPinnedIcon } from '@/features/impact-stories/ui/story-pin-icon'
 import { getJAKoreaHomepageAdminAPIAssetsSubset } from '@/shared/api/generated/assets/assets-api'
@@ -142,9 +143,12 @@ export function ImpactStoryDetailPage() {
       story={story}
       categoryName={categoryName}
       categories={categories}
-      pinnedCountExcludingSelf={pinCountQuery.data ?? 0}
+      pinnedCountExcludingSelf={resolvePinnedCountExcludingSelf(pinCountQuery, false)}
       onList={goList}
-      onEdit={() => setEditOpen(true)}
+      onEdit={() => {
+        void pinCountQuery.refetch()
+        setEditOpen(true)
+      }}
       onDelete={() => setDeleteOpen(true)}
       editOpen={editOpen}
       onEditCancel={() => setEditOpen(false)}
@@ -152,6 +156,9 @@ export function ImpactStoryDetailPage() {
         void handleFormSubmit(values)
       }}
       editLoading={updateMutation.isPending}
+      onEditDelete={() => {
+        void handleDelete()
+      }}
       deleteOpen={deleteOpen}
       onDeleteCancel={() => setDeleteOpen(false)}
       onDeleteConfirm={() => {
@@ -166,7 +173,7 @@ type DetailViewProps = {
   story: ImpactStory
   categoryName: string
   categories: import('@/entities/impact-stories/model/types').ImpactStoryCategory[]
-  pinnedCountExcludingSelf: number
+  pinnedCountExcludingSelf: number | null
   onList: () => void
   onEdit: () => void
   onDelete: () => void
@@ -174,6 +181,8 @@ type DetailViewProps = {
   onEditCancel: () => void
   onEditSubmit: (values: StoryFormValues) => void
   editLoading: boolean
+  /** 수정 팝업 안에서 이미 삭제 확인을 받았으므로 확인 팝업 없이 바로 삭제한다. */
+  onEditDelete: () => void
   deleteOpen: boolean
   onDeleteCancel: () => void
   onDeleteConfirm: () => void
@@ -274,6 +283,7 @@ function ImpactStoryDetailView({
   onEditCancel,
   onEditSubmit,
   editLoading,
+  onEditDelete,
   deleteOpen,
   onDeleteCancel,
   onDeleteConfirm,
@@ -313,10 +323,7 @@ function ImpactStoryDetailView({
         deleteLoading={deleteLoading}
         onCancel={onEditCancel}
         onSubmit={onEditSubmit}
-        onDelete={() => {
-          onEditCancel()
-          onDelete()
-        }}
+        onDelete={onEditDelete}
       />
       <ConfirmModal
         open={deleteOpen}

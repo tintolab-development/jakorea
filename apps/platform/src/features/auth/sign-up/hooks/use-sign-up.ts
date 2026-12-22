@@ -99,6 +99,8 @@ import { resolveSignUpProgressStep } from '../lib/progress-step'
 import type { SelectedAddress } from '../ui/address-search-modal'
 import type { SelectedSchool } from '../ui/school-search-modal'
 import { SCHOOL_SELECTION_INCOMPLETE_MESSAGE } from '../ui/school-search-modal/map-selected-school'
+import { completePortalLoginSession } from '@/features/auth/sign-in/lib/complete-portal-login-session'
+import { markPasswordExpiredNoticeFromLogin } from '@/features/auth/password-expired/notice'
 import {
   getEmailAvailability,
   postGeneralSignup,
@@ -1656,15 +1658,24 @@ export function useSignUp() {
     }
 
     try {
+      let signupResponse: Awaited<ReturnType<typeof postGeneralSignup>>
       if (selectedType === 'teacher') {
         const body = mapSignUpToTeacherRequest(mapInput)
         if (!body) {
           setSubmitMessage('소속 학교를 검색에서 선택해 주세요.')
           return
         }
-        await postTeacherSignup(body)
+        signupResponse = await postTeacherSignup(body)
       } else {
-        await postGeneralSignup(mapSignUpToGeneralRequest(mapInput))
+        signupResponse = await postGeneralSignup(mapSignUpToGeneralRequest(mapInput))
+      }
+
+      // JAQA-BUG-14: 가입과 함께 발급된 세션은 로그인 성공과 같은 경로로 저장한다.
+      // 세션이 없으면(바로 로그인할 수 없는 회원·발급 실패) 가입 성공 흐름은 그대로 두고 로그인 상태만 만들지 않는다.
+      const { session } = signupResponse
+      if (session) {
+        completePortalLoginSession(session)
+        markPasswordExpiredNoticeFromLogin(session)
       }
 
       setSubmitMessage('')

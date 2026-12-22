@@ -5,7 +5,13 @@ export type ImpactStoryCategoryKey =
   | 'video'
   | 'newsletter'
 
-export type ImpactStoryListCategory = 'all' | ImpactStoryCategoryKey
+/**
+ * 목록 탭·주소 `category` 값.
+ * - `'all'`
+ * - 서버 카테고리 ID 문자열(예: `'12'`) — 원격 API일 때 탭은 서버 카테고리 목록으로 만든다.
+ * - 고정 이름 키(`'story'` 등) — 로컬 대체 데이터 탭, 예전 주소 호환
+ */
+export type ImpactStoryListCategory = 'all' | ImpactStoryCategoryKey | `${number}`
 
 export type ImpactStoryListItem = {
   id: string

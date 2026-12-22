@@ -24,8 +24,14 @@ export {
   readTextbooksListParams,
 } from './lib/list-params'
 export { isTextbooksPath } from './lib/routes'
-export { usePublicTextbookDetail, usePublicTextbookDirectory, usePublicTextbookList } from './api/hooks'
-export { buildThemeSections } from './api/mappers'
+export {
+  usePublicEducationOverview,
+  usePublicTextbookDetail,
+  usePublicTextbookDirectory,
+  usePublicTextbookList,
+  usePublicTextbookPageTargetCatalog,
+} from './api/hooks'
+export { buildThemeSections, withBusinessFieldTabLabels } from './api/mappers'
 export { DirectoryListItem } from './ui/directory-list-item'
 export { ThemeSection } from './ui/theme-section'
 export { ContentListItem } from './ui/content-list-item'

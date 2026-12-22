@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "http://localhost:8081",
+      "url": "http://192.168.2.93:8081",
       "description": "Generated server url"
     }
   ],
@@ -139,7 +139,8 @@
               "CAREER_TALENT_APPLICATION",
               "CORPORATE_CONSULTATION",
               "TALENT_APPLICATION",
-              "CAREER_POSTING_DEADLINE"
+              "CAREER_POSTING_DEADLINE",
+              "PRIVACY_DOWNLOAD_REVIEW"
             ]
           },
           "aggregateId": {

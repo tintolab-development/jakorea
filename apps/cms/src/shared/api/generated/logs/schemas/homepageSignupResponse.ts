@@ -5,6 +5,7 @@
  * Filtered for CMS logs management Orval codegen.
  * OpenAPI spec version: v9
  */
+import type { AuthTokenResponse } from './authTokenResponse';
 
 /**
  * 회원 포탈 회원가입 완료 응답
@@ -19,4 +20,6 @@ export interface HomepageSignupResponse {
   nextStep?: string;
   loginEnabled?: boolean;
   message?: string;
+  /** 가입 직후 발급한 회원 로그인 세션. /api/portal/auth/login 응답과 같은 형식이며 refresh token은 로그인과 같은 HttpOnly 쿠키로도 내려갑니다. 가입 직후 SSO 계정 연결처럼 로그인이 필요한 API를 재로그인 없이 호출할 때 사용합니다. 즉시 로그인할 수 없는 회원이거나 세션 발급에 실패하면 null이며, 이때는 로그인 화면으로 보냅니다. */
+  session?: AuthTokenResponse | null;
 }

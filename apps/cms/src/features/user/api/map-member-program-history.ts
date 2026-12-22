@@ -38,6 +38,10 @@ function mapProgressFromParticipant(participantStatus?: string): ApplicationProg
   return undefined
 }
 
+function isProgressYear(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0
+}
+
 export function isVolunteerProgramHistoryItem(item: MemberProgramHistoryResponse): boolean {
   const type = item.participantType?.trim().toUpperCase()
   return type === 'VOLUNTEER'
@@ -64,6 +68,8 @@ export function mapMemberProgramHistoryToUserHistory(
     updatedAt: item.completedAt ?? item.joinedAt ?? now,
     ...(item.programName?.trim() ? { programName: item.programName.trim() } : {}),
     ...(participantId != null ? { participantId } : {}),
+    // 진행년도 — 서버 progressYear 그대로
+    ...(isProgressYear(item.progressYear) ? { progressYear: item.progressYear } : {}),
   }
 }
 
@@ -90,6 +96,8 @@ export function mapMemberProgramHistoryToApplication(
     customFields: {
       ...(item.programName?.trim() ? { programName: item.programName.trim() } : {}),
       ...(participantId != null ? { participantId } : {}),
+      // 진행년도 — 서버 progressYear 그대로
+      ...(isProgressYear(item.progressYear) ? { progressYear: item.progressYear } : {}),
     },
   }
 }

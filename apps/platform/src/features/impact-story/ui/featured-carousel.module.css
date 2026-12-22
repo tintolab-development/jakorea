@@ -85,7 +85,18 @@
   min-width: 0;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--spacing-12);
+  /* Figma 11001:178796 — 배지와 타이틀 묶음 사이 16 */
+  gap: var(--spacing-16);
+}
+
+/* Figma 11001:178798 — 타이틀 줄 수와 관계없이 날짜는 타이틀 바로 아래 8 */
+.titleGroup {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-8);
 }
 
 .titleLink {
@@ -102,10 +113,9 @@
   border-radius: var(--radius-8);
 }
 
-/* Figma: Heading/Small — 2줄 높이 예약 */
+/* Figma: Heading/Small — 최대 2줄, 한 줄일 때 빈 줄을 예약하지 않는다(날짜 간격 유지) */
 .title {
   display: -webkit-box;
-  min-height: calc(30px * 1.44 * 2);
   margin: 0;
   overflow: hidden;
   color: var(--color-neutral-black, #3d3d3d);
@@ -168,7 +178,6 @@
     padding: var(--spacing-20) var(--spacing-16);
   }
   .title {
-    min-height: auto;
     font-size: 20px;
   }
   .date {

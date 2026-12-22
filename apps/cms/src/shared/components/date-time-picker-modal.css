@@ -119,12 +119,16 @@
   width: 100%;
 }
 
-.date-time-picker-popover__field:not(.date-time-picker-popover__field--end-date-locked)
+.date-time-picker-popover__field:not(.date-time-picker-popover__field--end-date-locked):not(
+    .date-time-picker-popover__field--date-locked
+  )
   .date-time-picker-popover__input {
   cursor: pointer;
 }
 
-.date-time-picker-popover__field:not(.date-time-picker-popover__field--end-date-locked)
+.date-time-picker-popover__field:not(.date-time-picker-popover__field--end-date-locked):not(
+    .date-time-picker-popover__field--date-locked
+  )
   .date-time-picker-popover__input
   .cms-input__inner
   .ant-input {
@@ -132,6 +136,10 @@
 }
 
 .date-time-picker-popover__field--end-date-locked
+  .date-time-picker-popover__input
+  .cms-input__inner
+  .ant-input,
+.date-time-picker-popover__field--date-locked
   .date-time-picker-popover__input
   .cms-input__inner
   .ant-input,
@@ -231,7 +239,8 @@
   line-height: 150%;
 }
 
-.date-time-picker-popover__field--end-date-locked {
+.date-time-picker-popover__field--end-date-locked,
+.date-time-picker-popover__field--date-locked {
   cursor: default;
 }
 

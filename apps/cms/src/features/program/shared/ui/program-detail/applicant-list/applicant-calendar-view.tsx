@@ -75,8 +75,6 @@ interface ApplicantCalendarViewProps {
   showEntityFilter?: boolean
   /** 일반 프로그램 상세 풀페이지 모달 — split-card + page-scroll sticky */
   useSplitCardPageScroll?: boolean
-  /** 캘린더 이벤트 0건이지만 신청 목록은 있을 때(기관 일정 미투영) 우측 빈 상태 문구 */
-  scheduleListEmptyDescription?: string
   /** 일반(기관형) 기관 신청 — 시안 1141:236526 날짜 hover 팝오버에 승인 상태 뱃지 없음. 기본 false(1사1교 유지) */
   hideInstitutionPreviewApprovalBadge?: boolean
   /**
@@ -156,7 +154,6 @@ export function ApplicantCalendarView({
   menu = '',
   showEntityFilter = true,
   useSplitCardPageScroll = false,
-  scheduleListEmptyDescription,
   hideInstitutionPreviewApprovalBadge = false,
   formatInstructorSessionLabel,
   showInstructorActivityWithdrawn = false,
@@ -348,11 +345,6 @@ export function ApplicantCalendarView({
     />
   ) : undefined
 
-  const institutionListEmptyDescription =
-    events.length === 0 && scheduleListEmptyDescription
-      ? scheduleListEmptyDescription
-      : undefined
-
   const rightListContent = isGeneralInstitution ? (
     <CalendarSubRightGeneralInstitutionApplicationList
       rows={institutionListRows}
@@ -361,7 +353,6 @@ export function ApplicantCalendarView({
       onRowClick={handleInstitutionRowClick}
       resolveRowColors={resolveGeneralRowColors}
       toolbar={entityFilterSelect}
-      emptyDescription={institutionListEmptyDescription}
     />
   ) : isGeneralInstructor ? (
     <CalendarSubRightGeneralInstructorApplicationList

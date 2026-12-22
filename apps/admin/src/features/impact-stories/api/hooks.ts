@@ -62,36 +62,10 @@ function mergedStoriesFromListCache(
   return collectInfiniteCachedRows<ImpactStory>(queryClient, impactStoriesQueryKeys.lists()) ?? []
 }
 
-function setPinnedCounts(
-  queryClient: ReturnType<typeof useQueryClient>,
-  stories: ImpactStory[],
-): void {
-  for (const [key] of queryClient.getQueriesData({
+function invalidatePinnedImpactStoryCount(queryClient: ReturnType<typeof useQueryClient>) {
+  void queryClient.invalidateQueries({
     queryKey: [...impactStoriesQueryKeys.all, 'pin-count'] as const,
-  })) {
-    const excludeId =
-      Array.isArray(key) && typeof key[key.length - 1] === 'string'
-        ? (key[key.length - 1] as string)
-        : ''
-    const exclude = excludeId || undefined
-    queryClient.setQueryData(
-      key,
-      stories.filter(s => s.isPinned && s.id !== exclude).length,
-    )
-  }
-}
-
-function syncPinnedCountFromCache(
-  queryClient: ReturnType<typeof useQueryClient>,
-): void {
-  const cached = mergedStoriesFromListCache(queryClient)
-  if (cached.length === 0) {
-    void queryClient.invalidateQueries({
-      queryKey: [...impactStoriesQueryKeys.all, 'pin-count'] as const,
-    })
-    return
-  }
-  setPinnedCounts(queryClient, cached)
+  })
 }
 
 export function useImpactStoriesList(filter: ImpactStoryListFilter, enabled = true) {
@@ -166,19 +140,9 @@ export function useCreateImpactStory() {
   return useMutation({
     mutationFn: (input: ImpactStoryCreateInput) => createStoryService(input),
     retry: false,
-    onSuccess: data => {
+    onSuccess: () => {
       invalidateStoryLists(queryClient)
-      const cached = mergedStoriesFromListCache(queryClient)
-      const withCreated = cached.some(row => row.id === data.id)
-        ? cached.map(row => (row.id === data.id ? data : row))
-        : [...cached, data]
-      if (withCreated.length > 0) {
-        setPinnedCounts(queryClient, withCreated)
-      } else {
-        void queryClient.invalidateQueries({
-          queryKey: [...impactStoriesQueryKeys.all, 'pin-count'] as const,
-        })
-      }
+      invalidatePinnedImpactStoryCount(queryClient)
     },
   })
 }
@@ -197,7 +161,7 @@ export function useUpdateImpactStory() {
       queryClient.setQueryData(impactStoriesQueryKeys.detail(source(), data.id), data)
       patchInfiniteListRow(queryClient, impactStoriesQueryKeys.lists(), data)
       invalidateStoryLists(queryClient)
-      syncPinnedCountFromCache(queryClient)
+      invalidatePinnedImpactStoryCount(queryClient)
     },
   })
 }
@@ -211,7 +175,7 @@ export function useRemoveImpactStories() {
     retry: false,
     onSuccess: (_void, ids) => {
       removeInfiniteListRows(queryClient, impactStoriesQueryKeys.lists(), ids)
-      syncPinnedCountFromCache(queryClient)
+      invalidatePinnedImpactStoryCount(queryClient)
       for (const id of ids) {
         queryClient.removeQueries({
           queryKey: impactStoriesQueryKeys.detail(source(), id),
@@ -245,17 +209,10 @@ export function useSetImpactStoryPublic() {
 }
 
 export function usePinnedImpactStoryCount(excludeId?: string, enabled = true) {
-  const queryClient = useQueryClient()
   const dataSource = source()
   return useQuery({
     queryKey: [...impactStoriesQueryKeys.all, 'pin-count', dataSource, excludeId ?? ''] as const,
-    queryFn: () => {
-      const cached = mergedStoriesFromListCache(queryClient)
-      return countPinnedStoriesService(
-        excludeId,
-        cached.length > 0 ? cached : undefined,
-      )
-    },
+    queryFn: () => countPinnedStoriesService(excludeId),
     enabled,
     staleTime: dataSource === 'remote' ? 30_000 : Number.POSITIVE_INFINITY,
     retry: false,

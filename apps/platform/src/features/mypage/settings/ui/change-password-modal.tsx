@@ -14,6 +14,8 @@ import styles from './change-password-modal.module.css'
 export type SettingsChangePasswordModalProps = {
   open: boolean
   onClose: () => void
+  /** 오른쪽 위 X 닫기 — 로그인 직후 90일 경과 안내 시안에만 있다 */
+  showCloseButton?: boolean
 }
 
 const EMPTY_FORM = {
@@ -22,7 +24,11 @@ const EMPTY_FORM = {
   confirmPassword: '',
 }
 
-export function SettingsChangePasswordModal({ open, onClose }: SettingsChangePasswordModalProps) {
+export function SettingsChangePasswordModal({
+  open,
+  onClose,
+  showCloseButton = false,
+}: SettingsChangePasswordModalProps) {
   const descriptionId = useId()
   const passwordChangeMutation = usePortalPasswordChangeMutation()
   const [currentPassword, setCurrentPassword] = useState(EMPTY_FORM.currentPassword)
@@ -113,7 +119,7 @@ export function SettingsChangePasswordModal({ open, onClose }: SettingsChangePas
   return (
     <>
       <PFModal
-        showCloseButton={false}
+        showCloseButton={showCloseButton}
         open={open}
         size="md"
         title="비밀번호 변경"

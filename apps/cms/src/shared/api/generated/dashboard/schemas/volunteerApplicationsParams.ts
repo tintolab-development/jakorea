@@ -86,7 +86,7 @@ totalScoreUnevaluated?: boolean;
  */
 effectiveSecondInterviewStatus?: string;
 /**
- * true이면 UJAT 계열 교육 진행에서 CMS 관리자가 직접 추가 등록한 봉사자만 목록과 전체 건수에서 제외합니다. 생략 또는 false이면 기존과 동일합니다. 다른 조회 조건과 AND입니다.
+ * true이면 UJAT 계열 교육 진행 CMS 추가 등록 봉사자를 목록·전체 건수에서 제외. 생략/false는 기존과 동일.
  */
 excludeAdminRegistered?: boolean;
 /**

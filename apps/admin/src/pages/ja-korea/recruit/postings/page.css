@@ -13,6 +13,10 @@
   overflow: auto;
 }
 
+.recruit-postings-page__col--period {
+  white-space: nowrap;
+}
+
 .recruit-postings-page__status--recruiting {
   color: var(--color-mint-01, #01a1af);
   font-weight: 600;

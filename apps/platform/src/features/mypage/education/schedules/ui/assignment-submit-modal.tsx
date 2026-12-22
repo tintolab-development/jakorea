@@ -310,6 +310,7 @@ export function EducationAssignmentSubmitModal({
               variant="tertiary"
               size="xlarge"
               width="100%"
+              className={styles.fileAddButton}
               disabled={submitting}
               onClick={openFilePicker}
             >

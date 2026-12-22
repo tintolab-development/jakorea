@@ -204,8 +204,18 @@ export const INSTRUCTOR_ROLE_LABELS: Record<InstructorRoleKey, string> = {
   assistant: '일반 강사',
 }
 
-/** 강의 출석 내역 모달: 회차별 출석 상태 (명세: docs/design/lecture-attendance-modal-spec.md) */
-export type LectureAttendanceStatusKey = 'attended' | 'absent' | 'late' | 'excused' | 'not_held'
+/**
+ * 강의 출석 내역 모달: 회차별 출석 상태 (명세: docs/design/lecture-attendance-modal-spec.md)
+ * `not_recorded` — 강의는 끝났으나 출결 기록 없음(BE `NOT_RECORDED`). 시안 출석 현황 미기록 「-」.
+ * 진행 회차에는 포함, 출석 건수에는 미포함.
+ */
+export type LectureAttendanceStatusKey =
+  | 'attended'
+  | 'absent'
+  | 'late'
+  | 'excused'
+  | 'not_held'
+  | 'not_recorded'
 
 export interface LectureAttendanceSession {
   /**
@@ -245,6 +255,7 @@ export const LECTURE_ATTENDANCE_STATUS_LABELS: Record<LectureAttendanceStatusKey
   late: '지각',
   excused: '사유 불참',
   not_held: '강의 미진행',
+  not_recorded: '-',
 }
 
 /** 과제·설문 제출 내역 모달: 팀 역할 (팀장 1명 제한은 UI에서 전환 시 처리) */
@@ -259,6 +270,25 @@ export type AssignmentSubmissionRowStatusKey =
   | 'not_submitted'
   | 'scheduled'
   | 'none'
+
+/** 과제 제출 파일 한 건 — 이름을 누르면 바로 내려받는다(미리보기 없음) */
+export type AssignmentSubmissionFileItem = {
+  kind: 'file'
+  fileName: string
+  fileObjectId?: number
+  /** `files[]`가 없을 때 `submissionFileIds[]`로만 받은 파일 */
+  submissionFileId?: number
+  /** 서버가 `false`를 주면 다운로드 막음 */
+  downloadable?: boolean
+}
+
+export type AssignmentSubmissionLinkItem = {
+  kind: 'link'
+  label: string
+  href: string
+}
+
+export type AssignmentSubmissionItem = AssignmentSubmissionFileItem | AssignmentSubmissionLinkItem
 
 export interface AssignmentSubmissionTableRow {
   id: string
@@ -276,7 +306,9 @@ export interface AssignmentSubmissionTableRow {
   canViewAssignment: boolean
   /** REQ-010 — BE `submissionFileIds[]` 연동 시 단건 download */
   submissionFileIds?: number[]
-  /** Wave11 POST feedback — form response id (없으면 CTA 비노출) */
+  /** 「제출 파일」 칸에 보여 줄 파일·링크 (프로그램 참여자 상세와 같은 방식) */
+  submissionItems?: AssignmentSubmissionItem[]
+  /** form response id — 회원 상세 과제 제출 내역은 조회 전용이라 피드백 작성에 쓰지 않는다 */
   formResponseId?: number
 }
 

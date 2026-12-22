@@ -20,7 +20,7 @@ function source(): 'remote' | 'local' {
 function filterKey(filter: RecruitApplicantListFilter): string {
   return JSON.stringify({
     s: filter.status ?? '',
-    j: filter.jobInterest ?? '',
+    j: (filter.jobInterest ?? []).join(','),
     n: filter.applicantName ?? '',
     p: filter.phone ?? '',
     e: filter.email ?? '',

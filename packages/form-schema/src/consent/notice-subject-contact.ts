@@ -55,10 +55,26 @@ export function isConsentPhoneFormatInvalid(raw: string): boolean {
 }
 
 /**
- * 행정정보 대상자 본인 입력 보정 — 전화번호만 형식을 맞춘다.
- * 생년월일은 QA 2026-11-14 결정으로 형식 제한 없이 입력값 그대로 둔다(예: 2000.09.15, 000915, 2000년 9월 15일).
+ * 생년월일 — 숫자만 8자리(YYYYMMDD)이고 실제 날짜일 때만 YYYY.MM.DD로 바꾼다.
+ * 그 외(000915, 2000년 9월 15일 등)는 QA 2026-11-14 자유 입력 결정대로 그대로 둔다.
+ * 6자리(YYMMDD)도 자유 입력 예시라 중간 자리에서 점을 찍지 않는다.
+ */
+export function formatConsentBirthDateDigitsOnlyInput(raw: string): string {
+  const trimmed = (raw ?? '').trim()
+  if (/^\d{8}$/.test(trimmed) && isValidConsentBirthDate(trimmed)) {
+    return formatConsentBirthDateInput(trimmed)
+  }
+  return raw
+}
+
+/**
+ * 행정정보 대상자 본인 입력 보정 — 전화번호는 형식을 맞추고,
+ * 생년월일은 숫자 8자리만 YYYY.MM.DD로 자동 변환한다(형식 제한은 없음, QA 2026-11-14).
  */
 export function applyConsentShortEssayItemInput(itemId: string, raw: string): string {
+  if (itemId === AGREEMENT_NOTICE_SUBJECT_ITEM_IDS.birth) {
+    return formatConsentBirthDateDigitsOnlyInput(raw)
+  }
   if (itemId === AGREEMENT_NOTICE_SUBJECT_ITEM_IDS.phone) {
     return formatConsentPhoneInput(raw)
   }

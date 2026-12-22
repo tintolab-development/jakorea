@@ -9,9 +9,11 @@ import styles from './featured-carousel.module.css'
 
 export type FeaturedCarouselProps = {
   stories: readonly ImpactStoryListItem[]
+  /** 상세 [목록으로]가 돌아올 목록 주소 */
+  from?: string
 }
 
-export function FeaturedCarousel({ stories }: FeaturedCarouselProps) {
+export function FeaturedCarousel({ stories, from }: FeaturedCarouselProps) {
   const [index, setIndex] = useState(0)
   const current = stories.length > 0 ? stories[index % stories.length] : undefined
   // 어드민 「썸네일 없음」 표식(1×1 투명 PNG)은 이미지 없음으로 보고 기본 썸네일을 쓴다
@@ -35,7 +37,7 @@ export function FeaturedCarousel({ stories }: FeaturedCarouselProps) {
   return (
     <div className={styles.carousel}>
       <Link
-        to={impactStoryDetailPath(story.id)}
+        to={impactStoryDetailPath(story.id, from)}
         className={styles.mediaLink}
         aria-label={`${story.title} 상세 보기`}
       >
@@ -63,15 +65,17 @@ export function FeaturedCarousel({ stories }: FeaturedCarouselProps) {
             {story.categoryLabel}
           </PFCategoryBadge>
 
-          <Link to={impactStoryDetailPath(story.id)} className={styles.titleLink}>
-            <PFText as="h2" typo="hd-sm" color="black" className={styles.title}>
-              {story.title}
-            </PFText>
-          </Link>
+          <div className={styles.titleGroup}>
+            <Link to={impactStoryDetailPath(story.id, from)} className={styles.titleLink}>
+              <PFText as="h2" typo="hd-sm" color="black" className={styles.title}>
+                {story.title}
+              </PFText>
+            </Link>
 
-          <PFText as="p" typo="bd-lg-rg" color="neutral-cool-600" className={styles.date}>
-            {story.publishedAtLabel}
-          </PFText>
+            <PFText as="p" typo="bd-lg-rg" color="neutral-cool-600" className={styles.date}>
+              {story.publishedAtLabel}
+            </PFText>
+          </div>
         </div>
 
         <p className={styles.summary}>{story.summary}</p>

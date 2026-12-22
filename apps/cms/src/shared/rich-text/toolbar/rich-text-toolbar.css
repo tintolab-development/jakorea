@@ -90,14 +90,96 @@
   color: var(--rt-toolbar-active-color, #00897b);
 }
 
+/* 이모지 선택창 — Mac·iPhone처럼 분류 탭 + 분류별 전체 목록(한 스크롤) */
 .rich-text-toolbar__emoji-picker {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  width: 240px;
+  width: 312px;
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
+}
+
+.rich-text-toolbar__emoji-tabs {
+  display: flex;
+  justify-content: space-between;
+  gap: 2px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--table-line, #e0e0e0);
+}
+
+.rich-text-toolbar__emoji-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+  font-size: 17px;
+  line-height: 1;
+  opacity: 0.55;
+  cursor: pointer;
+}
+
+.rich-text-toolbar__emoji-tab:hover,
+.rich-text-toolbar__emoji-tab--active {
+  background: #f0f0f0;
+  opacity: 1;
+}
+
+.rich-text-toolbar__emoji-scroll {
+  position: relative;
+  max-height: 260px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.rich-text-toolbar__emoji-section + .rich-text-toolbar__emoji-section {
+  margin-top: 8px;
+}
+
+.rich-text-toolbar__emoji-section-title {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 4px 2px;
+  background: #fff;
+  color: rgba(61, 61, 61, 0.65);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 150%;
+}
+
+.rich-text-toolbar__emoji-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 24px 0;
+  color: rgba(61, 61, 61, 0.65);
+  font-size: 13px;
+  text-align: center;
+}
+
+.rich-text-toolbar__emoji-message p {
+  margin: 0;
+}
+
+.rich-text-toolbar__emoji-retry {
+  padding: 4px 12px;
+  border: 1px solid var(--table-line, #e0e0e0);
+  border-radius: 6px;
+  background: #fff;
+  color: #3d3d3d;
+  font-size: 13px;
+  cursor: pointer;
 }
 
 .rich-text-toolbar__emoji-grid {
@@ -105,9 +187,6 @@
   grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 4px;
   width: 100%;
-  max-height: 200px;
-  overflow-x: hidden;
-  overflow-y: auto;
 }
 
 .rich-text-toolbar__emoji-cell {
@@ -122,6 +201,7 @@
   border: none;
   border-radius: 4px;
   background: transparent;
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
   font-size: 18px;
   line-height: 1;
   cursor: pointer;

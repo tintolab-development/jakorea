@@ -24,6 +24,7 @@ import { notifyProgramApiUnavailable } from '@/features/program/shared/lib/progr
 import { useProgramProgressRemoteEnabledForSurface } from '@/features/program/1c-1s/lib/use-company-school-surface-remote'
 import { ButtonDownloadIcon } from '@/shared/ui/icons/ButtonIcons'
 import {
+  buildLectureReportFileName,
   buildLectureReportPreviewContext,
   type LectureReportPreviewContext,
 } from '@/features/program/general/lib/build-lecture-report-issuance-preview'
@@ -173,7 +174,7 @@ export function ParticipatingInstructorLectureReportsSection({
       try {
         await downloadGeneralProgramLectureReportFiles(
           row.fileObjectIds,
-          `강의보고서_${row.reportId ?? row.id}`
+          buildLectureReportFileName(instructor.instructorName, row.submittedAt)
         )
       } catch (error) {
         showAlert({
@@ -184,7 +185,7 @@ export function ParticipatingInstructorLectureReportsSection({
         setViewDownloadingId(null)
       }
     },
-    [program?.id, remoteEnabled, showAlert]
+    [instructor.instructorName, program?.id, remoteEnabled, showAlert]
   )
 
   const columns = useMemo(

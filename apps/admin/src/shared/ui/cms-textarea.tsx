@@ -14,6 +14,7 @@ import {
   inlineReadOnlyTabIndex,
   type InlineReadOnlyLook,
 } from './inline-readonly'
+import { resolveMaxLengthCount } from './max-length-count'
 import './cms-textarea.css'
 
 export type CmsTextAreaSize = CmsControlSize
@@ -120,6 +121,7 @@ export const CmsTextArea = forwardRef<TextAreaRef, CmsTextAreaProps>(
               autoSize={isFixed ? (autoSize ?? false) : autoSize}
               tabIndex={inlineReadOnlyTabIndex(rest.readOnly, inlineReadOnly, tabIndex)}
               {...textareaRest}
+              count={resolveMaxLengthCount(textareaRest.maxLength, textareaRest.count)}
             />
           </span>
         </span>

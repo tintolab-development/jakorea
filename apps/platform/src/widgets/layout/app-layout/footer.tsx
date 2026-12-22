@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { TermsViewModal, useTermsViewModal } from '@/features/auth'
+import { useFooterRelatedSites } from '@/features/introduction/api/use-footer-related-sites'
 import { useSiteFooter, type SiteFooterPartner } from '@/features/site-shell'
 import jaLogoGrayUrl from '@/shared/assets/brand/ja-logo-gray.svg'
 import chevronDownGrayUrl from './image/icon/toggle-down-gray-16.svg'
@@ -15,16 +16,6 @@ const LOCAL_PARTNER_LOGOS: Record<number, { logoUrl: string; logoClassName: stri
   2: { logoUrl: taxLogoUrl, logoClassName: styles.partnerLogoTax },
   3: { logoUrl: rightsLogoUrl, logoClassName: styles.partnerLogoRights },
 }
-
-const relatedSites = [
-  { label: 'JA Worldwide', href: 'https://www.jaworldwide.org/' },
-  { label: 'JA Africa', href: 'https://ja-africa.org/' },
-  { label: 'JA Americas', href: 'https://www.jaamericas.org/' },
-  { label: 'JA Asia Pacific', href: 'https://www.jaasiapacific.org/' },
-  { label: 'JA Europe', href: 'https://www.jaeurope.org/' },
-  { label: 'INJAZ Al-Arab', href: 'https://injazalarab.org/' },
-  { label: 'Junior Achievement USA', href: 'https://jausa.ja.org/' },
-] as const
 
 const RELATED_SITES_SCROLL_THUMB_HEIGHT = 24
 const RELATED_SITES_SCROLLBAR_INSET = 8
@@ -105,6 +96,7 @@ export function Footer() {
   const relatedSitesTriggerRef = useRef<HTMLButtonElement>(null)
   const relatedSitesListRef = useRef<HTMLUListElement>(null)
   const [isRelatedSitesOpen, setIsRelatedSitesOpen] = useState(false)
+  const relatedSites = useFooterRelatedSites(isRelatedSitesOpen)
   const [scrollThumbTop, setScrollThumbTop] = useState(0)
   const [showScrollThumb, setShowScrollThumb] = useState(false)
 
@@ -263,17 +255,23 @@ export function Footer() {
                   role="listbox"
                   aria-label="관련 사이트"
                 >
-                  {relatedSites.map(site => (
-                    <li key={site.label} className={styles.relatedSitesOption} role="option">
-                      <a
-                        className={styles.relatedSitesLink}
-                        href={site.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => setIsRelatedSitesOpen(false)}
-                      >
-                        {site.label}
-                      </a>
+                  {relatedSites.items.map(site => (
+                    <li key={site.linkCode} className={styles.relatedSitesOption} role="option">
+                      {site.href ? (
+                        <a
+                          className={styles.relatedSitesLink}
+                          href={site.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => setIsRelatedSitesOpen(false)}
+                        >
+                          {site.label}
+                        </a>
+                      ) : (
+                        <span className={styles.relatedSitesLink} aria-disabled="true">
+                          {site.label}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>

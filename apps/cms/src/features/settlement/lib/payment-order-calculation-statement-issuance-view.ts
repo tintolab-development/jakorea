@@ -17,6 +17,7 @@ import {
 } from '@/features/settlement-management/model/payment-order-admin-list'
 import type { AccountPaymentStatusDetail } from '@/features/settlement-management/model/account-payments-list'
 import { PAYMENT_STATEMENT_ISSUANCE_DOCUMENT_TITLE } from '@/features/program/general/lib/participating-instructor-payment-statement-issuance-view'
+import { formatAsiaSeoulYymmdd } from '@/features/settlement-management/api/account-payments/settlement-form-download'
 import type { PaymentStatementCalculationLinesViewModel } from '@/features/template/model/lecture-fee-calculation-lines-sample'
 import type { LectureFeeCalculationAutofillValues } from '@/features/template/ui/form-set/detail-forms/lecture-fee-calculation-detail-form'
 import type { PaymentStatementBasicInfoAutofillValues } from '@/features/template/ui/form-set/detail-forms/payment-statement-basic-info-detail-form'
@@ -81,22 +82,6 @@ function stripAmountDisplayOverrides(
       return rest
     }),
   }))
-}
-
-function parseSessionPartFromBlocks(
-  blocks: PaymentOrderCalculationStatementSessionBlock[]
-): string {
-  const session = presentText(blocks[0]?.lectureSessionDisplay)
-  if (!session) return '정산'
-  // 회차(일정 단위)와 차시(커리큘럼·인정 차시)는 다른 값이다. 원문 단위를 그대로 쓴다.
-  const match = session.match(/(\d+)\s*~?\s*(\d+)?\s*(차시|회차)/)
-  if (match?.[1] && match[3]) {
-    const unit = match[3]
-    return match[2] && match[2] !== match[1]
-      ? `${match[1]}-${match[2]}${unit}`
-      : `${match[1]}${unit}`
-  }
-  return sanitizeFileNamePart(session)
 }
 
 function buildCalculationLines(
@@ -191,17 +176,16 @@ function buildLectureFeeCalculationValues(
   }
 }
 
+/**
+ * 미리보기 상단 파일명 — 서버 PDF 이름 규칙(`[JA Korea] 지급조서_{수취인}_{YYMMDD}`)과 같은 형식.
+ * 화면에 발급일이 없어 오늘 날짜(Asia/Seoul)를 쓴다. 실제 저장 이름은 서버 헤더를 따른다.
+ */
 export function buildPaymentStatementIssuanceFileNameFromCalculation(
-  input: PaymentStatementIssuanceFromCalculationInput
+  input: PaymentStatementIssuanceFromCalculationInput,
+  now: Date = new Date()
 ): string {
-  /** 파일명 기관 파트도 institutionName만 — 프로그램명으로 보완하지 않음 */
-  const institution = presentText(input.blocks[0]?.institutionName) || '-'
-  return [
-    PAYMENT_STATEMENT_ISSUANCE_DOCUMENT_TITLE,
-    sanitizeFileNamePart(institution),
-    sanitizeFileNamePart(input.instructorNameKo),
-    sanitizeFileNamePart(parseSessionPartFromBlocks(input.blocks)),
-  ].join('_')
+  const name = sanitizeFileNamePart(input.instructorNameKo.replace(/[/\\]/g, ','))
+  return `[JA Korea] ${PAYMENT_STATEMENT_ISSUANCE_DOCUMENT_TITLE}_${name}_${formatAsiaSeoulYymmdd(now)}`
 }
 
 /** 산출 내역서(프로그램 맥락) → 지급조서 발급용 본문 옵션 */

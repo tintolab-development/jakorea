@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  IDENTITY_MODULE_IDLE_DESCRIPTION,
-  IDENTITY_MODULE_IDLE_TITLE,
-} from '@jakorea/domain/shared/identity-module-copy'
-import {
   clearAgeTransitionIdentityPending,
   getAgeTransitionNiceStatus,
   isAgeTransitionNiceValid,
@@ -128,16 +124,6 @@ export function MemberConversionIdentityPage() {
           <br />
           인증 결과는 생년월일과 함께 확인하며, 본인확인 절차에만 사용돼요.
         </PFText>
-      </div>
-
-      <div className={styles.content}>
-        <div className={styles.identityModule}>
-          <PFText as="p" typo="bd-sm-rg" color="neutral-warm-500">
-            {IDENTITY_MODULE_IDLE_TITLE}
-            <br />
-            {IDENTITY_MODULE_IDLE_DESCRIPTION}
-          </PFText>
-        </div>
       </div>
 
       <div className={styles.actions}>

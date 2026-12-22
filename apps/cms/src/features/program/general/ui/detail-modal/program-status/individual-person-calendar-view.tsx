@@ -33,7 +33,7 @@ import {
 import { calendarListItemBackground } from '@/shared/components/calendar/lib/calendar-list-item-background'
 import { CalendarMonthEventTitleWithDivider } from '@/shared/components/calendar/ui/calendar-month-event-title'
 import type { RenderCalendarMonthEventContent } from '@/shared/components/calendar/model/calendar-month-cell-row'
-import { EmptyState } from '@/shared/ui'
+import { CalendarListEmptyState } from '@/shared/components/calendar/ui/calendar-list-empty-state'
 import { ParticipatingParticipantCalendarListItem } from './participating-participant-calendar-list-item'
 import type { Program } from '@/types/domain'
 import '@/shared/components/calendar/styles/calendar.css'
@@ -124,7 +124,6 @@ function IndividualPersonCalendarRight<T>({
   onSelectionChange,
   onPersonClick,
   renderListItem,
-  emptyDescription,
   program,
 }: {
   events: readonly IndividualPersonCalendarEvent<T>[]
@@ -134,7 +133,6 @@ function IndividualPersonCalendarRight<T>({
   onSelectionChange: (ids: string[]) => void
   onPersonClick: (person: T) => void
   renderListItem?: IndividualPersonCalendarListItemRenderer<T>
-  emptyDescription?: string
   program?: Program | null
 }) {
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds])
@@ -170,7 +168,7 @@ function IndividualPersonCalendarRight<T>({
       }
     >
       {isEmpty ? (
-        <EmptyState description={emptyDescription ?? '해당 날짜에 일정이 없습니다'} />
+        <CalendarListEmptyState />
       ) : (
         sortedEvents.map(event => {
           const { person, personId, personName, session } = event.originalItem
@@ -237,8 +235,6 @@ export interface IndividualPersonCalendarViewProps<T> {
   onCalendarGranularityChange?: (mode: 'month' | 'week') => void
   /** 우측 카드 커스텀 렌더(개인형 강사 신청·참여 강사). 생략 시 참여자 카드 */
   renderListItem?: IndividualPersonCalendarListItemRenderer<T>
-  /** 캘린더 전체 이벤트가 0건일 때 우측 빈 안내 문구. 생략 시 「해당 날짜에 일정이 없습니다」 */
-  emptyDescription?: string
   /** 일정·목록 조회 중 — `CalendarSplitCardLayout` 로딩 */
   loading?: boolean
   /**
@@ -257,7 +253,6 @@ export function IndividualPersonCalendarView<T>({
   calendarGranularity: calendarGranularityProp,
   onCalendarGranularityChange,
   renderListItem,
-  emptyDescription,
   loading,
   program,
 }: IndividualPersonCalendarViewProps<T>) {
@@ -401,7 +396,6 @@ export function IndividualPersonCalendarView<T>({
           onSelectionChange={onSelectionChange}
           onPersonClick={onPersonClick}
           renderListItem={renderListItem}
-          emptyDescription={events.length === 0 ? emptyDescription : undefined}
           program={program}
         />
       }

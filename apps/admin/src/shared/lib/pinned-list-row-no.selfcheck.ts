@@ -55,4 +55,38 @@ check(() => {
   assert.equal(sortPinnedRowsFirst(rows), rows)
 })
 
+// 전체 35건·고정 5건·1페이지 20건 — 고정이 모두 첫 페이지에 있으면 첫 일반 No.30
+check(() => {
+  const page1 = [
+    row('p1', true),
+    row('p2', true),
+    row('p3', true),
+    row('p4', true),
+    row('p5', true),
+    row('a0'),
+    row('a1'),
+    row('a2'),
+    row('a3'),
+    row('a4'),
+    row('a5'),
+    row('a6'),
+    row('a7'),
+    row('a8'),
+    row('a9'),
+    row('a10'),
+    row('a11'),
+    row('a12'),
+    row('a13'),
+    row('a14'),
+  ]
+  const map1 = buildPinnedListRowNoMap(page1, 35)
+  assert.equal(map1.get('a0'), 30)
+  const page2 = [...page1, row('a15'), row('a16')]
+  const map2 = buildPinnedListRowNoMap(page2, 35)
+  assert.equal(map2.get('a0'), 30)
+  assert.equal(map2.get('a14'), 16)
+  assert.equal(map2.get('a15'), 15)
+  assert.equal(map2.get('a16'), 14)
+})
+
 console.log('pinned-list-row-no selfcheck: ok')

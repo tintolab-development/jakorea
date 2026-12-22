@@ -10,6 +10,7 @@ import viewIconUrl from '@/shared/assets/icons/posts/view.svg'
 import fileIconUrl from '@/shared/assets/icons/posts/file.svg'
 import { AdminDetailBackLink, AdminDetailMoreMenu } from '@jakorea/admin-ui/post-detail'
 import dayjs from 'dayjs'
+import { combineAdminDateAndLocalTime } from '@/features/recruit-posting/lib/admin-date-time-display'
 import 'dayjs/locale/ko'
 import type { RecruitPosting, RecruitPostingStatus } from '@/entities/recruit-posting/model/types'
 import {
@@ -61,10 +62,24 @@ function formatMetaDateTime(value: string | undefined | null): string {
   return d.format('YYYY년 M월 D일 HH:mm:ss')
 }
 
+function formatPostingPublishedMeta(
+  dateYmd: string | undefined,
+  timeHms: string | undefined,
+): string {
+  if (!dateYmd?.trim()) return '-'
+  if (timeHms === undefined) {
+    const d = dayjs(dateYmd.slice(0, 10))
+    return d.isValid() ? d.format('YYYY년 M월 D일') : '-'
+  }
+  const d = dayjs(combineAdminDateAndLocalTime(dateYmd, timeHms))
+  if (!d.isValid()) return '-'
+  return d.format('YYYY년 M월 D일 HH:mm')
+}
+
 function formatRecruitPeriod(start: string, end: string): string {
   if (!start || !end) return '-'
-  const s = dayjs(start)
-  const e = dayjs(end)
+  const s = dayjs(start.slice(0, 10))
+  const e = dayjs(end.slice(0, 10))
   if (!s.isValid() || !e.isValid()) return '-'
   return `${formatKoreanYearMonthDayWithWeekday(s)} ~ ${formatKoreanYearMonthDayWithWeekday(e)}`
 }
@@ -183,6 +198,9 @@ export function RecruitPostingDetailPage() {
         void handleFormSubmit(values)
       }}
       editLoading={updateMutation.isPending}
+      onEditDelete={() => {
+        void handleDelete()
+      }}
       deleteOpen={deleteOpen}
       onDeleteCancel={() => setDeleteOpen(false)}
       onDeleteConfirm={() => {
@@ -202,6 +220,8 @@ type DetailViewProps = {
   onEditCancel: () => void
   onEditSubmit: (values: RecruitPostingFormValues) => void
   editLoading: boolean
+  /** 수정 팝업 안에서 이미 삭제 확인을 받았으므로 확인 팝업 없이 바로 삭제한다. */
+  onEditDelete: () => void
   deleteOpen: boolean
   onDeleteCancel: () => void
   onDeleteConfirm: () => void
@@ -221,6 +241,7 @@ function RecruitPostingDetailView({
   onEditCancel,
   onEditSubmit,
   editLoading,
+  onEditDelete,
   deleteOpen,
   onDeleteCancel,
   onDeleteConfirm,
@@ -242,10 +263,7 @@ function RecruitPostingDetailView({
         deleteLoading={deleteLoading}
         onCancel={onEditCancel}
         onSubmit={onEditSubmit}
-        onDelete={() => {
-          onEditCancel()
-          onDelete()
-        }}
+        onDelete={onEditDelete}
       />
       <ConfirmModal
         open={deleteOpen}
@@ -303,7 +321,7 @@ function RecruitPostingDetailView({
             </span>
             <MetaDivider />
             <span className="recruit-posting-detail-page__meta-text">
-              게시일 : {formatMetaDateTime(posting.publishedAt)}
+              게시일 : {formatPostingPublishedMeta(posting.publishedAt, posting.publishedTime)}
             </span>
             <MetaDivider />
             <span className="recruit-posting-detail-page__meta-text">

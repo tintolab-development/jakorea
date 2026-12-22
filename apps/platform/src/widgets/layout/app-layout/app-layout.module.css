@@ -37,6 +37,15 @@
   min-height: 100vh;
 }
 
+/*
+ * CMS 미리보기(iframe) — CMS가 iframe 높이를 내용 높이에 맞춰 키우므로 화면 높이 기준 최소 높이를 끈다.
+ * 켜 두면 iframe을 키울 때마다 「화면 높이 + 푸터」로 다시 늘어난다.
+ */
+:global(html[data-platform-preview]) .layout,
+:global(html[data-platform-preview]) .mainPublic {
+  min-height: 0;
+}
+
 /* 홈 — 모바일은 헤더 아래 배치, PC만 투명 헤더가 히어로 위에 겹침 */
 .mainHome {
   composes: main;

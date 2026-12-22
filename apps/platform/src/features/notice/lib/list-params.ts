@@ -83,6 +83,21 @@ function readReturnPathFromState(state: unknown) {
   return typeof value === 'string' ? value : ''
 }
 
+/**
+ * 목록에서 상세로 넘어올 때 `state`로 넘긴 목록 주소만 읽는다(세션에 남은 예전 주소는 쓰지 않음).
+ * 상세 이전글·다음글을 같은 검색 결과 안에서 찾을 때 쓴다. 목록 밖에서 들어오면 null.
+ */
+export function readNoticesListReturnPathFromState(state?: unknown): string | null {
+  const fromState = readReturnPathFromState(state)
+  return isNoticesListReturnPath(fromState) ? fromState : null
+}
+
+/** 목록 주소에서 목록 파라미터를 읽는다. 목록 주소가 아니면 null. */
+export function readNoticesListParamsFromPath(path: string | null | undefined): NoticesListParams | null {
+  if (!path || !isNoticesListReturnPath(path)) return null
+  return readNoticesListParams(new URL(path, window.location.origin).search)
+}
+
 export function resolveNoticesListReturnPath(state?: unknown) {
   const fromState = readReturnPathFromState(state)
   if (isNoticesListReturnPath(fromState)) return fromState

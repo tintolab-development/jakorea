@@ -24,6 +24,7 @@ import { CmsCompactPagination } from '@/shared/ui/cms-compact-pagination'
 import { CmsInput } from '@/shared/ui/cms-input'
 import type { CmsInputProps } from '@/shared/ui/cms-input'
 import { FieldSearchIcon } from '@/shared/ui/icons'
+import { useCloseOnHistoryBackInScope } from '@/shared/hooks/use-close-on-history-back'
 import './address-search.css'
 
 const MODAL_SEARCH_PLACEHOLDER = '예) 마곡중앙로 171, 분당 주공, 백현동'
@@ -125,6 +126,7 @@ export function AddressSearch({
     setExpandedEngKey(null)
     reset()
   }, [reset])
+  useCloseOnHistoryBackInScope(open, closeModal)
 
   const openModal = () => {
     if (disabled) return

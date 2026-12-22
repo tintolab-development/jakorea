@@ -66,13 +66,27 @@ export async function fetchPublicImpactStories(
   return unwrapped
 }
 
-/** GET /api/public/impact-story/stories/{id} — 인증 불필요 */
+/** 상세 이전글·다음글을 찾을 목록 범위 — 사용자가 보던 목록 API에 보낸 값과 같아야 한다 */
+export type PublicStoryNeighborScope = {
+  categoryId: number | null
+  q: string
+}
+
+/**
+ * GET /api/public/impact-story/stories/{id} — 인증 불필요. 조회수 증가.
+ * `categoryId`·`q`가 있으면 서버가 그 목록 안에서 `previous`·`next`를 찾는다(맞지 않는 값은 서버가 무시).
+ */
 export async function fetchPublicImpactStoryDetail(
   id: number,
+  scope: PublicStoryNeighborScope,
   signal?: AbortSignal
 ): Promise<PublicStoryDetail> {
   const { data } = await axiosClient.get<unknown>(`${PUBLIC_STORIES_PATH}/${id}`, {
     ...SKIP_AUTH,
+    params: {
+      ...(scope.categoryId != null ? { categoryId: scope.categoryId } : {}),
+      ...(scope.q ? { q: scope.q } : {}),
+    },
     signal,
   })
   return unwrapEnvelope<PublicStoryDetail>(data)

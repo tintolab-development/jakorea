@@ -8,6 +8,7 @@ import type {
   PiiAccessLog,
 } from '@/entities/pii-access-log/model/types'
 import { LOG_LIST_PAGE_SIZE } from '@/features/logs/shared/lib/list-page'
+import { toNullableNumber, toNullableString } from '@/features/logs/shared/lib/nullable'
 import type { ExportPrivacyAccessParams } from '@/shared/api/generated/logs/schemas/exportPrivacyAccessParams'
 import type { PageResponsePrivacyAccessLogItem } from '@/shared/api/generated/logs/schemas/pageResponsePrivacyAccessLogItem'
 import type { PrivacyAccessLogItem } from '@/shared/api/generated/logs/schemas/privacyAccessLogItem'
@@ -26,6 +27,9 @@ export function toPrivacyAccessParams(filter: PiiAccessListFilter): PrivacyAcces
   if (adminName) params.adminName = adminName
   const accessPurpose = filter.purpose?.trim()
   if (accessPurpose) params.accessPurpose = accessPurpose
+  if (filter.action) params.action = filter.action
+  const targetType = filter.targetType?.trim()
+  if (targetType) params.targetType = targetType
   if (filter.from?.trim()) params.from = filter.from.trim()
   if (filter.to?.trim()) params.to = filter.to.trim()
   return params
@@ -41,6 +45,9 @@ export function toPrivacyAccessExportParams(
   if (adminName) params.adminName = adminName
   const accessPurpose = filter.purpose?.trim()
   if (accessPurpose) params.accessPurpose = accessPurpose
+  if (filter.action) params.action = filter.action
+  const targetType = filter.targetType?.trim()
+  if (targetType) params.targetType = targetType
   if (filter.from?.trim()) params.from = filter.from.trim()
   if (filter.to?.trim()) params.to = filter.to.trim()
   return params
@@ -54,6 +61,12 @@ function mapItem(row: PrivacyAccessLogItem): PiiAccessLog {
     accessorName: row.adminName ?? '',
     accessedAt: row.createdAt ?? '',
     ip: row.clientIp ?? '',
+    adminId: toNullableNumber(row.adminId),
+    adminRoleCode: toNullableString(row.adminRoleCode),
+    action: toNullableString(row.action),
+    targetType: toNullableString(row.targetType),
+    targetId: toNullableString(row.targetId),
+    traceId: toNullableString(row.traceId),
   }
 }
 

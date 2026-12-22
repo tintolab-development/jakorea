@@ -5,7 +5,7 @@
  * culture title→summaryLines, description→detailLines (`\n` 분할, 없으면 fallback).
  * interview title은 한 줄. titleLines는 호환 storyKey가 fallback과 같을 때만 유지한다.
  * 식별은 impactStoryId/id를 쓰고 storyKey로 Impact Story를 만들지 않는다.
- * year로 월·일을 만들지 않는다. publishAt이 있으면 그 날짜를 쓴다.
+ * year로 월·일을 만들지 않는다. publishAt이 있으면 그 시각의 서울 날짜를 쓴다.
  * 커버는 coverImageUrl ?? impactStory.imageUrl. 둘 다 없으면 빈 문자열이다.
  *
  * 공고: publishedOn(YYYY-MM-DD)을 우선하고, 없으면 publishedAt(date-time)으로 날짜를 만든다.
@@ -42,7 +42,6 @@ import type {
 } from './types'
 import {
   formatDisplayDate,
-  formatDisplayDateRangeCompact,
   toSeoulDisplayParts,
 } from '../../../shared/lib/format-display-date.ts'
 import { readCareerPostingLinkFields } from '../lib/link-cta.ts'
@@ -108,11 +107,17 @@ function mapCultureItem(
   }
 }
 
-function interviewId(item: PublicCareerInterview): string | null {
+function interviewImpactStoryId(item: PublicCareerInterview): string | null {
   const impactStoryId = item.impactStoryId ?? item.impactStory?.id
   if (typeof impactStoryId === 'number' && Number.isInteger(impactStoryId) && impactStoryId > 0) {
     return String(impactStoryId)
   }
+  return null
+}
+
+function interviewId(item: PublicCareerInterview): string | null {
+  const impactStoryId = interviewImpactStoryId(item)
+  if (impactStoryId) return impactStoryId
   if (typeof item.id === 'number' && Number.isInteger(item.id) && item.id > 0) {
     return String(item.id)
   }
@@ -155,6 +160,7 @@ function mapInterview(
     titleLines: fallback?.titleLines,
     publishedAtLabel: interviewPublishedAtLabel(item),
     imageUrl: interviewCoverUrl(item),
+    impactStoryId: interviewImpactStoryId(item) ?? undefined,
   }
 }
 
@@ -165,7 +171,9 @@ export function mapPublicCareerGuide(
   const titleLines = splitPreservedLines(response.mainText).filter(Boolean)
   const descriptionKo = splitPreservedLines(response.subTextKo).filter(Boolean)
   const descriptionEn =
-    typeof response.subTextEn === 'string' ? response.subTextEn.replace(/\n/g, ' ').trim() : ''
+    typeof response.subTextEn === 'string'
+      ? response.subTextEn.replace(/\r\n/g, '\n').trim()
+      : ''
 
   const fallbackById = new Map(fallback.thriveValues.map(item => [item.id, item]))
   const cultureSorted = [...(response.cultureItems ?? [])].sort(
@@ -210,12 +218,16 @@ function mapPostingStatus(status: string | undefined): CareerJobStatus | null {
   return null
 }
 
-/** YYYY-MM-DD → `2026년 5월 8일`(월·일 0 채움 없음). 타임존으로 하루 밀리지 않게 날짜만 쓴다. */
+/**
+ * 게시일 → `2026년 5월 8일`(월·일 0 채움 없음).
+ * YYYY-MM-DD는 그 날짜 그대로, `Z`/offset이 붙은 시각은 서울 날짜로 바꾼다.
+ * (앞 10자만 자르면 서울 00:00 게시가 UTC 전날로 보여 어드민 게시일과 하루 어긋난다)
+ */
 export function formatCareerPublishedAtLabel(publishedOn: string | undefined | null): string {
   if (typeof publishedOn !== 'string') return ''
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(publishedOn.trim())
-  if (!match) return ''
-  return `${match[1]}년 ${Number(match[2])}월 ${Number(match[3])}일`
+  const parts = toSeoulDisplayParts(publishedOn)
+  if (!parts) return ''
+  return `${parts.year}년 ${parts.month}월 ${parts.day}일`
 }
 
 /**
@@ -239,15 +251,32 @@ export function formatCareerDateWithWeekday(value: string | undefined | null): s
   return formatDisplayDate(value)
 }
 
-/** 시작·종료가 둘 다 유효할 때만. CTA 시안: `2026년 5월 15일 ~ 6월 15일`. */
+function formatLocalClockFromHms(timeHms: string): string {
+  const match = /^(\d{1,2}):(\d{2})/.exec(timeHms.trim())
+  if (!match) return ''
+  return `${Number(match[1])}:${match[2]}`
+}
+
+/**
+ * 시작·종료가 둘 다 유효할 때만.
+ * CTA 시안: `2026년 5월 15일(금) ~ 2026년 6월 15일(월)` — 양쪽 모두 연도·요일까지 (같은 해여도 줄이지 않음).
+ */
 export function formatCareerRecruitPeriodLabel(
   start: string | undefined | null,
-  end: string | undefined | null
+  end: string | undefined | null,
+  startTime?: string | null,
+  endTime?: string | null,
 ): string {
   const startLabel = formatCareerDateWithWeekday(start)
   const endLabel = formatCareerDateWithWeekday(end)
   if (!startLabel || !endLabel) return ''
-  return formatDisplayDateRangeCompact(start, end, { empty: '' })
+  const startClock =
+    typeof startTime === 'string' && startTime.trim() ? formatLocalClockFromHms(startTime) : ''
+  const endClock =
+    typeof endTime === 'string' && endTime.trim() ? formatLocalClockFromHms(endTime) : ''
+  const left = startClock ? `${startLabel} ${startClock}` : startLabel
+  const right = endClock ? `${endLabel} ${endClock}` : endLabel
+  return `${left} ~ ${right}`
 }
 
 export function mapPublicCareerPostingItem(

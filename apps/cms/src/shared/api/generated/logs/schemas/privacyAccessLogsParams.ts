@@ -8,7 +8,7 @@
 
 export type PrivacyAccessLogsParams = {
 /**
- * 쿼리 파라미터입니다. 요청값 출처: accessPurpose/accessorName/targetName/from/to/page/size
+ * 쿼리 파라미터입니다. 요청값 출처: accessPurpose/accessorName/targetName/targetType/from/to/page/size
  */
 params: {[key: string]: string};
 /**
@@ -23,6 +23,10 @@ accessorName?: string;
  * 조회 대상(개인정보 열람 대상자명) 부분 검색 — 기능정의서 필터에는 없으나 API 지원
  */
 targetName?: string;
+/**
+ * 조회 대상 유형. NOTIFICATION_RECIPIENT는 과거 및 신규 유형의 알림 배치 기록을 포함
+ */
+targetType?: string;
 /**
  * 조회 일시 시작일 YYYY-MM-DD 또는 ISO-8601
  */

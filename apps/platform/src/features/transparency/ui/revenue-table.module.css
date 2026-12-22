@@ -132,21 +132,36 @@
   font-weight: 600;
 }
 
+/*
+ * PC — 시안 11001-159210 수익 표 (폭 1440 기준)
+ * - 머리글(높이 78, 모서리 24, 좌우 48) 아래 8px 띄움
+ * - 목록은 좌우 16 안쪽, 행은 사방 32 여백 → 글자 기준 좌우 끝은 48
+ * - 칸 사이 48: 구분(나머지) / 비율 100 / 금액 400
+ * - 행 아래 줄·수익총계 배경: 좌우 16 안쪽까지
+ * 표 칸에는 안쪽 길이의 테두리를 줄 수 없어 줄·배경을 background 레이어로 그린다.
+ */
 @media (--bp-pc-up) {
   .table {
+    --revenue-line: var(--color-border-default);
+    --revenue-list-inset: var(--spacing-16);
+    --revenue-edge: var(--spacing-48);
+    --revenue-col-gap-half: var(--spacing-24);
+    --revenue-head-gap: var(--spacing-8);
+
     table-layout: fixed;
   }
 
+  /* 1440 기준 820(48+구분 748+24) / 148(24+비율 100+24) / 472(24+금액 400+48) */
   .colCategory {
-    width: 56%;
+    width: 56.94%;
   }
 
   .colRatio {
-    width: 22%;
+    width: 10.28%;
   }
 
   .colAmount {
-    width: 22%;
+    width: 32.78%;
   }
 
   .pcOnly {
@@ -163,10 +178,14 @@
   }
 
   .categoryCell,
-  .headCategory,
+  .headCategory {
+    text-align: center;
+  }
+
+  /* 금액 칸은 머리글·값 모두 오른쪽 정렬 */
   .headMetrics,
   .metricsCell {
-    text-align: center;
+    text-align: right;
   }
 
   .amountValue {
@@ -176,21 +195,81 @@
     font-weight: inherit;
   }
 
+  .headCell,
+  .cell {
+    padding-inline: var(--revenue-col-gap-half);
+  }
+
+  .headCell:first-child,
+  .cell:first-child {
+    padding-left: var(--revenue-edge);
+  }
+
+  .headCell:last-child,
+  .cell:last-child {
+    padding-right: var(--revenue-edge);
+  }
+
+  .headCell:first-child {
+    border-radius: var(--radius-24) 0 0 var(--radius-24);
+  }
+
+  .headCell:last-child {
+    border-radius: 0 var(--radius-24) var(--radius-24) 0;
+  }
+
   .cell {
     white-space: nowrap;
   }
 
-  /* 시안: 본문 행 높이 94 (상하 31.5 + 1px 구분선) — 헤더 78은 그대로 */
+  /* 본문 행 높이 94 (상하 31.5 + 1px 줄), 줄은 좌우 16 안쪽 */
   .row .cell {
     height: auto;
     padding-block: 31.5px;
+    border-bottom: none;
+    background: linear-gradient(var(--revenue-line), var(--revenue-line)) left bottom / 100% 1px
+      no-repeat;
   }
 
-  /* 시안: 수익총계 행 라벨·비율·금액 모두 palette/forest */
+  .row .cell:first-child {
+    background-position: right bottom;
+    background-size: calc(100% - var(--revenue-list-inset)) 1px;
+  }
+
+  .row .cell:last-child {
+    background-size: calc(100% - var(--revenue-list-inset)) 1px;
+  }
+
+  /* 머리글 아래 8 */
+  .row:first-child .cell {
+    padding-top: calc(31.5px + var(--revenue-head-gap));
+  }
+
+  /* 수익총계 행: 배경·아래 줄 좌우 16 안쪽, 글자 24 palette/forest */
   .totalRow .cell {
     padding-block: var(--spacing-32);
-    background: var(--color-neutral-cool-80);
+    background:
+      linear-gradient(var(--revenue-line), var(--revenue-line)) left bottom / 100% 1px no-repeat,
+      linear-gradient(var(--color-neutral-cool-80), var(--color-neutral-cool-80)) left top /
+        100% 100% no-repeat;
     color: var(--color-palette-forest);
+    font-size: 24px;
+    letter-spacing: -0.24px;
+  }
+
+  .totalRow .cell:first-child {
+    background-position:
+      right bottom,
+      right top;
+    background-size:
+      calc(100% - var(--revenue-list-inset)) 1px,
+      calc(100% - var(--revenue-list-inset)) 100%;
+  }
+
+  .totalRow .cell:last-child {
+    background-size:
+      calc(100% - var(--revenue-list-inset)) 1px,
+      calc(100% - var(--revenue-list-inset)) 100%;
   }
 }
 

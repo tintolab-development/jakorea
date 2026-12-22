@@ -16,6 +16,7 @@ import { renderProgramDetailPipeSeparated } from '@/features/program/shared/ui/p
 import {
   ASSIGNMENT_TEAM_ROLE_OPTIONS,
   LECTURE_PROGRESS_DISPLAY_LABELS,
+  type AssignmentSubmissionFileItem,
   type AssignmentSubmissionTableRow,
   type AssignmentTeamRoleKey,
   type LectureProgressDisplayKey,
@@ -61,10 +62,43 @@ export function AssignmentSubmissionCellActionButton({
   )
 }
 
+/** 제출 파일 이름·링크 — 프로그램 참여자 상세와 같이 이름을 누르면 바로 내려받는다(미리보기 없음) */
+function renderSubmissionItems(
+  record: AssignmentSubmissionTableRow,
+  onDownloadFile: (item: AssignmentSubmissionFileItem, row: AssignmentSubmissionTableRow) => void
+) {
+  const items = record.submissionItems ?? []
+  return (
+    <div className="assignment-submission-history-table__submission-links">
+      {items.map((item, index) =>
+        item.kind === 'link' ? (
+          <a
+            key={`${item.href}-${index}`}
+            className="assignment-submission-history-table__submission-link"
+            href={item.href}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {item.label}
+          </a>
+        ) : (
+          <button
+            key={`${item.fileObjectId ?? item.submissionFileId ?? item.fileName}-${index}`}
+            type="button"
+            className="assignment-submission-history-table__submission-link"
+            onClick={() => onDownloadFile(item, record)}
+          >
+            {item.fileName}
+          </button>
+        )
+      )}
+    </div>
+  )
+}
+
 function renderSubmissionCell(
   record: AssignmentSubmissionTableRow,
-  onOpenPreview: (row: AssignmentSubmissionTableRow) => void,
-  onOpenFeedback?: (row: AssignmentSubmissionTableRow) => void
+  onDownloadFile: (item: AssignmentSubmissionFileItem, row: AssignmentSubmissionTableRow) => void
 ) {
   if (record.lectureProgress === 'scheduled' || record.submissionStatus === 'none') {
     return '-'
@@ -78,21 +112,13 @@ function renderSubmissionCell(
     return <span className={statusTextClassNames('scheduled')}>진행 예정</span>
   }
 
-  if (record.submissionStatus === 'submitted' && record.canViewAssignment) {
-    const showFeedback =
-      onOpenFeedback != null &&
-      record.formResponseId != null &&
-      Number.isFinite(record.formResponseId)
+  const hasSubmissionItems = (record.submissionItems?.length ?? 0) > 0
+
+  // 회원 상세 과제 제출 내역은 조회 전용 — [피드백 작성] 없음
+  if (record.submissionStatus === 'submitted' && hasSubmissionItems) {
     return (
       <div className="assignment-submission-history-table__cell-actions">
-        <AssignmentSubmissionCellActionButton onClick={() => onOpenPreview(record)}>
-          과제 보기
-        </AssignmentSubmissionCellActionButton>
-        {showFeedback ? (
-          <AssignmentSubmissionCellActionButton onClick={() => onOpenFeedback(record)}>
-            피드백 작성
-          </AssignmentSubmissionCellActionButton>
-        ) : null}
+        {renderSubmissionItems(record, onDownloadFile)}
       </div>
     )
   }
@@ -109,16 +135,14 @@ export function useAssignmentSubmissionHistoryColumns(options: {
   openTeamRoleDropdownRowId: string | null
   onTeamRoleDropdownOpenChange: (rowId: string, open: boolean) => void
   onTeamRoleChange: (rowId: string, role: AssignmentTeamRoleKey) => void
-  onOpenPreview: (row: AssignmentSubmissionTableRow) => void
-  onOpenFeedback?: (row: AssignmentSubmissionTableRow) => void
+  onDownloadFile: (item: AssignmentSubmissionFileItem, row: AssignmentSubmissionTableRow) => void
 }): ColumnsType<AssignmentSubmissionHistoryTableRow> {
   const {
     isRemoteDetail,
     openTeamRoleDropdownRowId,
     onTeamRoleDropdownOpenChange,
     onTeamRoleChange,
-    onOpenPreview,
-    onOpenFeedback,
+    onDownloadFile,
   } = options
 
   return useMemo(
@@ -187,7 +211,7 @@ export function useAssignmentSubmissionHistoryColumns(options: {
         onHeaderCell: () => ({ className: CMS_DATA_TABLE_CELL_H40_ACTION_STACK_CLASS }),
         onCell: () => ({ className: CMS_DATA_TABLE_CELL_H40_ACTION_STACK_CLASS }),
         render: (_value, record) =>
-          renderSubmissionCell(record, onOpenPreview, onOpenFeedback),
+          renderSubmissionCell(record, onDownloadFile),
       },
       {
         title: '교육 진행 현황',
@@ -203,8 +227,7 @@ export function useAssignmentSubmissionHistoryColumns(options: {
     ],
     [
       isRemoteDetail,
-      onOpenFeedback,
-      onOpenPreview,
+      onDownloadFile,
       onTeamRoleChange,
       onTeamRoleDropdownOpenChange,
       openTeamRoleDropdownRowId,
@@ -244,10 +267,15 @@ export function AssignmentSubmissionHistoryTable({
   )
 }
 
+/** 흐림 처리(교육 진행 현황「진행 예정」) 행은 아래로 모은다. 같은 묶음 안에서는 서버 순서를 유지한다. */
 export function mapAssignmentSubmissionRowsWithNo(
   rows: AssignmentSubmissionTableRow[]
 ): AssignmentSubmissionHistoryTableRow[] {
-  return rows.map((row, index) => ({
+  const ordered = [
+    ...rows.filter(row => row.lectureProgress !== 'scheduled'),
+    ...rows.filter(row => row.lectureProgress === 'scheduled'),
+  ]
+  return ordered.map((row, index) => ({
     ...row,
     no: index + 1,
   }))

@@ -8,8 +8,6 @@ import { detailEmailDisplay, detailPhoneDisplay } from '../display'
 import { EditableField } from '../fields/editable-field'
 import { EditableRow } from '../fields/editable-row'
 
-const ID1365_NOT_REGISTERED_LABEL = '-'
-
 /**
  * 1365 ID 조회 — 연락처/이메일과 같이 `personalInfoRevealed` 시에만 원문.
  * 수정 인풋 값은 draft(unmask 후 user.id1365)를 쓴다.
@@ -24,12 +22,12 @@ export function Id1365View({
   onOpen?: () => void
 }) {
   const label1365 = detail1365Display(id1365, personalInfoRevealed)
-  const hasValue = Boolean(id1365?.trim()) && label1365 !== ID1365_NOT_REGISTERED_LABEL
 
+  /** 1365 ID가 없어도(「-」) 바로가기는 항상 노출 — 시안 `- | [1365 바로가기]` */
   return (
     <span className="user-basic-info-section__id1365-cell">
       <span>{label1365}</span>
-      {hasValue && onOpen ? (
+      {onOpen ? (
         <>
           <DetailInfoForm.TdDivider />
           <CmsButton variant="secondary" size="h32" onClick={onOpen}>

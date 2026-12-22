@@ -372,10 +372,14 @@ export async function downloadGeneralProgramLectureReports(
   await saveLectureReportBulkDownloadJob(job, '강의보고서_일괄')
 }
 
-/** 제출 파일(fileObjectId) 단건 다운로드 — 「강의보고서 보기」 */
+/**
+ * 제출 파일(fileObjectId) 단건 다운로드 — 「강의보고서 보기」
+ * @param fileNameBase 확장자 없는 규칙 이름(`[JA Korea] 강의보고서_강사명_제출일`). 여러 개면 뒤에 `_2`…를 붙인다.
+ * 확장자는 받은 파일 형식(MIME)으로 붙인다(`withDownloadExtension`) — 원본이 PDF가 아닐 수 있다.
+ */
 export async function downloadGeneralProgramLectureReportFiles(
   fileObjectIds: number[],
-  filenamePrefix: string
+  fileNameBase: string
 ): Promise<void> {
   assertProgramProgressRemoteReady()
   const ids = fileObjectIds.filter(id => Number.isFinite(id) && id > 0)
@@ -383,13 +387,12 @@ export async function downloadGeneralProgramLectureReportFiles(
     throw new Error('다운로드할 강의보고서 파일이 없습니다.')
   }
   const { downloadAdminFile } = await import('@/shared/lib/admin-file-upload')
-  const { generateFilename } = await import('@/shared/utils/file-download')
 
   for (const [index, fileObjectId] of ids.entries()) {
-    const prefix = ids.length > 1 ? `${filenamePrefix}_${index + 1}` : filenamePrefix
+    const suffix = index > 0 ? `_${index + 1}` : ''
     await downloadAdminFile({
       fileObjectId,
-      fileName: generateFilename(prefix, 'pdf'),
+      fileName: `${fileNameBase}${suffix}`,
     })
   }
 }

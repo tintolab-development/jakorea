@@ -4,7 +4,7 @@ import { useEditorState } from '@tiptap/react'
 import type { MenuProps } from 'antd'
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import {
-  insertEmoji,
+  insertEmojiCatalogItem,
   insertHorizontalRule,
   insertImageFromFile,
   insertImageFromUrl,
@@ -533,7 +533,7 @@ export function RichTextToolbar({
               panel={
                 <EmojiPickerGrid
                   disabled={disabled}
-                  onPick={name => run(ed => insertEmoji(ed, name))}
+                  onPick={item => run(ed => insertEmojiCatalogItem(ed, item))}
                 />
               }
             />

@@ -4,7 +4,7 @@
 
 import { calendarListItemBackground } from '@/shared/components/calendar/lib/calendar-list-item-background'
 import { useMemo, useCallback, type Key } from 'react'
-import { EmptyState } from '@/shared/ui'
+import { CalendarListEmptyState } from '@/shared/components/calendar/ui/calendar-list-empty-state'
 import type { Dayjs } from 'dayjs'
 import dayjs from 'dayjs'
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter'
@@ -84,7 +84,7 @@ function GeneralVolunteerInterview2CalendarRightList({
   return (
     <div className={rows.length === 0 ? 'calendar-list calendar-list--empty' : 'calendar-list'}>
       {rows.length === 0 ? (
-        <EmptyState description="해당 날짜에 일정이 없습니다" />
+        <CalendarListEmptyState />
       ) : (
         rows.map(row => {
           const colors = resolveRowColors?.(row) ?? SCHEDULE_COLORS[0]

@@ -180,8 +180,9 @@
   box-sizing: border-box;
   display: flex;
   align-self: center;
-  width: min(100%, 340px);
-  max-width: 340px;
+  /* 시안 11001:171916 — 80 높이 (폭은 요청으로 410) · radius 16 · padding 16/20 · primary 500 */
+  width: min(100%, 410px);
+  max-width: 410px;
   margin-inline: auto;
   height: 80px;
   min-height: 80px;
@@ -190,7 +191,7 @@
   gap: var(--spacing-16);
   padding: 16px 20px;
   overflow: hidden;
-  border-radius: var(--radius-12);
+  border-radius: var(--radius-16);
   background: var(--color-primary-500);
   text-decoration: none;
 }
@@ -263,7 +264,7 @@
   }
 
   .linkCta {
-    width: 340px;
+    width: 410px;
     margin-inline: auto;
   }
 }

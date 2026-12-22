@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  IDENTITY_MODULE_IDLE_DESCRIPTION,
-  IDENTITY_MODULE_IDLE_TITLE,
-} from '@jakorea/domain/shared/identity-module-copy'
-import {
   applyAdminProvisionedOnboardingResponse,
   canStartAdminProvisionedIdentityVerification,
   clearAdminProvisionedIdentityConfirmPending,
@@ -184,20 +180,11 @@ export function AdminRegisteredIdentityPage() {
         </PFText>
       </div>
 
-      <div className={sharedStyles.content}>
-        <div className={sharedStyles.identityModule}>
-          <PFText as="p" typo="bd-sm-rg" color="neutral-warm-500">
-            {IDENTITY_MODULE_IDLE_TITLE}
-            <br />
-            {IDENTITY_MODULE_IDLE_DESCRIPTION}
-          </PFText>
-          {displayError ? (
-            <PFText as="p" typo="bd-sm-md" color="error">
-              {displayError}
-            </PFText>
-          ) : null}
-        </div>
-      </div>
+      {displayError ? (
+        <PFText as="p" typo="bd-sm-md" color="error" className={sharedStyles.identityErrorMessage}>
+          {displayError}
+        </PFText>
+      ) : null}
 
       <div className={sharedStyles.actions}>
         <PFButton size="xlarge" width="100%" disabled={busy} onClick={handleVerify}>

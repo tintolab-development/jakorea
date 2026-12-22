@@ -11,4 +11,14 @@ export type DashboardProgramInquiriesParams = {
  * 프로그램 ID 목록. 콤마 구분
  */
 programIds?: string;
+/**
+ * summaries의 0부터 시작하는 페이지 번호. 음수는 0으로 보정. page/size를 모두 생략하면 전체 집계
+ * @minimum 0
+ */
+page?: number;
+/**
+ * summaries 페이지 크기(기본 20, 최대 200). 0 이하는 20. page/size를 모두 생략하면 전체 집계를 반환하고 summaryTotalCount로 전체 그룹 수를 알린다. items에는 적용하지 않는다
+ * @maximum 200
+ */
+size?: number;
 };

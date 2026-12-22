@@ -99,18 +99,23 @@ export function UjatEducationProgressSummaryMatrixShell({
   regions,
   ariaLabel,
   labelColCount = 1,
+  className,
   children,
 }: {
   regions: readonly UjatEducationProgressColumnRegion[]
   ariaLabel: string
   labelColCount?: 1 | 2
+  className?: string
   children: ReactNode
 }) {
   const shellClassName = [
     'cross-table',
     'ujat-edu-progress-summary__matrix',
     `ujat-edu-progress-summary__matrix--label-${labelColCount}`,
-  ].join(' ')
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ')
 
   return (
     <div className={shellClassName}>
@@ -140,3 +145,6 @@ export const SUMMARY_ROW_HEADER = `${CELL} cross-table__cell--row-header ujat-ed
 export const SUMMARY_CATEGORY_TD = `${CELL} cross-table__cell--row-header ujat-edu-progress-summary__category-cell ujat-edu-progress-summary__category-td`
 
 export const SUMMARY_PLAIN_ROW_CLASSNAME = 'ujat-edu-progress-summary__row--plain'
+
+/** 마지막 행까지 합친 칸(rowspan) — 마지막 행이 아닌 행에 있어 공통 「마지막 행 아래 선 없음」이 안 걸린다 */
+export const SUMMARY_SPAN_TO_LAST_ROW_CLASSNAME = 'ujat-edu-progress-summary__cell--span-to-last-row'

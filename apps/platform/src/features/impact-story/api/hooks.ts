@@ -1,13 +1,18 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
+import type { PFTabItem } from '@/shared/ui'
+import { usePostViewMetric } from '@/features/analytics'
 import { platformQueryKeys } from '@/shared/api/query-keys'
 import { isHomepageApiConfigured } from '@/shared/lib/api-remote-env'
 import { getQueryRetryHttpStatus, queryRetryDelay, shouldRetryQuery } from '@/shared/lib/query-retry'
-import { getAdjacentFromStories, type AdjacentImpactStories } from '../lib/adjacent'
+import { EMPTY_PUBLIC_POST_ADJACENT, mapPublicPostAdjacent } from '@/shared/lib/public-post-adjacent'
+import type { AdjacentImpactStories } from '../lib/adjacent'
 import {
   IMPACT_STORIES_PAGE_SIZE,
   IMPACT_STORIES_PREVIEW_SIZE,
+  buildRemoteImpactStoryCategoryTabItems,
   categoryIdFromKey,
+  getImpactStoryCategoryTabItems,
   parsePublicStoryId,
 } from '../lib/constants'
 import {
@@ -17,9 +22,11 @@ import {
   getImpactStoryListFallback,
 } from '../lib/fallback'
 import { filterImpactStories } from '../lib/filter-stories'
+import { readImpactStoriesListParamsFromPath } from '../lib/list-params'
 import type {
   ImpactStoriesListParams,
   ImpactStoryDetail,
+  ImpactStoryListCategory,
   ImpactStoryDetailStatus,
   ImpactStoryListItem,
 } from '../model/types'
@@ -114,14 +121,14 @@ function paginateLocal(
   }
 }
 
-export function useImpactStoryCategories(): {
+export function useImpactStoryCategories(options?: { enabled?: boolean }): {
   items: MappedCategory[]
   isPending: boolean
 } {
   const remote = isHomepageApiConfigured()
   const query = useQuery({
     ...impactStoryCategoriesQueryOptions,
-    enabled: remote,
+    enabled: remote && (options?.enabled ?? true),
   })
 
   const items = useMemo(() => {
@@ -130,6 +137,29 @@ export function useImpactStoryCategories(): {
   }, [query.data, query.isError, remote])
 
   return { items, isPending: remote && query.isPending }
+}
+
+/**
+ * 목록 카테고리 탭. 원격 API면 전체 + 서버 카테고리 목록, 아니면 로컬 고정 탭.
+ * 예전 주소의 고정 이름 키(`category=story`)는 같은 이름의 서버 카테고리 탭으로 맞춘다.
+ */
+export function useImpactStoryCategoryTabs(category: ImpactStoryListCategory): {
+  items: PFTabItem[]
+  activeKey: string
+} {
+  const remote = isHomepageApiConfigured()
+  const { items: categories, isPending } = useImpactStoryCategories()
+
+  return useMemo(() => {
+    const items = remote
+      ? buildRemoteImpactStoryCategoryTabItems(categories)
+      : getImpactStoryCategoryTabItems()
+    if (items.some(item => item.key === category)) return { items, activeKey: category }
+    // 카테고리 목록을 받는 중에는 「전체」를 잘못 강조하지 않도록 주소 값을 그대로 둔다(강조 없음).
+    if (remote && isPending) return { items, activeKey: category }
+    const id = remote ? categoryIdFromKey(categories, category) : undefined
+    return { items, activeKey: id != null ? String(id) : 'all' }
+  }, [categories, category, isPending, remote])
 }
 
 export function useImpactStoriesPreview(): ImpactStoriesPreviewQuery {
@@ -159,10 +189,11 @@ export function useImpactStoriesList(params: ImpactStoriesListParams): ImpactSto
   const categoryId = categoryIdFromKey(categories, params.category) ?? null
   const q = params.q.trim()
   const pageIndex = Math.max(params.page, 1) - 1
+  // 삭제됐거나 없는 카테고리 주소는 탭이 「전체」로 보이므로 목록도 전체로 보여 준다.
   const unknownRemoteCategory =
     params.category !== 'all' && !categoriesPending && categoryId == null
   const listEnabled =
-    remote && !unknownRemoteCategory && (params.category === 'all' || categoryId != null)
+    remote && (params.category === 'all' || categoryId != null || unknownRemoteCategory)
 
   const query = useQuery({
     queryKey: platformQueryKeys.impactStory.list({
@@ -201,18 +232,6 @@ export function useImpactStoriesList(params: ImpactStoriesListParams): ImpactSto
       }
     }
 
-    if (unknownRemoteCategory) {
-      return {
-        items: [],
-        totalPages: 1,
-        totalCount: 0,
-        currentPage: params.page,
-        isRemoteEnabled: remote,
-        isPending: false,
-        isError: false,
-      }
-    }
-
     if (!query.data) {
       return {
         items: [],
@@ -227,8 +246,9 @@ export function useImpactStoriesList(params: ImpactStoriesListParams): ImpactSto
 
     const totalCount = query.data.totalCount ?? 0
     const totalPages = query.data.totalPages ?? 0
+    // 카테고리·검색은 서버가 이미 걸렀다. 원격 항목의 category는 고정 이름 키라 여기서 다시 거르지 않는다.
     const items = filterImpactStories(mapPublicStoryListItems(query.data.items), {
-      category: params.category,
+      category: 'all',
       q: '',
     })
 
@@ -249,7 +269,6 @@ export function useImpactStoriesList(params: ImpactStoriesListParams): ImpactSto
     query.isError,
     query.isPending,
     remote,
-    unknownRemoteCategory,
   ])
 }
 
@@ -289,15 +308,36 @@ export function useHomeImpactSubStories(excludeId: string | null): HomeImpactSub
   }, [excludeId, preview.isError, preview.isPending, preview.isRemoteEnabled, preview.items])
 }
 
-export function useImpactStoryDetail(id: string | null): ImpactStoryDetailQuery {
+/**
+ * @param listReturnPath 사용자가 보던 목록 주소(`?from=`). 있으면 그 목록의 카테고리·검색어를 상세 요청에
+ *   `categoryId`·`q`로 붙여, 서버가 같은 목록 안에서 이전글·다음글을 찾게 한다. 없으면(목록 밖) 전체 기준.
+ */
+export function useImpactStoryDetail(
+  id: string | null,
+  listReturnPath?: string | null
+): ImpactStoryDetailQuery {
   const remote = isHomepageApiConfigured()
   const numericId = parsePublicStoryId(id)
   const enabled = remote && numericId != null
 
+  // 목록 API(useImpactStoriesList)와 같은 방식으로 카테고리 ID·검색어를 만든다.
+  const listParams = readImpactStoriesListParamsFromPath(listReturnPath)
+  const scopeCategory = listParams?.category ?? 'all'
+  const needsCategoryId = scopeCategory !== 'all'
+  const { items: categories, isPending: categoriesPending } = useImpactStoryCategories({
+    enabled: needsCategoryId,
+  })
+  const scope = {
+    categoryId: needsCategoryId ? (categoryIdFromKey(categories, scopeCategory) ?? null) : null,
+    q: listParams?.q.trim() ?? '',
+  }
+  // 상세 요청은 조회수를 올리므로, 카테고리 ID를 알기 전에 한 번 부르고 다시 부르지 않게 기다린다.
+  const waitingForCategoryId = needsCategoryId && categoriesPending
+
   const detailQuery = useQuery({
-    queryKey: platformQueryKeys.impactStory.detail(String(numericId ?? '')),
-    queryFn: ({ signal }) => fetchPublicImpactStoryDetail(numericId!, signal),
-    enabled,
+    queryKey: platformQueryKeys.impactStory.detail(String(numericId ?? ''), scope),
+    queryFn: ({ signal }) => fetchPublicImpactStoryDetail(numericId!, scope, signal),
+    enabled: enabled && !waitingForCategoryId,
     staleTime: DETAIL_STALE_MS,
     gcTime: DETAIL_GC_MS,
     refetchOnWindowFocus: false,
@@ -306,7 +346,6 @@ export function useImpactStoryDetail(id: string | null): ImpactStoryDetailQuery 
     retryDelay: queryRetryDelay,
   })
 
-  const preview = useImpactStoriesPreview()
   const {
     data: detailPayload,
     isPending: detailPending,
@@ -315,7 +354,7 @@ export function useImpactStoryDetail(id: string | null): ImpactStoryDetailQuery 
     refetch: refetchDetail,
   } = detailQuery
 
-  return useMemo(() => {
+  const result = useMemo(() => {
     const refetch = () => {
       void refetchDetail()
     }
@@ -324,7 +363,7 @@ export function useImpactStoryDetail(id: string | null): ImpactStoryDetailQuery 
       return {
         data: null,
         status: 'not-found' as const,
-        adjacent: { previous: null, next: null },
+        adjacent: EMPTY_PUBLIC_POST_ADJACENT,
         isRemoteEnabled: remote,
         refetch,
       }
@@ -348,7 +387,7 @@ export function useImpactStoryDetail(id: string | null): ImpactStoryDetailQuery 
         status: data ? ('ready' as const) : ('not-found' as const),
         adjacent: data
           ? getImpactStoryAdjacentFallback(id)
-          : { previous: null, next: null },
+          : EMPTY_PUBLIC_POST_ADJACENT,
         isRemoteEnabled: remote,
         refetch,
       }
@@ -358,7 +397,7 @@ export function useImpactStoryDetail(id: string | null): ImpactStoryDetailQuery 
       return {
         data: null,
         status: 'loading' as const,
-        adjacent: { previous: null, next: null },
+        adjacent: EMPTY_PUBLIC_POST_ADJACENT,
         isRemoteEnabled: remote,
         refetch,
       }
@@ -370,7 +409,7 @@ export function useImpactStoryDetail(id: string | null): ImpactStoryDetailQuery 
         return {
           data: null,
           status: 'not-found' as const,
-          adjacent: { previous: null, next: null },
+          adjacent: EMPTY_PUBLIC_POST_ADJACENT,
           isRemoteEnabled: remote,
           refetch,
         }
@@ -388,7 +427,7 @@ export function useImpactStoryDetail(id: string | null): ImpactStoryDetailQuery 
       return {
         data: null,
         status: 'error' as const,
-        adjacent: { previous: null, next: null },
+        adjacent: EMPTY_PUBLIC_POST_ADJACENT,
         isRemoteEnabled: remote,
         refetch,
       }
@@ -399,14 +438,15 @@ export function useImpactStoryDetail(id: string | null): ImpactStoryDetailQuery 
       return {
         data: null,
         status: 'not-found' as const,
-        adjacent: { previous: null, next: null },
+        adjacent: EMPTY_PUBLIC_POST_ADJACENT,
         isRemoteEnabled: remote,
         refetch,
       }
     }
 
-    const adjacentSource = preview.items.length > 0 ? preview.items : getImpactStoryListFallback()
-    const adjacent: AdjacentImpactStories = getAdjacentFromStories(adjacentSource, data.id)
+    const adjacent: AdjacentImpactStories = detailPayload
+      ? mapPublicPostAdjacent(detailPayload)
+      : EMPTY_PUBLIC_POST_ADJACENT
 
     return {
       data,
@@ -422,8 +462,16 @@ export function useImpactStoryDetail(id: string | null): ImpactStoryDetailQuery 
     detailPending,
     enabled,
     id,
-    preview.items,
     refetchDetail,
     remote,
   ])
+
+  // Count only a real, successful remote detail, not a route or fallback payload.
+  usePostViewMetric(
+    'IMPACT_STORY_DETAIL_VIEW',
+    enabled && detailQuery.isSuccess && result.status === 'ready' && result.data
+      ? detailPayload?.id
+      : undefined,
+  )
+  return result
 }

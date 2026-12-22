@@ -11,6 +11,8 @@ type DirectoryListItemProps = {
   titles: string[]
   /** 교육 대상(복수). 비어 있으면 안내사항 */
   levels: readonly EducationLevelKey[]
+  /** `levels`와 동일 길이. 없으면 고정 라벨 사용 */
+  levelDisplayNames?: readonly string[]
   onClick?: () => void
 }
 
@@ -31,7 +33,12 @@ function levelLabelColor(level: EducationLevelKey): string {
   return level === 'notice' ? NOTICE_LABEL_COLOR : getEducationLevelColor(level)
 }
 
-export function DirectoryListItem({ titles, levels, onClick }: DirectoryListItemProps) {
+export function DirectoryListItem({
+  titles,
+  levels,
+  levelDisplayNames,
+  onClick,
+}: DirectoryListItemProps) {
   const shownLevels: readonly EducationLevelKey[] = levels.length > 0 ? levels : ['notice']
   // 좌측 보더는 하나뿐이라 첫 대상 색을 쓴다. 라벨은 대상마다 각자 색으로 모두 표시한다.
   const borderColor = getEducationLevelColor(shownLevels[0] ?? 'notice')
@@ -71,13 +78,15 @@ export function DirectoryListItem({ titles, levels, onClick }: DirectoryListItem
       <div className={styles.titles}>{titleNodes}</div>
 
       <span className={styles.levels}>
-        {shownLevels.map(level => (
+        {shownLevels.map((level, index) => (
           <span
             key={level}
             className={styles.level}
             style={{ color: levelLabelColor(level) } as CSSProperties}
           >
-            <span className="typo-bd-md-sb">{EDUCATION_LEVEL_LABELS[level]}</span>
+            <span className="typo-bd-md-sb">
+              {levelDisplayNames?.[index] ?? EDUCATION_LEVEL_LABELS[level]}
+            </span>
           </span>
         ))}
       </span>

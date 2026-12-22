@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { type HomePartnerLogo } from '@/features/home'
+import { PartnerLogoChip, type HomePartnerLogo } from '@/features/home'
 import { gridCellsFromPartnerRows } from '@/features/home/lib/split-partner-logo-rows'
 import homePartnerStyles from '@/features/home/ui/partner-marquee-section.module.css'
 import { PFText } from '@/shared/ui'
@@ -11,13 +11,7 @@ function LogoChips({ logos, hidden }: { logos: readonly HomePartnerLogo[]; hidde
   return (
     <ul className={homePartnerStyles.logoGroup} aria-hidden={hidden || undefined}>
       {logos.map((logo, index) => (
-        <li className={homePartnerStyles.logoChip} key={`${logo.name}-${index}`}>
-          {logo.logoUrl ? (
-            <img className={homePartnerStyles.logoImage} src={logo.logoUrl} alt={logo.name} />
-          ) : (
-            <span className={homePartnerStyles.logoText}>{logo.name}</span>
-          )}
-        </li>
+        <PartnerLogoChip logo={logo} key={`${logo.name}-${index}`} />
       ))}
     </ul>
   )
@@ -57,13 +51,7 @@ export function PartnerSection() {
         <ul className={homePartnerStyles.logoGrid} aria-label="함께해준 기업 로고">
           {gridCells.map((logo, index) =>
             logo ? (
-              <li className={homePartnerStyles.logoChip} key={`${logo.name}-${index}`}>
-                {logo.logoUrl ? (
-                  <img className={homePartnerStyles.logoImage} src={logo.logoUrl} alt={logo.name} />
-                ) : (
-                  <span className={homePartnerStyles.logoText}>{logo.name}</span>
-                )}
-              </li>
+              <PartnerLogoChip logo={logo} key={`${logo.name}-${index}`} />
             ) : (
               <li className={homePartnerStyles.logoGridEmpty} key={`empty-${index}`} aria-hidden />
             ),

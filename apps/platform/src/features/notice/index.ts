@@ -12,12 +12,10 @@ export {
   NOTICES_PATH,
   noticeDetailPath,
 } from './lib/constants'
-export type { AdjacentNotices } from './lib/adjacent'
-export { getAdjacentFromNotices } from './lib/adjacent'
+export type { AdjacentNotices, NoticeNeighbor } from './lib/adjacent'
 export {
   useNoticeDetail,
   useNoticesList,
-  useNoticesPreview,
   type NoticeDetailQuery,
   type NoticesListQuery,
 } from './api/hooks'
@@ -34,6 +32,7 @@ export {
   isNoticesListReturnPath,
   NOTICES_LIST_RETURN_STATE_KEY,
   readNoticesListParams,
+  readNoticesListReturnPathFromState,
   rememberNoticesListReturnPath,
   resolveNoticesListReturnPath,
 } from './lib/list-params'

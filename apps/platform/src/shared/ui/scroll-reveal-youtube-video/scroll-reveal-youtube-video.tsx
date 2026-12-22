@@ -11,6 +11,8 @@ export type ScrollRevealYoutubeVideoProps = {
   titleClassName?: string
   iframeTitle?: string
   animateOnce?: boolean
+  /** false면 열림·떠오름 애니메이션 없이 처음부터 전체가 보인다(모바일 홈 영상 띠) */
+  animated?: boolean
   className?: string
 }
 
@@ -20,6 +22,7 @@ export function ScrollRevealYoutubeVideo({
   titleClassName,
   iframeTitle = 'YouTube video player',
   animateOnce = false,
+  animated = true,
   className,
 }: ScrollRevealYoutubeVideoProps) {
   const sectionRef = useRef<HTMLElement>(null)
@@ -51,7 +54,7 @@ export function ScrollRevealYoutubeVideo({
   const sectionClassName = [
     styles.section,
     isActive ? styles.isInView : null,
-    prefersReducedMotion ? styles.reducedMotion : null,
+    prefersReducedMotion || !animated ? styles.reducedMotion : null,
     className,
   ]
     .filter(Boolean)

@@ -15,7 +15,7 @@ export interface MemberPortalUjatClassAssignmentSchedule {
   date?: string | null;
   /** 해당 일정의 출결 담당자 이름. attendanceManager 별칭 없음. 없으면 null. */
   attendanceManagerName?: string | null;
-  /** 동의서 일괄 다운로드 GET path. JA 시스템 확인 요청이 있고 해당 일정에 배정 봉사자가 있을 때만 채운다. 없으면 null. 빈 문자열 금지. 필드 생략 금지. */
+  /** 동의서 일괄 다운로드 POST path. JSON password 필수. JA 시스템 확인 요청이 있고 해당 일정 배정 봉사자 전원의 필수 동의서가 갖춰졌을 때만 채운다. 없으면 null. 빈 문자열 금지. 필드 생략 금지. */
   consentDocumentsDownloadPath?: string | null;
   /** 학급 행. 없으면 []. null 금지. 총 학급 수는 FE가 rows.length로 센다. */
   rows?: MemberPortalUjatClassAssignmentRow[];

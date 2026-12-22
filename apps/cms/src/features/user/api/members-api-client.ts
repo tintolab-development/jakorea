@@ -4,6 +4,10 @@ import type {
 } from '@/features/user/api/admin-approval-requests.types'
 import type { BulkActionResponse as MembersBulkActionResponse } from '@/shared/api/generated/members/schemas/bulkActionResponse'
 import { assertBulkActionSucceeded } from '@/features/user/api/lib/assert-bulk-action-succeeded'
+import {
+  isSchoolDeleteBlockedCode,
+  SchoolDeleteBlockedError,
+} from '@/features/user/api/lib/school-delete-blocked-error'
 import { unwrapApiBody } from '@/features/data-management/api/unwrap-api-body'
 import { isFileDownloadPasswordErrorCode, messageForProtectedDownloadErrorCode } from '@jakorea/domain/shared/file-download-password'
 import { extractApiErrorCode } from '@/shared/lib/extract-api-error-message'
@@ -144,18 +148,24 @@ export async function bulkDeleteAdminsRemote(body: BulkDecisionRequest) {
 
 /** Swagger `bulkDeleteSchools` — `POST /api/admin/organizations/schools/bulk-delete` */
 export async function bulkDeleteSchoolsRemote(body: BulkDecisionRequest) {
-  const result = unwrapApiBody<MembersBulkActionResponse>(await membersApi.bulkDeleteSchools(body))
+  const result = unwrapApiBody<MembersBulkActionResponse>(
+    await membersApi.bulkDeleteSchools(body, { skipGlobalErrorAlert: true })
+  )
+  if (result?.failures?.some(failure => isSchoolDeleteBlockedCode(failure.code))) {
+    throw new SchoolDeleteBlockedError()
+  }
   assertBulkActionSucceeded(result, '학교 일괄 삭제에 실패했습니다.')
   return result
 }
 
 /**
  * Swagger `deleteSchool` — `DELETE /api/admin/organizations/schools/{organizationId}`
- * 삭제 차단(409, QA-0431): `SCHOOL_HAS_ACTIVE_TEACHERS`·`SCHOOL_HAS_ACTIVE_MEMBERS`·`SCHOOL_HAS_BUSINESS_HISTORY`.
- * 문구 기획 확인 대기라 FE 매핑 없이 서버 원문(없으면 공통 409 문구)을 그대로 쓴다.
+ * 삭제 차단(409, QA-0431): `SCHOOL_HAS_ACTIVE_TEACHERS`·`SCHOOL_HAS_ACTIVE_MEMBERS`·`SCHOOL_HAS_BUSINESS_HISTORY`
+ * → 호출 화면이 시안 「학교 삭제 불가 안내」를 띄운다.
+ * 공통 오류 팝업(「처리 불가」)은 끈다 — 호출 화면(목록·상세)이 실패 안내를 직접 띄우므로 두 번 뜨지 않게.
  */
 export async function deleteSchoolRemote(organizationId: number, params?: DeleteSchoolParams) {
-  await membersApi.deleteSchool(organizationId, params)
+  await membersApi.deleteSchool(organizationId, params, { skipGlobalErrorAlert: true })
 }
 
 export async function fetchSchoolsPageRemote(

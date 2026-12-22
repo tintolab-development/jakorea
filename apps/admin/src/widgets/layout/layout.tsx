@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react'
 import { Layout as AntLayout } from 'antd'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useHomepageLogAccess } from '@/features/auth/hooks/use-homepage-log-access'
+import { PasswordExpiredNoticeModal } from '@/features/auth/password-expired/notice-modal'
 import {
   HOMEPAGE_LOG_ACCESS_DENIED_ALERT,
   isHomepageLogPath,
@@ -66,6 +67,7 @@ export function Layout() {
           </div>
         </Content>
       </AntLayout>
+      <PasswordExpiredNoticeModal />
     </AntLayout>
   )
 }

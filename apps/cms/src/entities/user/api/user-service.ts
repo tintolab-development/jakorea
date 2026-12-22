@@ -149,6 +149,10 @@ import {
 } from '@/features/user/api/fetch-admin-member-detail'
 import { mapAdminAccountListItems } from '@/features/user/api/map-admin-account-list-item-to-user'
 import { getMemberApiErrorMessage } from '@/features/user/api/get-member-api-error'
+import {
+  isSchoolDeleteBlockedError,
+  SchoolDeleteBlockedError,
+} from '@/features/user/api/lib/school-delete-blocked-error'
 import type { UserHistory } from '@/types/domain'
 
 /** Members remote OFF 시 in-memory stub (빈 목록) */
@@ -1732,6 +1736,9 @@ export async function deleteUser(
       )
       return
     } catch (error) {
+      if (options?.role === 'SCHOOL' && isSchoolDeleteBlockedError(error)) {
+        throw new SchoolDeleteBlockedError()
+      }
       throw new Error(getMemberApiErrorMessage(error, '회원 삭제에 실패했습니다.'))
     }
   }
@@ -1848,6 +1855,7 @@ export async function deleteUsersByListKind(
       })
     }
   } catch (error) {
+    if (isSchoolDeleteBlockedError(error)) throw new SchoolDeleteBlockedError()
     throw new Error(getMemberApiErrorMessage(error, '회원 삭제에 실패했습니다.'))
   }
 }

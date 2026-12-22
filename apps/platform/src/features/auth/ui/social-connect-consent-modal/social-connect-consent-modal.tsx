@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import logoUrl from '@/shared/assets/brand/ja-logo-mobile.png'
+import logoUrl from '@/shared/assets/brand/ja-logo.svg'
 import { PFButton, PFModal, PFText } from '@/shared/ui'
 import {
   SOCIAL_CONNECT_CONSENT_INTRO,

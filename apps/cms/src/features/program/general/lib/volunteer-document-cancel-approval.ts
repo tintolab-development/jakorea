@@ -3,8 +3,14 @@ import { formatModalBoldPhrase, formatModalBracketedSubjectName } from '@/featur
 
 export type VolunteerDocumentCancelApprovalNotifyVariant = 'alreadySent' | 'pendingNotification'
 
+/** 취소 팝업이 읽는 값만 — UJAT 1차 서류 심사도 같은 팝업을 쓴다 */
+export type VolunteerDocumentCancelApprovalSubject = Pick<
+  GeneralVolunteerApplicantRow,
+  'name' | 'documentApprovalNotifyTiming'
+>
+
 export function resolveVolunteerDocumentCancelApprovalNotifyVariant(
-  row: GeneralVolunteerApplicantRow
+  row: VolunteerDocumentCancelApprovalSubject
 ): VolunteerDocumentCancelApprovalNotifyVariant {
   if (row.documentApprovalNotifyTiming === 'immediate') {
     return 'alreadySent'

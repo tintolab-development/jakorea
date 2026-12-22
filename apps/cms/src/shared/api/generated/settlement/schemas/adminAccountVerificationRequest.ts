@@ -18,6 +18,6 @@ export interface AdminAccountVerificationRequest {
   roleCode?: string;
   /** 프론트 호환용 권한 코드 필드 */
   requestedRoleCode?: string;
-  /** 결과 알림 예약 시각. null이면 즉시 발송 */
+  /** 승인 알림 예약 시각. null이면 즉시 발송. REJECTED는 알림을 발송하지 않으므로 사용하지 않습니다. */
   scheduledAt?: string;
 }

@@ -46,6 +46,13 @@ import { parseOrganizationNamesFromText } from '@/features/user/detail/lib/parse
 
 const MONTH_FORMAT = 'YYYY-MM'
 const YEAR_FORMAT = 'YYYY'
+/** JA Korea 활동 기간 — 입력 칸이 YYYY.MM.DD(일 단위)이고 시안 표시도 YYYY.MM.DD라 일까지 보낸다 */
+const DAY_FORMAT = 'YYYY-MM-DD'
+
+function formatDay(value: Dayjs | null | undefined): string | undefined {
+  if (value == null || !value.isValid()) return undefined
+  return value.format(DAY_FORMAT)
+}
 
 function formatMonth(value: Dayjs | null | undefined): string | undefined {
   if (value == null || !value.isValid()) return undefined
@@ -255,8 +262,8 @@ export function instructorProfileFormValuesToCmsProfile(
       return {
         title,
         ...(trimOptional(row.note) ? { note: row.note.trim() } : {}),
-        ...(formatMonth(row.periodStart) ? { periodStart: formatMonth(row.periodStart) } : {}),
-        ...(formatMonth(row.periodEnd) ? { periodEnd: formatMonth(row.periodEnd) } : {}),
+        ...(formatDay(row.periodStart) ? { periodStart: formatDay(row.periodStart) } : {}),
+        ...(formatDay(row.periodEnd) ? { periodEnd: formatDay(row.periodEnd) } : {}),
       }
     })
   )

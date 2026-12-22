@@ -21,6 +21,7 @@ import {
 } from '@/features/user/api/upload-consent-evidence-file'
 import type { MemberConsentCrimeDraftSnapshot } from '@/features/user/shared/lib/member-register-consent-write-snapshot'
 import { TealHeaderModal } from '@/shared/ui/teal-header-modal'
+import { useCloseOnHistoryBack } from '@/shared/hooks/use-close-on-history-back'
 import { CmsButton } from '@/shared/ui/cms-button'
 import { useCmsAlert } from '@/shared/ui/cms-alert-modal-provider'
 import { openFilePicker } from '@/shared/lib/open-file-picker'
@@ -52,6 +53,7 @@ export function MemberConsentCrimeModal({
   onComplete,
 }: MemberConsentCrimeModalProps) {
   const { showAlert } = useCmsAlert()
+  useCloseOnHistoryBack(open, onClose)
   const iconMaskId = `member-crime-consent-pen-mask-${useId().replace(/:/g, '')}`
   const fileInputRef = useRef<HTMLInputElement>(null)
   const ignoreTemplateLoadRef = useRef(false)

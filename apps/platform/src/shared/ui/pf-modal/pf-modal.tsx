@@ -49,6 +49,12 @@ export type PFModalProps = {
   children: ReactNode
 }
 
+/**
+ * mobilePlacement="full" 팝업에서 본문만 스크롤하는 요소에 붙인다.
+ * 모바일 전체 화면일 때 스크롤바를 화면 끝에 붙인다(그 밖의 상태에서는 아무 영향 없음).
+ */
+export const PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS = styles.fullPageScrollArea
+
 const SIZE_CLASS_MAP: Record<PFModalSize, string> = {
   sm: styles.panelSm,
   md: styles.panelMd,

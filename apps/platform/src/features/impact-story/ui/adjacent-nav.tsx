@@ -1,67 +1,18 @@
-import type { ImpactStoryListItem } from '../model/types'
+import type { ImpactStoryNeighbor } from '../lib/adjacent'
 import { impactStoryDetailPath } from '../lib/constants'
-import { PFChevronButton, PFText } from '@/shared/ui'
-import styles from './adjacent-nav.module.css'
+import { PFAdjacentNav } from '@/shared/ui'
 
 type ImpactStoryAdjacentNavProps = {
-  previous: ImpactStoryListItem | null
-  next: ImpactStoryListItem | null
+  previous: ImpactStoryNeighbor | null
+  next: ImpactStoryNeighbor | null
+  /** 이전글·다음글로 넘어가도 처음 들어온 목록 주소를 유지한다 */
+  from?: string | null
 }
 
-export function ImpactStoryAdjacentNav({ previous, next }: ImpactStoryAdjacentNavProps) {
-  if (!previous && !next) return null
+function toNavItem(item: ImpactStoryNeighbor | null, from?: string | null) {
+  return item ? { title: item.title, to: impactStoryDetailPath(item.id, from) } : null
+}
 
-  return (
-    <nav className={styles.nav} aria-label="이전글 다음글">
-      {previous ? (
-        <a
-          className={styles.link}
-          href={impactStoryDetailPath(previous.id)}
-          data-pf-chevron-hover=""
-        >
-          <PFChevronButton direction="left" decorative />
-          <span className={styles.copy}>
-            <PFText as="span" typo="bd-lg-sb" color="black">
-              이전글
-            </PFText>
-            <PFText
-              as="span"
-              typo="bd-md-md"
-              color="neutral-cool-700"
-              className={styles.linkTitle}
-            >
-              {previous.title}
-            </PFText>
-          </span>
-        </a>
-      ) : (
-        <span className={styles.placeholder} aria-hidden="true" />
-      )}
-
-      {next ? (
-        <a
-          className={[styles.link, styles.linkNext].join(' ')}
-          href={impactStoryDetailPath(next.id)}
-          data-pf-chevron-hover=""
-        >
-          <span className={[styles.copy, styles.copyNext].join(' ')}>
-            <PFText as="span" typo="bd-lg-sb" color="black">
-              다음글
-            </PFText>
-            <PFText
-              as="span"
-              typo="bd-md-md"
-              color="neutral-cool-700"
-              className={styles.linkTitle}
-            >
-              {next.title}
-            </PFText>
-          </span>
-          <PFChevronButton direction="right" decorative />
-        </a>
-      ) : (
-        <span className={styles.placeholder} aria-hidden="true" />
-      )}
-    </nav>
-  )
+export function ImpactStoryAdjacentNav({ previous, next, from }: ImpactStoryAdjacentNavProps) {
+  return <PFAdjacentNav previous={toNavItem(previous, from)} next={toNavItem(next, from)} />
 }

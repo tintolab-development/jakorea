@@ -1,6 +1,6 @@
 import { useHomeMain } from '../api/use-home-main'
 import { FALLBACK_EDUCATION_TITLE, HOME_PROGRAM_CARD_LIMIT, type HomeProgramCard } from '../lib/view'
-import { useState, type CSSProperties, type WheelEvent } from 'react'
+import { useLayoutEffect, useState, type CSSProperties, type WheelEvent } from 'react'
 import { Link } from 'react-router-dom'
 import type { RecruitmentStatus } from '@jakorea/domain/recruitment/recruitment-status'
 import {
@@ -151,6 +151,9 @@ export function ProgramCarouselSection() {
   const visibleCount = isPcUp ? 3 : 1
   const [index, setIndex] = useState(0)
   const [isPointerInteraction, setIsPointerInteraction] = useState(false)
+  const [viewportNode, setViewportNode] = useState<HTMLDivElement | null>(null)
+  /** PC 실제 노출 폭 기준 — 한 칸 이동 거리와 마지막 카드가 오른쪽 끝에 닿는 최대 이동 거리 */
+  const [slideLayout, setSlideLayout] = useState<{ step: number; maxOffset: number } | null>(null)
 
   const cards: HomeProgramCard[] = items.slice(0, HOME_PROGRAM_CARD_LIMIT).map(program => ({
     id: program.id,
@@ -161,7 +164,39 @@ export function ProgramCarouselSection() {
     educationTargetLabel: program.educationTargetLabel,
     thumbnailUrl: program.thumbnailUrl,
   }))
-  const maxIndex = Math.max(0, cards.length - visibleCount)
+  const cardCount = cards.length
+
+  useLayoutEffect(() => {
+    if (!viewportNode || !isPcUp) return
+    const track = viewportNode.firstElementChild
+    if (!(track instanceof HTMLElement)) return
+
+    const measure = () => {
+      const first = track.children[0]
+      const second = track.children[1]
+      if (!(first instanceof HTMLElement)) return
+      const step =
+        second instanceof HTMLElement ? second.offsetLeft - first.offsetLeft : first.offsetWidth
+      const paddingLeft = Number.parseFloat(getComputedStyle(viewportNode).paddingLeft) || 0
+      const available = viewportNode.clientWidth - paddingLeft
+      const maxOffset = Math.max(0, track.offsetWidth - available)
+      setSlideLayout(prev =>
+        prev && prev.step === step && prev.maxOffset === maxOffset ? prev : { step, maxOffset },
+      )
+    }
+
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(viewportNode)
+    observer.observe(track)
+    return () => observer.disconnect()
+  }, [viewportNode, isPcUp, cardCount])
+
+  const measured = isPcUp && slideLayout != null && slideLayout.step > 0 ? slideLayout : null
+  /* 화면 폭마다 보이는 장 수가 달라 3장 고정 대신 실제 폭으로 계산 — 마지막(8번째) 카드가 다 보일 때까지 이동 */
+  const maxIndex = measured
+    ? Math.ceil(measured.maxOffset / measured.step - 0.01)
+    : Math.max(0, cardCount - visibleCount)
   /* 브레이크포인트 전환으로 index가 범위를 벗어나면 렌더 시점에 클램프 */
   const clampedIndex = Math.min(index, maxIndex)
 
@@ -170,7 +205,11 @@ export function ProgramCarouselSection() {
   }
 
   const trackStyle = isPcUp
-    ? ({ '--slide-index': clampedIndex } as CSSProperties)
+    ? measured
+      ? ({
+          '--slide-offset': `${Math.min(clampedIndex * measured.step, measured.maxOffset)}px`,
+        } as CSSProperties)
+      : ({ '--slide-index': clampedIndex } as CSSProperties)
     : undefined
 
   return (
@@ -212,7 +251,7 @@ export function ProgramCarouselSection() {
               </ul>
             </div>
           ) : cards.length > 0 ? (
-            <div className={styles.viewport}>
+            <div className={styles.viewport} ref={setViewportNode}>
               <ul className={styles.track} style={trackStyle}>
                 {cards.map(program => (
                   <li className={styles.slide} key={program.entryKey}>
@@ -224,7 +263,7 @@ export function ProgramCarouselSection() {
           ) : null}
         </div>
 
-        {isPcUp && cards.length > visibleCount ? (
+        {isPcUp && maxIndex > 0 ? (
           <div className={styles.controls}>
             <button
               className={styles.pageButton}

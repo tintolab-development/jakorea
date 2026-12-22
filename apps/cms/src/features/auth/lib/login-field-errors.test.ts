@@ -6,6 +6,7 @@ import {
   LOGIN_EMAIL_NOT_FOUND_MESSAGE,
   LOGIN_PASSWORD_MISMATCH_MESSAGE,
   applyLoginFieldErrors,
+  isLoginCredentialMismatchError,
 } from './login-field-errors'
 
 function createFormMock() {
@@ -54,7 +55,7 @@ describe('applyLoginFieldErrors', () => {
 
   it('입력 검증 실패(VALIDATION_FAILED)는 서버 message를 비밀번호 칸에 그대로 보여 준다', () => {
     const form = createFormMock()
-    const policy = '영문, 숫자, 특수문자를 조합해 12자 이상 입력해 주세요.'
+    const policy = '비밀번호는 200자 이하로 입력해 주세요.'
 
     applyLoginFieldErrors(
       form as never,
@@ -70,7 +71,11 @@ describe('applyLoginFieldErrors', () => {
       status: 400,
       data: {
         success: false,
-        error: { code: 'VALIDATION_FAILED', field: 'email', message: '이메일 형식에 맞게 입력해 주세요.' },
+        error: {
+          code: 'VALIDATION_FAILED',
+          field: 'email',
+          message: '이메일 형식에 맞게 입력해 주세요.',
+        },
       },
       statusText: 'Bad Request',
       headers: {},
@@ -82,5 +87,51 @@ describe('applyLoginFieldErrors', () => {
     expect(form.setFields).toHaveBeenCalledWith([
       { name: 'email', errors: ['이메일 형식에 맞게 입력해 주세요.'] },
     ])
+  })
+})
+
+function createAxiosLoginError(status: number, code: string) {
+  return new AxiosError('fail', undefined, undefined, undefined, {
+    status,
+    data: { success: false, error: { code } },
+    statusText: '',
+    headers: {},
+    config: {} as never,
+  })
+}
+
+describe('isLoginCredentialMismatchError', () => {
+  it('401 INVALID_CREDENTIALS만 화면 실패 횟수 대상이다', () => {
+    expect(
+      isLoginCredentialMismatchError(new AdminLoginApiError('INVALID_CREDENTIALS', 'fail'))
+    ).toBe(true)
+    expect(isLoginCredentialMismatchError(createAxiosLoginError(401, 'INVALID_CREDENTIALS'))).toBe(
+      true
+    )
+  })
+
+  it('입력 검증·잠금·사용 불가·네트워크·알 수 없는 오류는 대상이 아니다', () => {
+    expect(
+      isLoginCredentialMismatchError(
+        new AdminLoginApiError(
+          'VALIDATION_FAILED',
+          '비밀번호는 200자 이하로 입력해 주세요.',
+          'password'
+        )
+      )
+    ).toBe(false)
+    expect(isLoginCredentialMismatchError(createAxiosLoginError(400, 'VALIDATION_FAILED'))).toBe(
+      false
+    )
+    expect(isLoginCredentialMismatchError(new AdminLoginApiError('ACCOUNT_LOCKED', 'locked'))).toBe(
+      false
+    )
+    expect(isLoginCredentialMismatchError(createAxiosLoginError(423, 'ACCOUNT_LOCKED'))).toBe(false)
+    expect(
+      isLoginCredentialMismatchError(new AdminLoginApiError('ACCOUNT_INACTIVE', 'inactive'))
+    ).toBe(false)
+    expect(isLoginCredentialMismatchError(new AdminLoginApiError('NETWORK', 'network'))).toBe(false)
+    expect(isLoginCredentialMismatchError(new Error('fail'))).toBe(false)
+    expect(isLoginCredentialMismatchError(undefined)).toBe(false)
   })
 })

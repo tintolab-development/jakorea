@@ -13,6 +13,10 @@ export function useUjatEducationRegions(): {
   /** Authoritative active options for editors, without display-only defaults. */
   activeRegions: UjatEducationRegionOption[]
   activeRegionsReady: boolean
+  /** remote: 서버 활성 목록을 한 번이라도 받았는지(재조회 중에도 true). 로컬 모드는 항상 true. */
+  activeRegionsLoaded: boolean
+  /** remote: 서버 활성 목록을 받지 못한 채 조회가 실패했는지. */
+  activeRegionsFailed: boolean
   labels: string[]
   sortOrderMap: Record<string, number>
 } {
@@ -56,6 +60,8 @@ export function useUjatEducationRegions(): {
     regions,
     activeRegions,
     activeRegionsReady: !remoteEnabled || (listQuery.isSuccess && !listQuery.isFetching),
+    activeRegionsLoaded: !remoteEnabled || listQuery.data !== undefined,
+    activeRegionsFailed: remoteEnabled && listQuery.data === undefined && listQuery.isError,
     labels,
     sortOrderMap,
   }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { TermsAgreementRequest } from '@/shared/api/generated/members/schemas/termsAgreementRequest'
 import {
   filterEditableTermsAgreementsForAdminAccountBasicInfoPatch,
   filterEditableTermsAgreementsForBasicInfoPatch,
@@ -6,6 +7,7 @@ import {
   isMemberBasicInfoImmutableConsentLabel,
   isMemberBasicInfoImmutableTermsType,
   mergeTermsAgreementRowsFromPatch,
+  pickChangedTermsAgreementsForBasicInfoPatch,
   upsertEditableTermsAgreementInDraft,
 } from './member-basic-info-terms-patch'
 
@@ -129,5 +131,44 @@ describe('member-basic-info-terms-patch', () => {
     )
 
     expect(merged[0]?.agreedAt).toBe('2026-01-01T00:00:00Z')
+  })
+
+  describe('pickChangedTermsAgreementsForBasicInfoPatch', () => {
+    const initial: TermsAgreementRequest[] = [
+      { termsType: 'MARKETING', version: '1', required: false, agreed: false },
+      { termsType: 'PORTRAIT_RIGHTS', version: '1', required: false, agreed: true },
+      { termsType: 'FACILITATOR_PLEDGE', version: '1', required: false, agreed: false },
+    ]
+
+    it('손대지 않은 동의·미동의는 보내지 않는다', () => {
+      expect(pickChangedTermsAgreementsForBasicInfoPatch([...initial], [...initial])).toBeUndefined()
+    })
+
+    it('동의/미동의가 바뀐 항목만 보낸다', () => {
+      const rows = initial.map(row =>
+        row.termsType === 'FACILITATOR_PLEDGE' ? { ...row, agreed: true } : { ...row }
+      )
+      expect(pickChangedTermsAgreementsForBasicInfoPatch(rows, [...initial])).toEqual([
+        { termsType: 'FACILITATOR_PLEDGE', version: '1', required: false, agreed: true },
+      ])
+    })
+
+    it('동의 상태가 같아도 동의서를 새로 작성한 항목은 보낸다', () => {
+      const picked = pickChangedTermsAgreementsForBasicInfoPatch(
+        [...initial],
+        [...initial],
+        termsType => termsType === 'PORTRAIT_RIGHTS'
+      )
+      expect(picked?.map(row => row.termsType)).toEqual(['PORTRAIT_RIGHTS'])
+    })
+
+    it('수정 진입 시점에 없던 항목은 보낸다', () => {
+      const added: TermsAgreementRequest = { termsType: 'ADMINISTRATIVE_INFO_CONSENT', version: '1', required: false, agreed: true }
+      expect(pickChangedTermsAgreementsForBasicInfoPatch([...initial, added], [...initial])).toEqual([added])
+    })
+
+    it('비교 기준이 없으면 그대로 둔다', () => {
+      expect(pickChangedTermsAgreementsForBasicInfoPatch([...initial], undefined)).toEqual([...initial])
+    })
   })
 })

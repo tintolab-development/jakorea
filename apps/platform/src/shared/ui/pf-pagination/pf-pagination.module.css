@@ -46,6 +46,8 @@
   cursor: not-allowed;
 }
 
+/* Figma Atomic Pagination 11267:118880·118890 — 숫자·화살표 hover 배경 동일 */
+.control:hover:not(:disabled),
 .pageButton:hover:not(:disabled) {
   background: var(--color-element-hover);
 }
@@ -92,7 +94,8 @@
   height: 12px;
 }
 
-.iconDesktop {
+.iconDesktop,
+.iconDesktopHover {
   display: none;
 }
 
@@ -101,7 +104,22 @@
     display: none;
   }
 
+  /* Figma Icon Arrow / 20 — 20×20 원본 그대로 */
+  .iconDesktop,
+  .iconDesktopHover {
+    width: 20px;
+    height: 20px;
+  }
+
   .iconDesktop {
+    display: block;
+  }
+
+  .control:hover:not(:disabled) .iconDesktop {
+    display: none;
+  }
+
+  .control:hover:not(:disabled) .iconDesktopHover {
     display: block;
   }
 }

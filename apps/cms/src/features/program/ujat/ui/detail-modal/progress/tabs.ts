@@ -3,7 +3,7 @@
 export const EDU_PROGRESS_CHILD_ROWS = [
   { suffix: 'institutions' as const, label: '참여 기관' },
   { suffix: 'volunteers' as const, label: '참여 봉사자' },
-  { suffix: 'region' as const, label: '지역 별 교육 배정' },
+  { suffix: 'region' as const, label: '지역별 교육 배정' },
   { suffix: 'attendance' as const, label: '출석 관리' },
   { suffix: 'assignments' as const, label: '과제 관리' },
 ] as const

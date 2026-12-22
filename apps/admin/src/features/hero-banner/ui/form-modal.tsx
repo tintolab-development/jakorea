@@ -74,8 +74,9 @@ type FormBodyProps = {
 
 function HeroBannerFormBody({ mode, initial, confirmLoading, onCancel, onSubmit }: FormBodyProps) {
   const { showAlert } = useCmsAlert()
-  const [isActive, setIsActive] = useState(() =>
-    mode === 'edit' && initial ? initial.isActive : true
+  // 등록 시 사용 여부는 기본 비선택 — 사용자가 직접 고른다 (null: 어느 라디오도 선택하지 않음)
+  const [isActive, setIsActive] = useState<boolean | null>(() =>
+    mode === 'edit' && initial ? initial.isActive : null
   )
   const [imageUrl, setImageUrl] = useState(() =>
     mode === 'edit' && initial ? initial.imageUrl : ''
@@ -139,7 +140,7 @@ function HeroBannerFormBody({ mode, initial, confirmLoading, onCancel, onSubmit 
       Boolean(initial?.imageAssetId) &&
       Boolean(imageUrl.trim())
 
-    if (!imageUrl.trim() && !hasExistingRemoteImage) {
+    if (isActive === null || (!imageUrl.trim() && !hasExistingRemoteImage)) {
       showAlert(REQUIRED_FIELDS_INCOMPLETE_ALERT)
       return
     }

@@ -302,6 +302,52 @@ describe('applyMemberConsentToSchema', () => {
       expect(value).not.toMatchObject({ consentRecordId: 9 })
     })
 
+    it('만 14세 미만 — 개인정보 칸은 NOT_APPLICABLE PRIVACY_COLLECTION 대신 아동 개인정보 동의를 쓴다', () => {
+      const privacy = summary({
+        consentType: 'PRIVACY_COLLECTION',
+        applicable: false,
+        status: 'NOT_APPLICABLE',
+      })
+      const child = summary({
+        consentType: 'CHILD_PRIVACY_COLLECTION',
+        agreed: true,
+        status: 'AGREED',
+        agreedAt: '2026-12-14T15:01:39',
+      })
+      for (const summaries of [
+        [privacy, child],
+        [child, privacy],
+      ]) {
+        const rows = applyMemberConsentToSchema(individualSchema, { consentSummaries: summaries })
+        expect(fieldValue(rows, '개인정보 수집·이용 동의')).toMatchObject({
+          agreed: true,
+          agreedAtDisplay: '2026.12.14 15:01:39',
+        })
+      }
+    })
+
+    it('성인 — 개인정보 칸은 해당되는 PRIVACY_COLLECTION을 쓴다', () => {
+      const rows = applyMemberConsentToSchema(individualSchema, {
+        consentSummaries: [
+          summary({
+            consentType: 'PRIVACY_COLLECTION',
+            agreed: true,
+            status: 'AGREED',
+            agreedAt: '2026-12-01T09:00:00',
+          }),
+          summary({
+            consentType: 'CHILD_PRIVACY_COLLECTION',
+            applicable: false,
+            status: 'NOT_APPLICABLE',
+          }),
+        ],
+      })
+      expect(fieldValue(rows, '개인정보 수집·이용 동의')).toMatchObject({
+        agreed: true,
+        agreedAtDisplay: '2026.12.01 09:00:00',
+      })
+    })
+
     it('Summary status EXPIRED면 동의 만료와 만료일을 전달하고 동의 일시는 숨긴다', () => {
       const rows = applyMemberConsentToSchema(individualSchema, {
         consentSummaries: [
@@ -312,7 +358,7 @@ describe('applyMemberConsentToSchema', () => {
             consentStatus: 'PARTIAL',
             allItemsAgreed: true,
             expired: true,
-            expiresAt: '2026-10-31T03:00:00Z',
+            expiresAt: '2026-10-31T12:00:00',
             filledDocumentUnavailableReason: 'CONSENT_EXPIRED',
           }),
         ],
@@ -322,7 +368,7 @@ describe('applyMemberConsentToSchema', () => {
         type: 'document',
         agreed: false,
         expired: true,
-        expiredAtDisplay: '2026.10.31',
+        expiredAtDisplay: '2026.10.31 12:00:00',
         filledDocumentUnavailableReason: 'CONSENT_EXPIRED',
       })
       expect(value && 'agreedAtDisplay' in value ? value.agreedAtDisplay : undefined).toBeUndefined()
@@ -611,6 +657,44 @@ describe('applyMemberConsentToSchema', () => {
       documentViewable: false,
     })
     expect(fieldValue(rows, '교육진행자 서약서')).toMatchObject({ documentViewable: true })
+  })
+
+  it('관리자가 작성한 동의서(AGREED, 서명본 없음)는 동의로 보이고 작성본으로 「동의서 보기」를 연다 (BE 회신 2026-12-18)', () => {
+    const rows = applyMemberConsentToSchema(individualSchema, {
+      consentSummaries: [
+        summary({
+          consentType: 'FACILITATOR_PLEDGE',
+          status: 'AGREED',
+          agreed: true,
+          signed: false,
+          agreedAt: '2026-12-18T04:30:00Z',
+          currentConsentRecordId: 1696576,
+          filledDocumentAvailable: true,
+          filledDocumentRevealEndpoint:
+            '/api/admin/users/190076/consent-records/FACILITATOR_PLEDGE/filled-document?consentRecordId=1696576',
+          signedDocumentAvailable: false,
+        }),
+        // 사전 등록 직후 — 회원 서명 전
+        summary({
+          consentType: 'ADMINISTRATIVE_INFO_CONSENT',
+          status: 'SIGNATURE_REQUIRED',
+          agreed: false,
+          agreedAt: '2026-12-18T04:30:00Z',
+          filledDocumentAvailable: true,
+        }),
+      ],
+    })
+    expect(fieldValue(rows, '교육진행자 서약서')).toMatchObject({
+      agreed: true,
+      statusLabel: '동의',
+      documentViewable: true,
+      filledDocumentAvailable: true,
+      consentRecordId: 1696576,
+    })
+    expect(fieldValue(rows, '행정정보 공동이용 동의서')).toMatchObject({
+      agreed: false,
+      documentViewable: false,
+    })
   })
 
   it('철회·만료 상태는 열 수 있는 PDF가 있어도 「동의서 보기」를 숨긴다', () => {

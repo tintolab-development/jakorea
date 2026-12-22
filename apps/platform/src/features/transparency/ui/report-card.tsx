@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react'
-import { ANALYTICS_CLICK_METRICS, recordMetric } from '@/features/analytics'
 import jaLogoGrayCompactUrl from '@/shared/assets/brand/ja-logo-gray-compact.svg'
 import { useRemoteThumbnailUrl } from '@/shared/hooks'
-import { downloadAttachment } from '@/shared/lib/download-attachment'
+import { downloadTransparencyReportWithSession } from '../lib/download-report-with-session'
 import { PFText } from '@/shared/ui'
-import downloadPrimary20Url from '../image/icon/download-primary-20.svg'
+import downloadPrimary32Url from '../image/icon/download-primary-32.svg'
 import type { TransparencyReport, TransparencyReportType } from '../model/types'
 import styles from './report-card.module.css'
 
@@ -18,12 +17,10 @@ function DownloadButton({
   title,
   fileName,
   downloadUrl,
-  metricCode,
 }: {
   title: string
   fileName: string
   downloadUrl?: string
-  metricCode: string
 }) {
   return (
     <button
@@ -31,17 +28,16 @@ function DownloadButton({
       className={styles.downloadButton}
       aria-label={`${title} 다운로드`}
       onClick={() => {
-        recordMetric(metricCode)
-        void downloadAttachment(fileName, downloadUrl)
+        void downloadTransparencyReportWithSession(fileName, downloadUrl)
       }}
     >
       <img
         className={styles.downloadIcon}
-        src={downloadPrimary20Url}
+        src={downloadPrimary32Url}
         alt=""
         aria-hidden="true"
-        width={20}
-        height={20}
+        width={32}
+        height={32}
       />
     </button>
   )
@@ -90,7 +86,6 @@ export function ReportCard({ report, variant }: ReportCardProps) {
               title={report.title}
               fileName={report.fileName}
               downloadUrl={report.downloadUrl}
-              metricCode={ANALYTICS_CLICK_METRICS.auditReportDownload}
             />
           </div>
         </ReportCover>
@@ -116,7 +111,6 @@ export function ReportCard({ report, variant }: ReportCardProps) {
           title={report.title}
           fileName={report.fileName}
           downloadUrl={report.downloadUrl}
-          metricCode={ANALYTICS_CLICK_METRICS.annualReportDownload}
         />
       </ReportCover>
 

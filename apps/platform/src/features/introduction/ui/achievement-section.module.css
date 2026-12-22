@@ -200,6 +200,7 @@
   font-weight: 400;
   line-height: 160%;
   word-break: keep-all;
+  white-space: pre-line;
 }
 
 /* —— 수상 / 인증 (공지사항 .list 패턴) —— */
@@ -320,6 +321,18 @@
 }
 
 @media (--bp-below-pc) {
+  /*
+   * 기간 탭 가로 스크롤 — 부모 좌우 여백(20)까지 스크롤 영역을 넓혀 오른쪽 탭이 여백에서 잘리지 않고
+   * 화면 끝까지 보이게 한다 (메인 프로그램 목록과 같은 방식). 처음 위치는 기존과 같다.
+   */
+  .periodNav {
+    width: calc(100% + var(--spacing-40));
+    margin-inline: calc(var(--spacing-20) * -1);
+    padding-inline: var(--spacing-20);
+    scroll-padding-inline: var(--spacing-20);
+    box-sizing: border-box;
+  }
+
   .title {
     font-size: 26px;
     letter-spacing: -0.52px;

@@ -3,6 +3,7 @@ import {
   canNavigateBackInApp,
   getNoticeIdFromPath,
   NoticeAdjacentNav,
+  readNoticesListReturnPathFromState,
   resolveNoticesListReturnPath,
   useNoticeDetail,
   type NoticeDetailStatus,
@@ -26,7 +27,10 @@ export function NoticeDetailPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const noticeId = getNoticeIdFromPath(location.pathname)
-  const { data: detail, status, adjacent, refetch } = useNoticeDetail(noticeId)
+  // 목록에서 넘겨받은 목록 주소(검색어 포함). 홈 등 목록 밖에서 들어오면 null → 이전글·다음글은 전체 기준.
+  const listPathFromList = readNoticesListReturnPathFromState(location.state)
+  const { data: detail, status, adjacent, refetch } = useNoticeDetail(noticeId, listPathFromList)
+  // [목록으로]는 목록 밖에서 들어와도 마지막으로 본 목록으로 돌아가도록 세션 기억값까지 쓴다.
   const listReturnPath = resolveNoticesListReturnPath(location.state)
 
   const handleBack = () => {
@@ -121,7 +125,7 @@ export function NoticeDetailPage() {
           <NoticeAdjacentNav
             previous={adjacent.previous}
             next={adjacent.next}
-            listReturnPath={listReturnPath}
+            listReturnPath={listPathFromList ?? undefined}
           />
 
           <div className={styles.listAction}>
