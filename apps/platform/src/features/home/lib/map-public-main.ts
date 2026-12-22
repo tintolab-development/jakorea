@@ -17,6 +17,7 @@ import type {
   HomePartnerLogo,
 } from './home-fallback-content.ts'
 import { partnerRowsFromOrderedLogos } from './split-partner-logo-rows.ts'
+import { toSeoulDisplayParts } from '../../../shared/lib/format-display-date.ts'
 
 /**
  * Fallback 규율
@@ -93,10 +94,11 @@ export function splitPerformanceBottomText(value: string): { text: string; empha
   }))
 }
 
+/** 브라우저 시간대와 관계없이 서울 날짜 — 어드민 게시일과 같은 날로 보인다 */
 function formatPublishedAtLabel(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  return `${date.getFullYear()}년 ${date.getMonth() + 1}월 ${date.getDate()}일`
+  const parts = toSeoulDisplayParts(iso)
+  if (!parts) return ''
+  return `${parts.year}년 ${parts.month}월 ${parts.day}일`
 }
 
 function mapFeaturedStory(

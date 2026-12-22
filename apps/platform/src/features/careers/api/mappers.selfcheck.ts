@@ -332,6 +332,11 @@ console.log('careers mapPublicCareerGuide selfcheck: ok')
 
 assert.equal(formatCareerPublishedAtLabel('2026-05-08'), '2026년 5월 8일')
 assert.equal(formatCareerPublishedAtLabel('2026-05-08T00:00:00Z'), '2026년 5월 8일')
+// 어드민 게시일 2026.06.29 00:00(서울) = UTC 6/28 15:00 — 서울 날짜로 보여야 한다
+assert.equal(formatCareerPublishedAtLabel('2026-06-28T15:00:00Z'), '2026년 6월 29일')
+assert.equal(formatCareerPublishedAtLabel('2026-06-29T00:00:00+09:00'), '2026년 6월 29일')
+assert.equal(formatCareerPublishedAtLabel('2026-06-29T00:00:00'), '2026년 6월 29일')
+assert.equal(formatCareerPublishedAtLabel('잘못된 값'), '')
 
 const postingSample: PublicCareerPostingListResponse = {
   items: [
