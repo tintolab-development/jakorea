@@ -1,5 +1,7 @@
 import { PFText } from '@/shared/ui'
 import type { HistoryPageView } from '../model/view'
+import { mobileLinesFromPcBreaks } from '../lib/soft-breaks'
+import { CopyLines } from './copy-break'
 import { PreservedLines } from './preserved-lines'
 import styles from './origin-section.module.css'
 
@@ -32,7 +34,8 @@ export function OriginSection({ origin }: OriginSectionProps) {
           </PFText>
         </div>
         <PFText as="p" typo="bd-lg-rg" color="white" className={styles.body}>
-          <PreservedLines text={origin.body} />
+          {/* PC는 Admin 줄바꿈 그대로, 모바일은 문장 중간 줄바꿈을 이어 붙인다(모바일 시안 9197:82122) */}
+          <CopyLines pc={origin.body.split('\n')} mobile={mobileLinesFromPcBreaks(origin.body)} />
         </PFText>
       </div>
     </section>

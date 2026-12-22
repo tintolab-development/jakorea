@@ -11,17 +11,18 @@
   text-align: center;
 }
 
+/*
+ * 모바일 시안 9197:82112 — 1919(335×115)를 맨 위에 두고, 영문 제목이 숫자 아래 36px에만 걸친다.
+ * 영역 높이 비율(top %)로 두면 본문이 길수록 숫자가 내려가 한글 제목·본문까지 덮어서 흐름 배치로 바꾼다.
+ */
 .yearMark {
-  position: absolute;
-  top: 12%;
-  left: 50%;
+  position: relative;
   z-index: 0;
   display: block;
   width: min(100%, 335px);
   max-width: 100%;
   height: auto;
   pointer-events: none;
-  transform: translateX(-50%);
 }
 
 .copy {
@@ -29,6 +30,8 @@
   z-index: 1;
   display: flex;
   width: 100%;
+  /* 숫자 높이(폭×115/335) 중 아래 36px만 겹침 — 폭이 줄어도 같은 비율 */
+  margin-top: calc(min(100%, 335px) * -36 / 335);
   max-width: 727px;
   min-width: 0;
   flex-direction: column;
@@ -66,6 +69,8 @@
 
 .body {
   max-width: 688px;
+  /* 모바일 시안: 단어 중간(「회원국으/로」)에서 끊지 않는다 */
+  word-break: keep-all;
   font-size: 16px;
   line-height: 160%;
   opacity: 0.7;
@@ -78,11 +83,15 @@
   }
 
   .yearMark {
+    position: absolute;
     top: 12%;
+    left: 50%;
     width: min(72%, 995px);
+    transform: translateX(-50%);
   }
 
   .copy {
+    margin-top: 0;
     gap: var(--spacing-40);
   }
 

@@ -72,3 +72,28 @@ export const THRIVE_CARD_SOFT_BREAKS: Record<string, SoftBreakLines> = {
     ],
   },
 }
+
+/** 문장이 끝난 줄 — 다음 줄로 넘겨도 어색하지 않다 */
+const SENTENCE_END = /[.!?。…"'”’)\]]$/
+
+/**
+ * Admin 본문은 PC 시안 폭에 맞춘 줄바꿈이 들어 있다.
+ * 모바일에서는 문장 중간의 줄바꿈을 이어 붙여 자연 줄바꿈에 맡기고,
+ * 문장 끝 줄바꿈과 빈 줄(문단 구분)은 그대로 둔다.
+ */
+export function mobileLinesFromPcBreaks(text: string): string[] {
+  const merged: string[] = []
+  let joinNext = false
+  for (const raw of text.split('\n')) {
+    const line = raw.trim()
+    if (line === '') {
+      merged.push('')
+      joinNext = false
+      continue
+    }
+    if (joinNext && merged.length > 0) merged[merged.length - 1] += ` ${line}`
+    else merged.push(line)
+    joinNext = !SENTENCE_END.test(line)
+  }
+  return merged
+}
