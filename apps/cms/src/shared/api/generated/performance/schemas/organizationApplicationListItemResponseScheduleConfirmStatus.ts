@@ -7,7 +7,7 @@
  */
 
 /**
- * 일정 확인 상태. 미매핑·UJAT 외 null. 임시 배정(TEMP_ASSIGNED) 후 기관 확인 상태가 없으면 institution_checking, 임시 배정 전이면 null. temporaryAssignmentStatus를 대체하지 않음
+ * UJAT 일정 확인 상태. 임시 배정(TEMP_ASSIGNED) 후 기관 확인 상태가 없으면 institution_checking, 임시 배정 전이면 null
  */
 export type OrganizationApplicationListItemResponseScheduleConfirmStatus = typeof OrganizationApplicationListItemResponseScheduleConfirmStatus[keyof typeof OrganizationApplicationListItemResponseScheduleConfirmStatus] | null;
 
