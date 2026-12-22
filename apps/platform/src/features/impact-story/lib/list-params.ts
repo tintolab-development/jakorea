@@ -67,3 +67,14 @@ export function readImpactStoriesListReturnPath(search = window.location.search)
   const from = new URLSearchParams(search).get('from')
   return from && isImpactStoriesListReturnPath(from) ? from : null
 }
+
+/**
+ * 목록 주소(`from`)에서 목록 파라미터를 읽는다. 상세 이전글·다음글을 같은 목록 범위에서 찾을 때 쓴다.
+ * 임팩트 스토리 목록 주소가 아니면 null(목록 밖에서 들어옴).
+ */
+export function readImpactStoriesListParamsFromPath(
+  path: string | null | undefined
+): ImpactStoriesListParams | null {
+  if (!path || !isImpactStoriesListReturnPath(path)) return null
+  return readImpactStoriesListParams(new URL(path, window.location.origin).search)
+}

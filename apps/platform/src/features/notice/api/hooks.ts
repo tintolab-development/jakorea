@@ -14,6 +14,7 @@ import type {
   NoticesListParams,
 } from '../model/types'
 import { fetchPublicNoticeDetail, fetchPublicNotices } from './client'
+import { readNoticesListParamsFromPath } from '../lib/list-params'
 import {
   mapPublicNoticeDetail,
   mapPublicNoticeListItems,
@@ -150,14 +151,23 @@ export function useNoticesList(params: NoticesListParams): NoticesListQuery {
   }, [pageIndex, params, query.data, query.isError, query.isPending, remote])
 }
 
-export function useNoticeDetail(id: string | null): NoticeDetailQuery {
+/**
+ * @param listPathFromList 목록에서 넘겨받은 목록 주소. 있으면 그 검색어를 상세 요청에 `q`로 붙여,
+ *   서버가 같은 검색 결과 안에서 이전글·다음글을 찾게 한다. 없으면(목록 밖) 전체 기준.
+ */
+export function useNoticeDetail(
+  id: string | null,
+  listPathFromList?: string | null,
+): NoticeDetailQuery {
   const remote = isHomepageApiConfigured()
   const numericId = parsePublicNoticeId(id)
   const enabled = remote && numericId != null
+  // 목록 API(fetchPublicNotices)와 같이 앞뒤 공백을 지운 검색어
+  const q = readNoticesListParamsFromPath(listPathFromList)?.q.trim() ?? ''
 
   const detailQuery = useQuery({
-    queryKey: platformQueryKeys.jaKorea.notices.detail(String(numericId ?? '')),
-    queryFn: ({ signal }) => fetchPublicNoticeDetail(numericId!, signal),
+    queryKey: platformQueryKeys.jaKorea.notices.detail(String(numericId ?? ''), q),
+    queryFn: ({ signal }) => fetchPublicNoticeDetail(numericId!, q, signal),
     enabled,
     staleTime: DETAIL_STALE_MS,
     gcTime: DETAIL_GC_MS,

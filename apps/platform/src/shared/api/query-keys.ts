@@ -87,7 +87,8 @@ export const platformQueryKeys = {
     /** pinned 캐러셀·홈 서브카드·관련 글용 preview (`size=20`, page 0) */
     preview: () => [...platformQueryKeys.impactStory.all(), 'preview'] as const,
     /** 공개 상세 — GET /api/public/impact-story/stories/{id} (Class D) */
-    detail: (id: string) => [...platformQueryKeys.impactStory.all(), 'detail', id] as const,
+    detail: (id: string, scope: { categoryId: number | null; q: string }) =>
+      [...platformQueryKeys.impactStory.all(), 'detail', id, scope.categoryId, scope.q] as const,
   },
 
   notification: {
@@ -261,7 +262,8 @@ export const platformQueryKeys = {
           params.size,
         ] as const,
       /** 공개 상세 — GET /api/public/ja-korea/notices/{id} (Class D) */
-      detail: (id: string) => [...platformQueryKeys.jaKorea.notices.all(), 'detail', id] as const,
+      detail: (id: string, q: string) =>
+        [...platformQueryKeys.jaKorea.notices.all(), 'detail', id, q] as const,
     },
   },
 

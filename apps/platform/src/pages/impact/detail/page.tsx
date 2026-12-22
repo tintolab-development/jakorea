@@ -116,7 +116,7 @@ export function ImpactStoryDetailPage() {
   const storyId = getImpactStoryIdFromPath(location.pathname)
   // 목록에서 들어오면 `?from=`에 보던 탭·검색어·페이지가 담긴 목록 주소가 있다.
   const listReturnPath = readImpactStoriesListReturnPath(location.search)
-  const { data: detail, status, adjacent, refetch } = useImpactStoryDetail(storyId)
+  const { data: detail, status, adjacent, refetch } = useImpactStoryDetail(storyId, listReturnPath)
 
   const handleBackToList = () => {
     if (window.history.length > 1) {

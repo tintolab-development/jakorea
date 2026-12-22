@@ -22,6 +22,7 @@ import {
   getImpactStoryListFallback,
 } from '../lib/fallback'
 import { filterImpactStories } from '../lib/filter-stories'
+import { readImpactStoriesListParamsFromPath } from '../lib/list-params'
 import type {
   ImpactStoriesListParams,
   ImpactStoryDetail,
@@ -120,14 +121,14 @@ function paginateLocal(
   }
 }
 
-export function useImpactStoryCategories(): {
+export function useImpactStoryCategories(options?: { enabled?: boolean }): {
   items: MappedCategory[]
   isPending: boolean
 } {
   const remote = isHomepageApiConfigured()
   const query = useQuery({
     ...impactStoryCategoriesQueryOptions,
-    enabled: remote,
+    enabled: remote && (options?.enabled ?? true),
   })
 
   const items = useMemo(() => {
@@ -307,15 +308,36 @@ export function useHomeImpactSubStories(excludeId: string | null): HomeImpactSub
   }, [excludeId, preview.isError, preview.isPending, preview.isRemoteEnabled, preview.items])
 }
 
-export function useImpactStoryDetail(id: string | null): ImpactStoryDetailQuery {
+/**
+ * @param listReturnPath 사용자가 보던 목록 주소(`?from=`). 있으면 그 목록의 카테고리·검색어를 상세 요청에
+ *   `categoryId`·`q`로 붙여, 서버가 같은 목록 안에서 이전글·다음글을 찾게 한다. 없으면(목록 밖) 전체 기준.
+ */
+export function useImpactStoryDetail(
+  id: string | null,
+  listReturnPath?: string | null
+): ImpactStoryDetailQuery {
   const remote = isHomepageApiConfigured()
   const numericId = parsePublicStoryId(id)
   const enabled = remote && numericId != null
 
+  // 목록 API(useImpactStoriesList)와 같은 방식으로 카테고리 ID·검색어를 만든다.
+  const listParams = readImpactStoriesListParamsFromPath(listReturnPath)
+  const scopeCategory = listParams?.category ?? 'all'
+  const needsCategoryId = scopeCategory !== 'all'
+  const { items: categories, isPending: categoriesPending } = useImpactStoryCategories({
+    enabled: needsCategoryId,
+  })
+  const scope = {
+    categoryId: needsCategoryId ? (categoryIdFromKey(categories, scopeCategory) ?? null) : null,
+    q: listParams?.q.trim() ?? '',
+  }
+  // 상세 요청은 조회수를 올리므로, 카테고리 ID를 알기 전에 한 번 부르고 다시 부르지 않게 기다린다.
+  const waitingForCategoryId = needsCategoryId && categoriesPending
+
   const detailQuery = useQuery({
-    queryKey: platformQueryKeys.impactStory.detail(String(numericId ?? '')),
-    queryFn: ({ signal }) => fetchPublicImpactStoryDetail(numericId!, signal),
-    enabled,
+    queryKey: platformQueryKeys.impactStory.detail(String(numericId ?? ''), scope),
+    queryFn: ({ signal }) => fetchPublicImpactStoryDetail(numericId!, scope, signal),
+    enabled: enabled && !waitingForCategoryId,
     staleTime: DETAIL_STALE_MS,
     gcTime: DETAIL_GC_MS,
     refetchOnWindowFocus: false,

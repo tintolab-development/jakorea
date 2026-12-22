@@ -32,6 +32,7 @@ export {
   isNoticesListReturnPath,
   NOTICES_LIST_RETURN_STATE_KEY,
   readNoticesListParams,
+  readNoticesListReturnPathFromState,
   rememberNoticesListReturnPath,
   resolveNoticesListReturnPath,
 } from './lib/list-params'
