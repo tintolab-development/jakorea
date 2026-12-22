@@ -16,6 +16,8 @@ export type ImpactStoryAttachment = {
   file?: File
   /** remote asset id */
   assetId?: number
+  /** 이미 올라간 첨부의 크기(서버 asset sizeBytes) — 총 용량 100MB 검사용 */
+  sizeBytes?: number
 }
 
 export type ImpactStoryCategory = {

@@ -2,7 +2,7 @@
  * 임팩트 스토리 등록·수정 모달
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import dayjs, { type Dayjs } from 'dayjs'
 import { AdminFieldFrame } from '@jakorea/admin-ui'
 import { DetailInfoForm } from '@jakorea/form-template-runtime'
@@ -69,6 +69,11 @@ function readFileAsDataUrl(file: File): Promise<string> {
   })
 }
 
+/** 새로 고른 파일은 File 크기, 이미 올라간 첨부는 서버 sizeBytes */
+function attachmentsTotalBytes(list: readonly ImpactStoryAttachment[]): number {
+  return sumAttachmentBytes(list.map(att => ({ size: att.file?.size ?? att.sizeBytes ?? 0 })))
+}
+
 function mimeFromFile(file: File): ImpactStoryAttachment['mime'] {
   return generalAttachmentMimeFromFile(file)
 }
@@ -110,6 +115,8 @@ export function StoryFormModal({
   const [title, setTitle] = useState('')
   const [thumbnail, setThumbnail] = useState<ImpactStoryAttachment | null>(null)
   const [attachments, setAttachments] = useState<ImpactStoryAttachment[]>([])
+  /** 읽는 중(목록에 아직 안 들어간) 파일 — 연달아 추가할 때도 총 용량·개수에 포함 */
+  const pendingAttachmentRef = useRef({ count: 0, bytes: 0 })
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
 
   const initialMarkdown = useMemo(() => {
@@ -219,22 +226,31 @@ export function StoryFormModal({
   const handleFilesChange = useCallback(
     async (files: File[]) => {
       if (files.length === 0) return
+      const pending = pendingAttachmentRef.current
       const error = validateGeneralAttachmentBatch({
         incoming: files,
-        existingCount: attachments.length,
-        existingBytes: sumAttachmentBytes(attachments.map(att => att.file ?? { size: 0 })),
+        existingCount: attachments.length + pending.count,
+        existingBytes: attachmentsTotalBytes(attachments) + pending.bytes,
       })
       if (error) {
         showAlert({ title: '안내', content: error })
         return
       }
-      const accepted: ImpactStoryAttachment[] = []
-      for (let i = 0; i < files.length; i++) {
-        const next = await readAcceptedFile(files[i]!, `new-${Date.now()}-${i}`)
-        if (next) accepted.push(next)
-      }
-      if (accepted.length > 0) {
-        setAttachments(prev => [...prev, ...accepted])
+      const incomingBytes = sumAttachmentBytes(files)
+      pending.count += files.length
+      pending.bytes += incomingBytes
+      try {
+        const accepted: ImpactStoryAttachment[] = []
+        for (let i = 0; i < files.length; i++) {
+          const next = await readAcceptedFile(files[i]!, `new-${Date.now()}-${i}`)
+          if (next) accepted.push(next)
+        }
+        if (accepted.length > 0) {
+          setAttachments(prev => [...prev, ...accepted])
+        }
+      } finally {
+        pending.count -= files.length
+        pending.bytes -= incomingBytes
       }
     },
     [attachments, readAcceptedFile, showAlert]
@@ -506,7 +522,7 @@ export function StoryFormModal({
                     accept={ATTACHMENT_ACCEPT.general}
                     buttonLabel="파일 추가"
                     fileNames={fileNames}
-                    currentTotalBytes={sumAttachmentBytes(attachments.map(att => att.file ?? { size: 0 }))}
+                    currentTotalBytes={attachmentsTotalBytes(attachments)}
                     maxTotalBytes={ATTACHMENT_MULTI_TOTAL_MAX_BYTES}
                     guideLines={ATTACH_GUIDE}
                     onFilesChange={files => {

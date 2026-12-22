@@ -61,6 +61,7 @@ const mapped = mapStoryResponseToDomain({
       originalName: 'att.png',
       contentType: 'image/png',
       publicUrl: 'https://cdn.test/att.png',
+      sizeBytes: 19_000_000,
     },
   ],
   thumbnail: {
@@ -75,6 +76,8 @@ const mapped = mapStoryResponseToDomain({
 assert.equal(mapped.thumbnail?.assetId, 41)
 assert.equal(mapped.thumbnail?.name, 'cover.jpg')
 assert.equal(mapped.attachments[0]?.assetId, 77)
+// 수정 화면 총 용량(100MB) 검사에 기존 첨부 크기를 쓴다
+assert.equal(mapped.attachments[0]?.sizeBytes, 19_000_000)
 
 const attachmentOnly = mapStoryResponseToDomain({
   id: 10,

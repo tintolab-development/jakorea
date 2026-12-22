@@ -106,6 +106,7 @@ function mapAssetAttachment(
     mime: mimeFromContentType(asset.contentType),
     dataUrl: asset.publicUrl,
     assetId: asset.assetId,
+    sizeBytes: asset.sizeBytes,
   }
 }
 
