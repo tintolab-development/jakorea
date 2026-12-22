@@ -24,6 +24,7 @@ import type {
   DeleteAwardParams,
   DeleteCertificationParams,
   DeleteHistoryParams,
+  Detail4Params,
   DirectionsResponse,
   DirectionsUpdateRequest,
   DisclosureResponse,
@@ -823,11 +824,17 @@ const downloadHead = (
       options);
     }
 
+/**
+ * Increments the view count of this notice only. previous is the next older notice and next the next newer notice in the public list order (pinned DESC, publishAt DESC, id DESC); null at either end. When q is given, previous/next are looked up inside the public list for the same q (GET /api/public/ja-korea/notices?q=...), with the same search rules. A q that is blank, too long, or does not match this notice is ignored (the whole public list is used). Never 400 for q.
+ * @summary Public notice detail
+ */
 const detail4 = (
     id: number,
+    params?: Detail4Params,
  options?: SecondParameter<typeof customInstance<PublicNoticeDetail>>,) => {
       return customInstance<PublicNoticeDetail>(
-      {url: `/api/public/ja-korea/notices/${id}`, method: 'GET'
+      {url: `/api/public/ja-korea/notices/${id}`, method: 'GET',
+        params
     },
       options);
     }

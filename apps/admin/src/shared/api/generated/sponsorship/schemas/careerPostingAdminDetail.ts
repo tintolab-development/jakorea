@@ -36,4 +36,9 @@ export interface CareerPostingAdminDetail {
   recruitStartTime?: string | null;
   /** Optional local wall-clock time in Asia/Seoul; null denotes an unspecified legacy time. */
   recruitEndTime?: string | null;
+  /**
+     * Public detail view count; same value as CareerPostingAdminItem.viewCount. 0 right after create.
+     * @minimum 0
+     */
+  viewCount?: number;
 }

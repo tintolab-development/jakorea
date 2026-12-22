@@ -6,6 +6,7 @@
  * OpenAPI spec version: v1
  */
 import type { AssetResponse } from './assetResponse';
+import type { PublicNoticeNeighbor } from './publicNoticeNeighbor';
 
 export interface PublicNoticeDetail {
   id?: number;
@@ -17,4 +18,8 @@ export interface PublicNoticeDetail {
   attachments?: AssetResponse[];
   authorName?: string;
   viewCount?: number;
+  /** Older adjacent notice in the default public list order. Null when this notice is last. */
+  previous?: PublicNoticeNeighbor | null;
+  /** Newer adjacent notice in the default public list order. Null when this notice is first. */
+  next?: PublicNoticeNeighbor | null;
 }

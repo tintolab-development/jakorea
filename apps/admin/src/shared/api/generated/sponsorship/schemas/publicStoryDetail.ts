@@ -6,6 +6,7 @@
  * OpenAPI spec version: v1
  */
 import type { AssetResponse } from './assetResponse';
+import type { PublicStoryNeighbor } from './publicStoryNeighbor';
 
 export interface PublicStoryDetail {
   id?: number;
@@ -20,4 +21,8 @@ export interface PublicStoryDetail {
   attachments?: AssetResponse[];
   authorName?: string;
   viewCount?: number;
+  /** Older adjacent story in the default public list order. Null when this story is last. */
+  previous?: PublicStoryNeighbor | null;
+  /** Newer adjacent story in the default public list order. Null when this story is first. */
+  next?: PublicStoryNeighbor | null;
 }

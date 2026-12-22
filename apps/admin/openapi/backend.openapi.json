@@ -7039,6 +7039,8 @@
         "tags": [
           "ja-notice-public-controller"
         ],
+        "summary": "Public notice detail",
+        "description": "Increments the view count of this notice only. previous is the next older notice and next the next newer notice in the public list order (pinned DESC, publishAt DESC, id DESC); null at either end. When q is given, previous/next are looked up inside the public list for the same q (GET /api/public/ja-korea/notices?q=...), with the same search rules. A q that is blank, too long, or does not match this notice is ignored (the whole public list is used). Never 400 for q.",
         "operationId": "detail_4",
         "parameters": [
           {
@@ -7048,6 +7050,15 @@
             "schema": {
               "type": "integer",
               "format": "int64"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Optional. Search term of the list the reader came from. If present, previous/next are found inside the public list for the same q. Ignored when blank, too long, or not matching this notice.",
+            "required": false,
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -7092,6 +7103,8 @@
         "tags": [
           "impact-story-public-controller"
         ],
+        "summary": "Public Impact Story detail",
+        "description": "Increments the view count of this story only. previous is the next older story and next the next newer story in the public list order (pinned first, pins by createdAt, others by publishAt, then id DESC); null at either end. When categoryId and/or q are given, previous/next are looked up inside the public list for the same parameters (GET /api/public/impact-story/stories?categoryId=...&q=...), with the same search rules. Each parameter is checked on its own: a value that is invalid or does not match this story is ignored. Never 400 for categoryId or q.",
         "operationId": "detail_5",
         "parameters": [
           {
@@ -7102,6 +7115,25 @@
               "type": "integer",
               "format": "int64",
               "exclusiveMinimum": 0
+            }
+          },
+          {
+            "name": "categoryId",
+            "in": "query",
+            "description": "Optional. Category tab of the list the reader came from. If present, previous/next are found inside that category's public list. Ignored when not a positive integer or not this story's category.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Optional. Search term of the list the reader came from. If present, previous/next are found inside the public list for the same q. Ignored when blank, too long, or not matching this story.",
+            "required": false,
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -14585,6 +14617,13 @@
             ],
             "description": "Optional local wall-clock time in Asia/Seoul; null denotes an unspecified legacy time.",
             "example": "12:30:00"
+          },
+          "viewCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Public detail view count; same value as CareerPostingAdminItem.viewCount. 0 right after create.",
+            "example": 0,
+            "minimum": 0
           }
         }
       },
@@ -18336,6 +18375,29 @@
           "viewCount": {
             "type": "integer",
             "format": "int64"
+          },
+          "previous": {
+            "type": "null",
+            "$ref": "#/components/schemas/PublicNoticeNeighbor",
+            "description": "Older adjacent notice in the default public list order. Null when this notice is last."
+          },
+          "next": {
+            "type": "null",
+            "$ref": "#/components/schemas/PublicNoticeNeighbor",
+            "description": "Newer adjacent notice in the default public list order. Null when this notice is first."
+          }
+        }
+      },
+      "PublicNoticeNeighbor": {
+        "type": "object",
+        "description": "Adjacent public notice id and title.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
           }
         }
       },
@@ -18507,6 +18569,29 @@
           "viewCount": {
             "type": "integer",
             "format": "int64"
+          },
+          "previous": {
+            "type": "null",
+            "$ref": "#/components/schemas/PublicStoryNeighbor",
+            "description": "Older adjacent story in the default public list order. Null when this story is last."
+          },
+          "next": {
+            "type": "null",
+            "$ref": "#/components/schemas/PublicStoryNeighbor",
+            "description": "Newer adjacent story in the default public list order. Null when this story is first."
+          }
+        }
+      },
+      "PublicStoryNeighbor": {
+        "type": "object",
+        "description": "Adjacent public Impact Story id and title.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
           }
         }
       },

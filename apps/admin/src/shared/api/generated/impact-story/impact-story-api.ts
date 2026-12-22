@@ -10,6 +10,7 @@ import type {
   CategoryCreateRequest,
   CategoryResponse,
   CategoryUpdateRequest,
+  Detail5Params,
   List6Params,
   PageResponsePublicStoryListItem,
   PageResponseStoryListItem,
@@ -138,11 +139,17 @@ const togglePublished1 = (
       options);
     }
 
+/**
+ * Increments the view count of this story only. previous is the next older story and next the next newer story in the public list order (pinned first, pins by createdAt, others by publishAt, then id DESC); null at either end. When categoryId and/or q are given, previous/next are looked up inside the public list for the same parameters (GET /api/public/impact-story/stories?categoryId=...&q=...), with the same search rules. Each parameter is checked on its own: a value that is invalid or does not match this story is ignored. Never 400 for categoryId or q.
+ * @summary Public Impact Story detail
+ */
 const detail5 = (
     id: number,
+    params?: Detail5Params,
  options?: SecondParameter<typeof customInstance<PublicStoryDetail>>,) => {
       return customInstance<PublicStoryDetail>(
-      {url: `/api/public/impact-story/stories/${id}`, method: 'GET'
+      {url: `/api/public/impact-story/stories/${id}`, method: 'GET',
+        params
     },
       options);
     }

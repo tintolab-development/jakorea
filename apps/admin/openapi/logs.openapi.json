@@ -5497,6 +5497,13 @@
             "description": "Optional local wall-clock time in Asia/Seoul; null denotes an unspecified legacy time.",
             "example": "12:30:00",
             "nullable": true
+          },
+          "viewCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Public detail view count; same value as CareerPostingAdminItem.viewCount. 0 right after create.",
+            "example": 0,
+            "minimum": 0
           }
         }
       },
@@ -9174,6 +9181,29 @@
           "viewCount": {
             "type": "integer",
             "format": "int64"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/PublicNoticeNeighbor",
+            "description": "Older adjacent notice in the default public list order. Null when this notice is last.",
+            "nullable": true
+          },
+          "next": {
+            "$ref": "#/components/schemas/PublicNoticeNeighbor",
+            "description": "Newer adjacent notice in the default public list order. Null when this notice is first.",
+            "nullable": true
+          }
+        }
+      },
+      "PublicNoticeNeighbor": {
+        "type": "object",
+        "description": "Adjacent public notice id and title.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
           }
         }
       },
@@ -9341,6 +9371,29 @@
           "viewCount": {
             "type": "integer",
             "format": "int64"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/PublicStoryNeighbor",
+            "description": "Older adjacent story in the default public list order. Null when this story is last.",
+            "nullable": true
+          },
+          "next": {
+            "$ref": "#/components/schemas/PublicStoryNeighbor",
+            "description": "Newer adjacent story in the default public list order. Null when this story is first.",
+            "nullable": true
+          }
+        }
+      },
+      "PublicStoryNeighbor": {
+        "type": "object",
+        "description": "Adjacent public Impact Story id and title.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
           }
         }
       },
