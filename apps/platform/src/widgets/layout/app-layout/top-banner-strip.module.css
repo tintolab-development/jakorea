@@ -74,6 +74,63 @@ div.banner {
 
 .label {
   min-width: 0;
+  white-space: nowrap;
+}
+
+/*
+ * 문구가 띠 폭보다 길면 높이는 그대로 두고 옆으로 흐르게 한다 (한 줄 유지).
+ * 짧으면 가운데 정렬 그대로.
+ */
+.label-viewport {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  justify-content: center;
+}
+
+.label-viewport-overflow {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+}
+
+.label-track {
+  --strip-marquee-gap: 48px;
+
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--strip-marquee-gap);
+}
+
+.label-track-playing {
+  animation: strip-marquee var(--strip-marquee-duration, 12s) linear infinite;
+}
+
+@keyframes strip-marquee {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(calc(-50% - var(--strip-marquee-gap) / 2));
+  }
+}
+
+/* 움직임 줄이기 — 흐르지 않고 말줄임 */
+@media (prefers-reduced-motion: reduce) {
+  .label-track-playing {
+    flex-shrink: 1;
+    min-width: 0;
+    animation: none;
+  }
+
+  .label-track-playing .label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .label-track-playing .label-duplicate {
+    display: none;
+  }
 }
 
 .arrow {
