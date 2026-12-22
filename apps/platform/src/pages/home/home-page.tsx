@@ -59,6 +59,7 @@ export function HomePage() {
                 youtubeUrl={youtubeUrl}
                 iframeTitle="JA Korea 소개 영상"
                 animateOnce
+                animated={false}
                 className={styles.youtubeRevealMobile}
               />
             ) : null
