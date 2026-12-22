@@ -30,6 +30,8 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
+  /* 브라우저 기본 버튼 여백(좌우 6·위아래 1)이 44 아이콘을 32×42로 줄이지 않게 */
+  padding: 0;
   border: 0;
   background: transparent;
   cursor: pointer;
@@ -46,10 +48,12 @@
   height: 32px;
 }
 
+/* Figma 알림 아이콘 44×44 */
 .notificationIcon {
   display: block;
   width: 44px;
   height: 44px;
+  flex-shrink: 0;
 }
 
 .topBarSpacer {
