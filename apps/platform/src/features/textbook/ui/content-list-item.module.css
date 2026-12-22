@@ -176,25 +176,6 @@
   word-break: keep-all;
 }
 
-.searchButton {
-  display: flex;
-  width: 48px;
-  height: 48px;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-999);
-  background: var(--color-primary-500);
-}
-
-.searchIcon {
-  display: block;
-  width: 24px;
-  height: 24px;
-  flex-shrink: 0;
-  aspect-ratio: 1 / 1;
-}
-
 @media (--bp-below-pc) {
   .tagSlot > .targetBadge,
   .tagSlot > .targetBadge:has(> span:only-child) {

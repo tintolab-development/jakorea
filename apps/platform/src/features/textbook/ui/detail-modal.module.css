@@ -13,6 +13,8 @@
 .body {
   width: 100%;
   min-width: 0;
+  /* Figma: 모달 타이틀 ↔ 콘텐츠 박스 28 */
+  margin-top: var(--spacing-28);
   min-height: 0;
   flex: 1 1 auto;
   overflow: auto;
