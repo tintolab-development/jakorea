@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react'
+import { DEV_AUTH_CHANGE_EVENT } from '@/shared/lib/auth-session-event'
+import { getAnalyticsAccountKey } from './account'
 import {
   canonicalPostTargetId,
   ensureVisitorSession,
@@ -26,6 +28,9 @@ export function useAnalyticsView(
     let active = true
     let running = false
     let pendingRefresh = false
+    /** 마지막으로 확인된 계정. undefined면 아직 확인하지 못했다. */
+    let confirmedAccountKey: string | null | undefined
+    let pendingAccountCheck = false
     let timer: number | undefined
 
     const track = async (refresh: boolean): Promise<void> => {
@@ -37,6 +42,7 @@ export function useAnalyticsView(
       running = true
       try {
         const session = await ensureVisitorSession(refresh)
+        confirmedAccountKey = session ? session.accountKey : undefined
         if (!active || !session || !metricCode) return
         if (session.mode === 'legacy') {
           if (lastLegacyKey.current === viewKey) return
@@ -46,7 +52,10 @@ export function useAnalyticsView(
         await sendMetric(metricCode, targetId)
       } finally {
         running = false
-        if (active && pendingRefresh) {
+        const accountChanged =
+          pendingAccountCheck && confirmedAccountKey !== getAnalyticsAccountKey()
+        pendingAccountCheck = false
+        if (active && (pendingRefresh || accountChanged)) {
           pendingRefresh = false
           void track(true)
         }
@@ -70,6 +79,15 @@ export function useAnalyticsView(
       if (document.visibilityState === 'visible') onVisible()
     }
 
+    // 로그인·로그아웃·토큰 갱신·다른 탭 변경. 같은 계정의 갱신이면 다시 확인하지 않는다.
+    const onAuthChange = () => {
+      if (running) {
+        pendingAccountCheck = true
+        return
+      }
+      if (confirmedAccountKey !== getAnalyticsAccountKey()) void track(true)
+    }
+
     // A route/key transition owns a new legacy view, even after A -> B -> A.
     if (lastLegacyKey.current !== viewKey) lastLegacyKey.current = null
     void track(false)
@@ -77,12 +95,14 @@ export function useAnalyticsView(
     window.addEventListener('focus', onVisible)
     window.addEventListener('pageshow', onVisible)
     document.addEventListener('visibilitychange', onVisibilityChange)
+    window.addEventListener(DEV_AUTH_CHANGE_EVENT, onAuthChange)
     return () => {
       active = false
       if (timer !== undefined) window.clearTimeout(timer)
       window.removeEventListener('focus', onVisible)
       window.removeEventListener('pageshow', onVisible)
       document.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener(DEV_AUTH_CHANGE_EVENT, onAuthChange)
     }
   }, [viewKey, metricCode, targetId])
 }

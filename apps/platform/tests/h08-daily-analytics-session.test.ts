@@ -2,6 +2,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const transport = vi.hoisted(() => ({ session: vi.fn(), event: vi.fn(), configured: true }))
+const account = vi.hoisted(() => ({
+  key: null as string | null, ready: true, restore: null as Promise<unknown> | null,
+}))
+vi.mock('@/features/analytics/lib/account', () => ({
+  getAnalyticsAccountKey: () => account.key,
+  isAnalyticsAccountReady: () => account.ready,
+  pendingAnalyticsAccountRestore: () => account.restore,
+}))
 vi.mock('@/shared/lib/api-remote-env', () => ({ isHomepageApiConfigured: () => transport.configured }))
 vi.mock('@/features/analytics/api/client', () => ({
   postVisitorSession: transport.session,
@@ -24,6 +32,7 @@ beforeEach(() => {
   transport.session.mockReset().mockResolvedValue(confirmed)
   transport.event.mockReset().mockResolvedValue(undefined)
   transport.configured = true
+  Object.assign(account, { key: null, ready: true, restore: null })
   sessionStorage.clear()
   originalLocks = Object.getOwnPropertyDescriptor(navigator, 'locks')
   Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined })
@@ -224,5 +233,71 @@ describe('H08 R2 midnight contract renegotiation', () => {
     expect(await api.sendMetric(POST,42)).toBe(true)
     expect(transport.session).toHaveBeenCalledTimes(2)
     expect(transport.event.mock.calls).toEqual([[PAGE,undefined],[POST,undefined]])
+  })
+})
+
+describe('JAQA-BUG-163 account switch', () => {
+  it('reconfirms before the next event only when the account changes', async () => {
+    const api = await load()
+    await api.sendMetric(PAGE)
+    account.key = 'account:1'
+    await api.sendMetric(PAGE)
+    await api.sendMetric(PAGE)
+    expect(transport.session).toHaveBeenCalledTimes(2)
+    account.key = null
+    await api.sendMetric(PAGE)
+    expect(transport.session).toHaveBeenCalledTimes(3)
+    expect(transport.event).toHaveBeenCalledTimes(4)
+  })
+
+  it('confirms the new account in order and keeps the waiting event', async () => {
+    let finishOld!: (value: typeof confirmed) => void
+    transport.session.mockImplementationOnce(() => new Promise(resolve => { finishOld = resolve }))
+    const api = await load()
+    const sent = api.sendMetric(PAGE)
+    account.key = 'account:1'
+    const joined = api.sendMetric(POST, 42)
+    expect(transport.session).toHaveBeenCalledTimes(1)
+    finishOld(confirmed)
+    expect(await Promise.all([sent, joined])).toEqual([true, true])
+    expect(transport.session).toHaveBeenCalledTimes(2)
+    expect(transport.event).toHaveBeenCalledTimes(2)
+    expect((await api.ensureVisitorSession())?.accountKey).toBe('account:1')
+  })
+
+  it('retries for the new account when the old confirmation fails', async () => {
+    transport.session.mockImplementationOnce(async () => {
+      account.key = 'account:1'
+      throw new Error('synthetic offline')
+    })
+    const api = await load()
+    expect(await api.sendMetric(PAGE)).toBe(true)
+    expect(transport.session).toHaveBeenCalledTimes(2)
+  })
+
+  it('waits for the token restore before the first confirmation', async () => {
+    let restored!: () => void
+    account.restore = new Promise<void>(resolve => { restored = resolve })
+    const api = await load()
+    const sent = api.sendMetric(PAGE)
+    await Promise.resolve()
+    expect(transport.session).not.toHaveBeenCalled()
+    account.key = 'account:1'
+    account.restore = null
+    restored()
+    expect(await sent).toBe(true)
+    expect(transport.session).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not contact the server while the account cannot be judged', async () => {
+    account.ready = false
+    const api = await load()
+    expect(await api.sendMetric(PAGE)).toBe(false)
+    expect(transport.session).not.toHaveBeenCalled()
+    account.ready = true
+    expect(await api.sendMetric(PAGE)).toBe(true)
+    account.ready = false
+    expect(await api.ensureVisitorSession(true)).not.toBeNull()
+    expect(transport.session).toHaveBeenCalledTimes(1)
   })
 })

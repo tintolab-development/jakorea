@@ -24,12 +24,19 @@ const SKIP_AUTH: SkipAuthConfig = {
   skipRefresh: true,
 } as SkipAuthConfig
 
-/** POST /api/public/analytics/sessions — 쿠키 `ja_homepage_session` */
+/** 방문 확인만 로그인 상태면 Bearer를 보낸다. 401이어도 refresh하지 않는다. */
+const SESSION_CONFIG: SkipAuthConfig = {
+  timeout: 8_000,
+  withCredentials: true,
+  skipRefresh: true,
+} as SkipAuthConfig
+
+/** POST /api/public/analytics/sessions — 쿠키 `ja_homepage_session`·`ja_homepage_principal`(계정 구분) */
 export async function postVisitorSession(): Promise<VisitorSessionResponse> {
   const { data } = await axiosClient.post<unknown>(
     '/api/public/analytics/sessions',
     undefined,
-    SKIP_AUTH,
+    SESSION_CONFIG,
   )
   return unwrapEnvelope<VisitorSessionResponse>(data)
 }

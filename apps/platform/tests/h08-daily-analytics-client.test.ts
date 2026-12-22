@@ -4,12 +4,12 @@ vi.mock('@/shared/api/axios-instance', () => ({ axiosClient: { post } }))
 import { postMetricEvent, postVisitorSession } from '../src/features/analytics/api/client'
 beforeEach(() => post.mockReset().mockResolvedValue({ data: { counted: false, ttlSeconds: 90, confirmationRequired: false } }))
 describe('H08 actual public analytics HTTP client', () => {
-  it('preserves cookie credentials, public auth isolation and nested envelope', async () => {
+  it('preserves cookie credentials, optional member auth without refresh and nested envelope', async () => {
     const expected = { counted: false, ttlSeconds: 90, confirmationRequired: false }
     post.mockResolvedValueOnce({ data: { success: true, data: expected } })
     expect(await postVisitorSession()).toEqual(expected)
     expect(post).toHaveBeenCalledWith('/api/public/analytics/sessions',undefined,
-      expect.objectContaining({ withCredentials: true, skipAuth: true, skipRefresh: true, timeout: 8000 }))
+      { withCredentials: true, skipRefresh: true, timeout: 8000 })
   })
   it('sends exactly the legacy/page metric body or canonical post body', async () => {
     await postMetricEvent('JA_ORGANIZATION_VIEW')

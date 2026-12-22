@@ -8,6 +8,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   session: vi.fn(), event: vi.fn(), notice: vi.fn(), career: vi.fn(), impact: vi.fn(), fallback: false,
 }))
+const account = vi.hoisted(() => ({
+  key: null as string | null, ready: true, restore: null as Promise<unknown> | null,
+}))
+vi.mock('@/features/analytics/lib/account', () => ({
+  getAnalyticsAccountKey: () => account.key,
+  isAnalyticsAccountReady: () => account.ready,
+  pendingAnalyticsAccountRestore: () => account.restore,
+}))
 vi.mock('@/shared/lib/api-remote-env', () => ({ isHomepageApiConfigured: () => true }))
 vi.mock('@/features/analytics/api/client', () => ({
   postVisitorSession: mocks.session, postMetricEvent: mocks.event,
@@ -53,6 +61,7 @@ beforeEach(() => {
   mocks.career.mockReset()
   mocks.impact.mockReset()
   mocks.fallback = false
+  Object.assign(account, { key: null, ready: true, restore: null })
   locksDescriptor = Object.getOwnPropertyDescriptor(navigator, 'locks')
   visibilityDescriptor = Object.getOwnPropertyDescriptor(document, 'visibilityState')
   Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined })
@@ -199,5 +208,36 @@ describe('H08 R2 mounted cutover', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(1100) })
     expect(mocks.session).toHaveBeenCalledTimes(2)
     expect(mocks.event).toHaveBeenCalledTimes(1)
+  },15000)
+})
+
+describe('JAQA-BUG-163 mounted account switch', () => {
+  const mount = async () => {
+    const { AnalyticsTracker } = await import('../src/features/analytics/ui/tracker')
+    await act(async () => root.render(<MemoryRouter initialEntries={['/about/introduction']}><AnalyticsTracker/></MemoryRouter>))
+  }
+  const authChange = () => act(async () => { window.dispatchEvent(new Event('platform:dev-auth-change')) })
+
+  it('recounts the visible menu for another account but ignores a same-account refresh', async () => {
+    await mount()
+    await eventually(() => expect(mocks.event).toHaveBeenCalledTimes(1))
+    account.key = 'account:1'
+    await authChange()
+    await eventually(() => expect(mocks.event).toHaveBeenCalledTimes(2))
+    expect(mocks.session).toHaveBeenCalledTimes(2)
+    await authChange()
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)) })
+    expect(mocks.session).toHaveBeenCalledTimes(2)
+    expect(mocks.event).toHaveBeenCalledTimes(2)
+  },15000)
+
+  it('confirms a postponed view once the token is refreshed', async () => {
+    Object.assign(account, { key: 'account:1', ready: false })
+    await mount()
+    expect(mocks.session).not.toHaveBeenCalled()
+    account.ready = true
+    await authChange()
+    await eventually(() => expect(mocks.event).toHaveBeenCalledTimes(1))
+    expect(mocks.session).toHaveBeenCalledTimes(1)
   },15000)
 })

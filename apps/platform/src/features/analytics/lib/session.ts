@@ -5,12 +5,19 @@
 import { isHomepageApiConfigured } from '@/shared/lib/api-remote-env'
 import { postMetricEvent, postVisitorSession } from '../api/client'
 import type { VisitorSessionResponse } from '../api/types'
+import {
+  getAnalyticsAccountKey,
+  isAnalyticsAccountReady,
+  pendingAnalyticsAccountRestore,
+} from './account'
 
 const LEGACY_TTL_SECONDS = 30 * 60
 const DAY_MS = 24 * 60 * 60 * 1000
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000
 const LOCK_NAME = 'ja-homepage-analytics-confirmation'
 const LOCK_WAIT_MS = 4_000
+/** 확인 도중 계정이 바뀌면 다시 확인하는 횟수 상한 */
+const MAX_ACCOUNT_CONFIRMATIONS = 3
 const POST_METRICS = new Set([
   'JA_RECRUIT_POST_VIEW',
   'JA_KOREA_NOTICE_DETAIL_VIEW',
@@ -25,7 +32,11 @@ const MAX_LONG = '9223372036854775807'
 export type ConfirmedAnalyticsSession = {
   mode: 'legacy' | 'daily'
   expiresAt: number
+  /** 확인할 때의 계정. 비로그인은 null */
+  accountKey: string | null
 }
+
+type ServerSession = Omit<ConfirmedAnalyticsSession, 'accountKey'>
 
 let current: ConfirmedAnalyticsSession | null = null
 let inflight: Promise<ConfirmedAnalyticsSession | null> | null = null
@@ -58,7 +69,7 @@ function browserEnabled(): boolean {
 function sessionFromResponse(
   response: VisitorSessionResponse,
   requestedAt: number,
-): ConfirmedAnalyticsSession | null {
+): ServerSession | null {
   if (!response || typeof response.counted !== 'boolean') return null
   if (response.confirmationRequired !== undefined && response.confirmationRequired !== false) {
     return null
@@ -79,7 +90,7 @@ function sessionFromResponse(
   return { mode: daily ? 'daily' : 'legacy', expiresAt }
 }
 
-async function confirm(): Promise<ConfirmedAnalyticsSession | null> {
+async function confirm(): Promise<ServerSession | null> {
   let requestedAt = Date.now()
   let response = await postVisitorSession()
   if (response?.confirmationRequired === true) {
@@ -96,7 +107,7 @@ async function confirm(): Promise<ConfirmedAnalyticsSession | null> {
   return sessionFromResponse(response, requestedAt)
 }
 
-async function confirmWithBrowserLock(): Promise<ConfirmedAnalyticsSession | null> {
+async function confirmWithBrowserLock(): Promise<ServerSession | null> {
   const locks = typeof navigator === 'undefined' ? undefined : navigator.locks
   if (!locks || typeof locks.request !== 'function') {
     // No cross-tab identity guarantee on the very first cookieless requests.
@@ -115,16 +126,39 @@ async function confirmWithBrowserLock(): Promise<ConfirmedAnalyticsSession | nul
   }
 }
 
+/**
+ * 확인 도중 계정이 바뀌면 그 결과를 버리고 새 계정으로 이어서 다시 확인한다.
+ * 기다리던 이벤트가 사라지지 않고, 이전 계정의 늦은 응답이 새 계정 쿠키를 덮지도 않는다.
+ */
+async function confirmForCurrentAccount(): Promise<ConfirmedAnalyticsSession | null> {
+  for (let attempt = 0; attempt < MAX_ACCOUNT_CONFIRMATIONS; attempt += 1) {
+    const restore = pendingAnalyticsAccountRestore()
+    if (restore) await restore
+    if (!isAnalyticsAccountReady()) return null
+    const accountKey = getAnalyticsAccountKey()
+    const session = await confirmWithBrowserLock().catch(() => null)
+    if (accountKey === getAnalyticsAccountKey()) return session && { ...session, accountKey }
+    if (blockedDay === kstDay()) return null
+  }
+  return null
+}
+
 /** Single flight per document. Failures affect analytics only, never navigation. */
 export function ensureVisitorSession(forceDaily = false): Promise<ConfirmedAnalyticsSession | null> {
   if (!browserEnabled()) return Promise.resolve(null)
   if (inflight) return inflight
   if (blockedDay === kstDay()) return Promise.resolve(null)
-  if (current && current.expiresAt > Date.now() && (!forceDaily || current.mode === 'legacy')) {
+  if (
+    current
+    && current.accountKey === getAnalyticsAccountKey()
+    && current.expiresAt > Date.now()
+    // 지금 다시 확인할 수 없으면 아직 유효한 같은 계정의 확인을 그대로 쓴다.
+    && (!forceDaily || current.mode === 'legacy' || !isAnalyticsAccountReady())
+  ) {
     return Promise.resolve(current)
   }
   current = null
-  inflight = confirmWithBrowserLock()
+  inflight = confirmForCurrentAccount()
     .then(session => {
       current = session
       return session
