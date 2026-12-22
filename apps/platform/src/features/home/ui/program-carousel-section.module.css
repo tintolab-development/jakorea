@@ -168,8 +168,11 @@
   --slide-width: 200px;
 
   box-sizing: border-box;
-  width: 100%;
-  padding-inline: 0;
+  /* 모바일: 부모 좌우 여백(20)까지 스크롤 영역을 넓혀 오른쪽 카드가 여백에서 잘리지 않고 화면 끝까지 보이게 한다 */
+  width: calc(100% + var(--spacing-40));
+  margin-inline: calc(var(--spacing-20) * -1);
+  padding-inline: var(--spacing-20);
+  scroll-padding-inline: var(--spacing-20);
   overflow-x: auto;
   overflow-y: hidden;
   scroll-snap-type: x mandatory;
@@ -186,8 +189,11 @@
     --carousel-gap: 40px;
     --slide-width: 617px;
 
+    width: 100%;
+    margin-inline: 0;
     padding-left: var(--spacing-60);
     padding-right: 0;
+    scroll-padding-inline: 0;
     overflow: hidden;
     scroll-snap-type: none;
   }
