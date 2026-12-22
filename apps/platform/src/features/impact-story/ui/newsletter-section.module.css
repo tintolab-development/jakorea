@@ -183,6 +183,8 @@
   background: var(--color-neutral-white);
 }
 
+/* Figma Input default-hover(11267:122984) — hover·입력 중 모두 focus 테두리, PFTextInput과 동일 */
+.field:hover,
 .field:focus-within {
   border-color: var(--color-border-focus);
 }
