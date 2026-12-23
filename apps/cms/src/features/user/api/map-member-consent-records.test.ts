@@ -172,7 +172,7 @@ describe('resolveConsentSummaryStatusLabel (기획 결정 4·5번)', () => {
     expect(label({ status: 'SIGNED', expiresAt: '2027-01-20T00:00:00Z' })).toBe('동의')
   })
 
-  it('부분 동의는 초상권에만 쓰고 지급조서·영수증은 보류한다 (BE 회신 6번)', () => {
+  it('부분 동의는 초상권·지급조서·영수증에만 쓰고 allItemsAgreed로 판정한다', () => {
     const partial = (consentType: string, extra: Partial<AdminMemberConsentSummary> = {}) =>
       resolveConsentSummaryStatusLabel(
         summary({ consentType, status: 'AGREED', consentStatus: 'PARTIAL', ...extra }),
@@ -180,8 +180,12 @@ describe('resolveConsentSummaryStatusLabel (기획 결정 4·5번)', () => {
       )
     expect(partial('PORTRAIT_RIGHTS', { allItemsAgreed: false })).toBe('부분 동의')
     expect(partial('PORTRAIT_RIGHTS', { allItemsAgreed: true })).toBe('동의')
-    expect(partial('PAYMENT_STATEMENT_CONSENT')).toBe('동의')
-    expect(partial('RECEIPT_PRE_CONSENT')).toBe('동의')
+    for (const type of ['PAYMENT_STATEMENT_CONSENT', 'RECEIPT_PRE_CONSENT']) {
+      expect(partial(type, { consentStatus: undefined, allItemsAgreed: false })).toBe('부분 동의')
+      expect(partial(type, { consentStatus: undefined, allItemsAgreed: true })).toBe('동의')
+      // 판정할 수 없는 기록
+      expect(partial(type, { consentStatus: undefined, allItemsAgreed: undefined })).toBe('동의')
+    }
     // 190001 서비스 약관 등 — PARTIAL이 와도 동의
     expect(partial('SERVICE_TERMS')).toBe('동의')
     expect(partial('MARKETING')).toBe('동의')
@@ -195,6 +199,41 @@ describe('resolveConsentSummaryStatusLabel (기획 결정 4·5번)', () => {
         now
       )
     ).toBe('동의 철회')
+  })
+})
+
+describe('관리자가 신규 등록 때 작성한 동의서', () => {
+  const agreedAt = '2026-12-23T05:41:12Z'
+  const authored = (consentType: string, extra: Partial<AdminMemberConsentSummary> = {}) =>
+    summary({
+      consentType,
+      status: 'AGREED',
+      agreed: true,
+      agreedAt,
+      filledDocumentAvailable: true,
+      ...extra,
+    })
+
+  it('서명본 없이도 동의·부분 동의와 일시로 표시하고 문서를 열 수 있다', () => {
+    const rows = applyMemberConsentToSchema(individualSchema, {
+      consentSummaries: [
+        authored('PAYMENT_STATEMENT_CONSENT', { allItemsAgreed: false }),
+        authored('FACILITATOR_PLEDGE'),
+        authored('ADMINISTRATIVE_INFO_CONSENT'),
+        authored('CRIMINAL_HISTORY_CHECK_CONSENT'),
+      ],
+    })
+    const documents = rows
+      .flatMap(r => r.fields)
+      .map(f => f.value)
+      .filter(v => v.type === 'document' && v.agreed)
+    expect(documents).toHaveLength(4)
+    for (const value of documents) {
+      expect(value).toMatchObject({ documentViewable: true, agreedAtDisplay: expect.any(String) })
+    }
+    expect(documents.map(v => ('statusLabel' in v ? v.statusLabel : undefined)).sort()).toEqual(
+      ['동의', '동의', '동의', '부분 동의'].sort()
+    )
   })
 })
 

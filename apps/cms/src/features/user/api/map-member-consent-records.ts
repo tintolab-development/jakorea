@@ -341,9 +341,14 @@ export const CONSENT_STATUS_LABEL = {
 } as const
 
 /**
- * 부분 동의 표시는 초상권만 (BE 회신 6번 — consentStatus는 PORTRAIT_RIGHTS에만 값이 있음).
- * 지급조서·영수증 사전 동의의 부분 동의는 BE에 표현 값이 없어 보류(기획·BE 후속).
+ * 「개인정보 제3자 제공·이용」만 미동의할 수 있는 동의서 — 관리자 0483·0850번 「부분 동의」.
+ * `consentStatus`는 초상권 전용이라 `allItemsAgreed`만 본다.
  */
+const THIRD_PARTY_PARTIAL_CONSENT_TYPES = new Set([
+  'PAYMENT_STATEMENT_CONSENT',
+  'PAYMENT_STATEMENT_PRE_CONSENT',
+  'RECEIPT_PRE_CONSENT',
+])
 
 /** 만료 1개월 전부터 「만료 예정」 */
 const EXPIRING_SOON_MONTHS = 1
@@ -364,6 +369,8 @@ export function resolveConsentSummaryStatusState(status: string | null | undefin
 
 function isPartialSummary(summary: AdminMemberConsentSummary): boolean {
   const type = (summary.consentType ?? '').trim().toUpperCase()
+  /** 판정할 수 없는 기록(null)은 부분 동의로 단정하지 않고 「동의」로 둔다 */
+  if (THIRD_PARTY_PARTIAL_CONSENT_TYPES.has(type)) return summary.allItemsAgreed === false
   if (type !== 'PORTRAIT_RIGHTS') return false
   /** 초상권은 동의 시 consentStatus가 항상 PARTIAL — 1·2·3 모두 동의(allItemsAgreed)로만 판정 */
   return summary.allItemsAgreed !== true
