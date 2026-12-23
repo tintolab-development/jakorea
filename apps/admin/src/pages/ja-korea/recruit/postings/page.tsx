@@ -1,5 +1,5 @@
 /**
- * 채용공고 관리 목록
+ * 채용 공고 관리 목록
  */
 
 import { useCallback, useEffect, useMemo, useState, type Key } from 'react'
@@ -129,9 +129,9 @@ const recruitSyncRef: UrlDateRangePendingSyncRef = { hadCompleteInUrl: false }
 const publishedSyncRef: UrlDateRangePendingSyncRef = { hadCompleteInUrl: false }
 
 const STATUS_OPTIONS: Array<{ value: RecruitPostingStatus; label: string }> = [
-  { value: 'recruiting', label: '모집중' },
-  { value: 'result', label: '결과발표' },
-  { value: 'closed', label: '모집완료' },
+  { value: 'recruiting', label: '모집 중' },
+  { value: 'result', label: '결과 발표' },
+  { value: 'closed', label: '모집 완료' },
 ]
 
 function statusLabel(status: RecruitPostingStatus): string {
@@ -476,7 +476,7 @@ export function RecruitPostingsPage() {
         render: (value: string) => value || '-',
       },
       {
-        title: '작성자명',
+        title: '작성자',
         dataIndex: 'authorName',
         key: 'authorName',
         width: TABLE_COLUMN_WIDTHS.author,

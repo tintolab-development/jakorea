@@ -87,7 +87,7 @@
 .recruit-posting-detail-page__top-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
   flex-wrap: wrap;
 }
@@ -111,30 +111,29 @@
   line-height: 150%;
 }
 
-.recruit-posting-detail-page__badge--recruiting,
-.recruit-posting-detail-page__badge--result {
+.recruit-posting-detail-page__badge--public {
   background: var(--JA-mint-01, #01a1af);
 }
 
-.recruit-posting-detail-page__badge--closed {
+.recruit-posting-detail-page__badge--private {
   background: var(--etc-dim, rgba(0, 0, 0, 0.3));
 }
 
-.recruit-posting-detail-page__period {
+.recruit-posting-detail-page__status {
   color: var(--default-BK, #3d3d3d);
   font-family: Pretendard, var(--font-family-primary, sans-serif);
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 700;
   line-height: 150%;
 }
 
 .recruit-posting-detail-page__views {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   color: var(--color-mint-01, #01a1af);
   font-family: Pretendard, var(--font-family-primary, sans-serif);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
   flex-shrink: 0;
 }
@@ -214,12 +213,12 @@
 .recruit-posting-detail-page__attachments-head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  color: var(--color-mint-01, #01a1af);
+  gap: 10px;
+  color: var(--Netural-black, #3d3d3d);
   font-family: Pretendard, var(--font-family-primary, sans-serif);
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 150%;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 140%;
 }
 
 .recruit-posting-detail-page__clip {
@@ -241,10 +240,15 @@
   gap: 6px;
 }
 
+.recruit-posting-detail-page__attachments-list > li {
+  width: 100%;
+  min-width: 0;
+}
+
 .recruit-posting-detail-page__file {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   margin: 0;
   padding: 0;
   border: none;
@@ -263,8 +267,8 @@
 }
 
 .recruit-posting-detail-page__file-icon {
+  display: block;
   flex-shrink: 0;
-  color: var(--color-mint-01, #01a1af);
 }
 
 .recruit-posting-detail-page__file-name {

@@ -10,7 +10,7 @@ import viewIconUrl from '@/shared/assets/icons/posts/view.svg'
 import fileIconUrl from '@/shared/assets/icons/posts/file.svg'
 import { AdminDetailBackLink, AdminDetailMoreMenu } from '@jakorea/admin-ui/post-detail'
 import dayjs from 'dayjs'
-import { combineAdminDateAndLocalTime } from '@/features/recruit-posting/lib/admin-date-time-display'
+import { formatAdminPostingDateTimeDot } from '@/features/recruit-posting/lib/admin-recruit-posting-display'
 import 'dayjs/locale/ko'
 import type { RecruitPosting, RecruitPostingStatus } from '@/entities/recruit-posting/model/types'
 import {
@@ -31,12 +31,11 @@ import {
 } from '@/features/recruit-posting/lib/link-fields'
 import linkCtaArrowUrl from '@/features/recruit-posting/ui/assets/link-cta-arrow.svg'
 import { isAdminForbidden } from '@/features/system-inbox/lib/http-status'
-import { formatKoreanYearMonthDayWithWeekday } from '@/shared/lib/format-display'
+import { formatDateTimeDot, formatKoreanYearMonthDayWithWeekday } from '@/shared/lib/format-display'
 import { downloadFile } from '@/shared/lib/file-download'
 import { useInvalidateOnWindowEvent } from '@/shared/lib/use-invalidate-on-window-event'
 import { RichTextViewer } from '@/shared/rich-text'
 import {
-  AttachmentDownloadIcon,
   CmsButton,
   ConfirmModal,
   PageContentLoading,
@@ -44,36 +43,16 @@ import {
   showUpdateCompletedAlert,
   useCmsAlert,
 } from '@/shared/ui'
+import fileDownloadBlackUrl from '@/shared/ui/icons/file-download-black.svg'
 
 import './detail-page.css'
 
 dayjs.locale('ko')
 
 const STATUS_LABEL: Record<RecruitPostingStatus, string> = {
-  recruiting: '모집중',
-  result: '결과발표',
-  closed: '모집완료',
-}
-
-function formatMetaDateTime(value: string | undefined | null): string {
-  if (!value) return '-'
-  const d = dayjs(value)
-  if (!d.isValid()) return '-'
-  return d.format('YYYY년 M월 D일 HH:mm:ss')
-}
-
-function formatPostingPublishedMeta(
-  dateYmd: string | undefined,
-  timeHms: string | undefined,
-): string {
-  if (!dateYmd?.trim()) return '-'
-  if (timeHms === undefined) {
-    const d = dayjs(dateYmd.slice(0, 10))
-    return d.isValid() ? d.format('YYYY년 M월 D일') : '-'
-  }
-  const d = dayjs(combineAdminDateAndLocalTime(dateYmd, timeHms))
-  if (!d.isValid()) return '-'
-  return d.format('YYYY년 M월 D일 HH:mm')
+  recruiting: '모집 중',
+  result: '결과 발표',
+  closed: '모집 완료',
 }
 
 function formatRecruitPeriod(start: string, end: string): string {
@@ -289,12 +268,16 @@ function RecruitPostingDetailView({
           <div className="recruit-posting-detail-page__top-row">
             <div className="recruit-posting-detail-page__top-left">
               <span
-                className={`recruit-posting-detail-page__badge recruit-posting-detail-page__badge--${posting.status}`}
+                className={
+                  posting.isPublic
+                    ? 'recruit-posting-detail-page__badge recruit-posting-detail-page__badge--public'
+                    : 'recruit-posting-detail-page__badge recruit-posting-detail-page__badge--private'
+                }
               >
-                {STATUS_LABEL[posting.status]}
+                {posting.isPublic ? '공개' : '비공개'}
               </span>
-              <span className="recruit-posting-detail-page__period">
-                {formatRecruitPeriod(posting.recruitStart, posting.recruitEnd)}
+              <span className="recruit-posting-detail-page__status">
+                {STATUS_LABEL[posting.status]}
               </span>
             </div>
             <span className="admin-detail-top-actions">
@@ -317,11 +300,11 @@ function RecruitPostingDetailView({
 
           <div className="recruit-posting-detail-page__meta">
             <span className="recruit-posting-detail-page__meta-text">
-              작성일 : {formatMetaDateTime(posting.createdAt)}
+              작성일 : {formatDateTimeDot(posting.createdAt)}
             </span>
             <MetaDivider />
             <span className="recruit-posting-detail-page__meta-text">
-              게시일 : {formatPostingPublishedMeta(posting.publishedAt, posting.publishedTime)}
+              게시일 : {formatAdminPostingDateTimeDot(posting.publishedAt, posting.publishedTime)}
             </span>
             <MetaDivider />
             <span className="recruit-posting-detail-page__meta-text">
@@ -340,7 +323,7 @@ function RecruitPostingDetailView({
                   height={20}
                   aria-hidden
                 />
-                <span>첨부파일</span>
+                <span>첨부 파일</span>
               </div>
               <ul className="recruit-posting-detail-page__attachments-list">
                 {posting.attachments.map(item => (
@@ -350,8 +333,15 @@ function RecruitPostingDetailView({
                       className="recruit-posting-detail-page__file"
                       onClick={() => handleAttachmentClick(item.name, item.dataUrl)}
                     >
+                      <img
+                        className="recruit-posting-detail-page__file-icon"
+                        src={fileDownloadBlackUrl}
+                        alt=""
+                        width={24}
+                        height={24}
+                        aria-hidden
+                      />
                       <span className="recruit-posting-detail-page__file-name">{item.name}</span>
-                      <AttachmentDownloadIcon className="recruit-posting-detail-page__file-icon" />
                     </button>
                   </li>
                 ))}

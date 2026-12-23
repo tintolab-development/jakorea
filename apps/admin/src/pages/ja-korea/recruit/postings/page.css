@@ -17,15 +17,21 @@
   white-space: nowrap;
 }
 
-.recruit-postings-page__status--recruiting {
-  color: var(--color-mint-01, #01a1af);
-  font-weight: 600;
+/* 게시 유형 글자색 — Figma 496:31354 (14px Medium) */
+.recruit-postings-page__status {
+  font-weight: 500;
 }
 
-.recruit-postings-page__status--result,
+.recruit-postings-page__status--recruiting {
+  color: var(--Status-green-main, #1e8c29);
+}
+
+.recruit-postings-page__status--result {
+  color: var(--Status-blue-main, #017eaf);
+}
+
 .recruit-postings-page__status--closed {
   color: var(--default-BK, #3d3d3d);
-  font-weight: 500;
 }
 
 /* 공개 여부 Switch — 공지·배너 목록과 동일 mint */
