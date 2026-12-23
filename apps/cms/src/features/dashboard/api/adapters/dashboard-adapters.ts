@@ -176,7 +176,7 @@ export function readCountMapValue(
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined
 }
 
-/** 바로가기 배지: 키 있고 양수일 때만 표시. 0·누락은 숨김. inquiries 대기도 GET 값 그대로. */
+/** 바로가기 배지: 키 있고 양수일 때만 표시. 0·누락은 숨김. */
 export function shouldShowShortcutBadge(
   counts: Record<string, number> | undefined,
   key: string
@@ -186,10 +186,7 @@ export function shouldShowShortcutBadge(
 }
 
 /** GET이 PENDING 대기를 주는 키. 클릭해도 숫자를 지우지 않고 POST /read 도 보내지 않음. */
-export const DASHBOARD_PENDING_WAIT_SHORTCUT_IDS = [
-  'inquiries',
-  'permission-requests',
-] as const
+export const DASHBOARD_PENDING_WAIT_SHORTCUT_IDS = ['permission-requests'] as const
 
 export function isDashboardPendingWaitShortcut(shortcutId: string): boolean {
   return (DASHBOARD_PENDING_WAIT_SHORTCUT_IDS as readonly string[]).includes(shortcutId)

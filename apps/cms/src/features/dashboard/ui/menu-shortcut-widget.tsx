@@ -4,38 +4,26 @@
  * 각 항목의 미확인 내역 뱃지를 렌더링한다.
  */
 
-import { Card, Tooltip } from 'antd'
+import { Card } from 'antd'
 import { useNavigate } from 'react-router-dom'
 import { useMemo } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { WidgetTitleWithHandle } from './widget-title-with-handle'
-import {
-  readDashboardShortcutBadge,
-  shouldUseDashboardRemoteApi,
-} from '../api/admin-dashboard-service'
-import { dashboardQueryKeys } from '../api/dashboard-query-keys'
+import { shouldUseDashboardRemoteApi } from '../api/admin-dashboard-service'
 import { invalidateQueriesForMemberManagementNavigation } from '@/features/user/api/invalidate-member-management-navigation-queries'
 import { useDashboardSettingsStore } from '../model/dashboard-settings-store'
 import { useDashboardShortcuts } from '../hooks/use-dashboard-shortcuts'
 import { useDashboardShortcutBadges } from '../hooks/use-dashboard-shortcut-badges'
+import { useMarkDashboardShortcutRead } from '../hooks/use-mark-dashboard-shortcut-read'
 import { resolveDashboardShortcutItems } from '../lib/resolve-dashboard-shortcut-items'
+import { formatShortcutBadgeCount, shortcutBadgeScopeLabel } from '../lib/shortcut-navigation'
 import {
-  resolveShortcutNavigationPath,
-  shortcutBadgeScopeLabel,
-} from '../lib/shortcut-navigation'
-import {
-  countsAfterShortcutReadOptimistic,
   readCountMapValue,
   shouldPostDashboardShortcutRead,
   shouldShowShortcutBadge,
 } from '../api/adapters/dashboard-adapters'
 import { ShortcutIcon } from './shortcut-icons'
 import './menu-shortcut-widget.css'
-
-/** 배지 표시용: 99 초과 시 "99+" */
-function formatBadgeCount(count: number): string {
-  return count >= 99 ? '99+' : String(count)
-}
 
 export function MenuShortcutWidget() {
   const navigate = useNavigate()
@@ -46,28 +34,7 @@ export function MenuShortcutWidget() {
   const { data: remoteBadgeCounts, isFetched: remoteBadgesFetched } =
     useDashboardShortcutBadges(useRemoteShortcuts)
 
-  const badgeQueryKey = dashboardQueryKeys.shortcutBadges('remote')
-  const { mutate: markShortcutRead } = useMutation({
-    mutationFn: (shortcutId: string) => readDashboardShortcutBadge(shortcutId),
-    retry: false,
-    onMutate: async shortcutId => {
-      await queryClient.cancelQueries({ queryKey: badgeQueryKey })
-      const previous = queryClient.getQueryData<Record<string, number>>(badgeQueryKey)
-      queryClient.setQueryData(
-        badgeQueryKey,
-        countsAfterShortcutReadOptimistic(previous, shortcutId)
-      )
-      return { previous }
-    },
-    onError: (_error, _shortcutId, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(badgeQueryKey, context.previous)
-      }
-    },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: badgeQueryKey })
-    },
-  })
+  const markShortcutRead = useMarkDashboardShortcutRead()
 
   const visibleItems = useMemo(
     () => resolveDashboardShortcutItems(apiShortcuts, shortcutEnabled),
@@ -96,7 +63,6 @@ export function MenuShortcutWidget() {
           {visibleItems.map(item => {
             const count = readCountMapValue(liveBadgeCounts, item.id)
             const badgeCount = shouldShowShortcutBadge(liveBadgeCounts, item.id) ? count : undefined
-            const hasBadge = badgeCount != null
             const badgeScopeLabel =
               badgeCount != null ? shortcutBadgeScopeLabel(item.id, badgeCount, item.label) : undefined
             return (
@@ -112,10 +78,9 @@ export function MenuShortcutWidget() {
                   ) {
                     markShortcutRead(item.id)
                   }
-                  const targetPath = resolveShortcutNavigationPath(item.id, item.path, hasBadge)
-                  navigate(targetPath)
+                  navigate(item.path)
                   queueMicrotask(() => {
-                    invalidateQueriesForMemberManagementNavigation(queryClient, targetPath)
+                    invalidateQueriesForMemberManagementNavigation(queryClient, item.path)
                   })
                 }}
               >
@@ -127,11 +92,9 @@ export function MenuShortcutWidget() {
                     <span className="menu-shortcut-widget__label">{item.label}</span>
                   </span>
                   {badgeCount != null && (
-                    <Tooltip title={badgeScopeLabel}>
-                      <span className="menu-shortcut-widget__badge" aria-hidden>
-                        {formatBadgeCount(badgeCount)}
-                      </span>
-                    </Tooltip>
+                    <span className="menu-shortcut-widget__badge" aria-hidden>
+                      {formatShortcutBadgeCount(badgeCount)}
+                    </span>
                   )}
                 </span>
               </button>

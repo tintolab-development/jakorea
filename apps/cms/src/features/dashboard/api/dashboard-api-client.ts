@@ -124,7 +124,10 @@ export async function readDashboardShortcutBadgeRemote(
   body?: DashboardShortcutBadgeReadRequest
 ): Promise<DashboardShortcutBadgeReadResponse> {
   return unwrapDashboardBody(
-    await dashboardRemoteApi.readDashboardShortcutBadge(shortcutId, body ?? {})
+    // 화면 이동에 딸린 확인 처리라 실패해도 오류 팝업을 띄우지 않는다
+    await dashboardRemoteApi.readDashboardShortcutBadge(shortcutId, body ?? {}, {
+      skipGlobalErrorAlert: true,
+    })
   )
 }
 

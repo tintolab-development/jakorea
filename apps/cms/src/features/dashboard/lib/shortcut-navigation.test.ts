@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  resolveShortcutNavigationPath,
+  formatShortcutBadgeCount,
   resolveShortcutRoutePath,
   shortcutBadgeScopeLabel,
 } from './shortcut-navigation'
@@ -15,32 +15,17 @@ describe('resolveShortcutRoutePath', () => {
   })
 })
 
-describe('resolveShortcutNavigationPath', () => {
-  it('문의 대기 배지가 있으면 답변 대기 필터를 건다', () => {
-    expect(resolveShortcutNavigationPath('inquiries', '/admin/posts/inquiries', true)).toBe(
-      '/admin/posts/inquiries?inq_st=PENDING'
-    )
-  })
-
-  it('기존 쿼리는 유지한다', () => {
-    expect(resolveShortcutNavigationPath('inquiries', '/admin/posts/inquiries?x=1', true)).toBe(
-      '/admin/posts/inquiries?x=1&inq_st=PENDING'
-    )
-  })
-
-  it('배지가 없거나 신규 키면 경로를 바꾸지 않는다', () => {
-    expect(resolveShortcutNavigationPath('inquiries', '/admin/posts/inquiries', false)).toBe(
-      '/admin/posts/inquiries'
-    )
-    expect(resolveShortcutNavigationPath('notices', '/admin/posts/notices', true)).toBe(
-      '/admin/posts/notices'
-    )
+describe('formatShortcutBadgeCount', () => {
+  it('99건은 그대로, 100건부터 99+로 표시한다', () => {
+    expect(formatShortcutBadgeCount(99)).toBe('99')
+    expect(formatShortcutBadgeCount(100)).toBe('99+')
   })
 })
 
 describe('shortcutBadgeScopeLabel', () => {
   it('대기 키와 신규 키의 집계 범위를 구분한다', () => {
-    expect(shortcutBadgeScopeLabel('inquiries', 3)).toBe('처리 대기 3건 (현재 기준)')
+    expect(shortcutBadgeScopeLabel('permission-requests', 3)).toBe('처리 대기 3건 (현재 기준)')
+    expect(shortcutBadgeScopeLabel('inquiries', 3, '문의내역')).toBe('마지막 확인 이후 신규 문의 3건')
     expect(shortcutBadgeScopeLabel('notices', 2, '공지사항')).toBe('마지막 확인 이후 신규 공지사항 2건')
     expect(shortcutBadgeScopeLabel('users-instructor', 5, '강사 회원 관리')).toBe(
       '마지막 확인 이후 신규 강사 회원 5건'

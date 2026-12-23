@@ -461,19 +461,23 @@ describe('shouldPostDashboardShortcutRead', () => {
     expect(shouldPostDashboardShortcutRead('notices', counts)).toBe(true)
     expect(shouldPostDashboardShortcutRead('faq', counts)).toBe(false)
     expect(shouldPostDashboardShortcutRead('programs-gemini', counts)).toBe(false)
-    expect(shouldPostDashboardShortcutRead('inquiries', counts)).toBe(false)
+    expect(shouldPostDashboardShortcutRead('inquiries', counts)).toBe(true)
     expect(shouldPostDashboardShortcutRead('permission-requests', counts)).toBe(false)
   })
 })
 
 describe('countsAfterShortcutReadOptimistic', () => {
   it('신규 키는 제거하고 대기 키는 유지한다', () => {
-    const counts = { notices: 1, faq: 2, inquiries: 4 }
+    const counts = { notices: 1, inquiries: 4, 'permission-requests': 2 }
     expect(countsAfterShortcutReadOptimistic(counts, 'notices')).toEqual({
-      faq: 2,
       inquiries: 4,
+      'permission-requests': 2,
     })
-    expect(countsAfterShortcutReadOptimistic(counts, 'inquiries')).toEqual(counts)
+    expect(countsAfterShortcutReadOptimistic(counts, 'inquiries')).toEqual({
+      notices: 1,
+      'permission-requests': 2,
+    })
+    expect(countsAfterShortcutReadOptimistic(counts, 'permission-requests')).toEqual(counts)
   })
 })
 

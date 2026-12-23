@@ -5,6 +5,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useState, useMemo, useCallback, type CSSProperties } from 'react'
 import { useAuthStore } from '@/features/auth/model/auth-store'
+import { useMarkDashboardShortcutRead } from '@/features/dashboard/hooks/use-mark-dashboard-shortcut-read'
+import { ADMIN_INQUIRIES_PATH } from '@/features/posts/lib/inquiry-detail-link'
 import { invalidateQueriesForMemberManagementNavigation } from '@/features/user/api/invalidate-member-management-navigation-queries'
 import { getMenuItemsByRole } from '@/shared/config/menu-config'
 import {
@@ -62,6 +64,7 @@ export function Sidebar() {
   const navigate = useNavigate()
   const location = useLocation()
   const queryClient = useQueryClient()
+  const markShortcutRead = useMarkDashboardShortcutRead()
   const { user } = useAuthStore()
   const roleCode = useSessionAdminRoleCode()
 
@@ -285,6 +288,8 @@ export function Sidebar() {
               return
             }
             navigate(key)
+            // 문의 관리는 LNB로 들어와도 바로가기 신규 숫자를 확인 처리한다 (알림·위젯 진입은 제외)
+            if (key === ADMIN_INQUIRIES_PATH) markShortcutRead('inquiries')
             invalidateQueriesForMemberManagementNavigation(queryClient, key)
           }}
         />
