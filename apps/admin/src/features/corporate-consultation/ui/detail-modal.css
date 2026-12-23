@@ -219,8 +219,8 @@
 }
 
 .corp-consult-detail-modal__status--pending {
-  color: var(--color-mint-01, #01a1af);
-  font-weight: 600;
+  color: var(--Status-green-main, #1e8c29);
+  font-weight: 500;
 }
 
 .corp-consult-detail-modal__status--confirmed {
