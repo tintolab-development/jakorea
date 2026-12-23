@@ -9,6 +9,7 @@ import { SortOrderDragIcon } from './sort-order-drag-icon'
 export type SortOrderDragHandleProps = {
   setActivatorNodeRef?: (element: HTMLElement | null) => void
   listeners?: SyntheticListenerMap
+  /** 저장 중 잠금 — 드래그만 막고 흐리게 표시하지 않는다(짧은 저장마다 전체 행 핸들이 깜빡이는 문제 방지) */
   disabled?: boolean
   /** 기본 "순서 변경" */
   'aria-label'?: string
@@ -54,7 +55,6 @@ export function SortOrderDragHandle({
       style={{
         ...BASE_STYLE,
         cursor: disabled ? 'default' : 'move',
-        opacity: disabled ? 0.45 : 1,
         ...style,
       }}
       onClick={event => {
