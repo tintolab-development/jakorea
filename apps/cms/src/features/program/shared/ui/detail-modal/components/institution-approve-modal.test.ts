@@ -84,6 +84,11 @@ function renderModal(props: Partial<Parameters<typeof InstitutionApproveModal>[0
   return { ...view, onConfirm }
 }
 
+/** 알림 발송은 미선택으로 열린다 — 고른 뒤 일정 조건만으로 승인 가능 여부를 본다 */
+function chooseImmediateNotify() {
+  fireEvent.click(screen.getByRole('radio', { name: '즉시' }))
+}
+
 afterEach(() => {
   cleanup()
   fetchSlots.mockReset()
@@ -113,6 +118,7 @@ describe('InstitutionApproveModal schedule sources', () => {
     expect(screen.queryByText('00:00')).toBeNull()
 
     const approve = screen.getByRole('button', { name: '승인' }) as HTMLButtonElement
+    chooseImmediateNotify()
     await waitFor(() => expect(approve.disabled).toBe(true))
     fireEvent.click(firstSlot)
     fireEvent.click(secondSlot)
@@ -147,6 +153,7 @@ describe('InstitutionApproveModal schedule sources', () => {
     expect(screen.queryByText('00:00')).toBeNull()
 
     const approve = screen.getByRole('button', { name: '승인' }) as HTMLButtonElement
+    chooseImmediateNotify()
     await waitFor(() => expect(approve.disabled).toBe(false))
     fireEvent.click(approve)
     await waitFor(() => expect(onConfirm).toHaveBeenCalled())
@@ -167,6 +174,7 @@ describe('InstitutionApproveModal schedule sources', () => {
     expect(await screen.findByText('교육 진행 일정')).toBeTruthy()
     expect(await screen.findByText(/2026\.11\.02\(월\) 10:00 ~ 12:00/)).toBeTruthy()
     const approve = screen.getByRole('button', { name: '승인' }) as HTMLButtonElement
+    chooseImmediateNotify()
     await waitFor(() => expect(approve.disabled).toBe(false))
     fireEvent.click(approve)
     await waitFor(() => expect(onConfirm).toHaveBeenCalled())
@@ -184,6 +192,7 @@ describe('InstitutionApproveModal schedule sources', () => {
 
     expect(await screen.findByText('등록된 교육 진행 일정이 없습니다.')).toBeTruthy()
     const approve = screen.getByRole('button', { name: '승인' }) as HTMLButtonElement
+    chooseImmediateNotify()
     await waitFor(() => expect(approve.disabled).toBe(true))
     fireEvent.click(approve)
     expect(onConfirm).not.toHaveBeenCalled()
@@ -210,6 +219,7 @@ describe('InstitutionApproveModal schedule sources', () => {
 
     const preferredCard = await screen.findByRole('button', { name: /2026\.11\.02/ })
     const approve = screen.getByRole('button', { name: '승인' }) as HTMLButtonElement
+    chooseImmediateNotify()
     await waitFor(() => expect(approve.disabled).toBe(true))
     fireEvent.click(preferredCard)
     await waitFor(() => expect(approve.disabled).toBe(false))
@@ -261,6 +271,7 @@ describe('InstitutionApproveModal schedule sources', () => {
     fireEvent.click(choice)
     await waitFor(() => expect(choice.getAttribute('aria-pressed')).toBe('true'))
     const approve = screen.getByRole('button', { name: '승인' }) as HTMLButtonElement
+    chooseImmediateNotify()
     await waitFor(() => expect(approve.disabled).toBe(false))
     fireEvent.click(approve)
     await waitFor(() => expect(onConfirm).toHaveBeenCalled())
@@ -299,6 +310,7 @@ describe('InstitutionApproveModal schedule sources', () => {
       name: /2026\.\s*04\.\s*20\(월\) 09:30 ~ 12:20/,
     })
     fireEvent.click(choice)
+    chooseImmediateNotify()
     fireEvent.click(screen.getByRole('button', { name: '승인' }))
     await waitFor(() => expect(onConfirm).toHaveBeenCalled())
     expect(onConfirm.mock.calls[0]?.[0]).toMatchObject({ selectedScheduleId: 187702 })
@@ -358,6 +370,7 @@ describe('InstitutionApproveModal schedule sources', () => {
     fireEvent.click(second)
     expect(first.getAttribute('aria-pressed')).toBe('false')
     expect(second.getAttribute('aria-pressed')).toBe('true')
+    chooseImmediateNotify()
     fireEvent.click(screen.getByRole('button', { name: '승인' }))
     await waitFor(() => expect(onConfirm).toHaveBeenCalled())
     expect(onConfirm.mock.calls[0]?.[0]).toMatchObject({ selectedScheduleId: 187703 })
@@ -397,6 +410,7 @@ describe('InstitutionApproveModal schedule sources', () => {
     })
     fireEvent.click(choice)
     const approve = screen.getByRole('button', { name: '승인' }) as HTMLButtonElement
+    chooseImmediateNotify()
     await waitFor(() => expect(approve.disabled).toBe(false))
     fireEvent.click(approve)
     await waitFor(() => expect(onConfirm).toHaveBeenCalled())
@@ -471,6 +485,7 @@ describe('InstitutionApproveModal schedule sources', () => {
     })
     expect(screen.getByText('배정된 일정')).toBeTruthy()
     expect(screen.getByText('교육은 한 개의 일정에만 배정할 수 있습니다.')).toBeTruthy()
+    chooseImmediateNotify()
     fireEvent.click(screen.getByRole('button', { name: '승인' }))
     await waitFor(() => expect(onConfirm).toHaveBeenCalled())
     expect(onConfirm.mock.calls[0]?.[0]).toMatchObject({ preferredScheduleRank: 1 })
@@ -502,6 +517,7 @@ describe('InstitutionApproveModal schedule sources', () => {
     })
 
     const approve = screen.getByRole('button', { name: '승인' }) as HTMLButtonElement
+    chooseImmediateNotify()
     await waitFor(() => expect(approve.disabled).toBe(false))
     fireEvent.click(approve)
     await waitFor(() => expect(onConfirm).toHaveBeenCalled())
@@ -549,6 +565,7 @@ describe('InstitutionApproveModal schedule sources', () => {
     fireEvent.click(assigned)
     expect(first.getAttribute('aria-pressed')).toBe('false')
     expect(assigned.getAttribute('aria-pressed')).toBe('true')
+    chooseImmediateNotify()
     fireEvent.click(screen.getByRole('button', { name: '승인' }))
     await waitFor(() => expect(onConfirm).toHaveBeenCalled())
     expect(onConfirm.mock.calls[0]?.[0]).toMatchObject({ selectedScheduleId: 187701 })
@@ -604,6 +621,7 @@ describe('InstitutionApproveModal schedule sources', () => {
     expect(screen.queryByText('교육 진행 일정')).toBeNull()
     fireEvent.click(first)
     fireEvent.click(second)
+    chooseImmediateNotify()
     fireEvent.click(screen.getByRole('button', { name: '승인' }))
     await waitFor(() => expect(onConfirm).toHaveBeenCalled())
     expect(onConfirm.mock.calls[0]?.[0]).toMatchObject({
@@ -654,6 +672,7 @@ describe('InstitutionApproveModal schedule sources', () => {
     expect(screen.getByText(/서버가 프로그램 운영 일정과 연결하지 못한 희망 일정/)).toBeTruthy()
     expect(screen.getByText(/종료되었거나 삭제된 일정/)).toBeTruthy()
     const approve = screen.getByRole('button', { name: '승인' }) as HTMLButtonElement
+    chooseImmediateNotify()
     await waitFor(() => expect(approve.disabled).toBe(true))
     fireEvent.click(approve)
     expect(onConfirm).not.toHaveBeenCalled()
@@ -701,6 +720,7 @@ describe('InstitutionApproveModal schedule sources', () => {
     const secondChoice = await screen.findByRole('button', { name: /2099\.11\.09/ })
     fireEvent.click(firstChoice)
     fireEvent.click(secondChoice) // 상한 1 — 교체
+    chooseImmediateNotify()
     fireEvent.click(screen.getByRole('button', { name: '승인' }))
     await waitFor(() => expect(onConfirm).toHaveBeenCalled())
     expect(onConfirm.mock.calls[0]?.[0]).toMatchObject({ requestedScheduleIds: [185038] })
@@ -729,6 +749,7 @@ describe('InstitutionApproveModal schedule sources', () => {
         })
       )
     )
+    chooseImmediateNotify()
     fireEvent.click(screen.getByRole('button', { name: '승인' }))
     await waitFor(() => expect(onConfirm).toHaveBeenCalled())
     expect(onConfirm.mock.calls[0]?.[0]).toMatchObject({ requestedScheduleIds: [185037, 185038] })
@@ -746,6 +767,7 @@ describe('InstitutionApproveModal schedule sources', () => {
 
     await screen.findByRole('button', { name: /2099\.11\.08/ })
     const approve = screen.getByRole('button', { name: '승인' }) as HTMLButtonElement
+    chooseImmediateNotify()
     await waitFor(() => expect(approve.disabled).toBe(false))
     fireEvent.click(approve)
     await waitFor(() => expect(onConfirm).toHaveBeenCalled())

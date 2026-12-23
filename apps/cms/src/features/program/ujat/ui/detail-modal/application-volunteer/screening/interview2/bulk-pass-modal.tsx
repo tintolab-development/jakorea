@@ -11,6 +11,11 @@ import {
   getMinimumManualNotifyAt,
   isFutureNotificationTime,
 } from '@/shared/lib/notification-schedule'
+import {
+  REQUIRED_FIELDS_INCOMPLETE_ALERT_MESSAGE,
+  REQUIRED_FIELDS_INCOMPLETE_ALERT_TITLE,
+} from '@/shared/constants/messages'
+import { cmsAlertModal } from '@/shared/ui/cms-alert-modal-api'
 import { ContentModal } from '@/shared/ui/content-modal'
 import { CmsButton } from '@/shared/ui/cms-button'
 import { CmsRadio } from '@/shared/ui/cms-radio'
@@ -65,7 +70,9 @@ export function UjatVolunteerInterview2BulkPassModal({
 }: UjatVolunteerInterview2BulkPassModalProps) {
   const [passType, setPassType] = useState<UjatInterview2BulkPassType | null>(null)
   const [passTypeError, setPassTypeError] = useState('')
-  const [notifyTiming, setNotifyTiming] = useState<UjatInterview2BulkPassNotifyTiming>('immediate')
+  const [notifyTiming, setNotifyTiming] = useState<UjatInterview2BulkPassNotifyTiming | null>(
+    null
+  )
   const [manualNotifyAt, setManualNotifyAt] = useState<Dayjs | null>(null)
   const [dateTimePickerOpen, setDateTimePickerOpen] = useState(false)
   const [notifyError, setNotifyError] = useState('')
@@ -82,17 +89,17 @@ export function UjatVolunteerInterview2BulkPassModal({
     if (!open) return
     setPassType(null)
     setPassTypeError('')
-    setNotifyTiming('immediate')
+    setNotifyTiming(null)
     setManualNotifyAt(null)
     setDateTimePickerOpen(false)
     setNotifyError('')
   }, [open])
 
-  /** 봉사자 모집 발표일 경과·미설정 — 「발표일에 맞춰서」 비활성, 골라 둔 상태면 즉시로 되돌린다 */
+  /** 봉사자 모집 발표일 경과·미설정 — 「발표일에 맞춰서」 비활성, 골라 둔 상태면 미선택으로 되돌린다 */
   const announcementDisabled = useNotifyAnnouncementDisabled()
   useEffect(() => {
     if (!open || !announcementDisabled) return
-    setNotifyTiming(prev => (prev === 'on_announcement' ? 'immediate' : prev))
+    setNotifyTiming(prev => (prev === 'on_announcement' ? null : prev))
   }, [open, announcementDisabled])
 
   const handleNotifyTimingChange = (next: UjatInterview2BulkPassNotifyTiming) => {
@@ -109,6 +116,13 @@ export function UjatVolunteerInterview2BulkPassModal({
   const handleConfirm = () => {
     if (!passType) {
       setPassTypeError('합격 유형을 선택해 주세요.')
+      return
+    }
+    if (notifyTiming == null) {
+      cmsAlertModal.show({
+        title: REQUIRED_FIELDS_INCOMPLETE_ALERT_TITLE,
+        content: REQUIRED_FIELDS_INCOMPLETE_ALERT_MESSAGE,
+      })
       return
     }
     if (notifyTiming === 'manual' && !manualNotifyAt) {

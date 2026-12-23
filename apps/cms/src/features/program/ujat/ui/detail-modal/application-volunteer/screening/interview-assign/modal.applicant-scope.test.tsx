@@ -51,11 +51,28 @@ vi.mock('@/shared/components/detail-info-form', () => ({
     Field: ({ edit }: { edit: ReactNode }) => <div>{edit}</div>,
   }),
 }))
-vi.mock('@/shared/ui/cms-radio', () => ({
-  CmsRadio: Object.assign(({ children }: { children: ReactNode }) => <span>{children}</span>, {
-    Group: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  }),
-}))
+vi.mock('@/shared/ui/cms-radio', async () => {
+  const { createContext, useContext } = await import('react')
+  type Group = { value?: string | null; onChange?: (e: { target: { value: string } }) => void }
+  const GroupContext = createContext<Group>({})
+  const Radio = ({ children, value }: { children: ReactNode; value: string }) => {
+    const group = useContext(GroupContext)
+    return (
+      <label>
+        <input type="radio" checked={group.value === value}
+          onChange={() => group.onChange?.({ target: { value } })} />
+        {children}
+      </label>
+    )
+  }
+  return {
+    CmsRadio: Object.assign(Radio, {
+      Group: ({ children, value, onChange }: Group & { children: ReactNode }) => (
+        <GroupContext.Provider value={{ value, onChange }}>{children}</GroupContext.Provider>
+      ),
+    }),
+  }
+})
 vi.mock('@/shared/components/date-time-picker-modal', () => ({ DateTimePickerPopover: () => null }))
 vi.mock('../applicant/guard-actions', () => ({
   alertUjatVolunteerInterviewAssignSlotRequired: vi.fn(),
@@ -90,6 +107,10 @@ describe('UJAT document passed assignment modal', () => {
     expect(view.getByRole('button', { name: '면접일 재배정' })).toHaveProperty('disabled', true)
     expect(view.queryByRole('button', { name: /09:00 ~ 09:30/ })).toBeNull()
     fireEvent.click(view.getByRole('button', { name: /10:00 ~ 10:30/ }))
+    // 알림 발송은 미선택으로 열린다 — 고르기 전에는 배정하지 않는다
+    fireEvent.click(view.getByRole('button', { name: '면접일 재배정' }))
+    expect(onConfirm).not.toHaveBeenCalled()
+    fireEvent.click(view.getByRole('radio', { name: '즉시' }))
     fireEvent.click(view.getByRole('button', { name: '면접일 재배정' }))
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({
       dateLabel: '2026.12.03(목)', timeRange: '10:00 ~ 10:30',

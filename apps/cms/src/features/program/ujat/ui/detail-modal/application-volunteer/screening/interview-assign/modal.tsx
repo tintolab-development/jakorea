@@ -15,6 +15,11 @@ import {
   isFutureNotificationTime,
 } from '@/shared/lib/notification-schedule'
 import { formatYmdHmWithKoreanWeekday } from '@/shared/lib/format-date-korean-weekday'
+import {
+  REQUIRED_FIELDS_INCOMPLETE_ALERT_MESSAGE,
+  REQUIRED_FIELDS_INCOMPLETE_ALERT_TITLE,
+} from '@/shared/constants/messages'
+import { cmsAlertModal } from '@/shared/ui/cms-alert-modal-api'
 import { alertUjatVolunteerInterviewAssignSlotRequired } from '../applicant/guard-actions'
 import { ContentModal } from '@/shared/ui/content-modal'
 import { CmsButton } from '@/shared/ui/cms-button'
@@ -137,7 +142,7 @@ export function UjatVolunteerInterviewAssignModal({
   const [currentMonth, setCurrentMonth] = useState<Dayjs>(() => schedule.scheduleMonth)
   const [selectedDate, setSelectedDate] = useState<Dayjs>(() => schedule.scheduleMonth)
   const [selectedSlotKey, setSelectedSlotKey] = useState<string | null>(null)
-  const [notifyTiming, setNotifyTiming] = useState<UjatInterviewAssignNotifyTiming>('immediate')
+  const [notifyTiming, setNotifyTiming] = useState<UjatInterviewAssignNotifyTiming | null>(null)
   const [manualNotifyAt, setManualNotifyAt] = useState<Dayjs | null>(null)
   const [dateTimePickerOpen, setDateTimePickerOpen] = useState(false)
   const [notifyError, setNotifyError] = useState('')
@@ -180,7 +185,7 @@ export function UjatVolunteerInterviewAssignModal({
     setCurrentMonth(scheduleMonth)
     setSelectedDate(initialSelectedDate)
     setSelectedSlotKey(initialSlotKey)
-    setNotifyTiming('immediate')
+    setNotifyTiming(null)
     setManualNotifyAt(null)
     setDateTimePickerOpen(false)
     setNotifyError('')
@@ -235,6 +240,13 @@ export function UjatVolunteerInterviewAssignModal({
   const handleConfirm = () => {
     if (scheduleNotReady || !selectedSlot) {
       alertUjatVolunteerInterviewAssignSlotRequired()
+      return
+    }
+    if (notifyTiming == null) {
+      cmsAlertModal.show({
+        title: REQUIRED_FIELDS_INCOMPLETE_ALERT_TITLE,
+        content: REQUIRED_FIELDS_INCOMPLETE_ALERT_MESSAGE,
+      })
       return
     }
     if (notifyTiming === 'manual' && !manualNotifyAt) {

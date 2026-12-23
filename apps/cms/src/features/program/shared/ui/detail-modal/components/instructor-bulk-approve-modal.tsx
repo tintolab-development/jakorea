@@ -72,7 +72,6 @@ export function InstructorBulkApproveModal({
       onConfirm={onConfirm}
       zIndex={zIndex}
       notifyTimingCapability={NOTIFY_TIMING_CAPABILITY.timedBulk}
-      notifyTimingInitiallyUnselected
     />
   )
 }

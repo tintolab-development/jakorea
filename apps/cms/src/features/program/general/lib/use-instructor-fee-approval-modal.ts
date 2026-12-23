@@ -39,7 +39,8 @@ export function resolveDefaultInstructorFeeGrade(
 }
 
 export function canConfirmInstructorFeeApproval(params: {
-  lectureFeeBasisType: ApplicantInstructorLectureFeeBasisType
+  /** null = 강사비 책정 방식 미선택 — 승인할 수 없다 */
+  lectureFeeBasisType: ApplicantInstructorLectureFeeBasisType | null
   instructorFeeGrade: string
   lectureFeeMeasure: string
   lectureFeeAmount: string
@@ -48,7 +49,7 @@ export function canConfirmInstructorFeeApproval(params: {
   manualNotifyAt: Dayjs | null
   feePolicyContext?: InstructorApplicationFeePolicyContext
 }): boolean {
-  if (params.notifyTiming == null) return false
+  if (params.lectureFeeBasisType == null || params.notifyTiming == null) return false
 
   if (params.notifyTiming === 'manual' && !isFutureNotificationTime(params.manualNotifyAt)) {
     return false
@@ -107,21 +108,21 @@ export function useInstructorFeeApprovalModal(params: {
   open: boolean
   instructorFeeGradeLabel?: string
   feePolicyContext?: InstructorApplicationFeePolicyContext
-  /** true면 알림 발송을 미선택으로 연다. 기본 false — 「즉시」 선택 */
-  notifyTimingInitiallyUnselected?: boolean
+  /** true면 알림 발송 항목이 없어 고를 수 없으므로 「즉시」로 둔다. 기본 false — 미선택으로 연다 */
+  hideNotifyTiming?: boolean
 }) {
   const {
     open,
     instructorFeeGradeLabel,
     feePolicyContext,
-    notifyTimingInitiallyUnselected = false,
+    hideNotifyTiming = false,
   } = params
-  const initialNotifyTiming: PermissionModalNotifyTiming | null = notifyTimingInitiallyUnselected
-    ? null
-    : 'immediate'
+  const initialNotifyTiming: PermissionModalNotifyTiming | null = hideNotifyTiming
+    ? 'immediate'
+    : null
 
   const [lectureFeeBasisType, setLectureFeeBasisType] =
-    useState<ApplicantInstructorLectureFeeBasisType>('program')
+    useState<ApplicantInstructorLectureFeeBasisType | null>(null)
   const [instructorFeeGrade, setInstructorFeeGrade] = useState(
     INSTRUCTOR_FEE_GRADE_OPTIONS[0]!.value
   )
@@ -139,7 +140,7 @@ export function useInstructorFeeApprovalModal(params: {
 
   useEffect(() => {
     if (!open) return
-    setLectureFeeBasisType('program')
+    setLectureFeeBasisType(null)
     setInstructorFeeGrade(resolveDefaultInstructorFeeGrade(instructorFeeGradeLabel))
     setLectureFeeMeasure('')
     setLectureFeeAmount('')
@@ -197,7 +198,7 @@ export function useInstructorFeeApprovalModal(params: {
     }
   }, [])
 
-  /** 고른 시점을 더 쓸 수 없을 때 팝업을 처음 연 상태(미선택 또는 즉시)로 되돌린다 */
+  /** 고른 시점을 더 쓸 수 없을 때 팝업을 처음 연 상태로 되돌린다 */
   const resetNotifyTiming = useCallback(() => {
     setNotifyTiming(initialNotifyTiming)
     setNotifyError('')
@@ -206,6 +207,7 @@ export function useInstructorFeeApprovalModal(params: {
 
   const buildConfirmDetail = useCallback((): InstructorFeeApprovalConfirmDetail | null => {
     if (
+      lectureFeeBasisType == null ||
       notifyTiming == null ||
       !canConfirmInstructorFeeApproval({
         lectureFeeBasisType,

@@ -88,13 +88,13 @@ describe('PermissionModal — 발표일 경과 시 「발표일에 맞춰서」 
     expect(announcementRadio().disabled).toBe(false)
   })
 
-  it('골라 둔 상태에서 발표일이 미설정(null)로 바뀌면 즉시로 되돌린다', () => {
+  it('골라 둔 상태에서 발표일이 미설정(null)로 바뀌면 미선택으로 되돌린다', () => {
     const { rerender } = render(withAnnouncement(FUTURE, permissionModal()))
     fireEvent.click(announcementRadio())
     expect(announcementRadio().checked).toBe(true)
     rerender(withAnnouncement(null, permissionModal()))
     expect(announcementRadio().checked).toBe(false)
-    expect((screen.getByRole('radio', { name: '즉시' }) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByRole('radio', { name: '즉시' }) as HTMLInputElement).checked).toBe(false)
   })
 
   it('announcementAt prop이 Provider보다 우선한다', () => {
@@ -102,13 +102,13 @@ describe('PermissionModal — 발표일 경과 시 「발표일에 맞춰서」 
     expect(announcementRadio().disabled).toBe(true)
   })
 
-  it('골라 둔 상태에서 발표일이 지나면 즉시로 되돌린다', () => {
+  it('골라 둔 상태에서 발표일이 지나면 미선택으로 되돌린다', () => {
     const { rerender } = render(withAnnouncement(FUTURE, permissionModal()))
     fireEvent.click(announcementRadio())
     expect(announcementRadio().checked).toBe(true)
     rerender(withAnnouncement(PASSED, permissionModal()))
     expect(announcementRadio().checked).toBe(false)
-    expect((screen.getByRole('radio', { name: '즉시' }) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByRole('radio', { name: '즉시' }) as HTMLInputElement).checked).toBe(false)
   })
 })
 
@@ -143,7 +143,6 @@ describe('강사 신청 승인 팝업 — 알림 발송 기본 미선택', () =>
       onConfirm: () => {},
       instructorName: '김제이',
       notifyTimingCapability: NOTIFY_TIMING_CAPABILITY.full,
-      notifyTimingInitiallyUnselected: true,
       feePolicyContext: {
         programWageGradeRows: [{ grade: '1급 강사비', pricing: '1시간 당 | 기본 : 1원' }],
       },
@@ -165,19 +164,24 @@ describe('강사 신청 승인 팝업 — 알림 발송 기본 미선택', () =>
   const approveButton = () => screen.getByRole('button', { name: '승인' }) as HTMLButtonElement
 
   it.each([
-    ['개별(강사비 책정)', feeModal],
-    ['일괄', bulkModal],
-  ])('%s 승인 — 고르기 전에는 승인 비활성, 다시 열면 미선택', (_name, modal) => {
+    ['개별(강사비 책정)', feeModal, ['프로그램 기준 적용', '즉시']],
+    ['일괄', bulkModal, ['즉시']],
+  ])('%s 승인 — 고르기 전에는 승인 비활성, 다시 열면 미선택', (_name, modal, choices) => {
     const { rerender } = render(withAnnouncement(FUTURE, modal()))
     expect(notifyRadios().some(radio => radio.checked)).toBe(false)
     expect(approveButton().disabled).toBe(true)
 
-    fireEvent.click(screen.getByRole('radio', { name: '즉시' }))
+    for (const name of choices) {
+      expect(approveButton().disabled).toBe(true)
+      fireEvent.click(screen.getByRole('radio', { name }))
+    }
     expect(approveButton().disabled).toBe(false)
 
     rerender(withAnnouncement(FUTURE, modal(false)))
     rerender(withAnnouncement(FUTURE, modal()))
-    expect(notifyRadios().some(radio => radio.checked)).toBe(false)
+    for (const name of choices) {
+      expect((screen.getByRole('radio', { name }) as HTMLInputElement).checked).toBe(false)
+    }
     expect(approveButton().disabled).toBe(true)
   })
 
@@ -192,9 +196,30 @@ describe('강사 신청 승인 팝업 — 알림 발송 기본 미선택', () =>
     expect(approveButton().disabled).toBe(true)
   })
 
-  it('다른 승인·반려 팝업은 기존처럼 「즉시」로 열린다', () => {
+  it('다른 승인·반려 팝업도 미선택으로 열리고, 고르기 전에는 확인 비활성', () => {
     render(permissionModal())
-    expect((screen.getByRole('radio', { name: '즉시' }) as HTMLInputElement).checked).toBe(true)
+    expect(notifyRadios().some(radio => radio.checked)).toBe(false)
+    expect(approveButton().disabled).toBe(true)
+    fireEvent.click(screen.getByRole('radio', { name: '즉시' }))
+    expect(approveButton().disabled).toBe(false)
+  })
+
+  it('알림 발송 항목이 없는 팝업은 고를 수 없으므로 즉시 발송으로 넘긴다', () => {
+    const onConfirm = vi.fn()
+    render(permissionModal({ showNotifyTiming: false, onConfirm }))
+    fireEvent.click(approveButton())
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ notifyTiming: 'immediate' }))
+  })
+
+  it('열린 채로 알림 발송 항목이 나타나도 입력한 사유는 지우지 않는다', () => {
+    const reject = (showNotifyTiming: boolean) =>
+      permissionModal({ variant: 'reject', showNotifyTiming })
+    const { rerender } = render(reject(false))
+    const reason = () => screen.getByPlaceholderText('반려 사유를 입력해 주세요') as HTMLInputElement
+    fireEvent.change(reason(), { target: { value: '서류 미비' } })
+    rerender(reject(true))
+    expect(reason().value).toBe('서류 미비')
+    expect(notifyRadios().some(radio => radio.checked)).toBe(false)
   })
 })
 
@@ -218,5 +243,15 @@ describe('UJAT 봉사자 2차 면접 일괄 합격 팝업 — 같은 규칙', ()
     cleanup()
     render(withAnnouncement(FUTURE, bulkPassModal()))
     expect(announcementRadio().disabled).toBe(false)
+  })
+
+  it('알림 발송은 미선택으로 열리고, 고른 발표일이 지나면 미선택으로 되돌린다', () => {
+    const immediate = () => screen.getByRole('radio', { name: '즉시' }) as HTMLInputElement
+    const { rerender } = render(withAnnouncement(FUTURE, bulkPassModal()))
+    expect(immediate().checked).toBe(false)
+    fireEvent.click(announcementRadio())
+    rerender(withAnnouncement(PASSED, bulkPassModal()))
+    expect(announcementRadio().checked).toBe(false)
+    expect(immediate().checked).toBe(false)
   })
 })

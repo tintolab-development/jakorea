@@ -123,6 +123,11 @@ export type PermissionModalProps = {
   reasonMinLength?: number
   /** reasonMinLength 미달 시 안내 문구 */
   reasonMinLengthMessage?: string
+  /**
+   * 「알림 발송」 항목 노출(기본 true). 항상 미선택으로 열고, 고르기 전에는 확인 버튼을 비활성한다.
+   * `confirmEnabledWithoutReason`이면 버튼은 활성으로 두고, 클릭 시 필수 항목 미입력 안내를 띄운다.
+   * false면 고를 수 없으므로 즉시 발송으로 넘긴다.
+   */
   showNotifyTiming?: boolean
   /** 기본 three — 즉시 / 발표일에 맞춰서 / 직접 설정 */
   notifyTimingOptions?: 'two' | 'three'
@@ -131,11 +136,6 @@ export type PermissionModalProps = {
    * 미지원 옵션은 라디오를 유지하되 확인을 막고 안내한다. 기본값은 세 옵션 모두 지원.
    */
   notifyTimingCapability?: NotifyTimingCapability
-  /**
-   * true면 「알림 발송」을 미선택으로 열고, 고르기 전에는 확인 버튼을 비활성한다.
-   * 기본 false — 「즉시」 선택으로 여는 기존 화면 유지.
-   */
-  notifyTimingInitiallyUnselected?: boolean
   /** 본문 메시지와 알림 발송 사이 안내 박스 (일괄 승인 등) */
   infoCallout?: ReactNode
   /** `permission-modal`에 추가로 붙는 클래스 (모달별 스타일 오버라이드) */
@@ -204,7 +204,6 @@ export function PermissionModal({
   showNotifyTiming = true,
   notifyTimingOptions = 'three',
   notifyTimingCapability = NOTIFY_TIMING_CAPABILITY.full,
-  notifyTimingInitiallyUnselected = false,
   infoCallout,
   className: classNameProp,
   notifyBeforeReason = false,
@@ -222,8 +221,9 @@ export function PermissionModal({
   const [reason, setReason] = useState('')
   const [faultParty, setFaultParty] = useState<'USER' | 'ADMIN' | undefined>(undefined)
   // 항목을 숨기면 고를 수 없으므로 미선택으로 열지 않는다
-  const initialNotifyTiming: PermissionModalNotifyTiming | null =
-    notifyTimingInitiallyUnselected && showNotifyTiming ? null : 'immediate'
+  const initialNotifyTiming: PermissionModalNotifyTiming | null = showNotifyTiming
+    ? null
+    : 'immediate'
   const [notifyTiming, setNotifyTiming] = useState<PermissionModalNotifyTiming | null>(
     initialNotifyTiming
   )
@@ -236,12 +236,17 @@ export function PermissionModal({
     if (!open) return
     setReason('')
     setFaultParty(undefined)
-    setNotifyTiming(initialNotifyTiming)
     setManualNotifyAt(null)
     setDateTimePickerOpen(false)
+  }, [open])
+
+  // 열린 채로 항목 노출 여부가 바뀌어도 입력한 사유는 지우지 않도록 따로 초기화한다
+  useEffect(() => {
+    if (!open) return
+    setNotifyTiming(initialNotifyTiming)
   }, [open, initialNotifyTiming])
 
-  /** 발표일 경과·미설정 — 「발표일에 맞춰서」 비활성. 이미 골라 둔 상태면 처음 상태(즉시 또는 미선택)로 되돌린다 */
+  /** 발표일 경과·미설정 — 「발표일에 맞춰서」 비활성. 이미 골라 둔 상태면 미선택으로 되돌린다 */
   const announcementDisabled = useNotifyAnnouncementDisabled(announcementAt)
   useEffect(() => {
     if (!open || !announcementDisabled) return
@@ -398,7 +403,7 @@ export function PermissionModal({
                 confirmDisabled ||
                 (requireReason && !confirmEnabledWithoutReason && !reason.trim()) ||
                 Boolean(unsupportedNotifyMessage) ||
-                notifyTiming == null ||
+                (notifyTiming == null && !confirmEnabledWithoutReason) ||
                 notifyScheduleNotReady
               }
               onClick={handleConfirm} >

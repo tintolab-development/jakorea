@@ -83,7 +83,13 @@ function renderSingle(
   return { onConfirm }
 }
 
+/** 알림 발송은 미선택으로 열린다 — 고른 뒤 승인한다 */
+function chooseImmediateNotify() {
+  fireEvent.click(screen.getByRole('radio', { name: '즉시' }))
+}
+
 function submitApproval() {
+  chooseImmediateNotify()
   fireEvent.click(screen.getByRole('button', { name: '승인' }))
 }
 
@@ -201,6 +207,7 @@ describe('IndividualApproveScopeModal', () => {
       program: programOf('schedule', 'multi'),
       preferredEducationSchedules: [],
     })
+    chooseImmediateNotify()
     await waitFor(() =>
       expect((screen.getByRole('button', { name: '승인' }) as HTMLButtonElement).disabled).toBe(
         false
@@ -221,6 +228,7 @@ describe('IndividualApproveScopeModal', () => {
       preferredEducationSchedules: [preferred(null, 'line:1')],
     })
     expect((await screen.findAllByText('신청 희망 기간')).length).toBeGreaterThan(0)
+    chooseImmediateNotify()
     expect((screen.getByRole('button', { name: '승인' }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.queryByRole('button', { name: /^line:1$/ })).toBeNull()
   })
@@ -268,6 +276,7 @@ describe('IndividualApproveScopeModal', () => {
     expect(
       (await screen.findAllByText(/연결되지 않아|교육 일정이 없습니다/)).length
     ).toBeGreaterThan(0)
+    chooseImmediateNotify()
     await waitFor(() =>
       expect((screen.getByRole('button', { name: '승인' }) as HTMLButtonElement).disabled).toBe(true)
     )

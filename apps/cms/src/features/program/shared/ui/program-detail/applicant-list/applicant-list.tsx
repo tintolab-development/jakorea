@@ -2512,7 +2512,6 @@ export function ApplicantList({
             : undefined
         }
         notifyTimingCapability={instructorDecisionNotifyCapability}
-        notifyTimingInitiallyUnselected
         onCancel={() => {
           setInstructorFeePolicyError(null)
           setInstructorApprovalTarget(null)
