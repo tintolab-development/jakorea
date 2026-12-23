@@ -563,6 +563,7 @@ export function UserDetailFullpageBasicTabContent({
           remoteConsentLoading={membersRemote && consentLoading}
           editing={memberConsentEditing}
           draftTermsAgreements={memberInfoDraft?.termsAgreements}
+          initialTermsAgreements={memberInfoDraft?.initialTermsAgreements}
           consentWriteSnapshots={memberInfoDraft?.consentWriteSnapshots}
           onEditableConsentChange={memberConsentEditing ? handleEditableConsentChange : undefined}
           onConsentAgreementSnapshotSave={

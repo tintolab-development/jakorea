@@ -66,6 +66,8 @@ export interface UserConsentAgreementSectionProps {
    */
   editing?: boolean
   draftTermsAgreements?: TermsAgreementRequest[]
+  /** 수정 진입 시점의 동의 목록 — 이번 수정에서 바뀐 항목인지 가리는 기준 */
+  initialTermsAgreements?: TermsAgreementRequest[]
   onEditableConsentChange?: (label: string, agreed: boolean) => void
   consentWriteSnapshots?: MemberRegisterConsentWriteSnapshots
   onConsentAgreementSnapshotSave?: (
@@ -417,6 +419,7 @@ export interface ConsentRenderCtx {
   editing?: boolean
   preset?: UserConsentAgreementPreset
   draftTermsAgreements?: TermsAgreementRequest[]
+  initialTermsAgreements?: TermsAgreementRequest[]
   onEditableConsentChange?: (label: string, agreed: boolean) => void
   /** 수정 세션 동의서 작성본 — 다시 작성한 항목 표시 판정 */
   consentWriteSnapshots?: MemberRegisterConsentWriteSnapshots
@@ -581,13 +584,16 @@ function ConsentDocumentFieldEdit({
  * 수정 모드 동의서 칸 상태·일시.
  * - 이번 수정에서 다시 작성(작성본 있음) → 작성 내용 기준(동의/부분 동의), 일시 없음(저장 뒤 서버 일시)
  * - 손대지 않음 → 보기 모드와 같은 상태(동의 만료·동의 철회·부분 동의 등)와 일시
+ *
+ * 손댔는지는 수정 진입 시점 목록(`initialTermsAgreements`)과 비교한다. 초안은 상세 `termsAgreements`에서
+ * 오고 표시 상태는 Summary에서 오므로, 둘을 바로 비교하면 손대지 않은 항목이 바뀐 것으로 잡힌다.
  */
 function resolveConsentDocumentEditDisplay(
   field: ConsentFieldSchema,
   ctx: ConsentRenderCtx,
   fieldKey: string,
   agreed: boolean,
-  serverAgreed: boolean
+  initialAgreed: boolean
 ): { status: string; datetime?: string } {
   const agreementSnapshot = ctx.consentWriteSnapshots?.agreementByFieldKey[fieldKey]
   const rewritten =
@@ -600,7 +606,7 @@ function resolveConsentDocumentEditDisplay(
       }),
     }
   }
-  if (agreed === serverAgreed) {
+  if (agreed === initialAgreed) {
     const value = field.value
     if (value.type === 'document') {
       return {
@@ -663,7 +669,11 @@ function resolveConsentFieldEdit(
       ctx,
       documentEntry.fieldKey,
       agreed,
-      fallbackAgreed
+      resolveEditableConsentAgreedFromDraft(
+        ctx.initialTermsAgreements,
+        field.label,
+        fallbackAgreed
+      )
     )
     return (
       <ConsentDocumentFieldEdit
@@ -767,6 +777,7 @@ export function UserConsentAgreementSection({
   remoteConsentLoading = false,
   editing = false,
   draftTermsAgreements,
+  initialTermsAgreements,
   onEditableConsentChange,
   consentWriteSnapshots,
   onConsentAgreementSnapshotSave,
@@ -852,6 +863,7 @@ export function UserConsentAgreementSection({
     editing,
     preset,
     draftTermsAgreements,
+    initialTermsAgreements,
     onEditableConsentChange,
     consentWriteSnapshots,
   }

@@ -73,6 +73,29 @@ describe('회원 상세 수정 모드 — 동의서 칸 상태·일시', () => {
     expect(text).toBe(`동의 철회동의서 작성${DT}`)
   })
 
+  it('상세 약관 목록과 Summary 상태가 달라도 손대지 않은 항목은 보기 모드와 같은 상태로 둔다', () => {
+    const terms: TermsAgreementRequest[] = [
+      { termsType: 'PAYMENT_STATEMENT_CONSENT', version: '2026-01', required: false, agreed: true },
+    ]
+    const ctx = editCtx({ draftTermsAgreements: terms, initialTermsAgreements: terms })
+    expect(
+      renderEdit(paymentField({ type: 'document', agreed: false, statusLabel: '미동의' }), ctx)
+    ).toBe('미동의동의서 작성')
+    cleanup()
+    expect(
+      renderEdit(
+        paymentField({
+          type: 'document',
+          agreed: false,
+          expired: true,
+          expiredAtDisplay: DT,
+          statusLabel: '동의 만료',
+        }),
+        ctx
+      )
+    ).toBe(`동의 만료동의서 작성${DT}`)
+  })
+
   it('수정 중 다시 작성하면 작성 내용 기준 상태로 바뀌고 이전 일시는 지운다', () => {
     const draft = {
       paragraphs: [
