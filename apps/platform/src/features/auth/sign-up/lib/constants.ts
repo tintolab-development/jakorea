@@ -16,6 +16,8 @@ export const SIGN_UP_COMPLETE_PATH = '/auth/sign-up/complete'
 
 export type SignUpCompleteLocationState = {
   memberType?: MemberType
+  /** 만 14세 미만 가입 — 소셜 계정 연결을 제공하지 않는다(이용약관 제7조) */
+  isUnderAgeSignup?: boolean
 }
 
 export const MOCK_VERIFIED_NAME = import.meta.env.DEV ? '이름예시' : ''

@@ -18,6 +18,7 @@ import {
   SIGN_UP_COMPLETE_PATH,
   SIGN_UP_TOTAL_STEPS,
   SIGN_UP_UNDER_AGE_TOTAL_STEPS,
+  type SignUpCompleteLocationState,
 } from '../lib/constants'
 import {
   getSchoolGradeOptions,
@@ -1530,7 +1531,10 @@ export function useSignUp() {
       clearPortraitConsentSession()
       navigate(SIGN_UP_COMPLETE_PATH, {
         replace: true,
-        state: selectedType ? { memberType: selectedType } : undefined,
+        state: {
+          memberType: selectedType ?? undefined,
+          isUnderAgeSignup,
+        } satisfies SignUpCompleteLocationState,
       })
       return
     }
@@ -1680,7 +1684,10 @@ export function useSignUp() {
       clearPortraitConsentSession()
       navigate(SIGN_UP_COMPLETE_PATH, {
         replace: true,
-        state: { memberType: selectedType },
+        state: {
+          memberType: selectedType,
+          isUnderAgeSignup: underAgeSignup,
+        } satisfies SignUpCompleteLocationState,
       })
     } catch (error) {
       if (showTransportFailureAlert(error)) return

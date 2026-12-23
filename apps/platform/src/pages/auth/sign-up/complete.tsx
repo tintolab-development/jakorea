@@ -9,8 +9,10 @@ import { useLocation, useNavigate } from 'react-router-dom'
 export function SignUpCompletePage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const memberType = (location.state as SignUpCompleteLocationState | null)?.memberType
-  const isTeacherSignup = memberType === 'teacher'
+  const completeState = location.state as SignUpCompleteLocationState | null
+  const isTeacherSignup = completeState?.memberType === 'teacher'
+  // 만 14세 미만은 소셜 계정 연결·소셜 로그인을 제공하지 않는다
+  const showSocialConnect = completeState?.isUnderAgeSignup !== true
   const handleStart = () => {
     navigate('/')
   }
@@ -49,9 +51,11 @@ export function SignUpCompletePage() {
         <PFButton size="xlarge" variant="tertiary" width="100%" onClick={handleGoMyPage}>
           마이페이지로 이동하기
         </PFButton>
-        <PFButton variant="text" size="large" width="100%" onClick={handleConnectSocial}>
-          소셜 계정 연결하기
-        </PFButton>
+        {showSocialConnect ? (
+          <PFButton variant="text" size="large" width="100%" onClick={handleConnectSocial}>
+            소셜 계정 연결하기
+          </PFButton>
+        ) : null}
       </div>
     </section>
   )
