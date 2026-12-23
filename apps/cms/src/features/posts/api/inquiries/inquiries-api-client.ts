@@ -1,7 +1,12 @@
 import { unwrapApiBody } from '@/features/data-management/api/unwrap-api-body'
-import { deletePostsByBulkIdsOrEach } from '@/features/posts/api/shared/posts-bulk-delete'
+import {
+  BULK_DELETE_CHUNK_SIZE,
+  assertBulkDeleteSucceeded,
+  parseBulkPositiveIntegerId,
+} from '@/features/data-management/api/bulk-delete'
 import { getJAKoreaCMSBackendAPIPostsSubset } from '@/shared/api/generated/posts/posts-api'
 import type {
+  BulkActionResponse,
   CategoryRequest,
   Inquiries1Params,
   InquiryAnswerRequest,
@@ -49,12 +54,24 @@ export async function deleteInquiryRemote(id: string): Promise<void> {
   await postsApi.deleteInquiry(pathId(id))
 }
 
+export const INQUIRY_BULK_DELETE_LIMIT_MESSAGE = `한 번에 ${BULK_DELETE_CHUNK_SIZE}건까지 삭제할 수 있습니다.`
+
+/**
+ * POST /api/admin/inquiries/bulk-delete 는 요청당 최대 100건이고 한 요청 안에서만 전체 롤백된다.
+ * 그래서 100건씩 나누거나 개별 DELETE 로 돌리지 않고, 100건 이하를 한 요청으로만 보낸다.
+ */
 export async function bulkDeleteInquiriesRemote(ids: string[]): Promise<void> {
-  await deletePostsByBulkIdsOrEach(ids, {
-    bulk: numericIds => postsApi.bulkDelete2({ ids: numericIds }),
-    each: id => deleteInquiryRemote(id),
-    failedMessage: '문의 일괄 삭제에 실패했습니다.',
+  const numericIds = [...new Set(ids.map(id => id.trim()).filter(Boolean))].map(id => {
+    const parsed = parseBulkPositiveIntegerId(id)
+    if (parsed == null) throw new Error('삭제할 수 없는 문의가 포함되어 있습니다.')
+    return parsed
   })
+  if (numericIds.length === 0) return
+  if (numericIds.length > BULK_DELETE_CHUNK_SIZE) {
+    throw new Error(INQUIRY_BULK_DELETE_LIMIT_MESSAGE)
+  }
+  const result = unwrapApiBody<BulkActionResponse>(await postsApi.bulkDelete2({ ids: numericIds }))
+  assertBulkDeleteSucceeded(result, '문의 일괄 삭제에 실패했습니다.')
 }
 
 function categoryPathId(id: string): string {
