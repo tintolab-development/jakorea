@@ -401,6 +401,9 @@ export function ProgramRegistrationEducationCurriculumParagraph({
   const isTemplateManagementScreen = useIsTemplateManagementScreen()
   const generalTemplateDesign =
     (generalDesignCopy || trainedTeachersTemplateDesign) && isTemplateManagementScreen
+  /** 템플릿 관리·일반 등록 위저드 — 회차별 교육 형태·참여 방식을 미선택으로 시작한다(위저드는 필수 검사로 막는다) */
+  const isGeneralWizard = useIsGeneralRegistrationWizard()
+  const startsUnselected = generalTemplateDesign || isGeneralWizard
   const [educationPlaceScheduleDetail] = useProgramRegistrationOverlayKv<string>(
     REGISTRATION_WIZARD_EDUCATION_PLACE_SCHEDULE_DETAIL_KEY,
     'common'
@@ -462,8 +465,8 @@ export function ProgramRegistrationEducationCurriculumParagraph({
   // 사전 교육 교육 형태 — 라디오 표시 기본값(online)을 overlay에 기록. 미터치·자동채우기 후 0번 누락 방지
   const preEducationEducationFormMissing = !educationFormBySession?.[PRE_EDUCATION_SESSION_INDEX]
   useEffect(() => {
-    // 템플릿 관리(일반): 시안대로 사전 교육 교육 형태를 미선택으로 둔다 — 기본값을 기록하지 않음
-    if (generalTemplateDesign) return
+    // 템플릿 관리(일반)·일반 등록 위저드: 사전 교육 교육 형태를 미선택으로 둔다 — 기본값을 기록하지 않음
+    if (startsUnselected) return
     if (!prependTraining || !preEducationEducationFormMissing) return
     updateProgramRegistrationOverlayKey<Record<number, string>>(
       'generalRegistration.educationCurriculum.educationFormBySession',
@@ -472,11 +475,11 @@ export function ProgramRegistrationEducationCurriculumParagraph({
           ? prev
           : { ...(prev ?? {}), [PRE_EDUCATION_SESSION_INDEX]: 'online' }
     )
-  }, [generalTemplateDesign, prependTraining, preEducationEducationFormMissing])
+  }, [startsUnselected, prependTraining, preEducationEducationFormMissing])
 
-  // 표시용 기본값 — 템플릿 관리(일반)는 미선택
+  // 표시용 기본값 — 템플릿 관리(일반)·일반 등록 위저드는 미선택
   const educationFormForSession = (sessionIndex: number) =>
-    educationFormBySession[sessionIndex] ?? (generalTemplateDesign ? '' : 'online')
+    educationFormBySession[sessionIndex] ?? (startsUnselected ? '' : 'online')
   const [singleEducationForm] = useProgramRegistrationOverlayKv<string>(
     'generalRegistration.typeSettings.singleEducationForm',
     DEFAULT_REGISTRATION_EDUCATION_FORM
@@ -498,7 +501,7 @@ export function ProgramRegistrationEducationCurriculumParagraph({
       rowEducationForm: educationFormBySession[index],
     })
   const participationForSession = (sessionIndex: number) =>
-    participationBySession[sessionIndex] ?? (generalTemplateDesign ? '' : 'individual')
+    participationBySession[sessionIndex] ?? (startsUnselected ? '' : 'individual')
   const assignmentForRound = (roundIndex: number) =>
     assignmentByRound[roundIndex] ?? EMPTY_PROGRAM_REGISTRATION_MULTI_ROUND_ASSIGNMENT
 
@@ -634,6 +637,7 @@ export function ProgramRegistrationEducationCurriculumParagraph({
   const renderPreEducationEducationFormField = (options?: { fullRow?: boolean }) => (
     <DetailInfoForm.Field
       label="교육 형태"
+      validationKey={`curriculum.educationForm[${PRE_EDUCATION_SESSION_INDEX}]`}
       fullRow={options?.fullRow}
       edit={
         <CmsRadioGroup
@@ -830,6 +834,7 @@ export function ProgramRegistrationEducationCurriculumParagraph({
     const educationField = (
       <DetailInfoForm.Field
         label="교육 형태"
+        validationKey={`curriculum.educationForm[${roundIndex}]`}
         edit={
           <CmsRadioGroup
             size="medium"
@@ -881,6 +886,7 @@ export function ProgramRegistrationEducationCurriculumParagraph({
   const renderParticipationField = (roundIndex: number, options?: { fullRow?: boolean }) => (
     <DetailInfoForm.Field
       label="참여 방식"
+      validationKey={`curriculum.participation[${roundIndex}]`}
       fullRow={options?.fullRow}
       edit={
         <CmsRadioGroup
@@ -1039,6 +1045,7 @@ export function ProgramRegistrationEducationCurriculumParagraph({
                         return (
                           <DetailInfoForm.Field
                             label="교육 형태"
+                            validationKey={`curriculum.educationForm[${roundIndex}]`}
                             fullRow={options.fullRow}
                             edit={
                               <CmsRadioGroup

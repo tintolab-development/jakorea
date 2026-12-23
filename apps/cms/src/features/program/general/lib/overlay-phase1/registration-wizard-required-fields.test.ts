@@ -82,6 +82,63 @@ describe('registration-wizard-required-fields', () => {
     expect(keys).not.toContain('basicInfo.partnerInvolvement')
   })
 
+  it('단일 회차 교육 형태·참여 방식 미선택은 필수 오류이고 선택하면 해소된다', () => {
+    const participant = { ...orgCtx.participant, individual: true, organization: false }
+    const values = createDefaultRegistrationWizardUiValues({ participant })
+    const ctx = { ...orgCtx, participant }
+    const keys = ['typeSettings.singleEducationForm', 'typeSettings.singleParticipation']
+    expect(listIncompleteRegistrationWizardRequiredFields(values, ctx)).toEqual(
+      expect.arrayContaining(keys)
+    )
+    // 기관은 참여 방식 칸이 없다
+    expect(listIncompleteRegistrationWizardRequiredFields(values, orgCtx)).not.toContain(keys[1])
+    values.singleEducationForm = 'offline'
+    values.singleParticipation = 'team'
+    const after = listIncompleteRegistrationWizardRequiredFields(values, ctx)
+    for (const key of keys) expect(after).not.toContain(key)
+  })
+
+  it.each(['curriculum', 'schedule'] as const)(
+    '%s 복수 회차 — 일정 공통·일정 별 상이·사전 교육 미선택을 기본값으로 채우지 않는다',
+    programType => {
+      const participant = { ...orgCtx.participant, individual: true, organization: false }
+      const values = createDefaultRegistrationWizardUiValues({ participant })
+      const base = { ...orgCtx, participant, programType, sessionRoundType: 'multi' as const }
+      const common = compareWizardRequiredFieldsWithOverlayInspector(values, base)
+      expect(common.rhf).toEqual(
+        expect.arrayContaining([
+          'typeSettings.multiCommonEducationForm',
+          'typeSettings.multiCommonParticipation',
+        ])
+      )
+      expect(new Set(common.overlay)).toEqual(new Set(common.rhf))
+
+      const perCtx = {
+        ...base,
+        educationFormScheduleDetail: 'perSchedule' as const,
+        participationScheduleDetail: 'perSchedule' as const,
+        scheduleCurriculumPreEducation: true,
+      }
+      const prefix = programType === 'schedule' ? 'scheduleCurriculum' : 'curriculum'
+      const keys = [
+        `${prefix}.educationForm[0]`,
+        `${prefix}.educationForm[1]`,
+        `${prefix}.participation[1]`,
+      ]
+      const per = compareWizardRequiredFieldsWithOverlayInspector(values, perCtx)
+      expect(per.rhf).toEqual(expect.arrayContaining(keys))
+      expect(new Set(per.overlay)).toEqual(new Set(per.rhf))
+
+      const forms = { 0: 'online', 1: 'offline' }
+      values.curriculum.educationFormBySession = forms
+      values.curriculum.participationBySession = { 1: 'individual' }
+      values.schedule.educationFormByDetail = forms
+      values.schedule.participationByDetail = { 1: 'individual' }
+      const after = listIncompleteRegistrationWizardRequiredFields(values, perCtx)
+      for (const key of keys) expect(after).not.toContain(key)
+    }
+  )
+
   it('빈 공고용 프로그램명은 기존값으로 채우지 않고 필수 오류로 남긴다', () => {
     const values = createDefaultRegistrationWizardUiValues({
       participant: orgCtx.participant,

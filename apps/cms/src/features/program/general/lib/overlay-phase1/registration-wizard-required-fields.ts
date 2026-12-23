@@ -10,12 +10,9 @@ import {
 } from '@/features/template/lib/education-schedule-line-clock-required'
 import { educationScheduleLineSerializationIssue } from '@/features/template/lib/format-education-schedule-line'
 import {
-  DEFAULT_REGISTRATION_EDUCATION_FORM,
-  DEFAULT_REGISTRATION_PARTICIPATION,
-} from '@/features/template/ui/form-set/registration-form/general/paragraphs/program-registration-education-form-options'
-import {
   isEducationVenueKindSelected,
   isPartnerInvolvementSelected,
+  listIncompletePerScheduleRadioReasons,
   listIncompleteGeneralProgramRegistrationRequiredFields,
   type GeneralProgramRegistrationRequiredFieldContext,
 } from '@/features/program/general/lib/registration-required-fields'
@@ -70,42 +67,6 @@ function hasAudience(ctx: GeneralProgramRegistrationRequiredFieldContext): boole
     participant.organization ||
     participant.teacherInstructor ||
     participant.volunteer
-  )
-}
-
-function resolveCommonEducationForm(
-  values: RegistrationWizardUiValues,
-  sessionRoundType: string | undefined
-): string {
-  if (sessionRoundType === 'multi') {
-    return (
-      values.multiCommonEducationForm.trim() ||
-      values.singleEducationForm.trim() ||
-      DEFAULT_REGISTRATION_EDUCATION_FORM
-    )
-  }
-  return (
-    values.singleEducationForm.trim() ||
-    values.multiCommonEducationForm.trim() ||
-    DEFAULT_REGISTRATION_EDUCATION_FORM
-  )
-}
-
-function resolveCommonParticipation(
-  values: RegistrationWizardUiValues,
-  sessionRoundType: string | undefined
-): string {
-  if (sessionRoundType === 'multi') {
-    return (
-      values.multiCommonParticipation.trim() ||
-      values.singleParticipation.trim() ||
-      DEFAULT_REGISTRATION_PARTICIPATION
-    )
-  }
-  return (
-    values.singleParticipation.trim() ||
-    values.multiCommonParticipation.trim() ||
-    DEFAULT_REGISTRATION_PARTICIPATION
   )
 }
 
@@ -227,19 +188,31 @@ export function listIncompleteRegistrationWizardRequiredFields(
   }
 
   const showParticipation = !resolved.participant.organization
+  // 교육 형태·참여 방식은 미선택으로 시작한다 — 화면에 보이는 값만 본다(기본값으로 채우지 않는다)
   if (resolved.sessionRoundType === 'multi') {
     pushReason(
       reasons,
       resolved.educationFormScheduleDetail === 'common' &&
-        isEmptyText(resolveCommonEducationForm(values, resolved.sessionRoundType)),
+        isEmptyText(values.multiCommonEducationForm),
       'typeSettings.multiCommonEducationForm'
     )
     pushReason(
       reasons,
       showParticipation &&
         resolved.participationScheduleDetail === 'common' &&
-        isEmptyText(resolveCommonParticipation(values, resolved.sessionRoundType)),
+        isEmptyText(values.multiCommonParticipation),
       'typeSettings.multiCommonParticipation'
+    )
+  } else {
+    pushReason(
+      reasons,
+      isEmptyText(values.singleEducationForm),
+      'typeSettings.singleEducationForm'
+    )
+    pushReason(
+      reasons,
+      showParticipation && isEmptyText(values.singleParticipation),
+      'typeSettings.singleParticipation'
     )
   }
   pushReason(
@@ -293,6 +266,12 @@ export function listIncompleteRegistrationWizardRequiredFields(
             isAssignmentIncomplete(curriculum.assignmentByRound[index]),
           `curriculum.assignment[${index}]`
         )
+        reasons.push(
+          ...listIncompletePerScheduleRadioReasons(resolved, 'curriculum', index, {
+            educationForm: curriculum.educationFormBySession[index],
+            participation: curriculum.participationBySession[index],
+          })
+        )
       }
     }
     if (resolved.scheduleCurriculumPreEducation) {
@@ -306,6 +285,11 @@ export function listIncompleteRegistrationWizardRequiredFields(
         isEducationScheduleProgressLineMissingOrWithoutClock(curriculum.preEducationScheduleLine) ||
           isEducationScheduleProgressLinePersistBlocked(curriculum.preEducationScheduleLine),
         'curriculum.preEducationScheduleLine'
+      )
+      pushReason(
+        reasons,
+        isEmptyText(curriculum.educationFormBySession[0]),
+        'curriculum.educationForm[0]'
       )
     }
   }
@@ -351,6 +335,12 @@ export function listIncompleteRegistrationWizardRequiredFields(
         !resolved.participant.organization && isAssignmentIncomplete(schedule.assignmentByDetail[index]),
         `scheduleCurriculum.assignment[${index}]`
       )
+      reasons.push(
+        ...listIncompletePerScheduleRadioReasons(resolved, 'scheduleCurriculum', index, {
+          educationForm: schedule.educationFormByDetail[index],
+          participation: schedule.participationByDetail[index],
+        })
+      )
     }
     if (resolved.scheduleCurriculumPreEducation && !replaceFirstTraining) {
       pushReason(
@@ -363,6 +353,11 @@ export function listIncompleteRegistrationWizardRequiredFields(
         isEducationScheduleProgressLineMissingOrWithoutClock(schedule.scheduleDateByDetailIso[0]) ||
           isEducationScheduleProgressLinePersistBlocked(schedule.scheduleDateByDetailIso[0]),
         'scheduleCurriculum.preEducationScheduleDate'
+      )
+      pushReason(
+        reasons,
+        isEmptyText(schedule.educationFormByDetail[0]),
+        'scheduleCurriculum.educationForm[0]'
       )
     }
   }

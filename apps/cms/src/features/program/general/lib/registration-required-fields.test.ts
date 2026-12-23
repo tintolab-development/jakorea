@@ -73,18 +73,24 @@ describe('hasIncompleteGeneralProgramRegistrationRequiredFields', () => {
     expect(hasIncompleteGeneralProgramRegistrationRequiredFields(filledOverlay(), ctx())).toBe(false)
   })
 
-  it('등록 위저드는 교육 장소·Partner Involvement 미선택이면 미완료이다 (시안: 기본 미선택)', () => {
+  it('등록 위저드는 교육 장소·Partner Involvement·교육 형태·참여 방식 미선택이면 미완료이다 (시안: 기본 미선택)', () => {
     const wizardCtx = ctx({ requireBasicInfoRadioSelection: true })
     expect(
       listIncompleteGeneralProgramRegistrationRequiredFields(filledOverlay(), wizardCtx)
     ).toEqual(
-      expect.arrayContaining(['basicInfo.educationVenueKind', 'basicInfo.partnerInvolvement'])
+      expect.arrayContaining([
+        'basicInfo.educationVenueKind',
+        'basicInfo.partnerInvolvement',
+        'typeSettings.singleEducationForm',
+      ])
     )
     expect(
       hasIncompleteGeneralProgramRegistrationRequiredFields(
         filledOverlay({
           'generalRegistration.basicInfo.educationVenueKind': 'outside',
           'generalRegistration.basicInfo.partnerInvolvement': 'no',
+          'generalRegistration.typeSettings.singleEducationForm': 'online',
+          'generalRegistration.typeSettings.singleParticipation': 'individual',
         }),
         wizardCtx
       )

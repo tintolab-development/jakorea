@@ -69,7 +69,7 @@ export type GeneralProgramRegistrationRequiredFieldContext = {
    */
   preEducationDisplayMode?: 'prepend' | 'replaceFirst'
   /**
-   * 일반 등록 위저드 — 교육 장소·Partner Involvement 라디오(시안: 기본 미선택) 필수 선택.
+   * 일반 등록 위저드 — 교육 장소·Partner Involvement·교육 형태·참여 방식(기본 미선택) 필수 선택.
    * 상세 수정은 저장값이 항상 있으므로 생략(기본 false = 기존 검사 유지).
    */
   requireBasicInfoRadioSelection?: boolean
@@ -161,6 +161,32 @@ export function isPartnerInvolvementSelected(value: unknown): boolean {
 }
 
 /** 비어 있는 기본 정보 필수 항목 */
+/**
+ * 일정 별 상이(복수 회차) 교육 형태·참여 방식 — 위저드는 미선택으로 시작하므로 화면에 보이는 행을 필수로 본다.
+ */
+export function listIncompletePerScheduleRadioReasons(
+  ctx: GeneralProgramRegistrationRequiredFieldContext,
+  prefix: 'curriculum' | 'scheduleCurriculum',
+  index: number,
+  values: { educationForm: unknown; participation: unknown }
+): string[] {
+  if (ctx.sessionRoundType !== 'multi') return []
+  const reasons: string[] = []
+  pushReason(
+    reasons,
+    ctx.educationFormScheduleDetail === 'perSchedule' && isEmptyText(values.educationForm),
+    `${prefix}.educationForm[${index}]`
+  )
+  pushReason(
+    reasons,
+    !ctx.participant.organization &&
+      ctx.participationScheduleDetail === 'perSchedule' &&
+      isEmptyText(values.participation),
+    `${prefix}.participation[${index}]`
+  )
+  return reasons
+}
+
 function findIncompleteBasicInfoReasons(
   overlay: Record<string, unknown>,
   ctx: GeneralProgramRegistrationRequiredFieldContext
@@ -310,7 +336,11 @@ function findIncompleteTypeSettingsReasons(
     pushReason(
       reasons,
       ctx.educationFormScheduleDetail === 'common' &&
-        isEmptyText(resolveGeneralRegistrationCommonEducationForm(overlay, ctx.sessionRoundType)),
+        isEmptyText(
+          ctx.requireBasicInfoRadioSelection === true
+            ? readOverlay(overlay, 'generalRegistration.typeSettings.multiCommonEducationForm')
+            : resolveGeneralRegistrationCommonEducationForm(overlay, ctx.sessionRoundType)
+        ),
       'typeSettings.multiCommonEducationForm'
     )
     pushReason(
@@ -318,9 +348,23 @@ function findIncompleteTypeSettingsReasons(
       showParticipation &&
         ctx.participationScheduleDetail === 'common' &&
         isEmptyText(
-          resolveGeneralRegistrationCommonParticipation(overlay, ctx.sessionRoundType)
+          ctx.requireBasicInfoRadioSelection === true
+            ? readOverlay(overlay, 'generalRegistration.typeSettings.multiCommonParticipation')
+            : resolveGeneralRegistrationCommonParticipation(overlay, ctx.sessionRoundType)
         ),
       'typeSettings.multiCommonParticipation'
+    )
+  } else if (ctx.requireBasicInfoRadioSelection === true) {
+    pushReason(
+      reasons,
+      isEmptyText(readOverlay(overlay, 'generalRegistration.typeSettings.singleEducationForm')),
+      'typeSettings.singleEducationForm'
+    )
+    pushReason(
+      reasons,
+      showParticipation &&
+        isEmptyText(readOverlay(overlay, 'generalRegistration.typeSettings.singleParticipation')),
+      'typeSettings.singleParticipation'
     )
   }
   pushReason(
@@ -350,6 +394,14 @@ function findIncompleteCurriculumReasons(
   const ipsBySession = readIndexRecord(
     overlay,
     'generalRegistration.educationCurriculum.ipsBySession'
+  )
+  const educationForms = readIndexRecord(
+    overlay,
+    'generalRegistration.educationCurriculum.educationFormBySession'
+  )
+  const participations = readIndexRecord(
+    overlay,
+    'generalRegistration.educationCurriculum.participationBySession'
   )
   if (ctx.sessionRoundType === 'single') {
     for (let index = 1; index <= chartCount; index += 1) {
@@ -393,6 +445,14 @@ function findIncompleteCurriculumReasons(
         !ctx.participant.organization && isAssignmentIncomplete(assignmentByRound[index]),
         `curriculum.assignment[${index}]`
       )
+      if (ctx.requireBasicInfoRadioSelection === true) {
+        reasons.push(
+          ...listIncompletePerScheduleRadioReasons(ctx, 'curriculum', index, {
+            educationForm: educationForms[index],
+            participation: participations[index],
+          })
+        )
+      }
     }
   }
   const replaceFirstTraining =
@@ -417,6 +477,11 @@ function findIncompleteCurriculumReasons(
       isEducationScheduleProgressLineMissingOrWithoutClock(preEducationScheduleLine) ||
         isEducationScheduleProgressLinePersistBlocked(preEducationScheduleLine),
       'curriculum.preEducationScheduleLine'
+    )
+    pushReason(
+      reasons,
+      ctx.requireBasicInfoRadioSelection === true && isEmptyText(educationForms[0]),
+      'curriculum.educationForm[0]'
     )
   }
   return reasons
@@ -445,6 +510,14 @@ function findIncompleteScheduleCurriculumReasons(
   const assignmentByDetail = readIndexRecord(
     overlay,
     'generalRegistration.educationScheduleCurriculum.assignmentByDetail'
+  )
+  const educationForms = readIndexRecord(
+    overlay,
+    'generalRegistration.educationScheduleCurriculum.educationFormByDetail'
+  )
+  const participations = readIndexRecord(
+    overlay,
+    'generalRegistration.educationScheduleCurriculum.participationByDetail'
   )
   const groupCount =
     ctx.sessionRoundType === 'multi' ? 1 : Math.max(1, ctx.scheduleCurriculumGroupCount)
@@ -487,6 +560,14 @@ function findIncompleteScheduleCurriculumReasons(
       !ctx.participant.organization && isAssignmentIncomplete(assignmentByDetail[index]),
       `scheduleCurriculum.assignment[${index}]`
     )
+    if (ctx.requireBasicInfoRadioSelection === true) {
+      reasons.push(
+        ...listIncompletePerScheduleRadioReasons(ctx, 'scheduleCurriculum', index, {
+          educationForm: educationForms[index],
+          participation: participations[index],
+        })
+      )
+    }
   }
   if (ctx.scheduleCurriculumPreEducation && !replaceFirstTraining) {
     // UI 기본값「사전 교육」은 overlay 미기록일 수 있음 — 명시적으로 비운 경우만 미완료
@@ -504,6 +585,11 @@ function findIncompleteScheduleCurriculumReasons(
       isEducationScheduleProgressLineMissingOrWithoutClock(scheduleDates[0] as string) ||
         isEducationScheduleProgressLinePersistBlocked(scheduleDates[0] as string),
       'scheduleCurriculum.preEducationScheduleDate'
+    )
+    pushReason(
+      reasons,
+      ctx.requireBasicInfoRadioSelection === true && isEmptyText(educationForms[0]),
+      'scheduleCurriculum.educationForm[0]'
     )
   }
   return reasons
@@ -625,6 +711,12 @@ const REQUIRED_FIELD_LABELS: Record<string, string> = {
   'wage.grade3Fee': '3급 강사비',
   'wage.paymentItemValues': '지급 항목',
   'typeSettings.multiCommonEducationForm': '교육 형태',
+  'typeSettings.singleEducationForm': '교육 형태',
+  'typeSettings.singleParticipation': '참여 방식',
+  'curriculum.educationForm': '교육 형태',
+  'curriculum.participation': '참여 방식',
+  'scheduleCurriculum.educationForm': '교육 형태',
+  'scheduleCurriculum.participation': '참여 방식',
   'typeSettings.multiCommonParticipation': '참여 방식',
   'typeSettings.ipsType': 'IPS 유형',
   'typeSettings.educationPlace': '교육 진행 장소',

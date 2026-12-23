@@ -64,6 +64,7 @@ import {
   useProgramRegistrationOverlayKv,
   updateProgramRegistrationOverlayKey,
 } from '@/features/template/ui/form-set/registration-form/general/program-registration-overlay-sync'
+import { useIsGeneralRegistrationWizard } from '@/features/template/context/general-registration-wizard-context'
 import { useIsTemplateManagementScreen } from '@/features/template/ui/template-management/detail-view-mode-context'
 import './program-registration-paragraph.css'
 
@@ -362,6 +363,9 @@ export function ProgramRegistrationEducationScheduleCurriculumParagraph({
   // 일반 등록 폼 + 템플릿 관리에서만 시안 폭·라디오 미선택·IPS 미선택 시작. 교육받은 교사·등록·상세는 기존
   const isTemplateManagementScreen = useIsTemplateManagementScreen()
   const generalTemplateDesign = generalDesignCopy && isTemplateManagementScreen
+  /** 템플릿 관리·일반 등록 위저드 — 일정별 교육 형태·참여 방식을 미선택으로 시작한다(위저드는 필수 검사로 막는다) */
+  const isGeneralWizard = useIsGeneralRegistrationWizard()
+  const startsUnselected = generalTemplateDesign || isGeneralWizard
   const [educationPlaceScheduleDetail] = useProgramRegistrationOverlayKv<string>(
     REGISTRATION_WIZARD_EDUCATION_PLACE_SCHEDULE_DETAIL_KEY,
     'common'
@@ -439,8 +443,8 @@ export function ProgramRegistrationEducationScheduleCurriculumParagraph({
   }, [preEducationBlockLabel, scheduleCurriculumPreEducation])
   // 사전 교육 교육 형태 — 라디오 표시 기본값(online)을 overlay에 기록. 미터치 시 payload 누락 방지
   useEffect(() => {
-    // 템플릿 관리(일반): 시안대로 사전 교육 교육 형태 미선택 — 기본값을 기록하지 않음
-    if (generalTemplateDesign) return
+    // 템플릿 관리(일반)·일반 등록 위저드: 사전 교육 교육 형태 미선택 — 기본값을 기록하지 않음
+    if (startsUnselected) return
     if (!prependTraining) return
     updateProgramRegistrationOverlayKey<Record<number, string>>(
       'generalRegistration.educationScheduleCurriculum.educationFormByDetail',
@@ -449,7 +453,7 @@ export function ProgramRegistrationEducationScheduleCurriculumParagraph({
           ? prev
           : { ...(prev ?? {}), [PRE_EDUCATION_DETAIL_INDEX]: 'online' }
     )
-  }, [generalTemplateDesign, prependTraining])
+  }, [startsUnselected, prependTraining])
 
   const setIpsForDetail = (detailIndex: number, next: ProgramRegistrationIpsTypeValue) => {
     updateProgramRegistrationOverlayKey<Record<number, ProgramRegistrationIpsTypeValue>>(
@@ -480,7 +484,7 @@ export function ProgramRegistrationEducationScheduleCurriculumParagraph({
   }
 
   const educationFormForDetail = (detailIndex: number) =>
-    educationFormByDetail[detailIndex] ?? (generalTemplateDesign ? '' : 'online')
+    educationFormByDetail[detailIndex] ?? (startsUnselected ? '' : 'online')
   const [singleEducationForm] = useProgramRegistrationOverlayKv<string>(
     'generalRegistration.typeSettings.singleEducationForm',
     DEFAULT_REGISTRATION_EDUCATION_FORM
@@ -504,7 +508,7 @@ export function ProgramRegistrationEducationScheduleCurriculumParagraph({
       rowEducationForm: educationFormByDetail[detailIndex],
     })
   const participationForDetail = (detailIndex: number) =>
-    participationByDetail[detailIndex] ?? (generalTemplateDesign ? '' : 'individual')
+    participationByDetail[detailIndex] ?? (startsUnselected ? '' : 'individual')
 
   const onEducationFormRadioChange = (detailIndex: number) => (e: RadioChangeEvent) => {
     const nextValue = String(e.target.value)
@@ -659,6 +663,7 @@ export function ProgramRegistrationEducationScheduleCurriculumParagraph({
   const renderEducationFormField = (detailIndex: number, options?: { fullRow?: boolean }) => (
     <DetailInfoForm.Field
       label="교육 형태"
+      validationKey={`scheduleCurriculum.educationForm[${detailIndex}]`}
       fullRow={options?.fullRow}
       edit={
         <CmsRadioGroup
@@ -680,6 +685,7 @@ export function ProgramRegistrationEducationScheduleCurriculumParagraph({
   const renderParticipationField = (detailIndex: number, options?: { fullRow?: boolean }) => (
     <DetailInfoForm.Field
       label="참여 방식"
+      validationKey={`scheduleCurriculum.participation[${detailIndex}]`}
       fullRow={options?.fullRow}
       edit={
         <CmsRadioGroup

@@ -37,6 +37,7 @@ import {
   useProgramRegistrationOverlayKv,
 } from '@/features/template/ui/form-set/registration-form/general/program-registration-overlay-sync'
 import { typeSettingsPerScheduleHint } from '@/features/template/ui/form-set/registration-form/shared/type-settings-copy'
+import { useIsGeneralRegistrationWizard } from '@/features/template/context/general-registration-wizard-context'
 import { useIsTemplateManagementScreen } from '@/features/template/ui/template-management/detail-view-mode-context'
 import './program-registration-paragraph.css'
 
@@ -240,9 +241,11 @@ export function ProgramRegistrationTypeSettingsParagraph({
     isTemplateManagementScreen && !sessionRoundTouched && sessionRoundType === 'single'
       ? ''
       : sessionRoundType
-  /** 교육 형태·참여 방식 overlay 기본값 — 템플릿 관리는 미선택('') */
-  const defaultEducationForm = isTemplateManagementScreen ? '' : 'online'
-  const defaultParticipation = isTemplateManagementScreen ? '' : 'individual'
+  /** 교육 형태·참여 방식 overlay 기본값 — 템플릿 관리·일반 등록 위저드는 미선택('') */
+  const isGeneralWizard = useIsGeneralRegistrationWizard()
+  const startsUnselected = isTemplateManagementScreen || isGeneralWizard
+  const defaultEducationForm = startsUnselected ? '' : 'online'
+  const defaultParticipation = startsUnselected ? '' : 'individual'
   const multiCommonSelectWidth = isTemplateManagementScreen
     ? TEMPLATE_MULTI_COMMON_SELECT_WIDTH
     : DEFAULT_MULTI_COMMON_SELECT_WIDTH
@@ -346,9 +349,12 @@ export function ProgramRegistrationTypeSettingsParagraph({
       return
     }
     if (multiCommonEducationForm.trim()) return
+    // 일반 등록 위저드: 단일 회차에서 고른 값만 옮기고, 고른 값이 없으면 미선택으로 둔다
+    if (isGeneralWizard && !singleEducationForm.trim()) return
     setMultiCommonEducationForm(singleEducationForm.trim() || 'online')
   }, [
     educationFormScheduleDetail,
+    isGeneralWizard,
     isTemplateManagementScreen,
     multiCommonEducationForm,
     sessionRoundType,
@@ -368,8 +374,10 @@ export function ProgramRegistrationTypeSettingsParagraph({
       return
     }
     if (multiCommonParticipation.trim()) return
+    if (isGeneralWizard && !singleParticipation.trim()) return
     setMultiCommonParticipation(singleParticipation.trim() || 'individual')
   }, [
+    isGeneralWizard,
     isTemplateManagementScreen,
     multiCommonParticipation,
     participantOrganization,
@@ -521,6 +529,7 @@ export function ProgramRegistrationTypeSettingsParagraph({
             <DetailInfoForm.Row type={showParticipationMethod ? 'double' : 'single'}>
               <DetailInfoForm.Field
                 label="교육 형태"
+                validationKey="typeSettings.singleEducationForm"
                 fullRow={!showParticipationMethod}
                 edit={
                   <CmsRadioGroup
@@ -542,6 +551,7 @@ export function ProgramRegistrationTypeSettingsParagraph({
               {showParticipationMethod ? (
                 <DetailInfoForm.Field
                   label="참여 방식"
+                  validationKey="typeSettings.singleParticipation"
                   edit={
                     <CmsRadioGroup
                       size="medium"

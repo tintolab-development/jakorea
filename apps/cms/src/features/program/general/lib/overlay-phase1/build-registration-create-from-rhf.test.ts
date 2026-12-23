@@ -125,10 +125,10 @@ describe('buildGeneralProgramCreateFromWizardRhf', () => {
     expect(result.program.generalCommonInfo?.curriculumSessions ?? []).toEqual([])
   })
 
-  it('신규 작성 기본값(온라인·개인)이 폼 값과 CREATE 저장 본문에 실린다', () => {
+  it('신규 작성은 교육 형태·참여 방식 미선택으로 시작하고, 고른 값이 CREATE 저장 본문에 실린다', () => {
     const fresh = createNewRegistrationWizardUiValues()
-    expect(fresh.singleEducationForm).toBe('online')
-    expect(fresh.singleParticipation).toBe('individual')
+    expect(fresh.singleEducationForm).toBe('')
+    expect(fresh.singleParticipation).toBe('')
     // 복원·hydrate 기본값은 그대로 — 저장값을 덮지 않는다
     expect(createDefaultRegistrationWizardUiValues().singleEducationForm).toBe('')
     expect(createDefaultRegistrationWizardUiValues().singleParticipation).toBe('')
@@ -138,8 +138,8 @@ describe('buildGeneralProgramCreateFromWizardRhf', () => {
       id: 'local-general-default',
       uiValues: {
         ...filled,
-        singleEducationForm: fresh.singleEducationForm,
-        singleParticipation: fresh.singleParticipation,
+        singleEducationForm: 'offline',
+        singleParticipation: 'team',
         extras: {
           ...filled.extras,
           participant: { ...filled.extras.participant, individual: true, organization: false },
@@ -148,13 +148,13 @@ describe('buildGeneralProgramCreateFromWizardRhf', () => {
       overlay: {},
     })
     expect(result.persistOverlay['generalRegistration.typeSettings.singleEducationForm']).toBe(
-      'online'
+      'offline'
     )
     expect(result.persistOverlay['generalRegistration.typeSettings.singleParticipation']).toBe(
-      'individual'
+      'team'
     )
-    expect(result.program.generalCommonInfo?.educationFormLabel).toBe('온라인')
-    expect(result.program.generalCommonInfo?.participationMethod).toBe('individual')
+    expect(result.program.generalCommonInfo?.educationFormLabel).toBe('오프라인')
+    expect(result.program.generalCommonInfo?.participationMethod).toBe('team')
   })
 
   it('최종 합격자 발표일은 overlay ISO이며 등록 시각 시드를 쓰지 않는다', () => {
