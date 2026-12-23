@@ -37,7 +37,15 @@ import {
   InstructorFeeGradeSelect,
 } from './instructor-fee-ja-edit'
 import { formatDateDot } from '@/shared/utils'
-import { CmsInput, CmsRadioGroup, CmsCheckbox } from '@/shared/ui'
+import {
+  CmsInput,
+  CmsRadioGroup,
+  CmsCheckbox,
+  SchoolSearch,
+  SCHOOL_SEARCH_NEIS_LEVELS,
+  type SchoolSearchSelection,
+  type SchoolSearchSelectMeta,
+} from '@/shared/ui'
 import { CmsDateTextInput } from '@/shared/ui/date-text-input'
 import { toApiGender } from '@/features/user/api/map-member-gender-birth'
 import { INSTRUCTOR_FORM_PLACEHOLDERS } from '@jakorea/domain/instructor/form-copy'
@@ -188,6 +196,23 @@ export function InstructorSection(ctx: BasicInfoSectionContext) {
   })
   const d = memberInfoDraft
   const canEdit = editing.canEditBasic && d != null && onMemberInfoDraftChange != null
+
+  /** 교사 겸 강사 소속 — 신규 등록과 같이 NEIS(초·중·고) 학교만 고른다 */
+  const handleSchoolSelect = (selection: SchoolSearchSelection, meta: SchoolSearchSelectMeta) => {
+    if (selection.source !== 'neis') return
+    const school = selection.item
+    onMemberInfoDraftChange?.({
+      affiliationInstitution: school.schulNm.trim(),
+      schoolProvider: 'NEIS',
+      schoolExternalCode: school.sdSchulCode.trim(),
+      schoolEducationOfficeCode: school.atptOfcdcScCode.trim(),
+      schoolLevel: school.schulKndScNm.trim(),
+      schoolAddress: school.orgRdnma.trim(),
+      schoolZipcode: school.orgRdnzc.trim(),
+      schoolRegionSido: meta.regionSido,
+      schoolRegionSigungu: meta.regionSigungu,
+    })
+  }
   const historyCount = scheduleChangeCount ?? user.scheduleChangeCancelCount ?? 0
 
   const nameWithBadge = (nameNode: ReactNode) => (
@@ -319,15 +344,16 @@ export function InstructorSection(ctx: BasicInfoSectionContext) {
             }
             edit={
               <span className="detail-info-form-inputs-wrapper-no-gap">
-                <CmsInput
+                <SchoolSearch
                   value={d?.affiliationInstitution ?? ''}
-                  onChange={e =>
-                    onMemberInfoDraftChange?.({ affiliationInstitution: e.target.value })
+                  onChange={nextSchoolName =>
+                    onMemberInfoDraftChange?.({ affiliationInstitution: nextSchoolName })
                   }
+                  onSelect={handleSchoolSelect}
+                  allowedSchoolLevels={SCHOOL_SEARCH_NEIS_LEVELS}
+                  placeholder={INSTRUCTOR_FORM_PLACEHOLDERS.schoolName}
                   inputSize="small"
                   width="100%"
-                  placeholder={INSTRUCTOR_FORM_PLACEHOLDERS.affiliationName}
-                  aria-label="소속"
                 />
                 <DetailInfoForm.InputsSeparator />
                 <SchoolTeacherEmploymentStatusDropdown

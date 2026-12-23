@@ -220,6 +220,20 @@ export function mapPatchUserBasicInfoToApiRequest(
     // JA 등급 직접 입력 금지 — 변경은 POST …/ja-evaluation 만
     const { defaultJaGrade: _omitDefaultJaGrade, ...profileWithoutJa } = profile
     body.profile = profileWithoutJa
+    const schoolSelection = patch.instructorCmsProfile.affiliation?.schoolSelection
+    if (schoolSelection) {
+      // 교사 겸 강사 학교 변경 — 등록과 같이 최상위 schoolSelection으로 보내고 학교명·PK는 서버가 함께 확정한다.
+      // 학교명만 profile로 보내면 서버가 예전 학교 PK를 유지한 채 이름만 바꾼다.
+      body.schoolSelection = schoolSelection
+      if (body.profile.affiliation) {
+        const {
+          schoolName: _schoolName,
+          organizationId: _organizationId,
+          ...affiliation
+        } = body.profile.affiliation
+        body.profile = { ...body.profile, affiliation }
+      }
+    }
   }
   const feeGrade =
     toInstructorFeeGradeApiValue(patch.instructorCmsProfile?.defaultFeeGrade) ??

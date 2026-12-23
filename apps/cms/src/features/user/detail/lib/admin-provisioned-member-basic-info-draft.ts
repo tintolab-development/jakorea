@@ -20,6 +20,7 @@ import {
 } from '@/features/user/api/member-basic-info-terms-patch'
 import { hasConsentWriteSnapshotForTermsType } from '@/features/user/api/attach-filled-documents'
 import { normalizeInstructorFeeGradeSelectValue } from '@/features/user/api/map-instructor-activity-display'
+import { buildInstructorSchoolSelectionFromForm } from '@/features/user/api/map-instructor-cms-profile'
 import { resolveInstructorMemberProfile } from '@/entities/user/lib/resolve-instructor-member-profile'
 
 /** `user.affiliation` 저장 시 기관·학년 구분에 사용 (목·API와 동일) */
@@ -683,6 +684,36 @@ export function draftToInstructorFeeAndJaGradePatch(
   }
 }
 
+/**
+ * 교사 겸 강사 — 수정 화면에서 학교를 새로 검색해 골랐을 때만 소속을 바꾼다.
+ * 예전 학교 PK를 남기면 이름과 PK가 서로 다른 학교를 가리키므로 함께 비운다.
+ */
+function resolveSchoolTeacherAffiliationFromDraft(
+  draft: AdminProvisionedMemberBasicInfoDraft,
+  current: InstructorCmsProfileProposal['affiliation'] | undefined
+): InstructorCmsProfileProposal['affiliation'] | undefined {
+  if (!draft.schoolExternalCode?.trim()) return undefined
+  const schoolSelection = buildInstructorSchoolSelectionFromForm({
+    memberType: 'school_teacher',
+    schoolName: draft.affiliationInstitution,
+    schoolProvider: draft.schoolProvider,
+    schoolExternalCode: draft.schoolExternalCode,
+    schoolEducationOfficeCode: draft.schoolEducationOfficeCode,
+    schoolLevel: draft.schoolLevel,
+    schoolRegionSido: draft.schoolRegionSido,
+    schoolRegionSigungu: draft.schoolRegionSigungu,
+    schoolZipcode: draft.schoolZipcode,
+    schoolAddress: draft.schoolAddress,
+  })
+  if (!schoolSelection) return undefined
+  const {
+    organizationId: _prevOrganizationId,
+    affiliatedSchoolUserId: _prevSchoolUserId,
+    ...rest
+  } = current ?? {}
+  return { ...rest, schoolName: schoolSelection.name, schoolSelection }
+}
+
 export function draftToAdminProvisionedInstructorBasicInfoPatch(
   draft: AdminProvisionedMemberBasicInfoDraft
 ): PatchUserBasicInfoInput {
@@ -708,6 +739,10 @@ export function draftToAdminProvisionedInstructorBasicInfoPatch(
     : undefined
   const isGeneralInstructorProfile =
     profileBase != null && profileBase.memberType !== 'SCHOOL_TEACHER'
+  const schoolTeacherAffiliation =
+    profileBase != null && !isGeneralInstructorProfile
+      ? resolveSchoolTeacherAffiliationFromDraft(draft, profileBase.affiliation)
+      : undefined
   return {
     ...base,
     // 소속 없음이면 flat affiliation도 비움
@@ -733,7 +768,9 @@ export function draftToAdminProvisionedInstructorBasicInfoPatch(
                         : [],
                   },
                 }
-              : {}),
+              : schoolTeacherAffiliation
+                ? { affiliation: schoolTeacherAffiliation }
+                : {}),
           },
         }
       : {}),
