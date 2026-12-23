@@ -45,7 +45,8 @@ function BoardMemberFormBody({
   onSubmit: (values: BoardMemberCreateInput) => void
 }) {
   const { showAlert } = useCmsAlert()
-  const [isPublic, setIsPublic] = useState(true)
+  /** 등록 시 기본 선택 없음 — 공개·비공개를 직접 골라야 한다 */
+  const [isPublic, setIsPublic] = useState<boolean | null>(null)
   const [roleGroup, setRoleGroup] = useState<BoardRoleGroup | undefined>(undefined)
   const [nameKo, setNameKo] = useState('')
   const [nameEn, setNameEn] = useState('')
@@ -53,6 +54,10 @@ function BoardMemberFormBody({
   const [affiliation, setAffiliation] = useState('')
 
   const handleSubmit = useCallback(() => {
+    if (isPublic === null) {
+      showAlert(REQUIRED_FIELDS_INCOMPLETE_ALERT)
+      return
+    }
     if (!roleGroup) {
       showAlert(REQUIRED_FIELDS_INCOMPLETE_ALERT)
       return
