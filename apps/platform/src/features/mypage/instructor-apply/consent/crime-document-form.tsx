@@ -37,7 +37,10 @@ import {
   resolveCrimeConsentSubmitErrorMessage,
   resolveCrimeConsentUploadErrorMessage,
 } from './crime-consent-error'
-import { CRIME_CONSENT_ORIGINAL_FORMATS_LABEL, toCrimeConsentFailureAlert } from './crime-consent-alert'
+import {
+  CRIME_CONSENT_ORIGINAL_FORMATS_LABEL,
+  toCrimeConsentFailureAlert,
+} from './crime-consent-alert'
 import { markInstructorApplyConsentAgreed } from './form-persist'
 import type { ConsentWriteSubmitContext } from './write-form'
 import {
@@ -106,9 +109,12 @@ export function CrimeConsentDocumentForm({
     return uploadSeqRef.current
   }, [])
 
-  useEffect(() => () => {
-    invalidateUpload()
-  }, [invalidateUpload])
+  useEffect(
+    () => () => {
+      invalidateUpload()
+    },
+    [invalidateUpload]
+  )
 
   const handleDownloadForm = useCallback(() => {
     void downloadCrimeConsentFormDocument().catch(error => {
@@ -126,7 +132,7 @@ export function CrimeConsentDocumentForm({
     task: (session: {
       signal: AbortSignal
       onStatusChange: (phase: MemberFileUploadStatus) => void
-    }) => Promise<number>,
+    }) => Promise<number>
   ) => {
     const seq = invalidateUpload()
     const controller = new AbortController()
@@ -160,8 +166,8 @@ export function CrimeConsentDocumentForm({
           toCrimeConsentFailureAlert(
             error instanceof MemberFileScanTimeoutError
               ? CRIME_CONSENT_MESSAGES.fileNotReady
-              : resolveCrimeConsentUploadErrorMessage(error),
-          ),
+              : resolveCrimeConsentUploadErrorMessage(error)
+          )
         )
       })
       .finally(() => {
@@ -184,7 +190,7 @@ export function CrimeConsentDocumentForm({
         signal,
         onStatusChange,
         classify: classifyCrimeConsentOriginalFile,
-      }),
+      })
     )
   }
 
@@ -196,7 +202,7 @@ export function CrimeConsentDocumentForm({
         signal,
         onStatusChange,
         classify: classifyCrimeConsentOriginalFile,
-      }),
+      })
     )
   }
 
@@ -211,8 +217,8 @@ export function CrimeConsentDocumentForm({
     if (upload.status === 'uploading') {
       setAlert(
         guidanceAlert(
-          upload.phase === 'SCANNING' ? CRIME_CONSENT_MESSAGES.scanning : UPLOADING_MESSAGE,
-        ),
+          upload.phase === 'SCANNING' ? CRIME_CONSENT_MESSAGES.scanning : UPLOADING_MESSAGE
+        )
       )
       return
     }
@@ -254,7 +260,7 @@ export function CrimeConsentDocumentForm({
           setUpload(
             error.reason === 'pending'
               ? { status: 'scanPending', fileName, fileObjectId }
-              : { status: 'idle' },
+              : { status: 'idle' }
           )
         }
         setAlert(toCrimeConsentFailureAlert(resolveCrimeConsentSubmitErrorMessage(error)))
@@ -282,7 +288,12 @@ export function CrimeConsentDocumentForm({
         <PFFormSection>
           <div className={styles.crimeDownloadRow}>
             <div className={styles.crimeDownloadCopy}>
-              <PFText as="h2" typo="form-section-title" color="black" className={styles.crimeStepTitle}>
+              <PFText
+                as="h2"
+                typo="form-section-title"
+                color="black"
+                className={styles.crimeStepTitle}
+              >
                 1. 동의서 양식 다운로드
               </PFText>
               <PFText as="p" typo="bd-md-rg" color="neutral-cool-500">
@@ -304,10 +315,15 @@ export function CrimeConsentDocumentForm({
         <PFFormSection
           title="2. 작성한 동의서 업로드"
           required
-          description="작성 및 서명이 완료된 동의서를 PDF로 업로드해 주세요."
+          description="작성 및 서명이 완료된 동의서를 업로드해 주세요."
         >
           <section className={styles.crimeAttachSection} aria-label="동의서 파일 첨부">
-            <PFText as="p" typo="label-md" color="neutral-warm-600" className={styles.crimeAttachLabel}>
+            <PFText
+              as="p"
+              typo="label-md"
+              color="neutral-warm-600"
+              className={styles.crimeAttachLabel}
+            >
               작성한 동의서를 첨부해 주세요.
             </PFText>
             <PFFormFileAttach
