@@ -223,12 +223,12 @@
 .notice-detail-page__attachments-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   color: var(--Netural-black, #3d3d3d);
   font-family: Pretendard, var(--font-family-primary, sans-serif);
   font-size: 16px;
   font-weight: 700;
-  line-height: 150%;
+  line-height: 140%;
 }
 
 .notice-detail-page__clip {
@@ -259,7 +259,7 @@
 .notice-detail-page__file {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   margin: 0;
   padding: 0;
   border: none;
