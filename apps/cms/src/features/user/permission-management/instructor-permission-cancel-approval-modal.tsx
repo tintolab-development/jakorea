@@ -55,6 +55,7 @@ export function InstructorPermissionCancelApprovalModal({
       className="instructor-permission-cancel-approval-modal"
       width={600}
       notifyTimingOptions="two"
+      notifyTimingInitiallyUnselected
       reasonLabel="취소 사유"
       reasonPlaceholder={INSTRUCTOR_PERMISSION_CANCEL_APPROVAL_REASON_PLACEHOLDER}
       reasonMaxLength={1000}

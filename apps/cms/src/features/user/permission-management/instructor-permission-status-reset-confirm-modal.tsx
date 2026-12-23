@@ -3,6 +3,11 @@ import { CmsButton } from '@/shared/ui/cms-button'
 import { CmsRadio } from '@/shared/ui/cms-radio'
 import { CmsInput } from '@/shared/ui/cms-input'
 import { ContentModal } from '@/shared/ui/content-modal'
+import { useCmsAlert } from '@/shared/ui/cms-alert-modal-provider'
+import {
+  REQUIRED_FIELDS_INCOMPLETE_ALERT_MESSAGE,
+  REQUIRED_FIELDS_INCOMPLETE_ALERT_TITLE,
+} from '@/shared/constants/messages'
 import type { UserDetailPermissionRole } from '@/pages/users/user-detail-fullpage-modal'
 import type { InstructorPermissionApproveNotifyTiming } from '@/features/user/permission-management/instructor-permission-approve-modal'
 import './instructor-permission-approve-modal.css'
@@ -29,17 +34,19 @@ export function InstructorPermissionStatusResetConfirmModal({
   fromStatus,
   zIndex,
 }: PermissionStatusResetConfirmModalProps) {
+  const { showAlert } = useCmsAlert()
   const permissionLabel = permissionRole === 'admin' ? '관리자' : '강사'
   const actionLabel = fromStatus === 'APPROVED' ? '승인 취소' : '반려 취소'
   const normalizedName = userDisplayName.trim() || '회원'
+  /** null = 미선택(기본). 고르지 않고 확인하면 필수 항목 안내를 띄운다 */
   const [notifyTiming, setNotifyTiming] =
-    useState<InstructorPermissionApproveNotifyTiming>('immediate')
+    useState<InstructorPermissionApproveNotifyTiming | null>(null)
   const [cancellationReason, setCancellationReason] = useState('')
   const [reasonError, setReasonError] = useState('')
 
   useEffect(() => {
     if (!open) return
-    setNotifyTiming('immediate')
+    setNotifyTiming(null)
     setCancellationReason('')
     setReasonError('')
   }, [open])
@@ -51,6 +58,13 @@ export function InstructorPermissionStatusResetConfirmModal({
       return
     }
     setReasonError('')
+    if (notifyTiming == null) {
+      showAlert({
+        title: REQUIRED_FIELDS_INCOMPLETE_ALERT_TITLE,
+        content: REQUIRED_FIELDS_INCOMPLETE_ALERT_MESSAGE,
+      })
+      return
+    }
     onConfirm({ cancellationReason: reason, notifyTiming })
   }
 

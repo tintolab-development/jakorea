@@ -61,8 +61,9 @@ export function InstructorPermissionApproveModal(
   const { showAlert } = useCmsAlert()
   const isAdmin = permissionKind === 'admin'
   const [feeGrade, setFeeGrade] = useState<string | undefined>(undefined)
+  /** null = 미선택(기본). 고르지 않고 승인하면 필수 항목 안내를 띄운다 */
   const [notifyTiming, setNotifyTiming] =
-    useState<InstructorPermissionApproveNotifyTiming>('immediate')
+    useState<InstructorPermissionApproveNotifyTiming | null>(null)
   const [manualNotifyAt, setManualNotifyAt] = useState<Dayjs | null>(null)
   const [dateTimePickerOpen, setDateTimePickerOpen] = useState(false)
   const manualRadioAnchorRef = useRef<HTMLSpanElement>(null)
@@ -71,7 +72,7 @@ export function InstructorPermissionApproveModal(
   useEffect(() => {
     if (!open) return
     setFeeGrade(undefined)
-    setNotifyTiming('immediate')
+    setNotifyTiming(null)
     setManualNotifyAt(null)
     setDateTimePickerOpen(false)
   }, [open, isAdmin])
@@ -101,7 +102,7 @@ export function InstructorPermissionApproveModal(
       })
       return
     }
-    if (notifyTiming === 'manual' && !manualNotifyAt) {
+    if (notifyTiming == null || (notifyTiming === 'manual' && !manualNotifyAt)) {
       showAlert({
         title: REQUIRED_FIELDS_INCOMPLETE_ALERT_TITLE,
         content: REQUIRED_FIELDS_INCOMPLETE_ALERT_MESSAGE,
