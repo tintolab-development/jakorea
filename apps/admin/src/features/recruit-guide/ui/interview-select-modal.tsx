@@ -12,11 +12,14 @@ import {
 } from '@/entities/impact-stories/model/types'
 import { useImpactStoriesPagedList } from '@/features/impact-stories/api/hooks'
 import type { InterviewSaveItem } from '@/entities/recruit-guide/model/types'
-import { FILTER_CONTROL_MAX_WIDTH_PX } from '@/shared/constants/filter-field-width'
 import { CmsButton, CmsInput, CmsSelect, ContentModal } from '@/shared/ui'
+import { CMS_TABLE_EMPTY_COPY } from '@/shared/ui/cms-table-empty-copy'
 
 import './interview-select-modal.css'
 import { FieldSearchIcon } from '@jakorea/admin-ui/field'
+
+/** Figma — 게시년도 셀렉트·표 게시년도 열 공통 폭 */
+const YEAR_FIELD_WIDTH_PX = 140
 
 const CURRENT_YEAR = new Date().getFullYear()
 const YEAR_OPTIONS = Array.from({ length: 16 }, (_, i) => {
@@ -110,9 +113,9 @@ export function InterviewSelectModal({ open, confirmLoading, onCancel, onSelect 
   const columns = useMemo<ColumnsType<ImpactStory>>(
     () => [
       {
-        title: '진행년도',
+        title: '게시년도',
         key: 'year',
-        width: 160,
+        width: YEAR_FIELD_WIDTH_PX,
         align: 'center',
         className: 'recruit-guide-interview-modal__year',
         render: (_value, record) => {
@@ -146,8 +149,8 @@ export function InterviewSelectModal({ open, confirmLoading, onCancel, onSelect 
     >
       <div className="recruit-guide-interview-modal__search">
         <CmsSelect
-          inputSize="large"
-          width={FILTER_CONTROL_MAX_WIDTH_PX}
+          inputSize="medium"
+          width={YEAR_FIELD_WIDTH_PX}
           placeholder="게시년도"
           withAllOption
           value={pendingYear || undefined}
@@ -156,7 +159,7 @@ export function InterviewSelectModal({ open, confirmLoading, onCancel, onSelect 
         />
         <CmsInput
           className="recruit-guide-interview-modal__title-input"
-          inputSize="large"
+          inputSize="medium"
           width="100%"
           placeholder="고정 노출할 게시글 제목을 입력해 주세요"
           icon={<FieldSearchIcon />}
@@ -171,8 +174,8 @@ export function InterviewSelectModal({ open, confirmLoading, onCancel, onSelect 
 
       {showEmpty ? (
         <div className="recruit-guide-interview-modal__empty" role="status">
-          <p>검색 결과가 없습니다.</p>
-          <p>검색 조건 및 검색어를 확인한 후 다시 시도해 주세요.</p>
+          <p>{CMS_TABLE_EMPTY_COPY['no-search'].title}</p>
+          <p>{CMS_TABLE_EMPTY_COPY['no-search'].description}</p>
         </div>
       ) : (
         <>

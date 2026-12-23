@@ -9,6 +9,7 @@ import type { ColumnsType } from 'antd/es/table'
 import type { ImpactStory, ImpactStoryListFilter } from '@/entities/impact-stories/model/types'
 import { useImpactStoriesPagedList } from '@/features/impact-stories/api/hooks'
 import { CmsButton, CmsInput, CmsSelect, ContentModal } from '@/shared/ui'
+import { CMS_TABLE_EMPTY_COPY } from '@/shared/ui/cms-table-empty-copy'
 
 import './interview-post-picker-modal.css'
 import { FieldSearchIcon } from '@jakorea/admin-ui/field'
@@ -154,8 +155,8 @@ export function InterviewPostPickerModal({ open, onCancel, onSelect }: Props) {
 
       {!hasSearched ? null : showEmpty ? (
         <div className="talent-intro-post-picker__empty" role="status">
-          <p>검색 결과가 없습니다.</p>
-          <p>검색 조건 및 검색어를 확인한 후 다시 시도해 주세요.</p>
+          <p>{CMS_TABLE_EMPTY_COPY['no-search'].title}</p>
+          <p>{CMS_TABLE_EMPTY_COPY['no-search'].description}</p>
         </div>
       ) : (
         <>
