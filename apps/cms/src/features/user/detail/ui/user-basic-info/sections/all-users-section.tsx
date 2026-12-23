@@ -223,7 +223,7 @@ export function AllUsersSection(ctx: BasicInfoSectionContext) {
         />
         <EditableField
           label="소속"
-          required
+          required={isEnrolled}
           readOnlyDisplay={editing.isReadOnlyDisplay}
           view={affiliationView(user)}
           edit={
