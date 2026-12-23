@@ -3,7 +3,7 @@
  * 회원 유형(`listKind`)별 컬럼 구성 — `member-list-kinds`와 동기화
  */
 
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useMemo, useState } from 'react'
 import { useContainerFitTableScrollX } from '@/shared/lib/resolve-table-min-scroll-x'
 import type { ColumnsType } from 'antd/es/table'
 import '@/features/program/general/ui/program-list.css'
@@ -51,17 +51,8 @@ const MEMBER_LIST_FIXED_COLUMN_WIDTH = {
   adminProgramCount: 200,
 } as const
 
-/** 전체·학교·강사·관리자 회원 목록 시안 — 선택 열 60 (cms-data-table 룰: 화면별 `--table-selection-column-width`) */
-const COMPACT_SELECTION_COLUMN_WIDTH = 60
-
 /** 학교(교사) 목록 시안 — 기관명·소재지·수강 횟수·교사 수·등록일 5열 모두 279 */
 const INSTITUTION_LIST_COLUMN_WIDTH = 279
-
-function resolveListSelectionColumnWidth(kind: MemberListKind): number {
-  return kind === 'instructors' || kind === 'admins' || kind === 'all' || kind === 'institutions'
-    ? COMPACT_SELECTION_COLUMN_WIDTH
-    : TABLE_COLUMN_WIDTHS.checkbox
-}
 
 interface UserListProps {
   data: Row[]
@@ -455,27 +446,16 @@ export function UserList({
     ]
   )
 
-  const selectionColumnWidth = resolveListSelectionColumnWidth(listKind)
   const { tableWrapRef, tableScrollX } = useContainerFitTableScrollX(
     columns as ColumnsType<unknown>,
     {
       includeSelection: onSelectionChange != null,
-      selectionWidth: selectionColumnWidth,
+      selectionWidth: TABLE_COLUMN_WIDTHS.checkbox,
     }
   )
 
   return (
-    <div
-      ref={tableWrapRef}
-      className="cms-data-table-fit-scroll-wrap"
-      style={
-        selectionColumnWidth !== TABLE_COLUMN_WIDTHS.checkbox
-          ? ({
-              '--table-selection-column-width': `${selectionColumnWidth}px`,
-            } as CSSProperties)
-          : undefined
-      }
-    >
+    <div ref={tableWrapRef} className="cms-data-table-fit-scroll-wrap">
       <CmsDataTable
         className="cms-data-table cms-data-table--fit-scroll user-list-table"
         columns={columns}
@@ -499,7 +479,7 @@ export function UserList({
         rowSelection={
           onSelectionChange
             ? {
-                columnWidth: selectionColumnWidth,
+                columnWidth: TABLE_COLUMN_WIDTHS.checkbox,
                 selectedRowKeys,
                 preserveSelectedRowKeys: true,
                 onChange: (keys, rows) => onSelectionChange(keys, rows),

@@ -51,8 +51,8 @@
 }
 
 .cms-data-table col.ant-table-selection-col {
-  width: var(--table-selection-column-width, 80px) !important;
-  min-width: var(--table-selection-column-width, 80px) !important;
+  width: var(--table-selection-column-width, 60px) !important;
+  min-width: var(--table-selection-column-width, 60px) !important;
 }
 
 /*
@@ -77,7 +77,7 @@
   background: var(--BG-header) !important;
 }
 
-/* rowSelection.columnWidth·colgroup 과 동일 폭 유지 — 총폭 80px·좌 8px 패딩 포함 */
+/* rowSelection.columnWidth·colgroup 과 동일 폭 유지 — 총폭 60px·좌 8px 패딩 포함 */
 .cms-data-table .ant-table-thead > tr > th.ant-table-cell.ant-table-selection-column,
 .cms-data-table .ant-table-tbody > tr > td.ant-table-cell.ant-table-selection-column,
 /* 비호버도 공통 본문 td(아래 `tr:not(placeholder):not(measure-row) > td`)보다 구체적으로 —
@@ -90,9 +90,9 @@
   .ant-table-tbody
   > tr:not(.ant-table-placeholder):not(.ant-table-measure-row)
   > td.ant-table-cell.ant-table-selection-column.ant-table-cell-row-hover {
-  width: var(--table-selection-column-width, 80px) !important;
-  min-width: var(--table-selection-column-width, 80px) !important;
-  max-width: var(--table-selection-column-width, 80px) !important;
+  width: var(--table-selection-column-width, 60px) !important;
+  min-width: var(--table-selection-column-width, 60px) !important;
+  max-width: var(--table-selection-column-width, 60px) !important;
   box-sizing: border-box !important;
   padding: 8px 4px 8px 8px !important;
   min-height: 52px !important;
@@ -360,9 +360,9 @@
   transition: none !important;
 }
 
-/* 선택 열 — `--table-selection-column-width`(80px), 일반 td min-width 80과 동일 */
+/* 선택 열 — `--table-selection-column-width`(60px), 일반 td min-width 80을 덮는다 */
 .cms-data-table .ant-table-tbody > tr > td.ant-table-selection-column {
-  min-width: var(--table-selection-column-width, 80px) !important;
+  min-width: var(--table-selection-column-width, 60px) !important;
 }
 
 /*
@@ -438,8 +438,8 @@
  * 선택·No. 열 폭을 덮어쓸 때 상위 스코프로 재확정
  */
 .detail-fullpage-modal .cms-data-table col.ant-table-selection-col {
-  width: var(--table-selection-column-width, 80px) !important;
-  min-width: var(--table-selection-column-width, 80px) !important;
+  width: var(--table-selection-column-width, 60px) !important;
+  min-width: var(--table-selection-column-width, 60px) !important;
 }
 
 .detail-fullpage-modal
@@ -461,9 +461,9 @@
   .ant-table-tbody
   > tr
   > td.ant-table-cell.ant-table-selection-column {
-  width: var(--table-selection-column-width, 80px) !important;
-  min-width: var(--table-selection-column-width, 80px) !important;
-  max-width: var(--table-selection-column-width, 80px) !important;
+  width: var(--table-selection-column-width, 60px) !important;
+  min-width: var(--table-selection-column-width, 60px) !important;
+  max-width: var(--table-selection-column-width, 60px) !important;
   box-sizing: border-box !important;
   padding: 8px 4px 8px 8px !important;
   vertical-align: middle !important;
@@ -514,8 +514,8 @@
 }
 
 .detail-fullpage-modal .ant-table-wrapper.cms-data-table col.ant-table-selection-col {
-  width: var(--table-selection-column-width, 80px) !important;
-  min-width: var(--table-selection-column-width, 80px) !important;
+  width: var(--table-selection-column-width, 60px) !important;
+  min-width: var(--table-selection-column-width, 60px) !important;
 }
 
 .detail-fullpage-modal
@@ -537,9 +537,9 @@
   .ant-table-tbody
   > tr
   > td.ant-table-cell.ant-table-selection-column {
-  width: var(--table-selection-column-width, 80px) !important;
-  min-width: var(--table-selection-column-width, 80px) !important;
-  max-width: var(--table-selection-column-width, 80px) !important;
+  width: var(--table-selection-column-width, 60px) !important;
+  min-width: var(--table-selection-column-width, 60px) !important;
+  max-width: var(--table-selection-column-width, 60px) !important;
   box-sizing: border-box !important;
   padding: 8px 4px 8px 8px !important;
   vertical-align: middle !important;
@@ -637,8 +637,8 @@
   .filter-table-layout__table
   .ant-table-wrapper.cms-data-table
   col.ant-table-selection-col {
-  width: var(--table-selection-column-width, 80px) !important;
-  min-width: var(--table-selection-column-width, 80px) !important;
+  width: var(--table-selection-column-width, 60px) !important;
+  min-width: var(--table-selection-column-width, 60px) !important;
 }
 
 .filter-table-layout
@@ -674,9 +674,9 @@
   .ant-table-tbody
   > tr
   > td.ant-table-cell.ant-table-selection-column {
-  width: var(--table-selection-column-width, 80px) !important;
-  min-width: var(--table-selection-column-width, 80px) !important;
-  max-width: var(--table-selection-column-width, 80px) !important;
+  width: var(--table-selection-column-width, 60px) !important;
+  min-width: var(--table-selection-column-width, 60px) !important;
+  max-width: var(--table-selection-column-width, 60px) !important;
   box-sizing: border-box !important;
   padding: 8px 4px 8px 8px !important;
   vertical-align: middle !important;

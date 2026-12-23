@@ -3,7 +3,7 @@
  * 컬럼 `width`, `scroll.x`, 그리고 표에 넣는 CSS 변수만 이 배열을 쓴다.
  */
 export const STUDENT_LIST_TABLE_COL_MIN_WIDTHS = [
-  48, 64, 120, 140, 160, 140, 255, 255, 200, 110,
+  60, 64, 120, 140, 160, 140, 255, 255, 200, 110,
 ] as const
 
 export const STUDENT_LIST_TABLE_SCROLL_X = STUDENT_LIST_TABLE_COL_MIN_WIDTHS.reduce(

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { ColumnsType, ColumnType } from 'antd/es/table'
 
-const DEFAULT_SELECTION_COLUMN_WIDTH = 68
+const DEFAULT_SELECTION_COLUMN_WIDTH = 60
 const FLEX_COLUMN_FALLBACK_WIDTH = 120
 
 function columnWidthPx(column: ColumnType<unknown>): number {

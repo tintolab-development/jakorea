@@ -17,8 +17,8 @@ const COL = {
   /** 「M월 D일」 헤더 */
   schedule: 112,
   teacher: 120,
-  /** `cms-data-table` 선택 열 `--table-selection-column-width`(80px)와 동일 */
-  selection: 80,
+  /** `cms-data-table` 선택 열 `--table-selection-column-width`(60px)와 동일 */
+  selection: 60,
 } as const
 
 const GRADE_CELL_CLASS = 'ujat-institution-application-list__cell-grade'

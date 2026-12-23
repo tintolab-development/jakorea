@@ -8,6 +8,7 @@ import {
   AdminSortableTableRow,
   useAdminTableDndReorder,
 } from '@/shared/ui'
+import { TABLE_COLUMN_WIDTHS } from '@/shared/constants/table'
 import { CmsDataTable } from '@/shared/ui/cms-data-table'
 import type { ColumnsType } from 'antd/es/table'
 import type { BoardMember } from '@/entities/board-members/model/types'
@@ -21,7 +22,7 @@ export function BoardMembersSortableTable({
   columns,
   loading,
   rowSelection,
-  selectionColumnWidth = 56,
+  selectionColumnWidth = TABLE_COLUMN_WIDTHS.checkbox,
   scrollX,
   onRowsReorder,
 }: {

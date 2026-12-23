@@ -93,9 +93,6 @@ interface ProgramManagersTabProps {
   variant?: 'default' | 'general' | 'ujat'
 }
 
-/** 일반 프로그램 담당자 목록 선택 열 — 시안 60px */
-const GENERAL_SELECTION_COLUMN_WIDTH = 60
-
 export function ProgramManagersTab({
   programId,
   maskSensitive: _maskSensitive = false,
@@ -498,20 +495,12 @@ export function ProgramManagersTab({
         }
       >
         <CmsDataTable<ProgramManagerRow>
-          className={[
-            'cms-data-table',
-            'program-managers-tab__managers-table',
-            isGeneralVariant && 'program-managers-tab__managers-table--general',
-          ]
-            .filter(Boolean)
-            .join(' ')}
+          className="cms-data-table program-managers-tab__managers-table"
           rowKey="id"
           pagination={false}
           loading={loading}
           rowSelection={{
-            columnWidth: isGeneralVariant
-              ? GENERAL_SELECTION_COLUMN_WIDTH
-              : TABLE_COLUMN_WIDTHS.checkbox,
+            columnWidth: TABLE_COLUMN_WIDTHS.checkbox,
             selectedRowKeys,
             onChange: keys => setSelectedRowKeys(keys as string[]),
             getCheckboxProps: record => ({

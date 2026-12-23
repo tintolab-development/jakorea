@@ -34,8 +34,6 @@ import { useTablePage } from '@/shared/components/table-system/model/use-table-p
 import { getProgramTablePageConfig, type ProgramTableContext } from './program-table.config'
 import { keyboardActivatableRowProps } from '@/shared/lib/keyboard-activatable-row'
 
-const TRAINED_TEACHERS_SELECTION_COL_WIDTH = 60
-
 export type ProgramListTableVariant = 'general' | 'overview'
 
 export type { ProgramListProgramMode } from '../model/program-list-program-mode'
@@ -346,9 +344,7 @@ export function ProgramList({
               rowSelection={
                 overviewRowSelectionActive
                   ? {
-                      columnWidth: isTrainedTeachersOverview
-                        ? TRAINED_TEACHERS_SELECTION_COL_WIDTH
-                        : TABLE_COLUMN_WIDTHS.checkbox,
+                      columnWidth: TABLE_COLUMN_WIDTHS.checkbox,
                       selectedRowKeys: effectiveSelectedRowKeys,
                       onChange: handleSelectionChange,
                       getCheckboxProps: (record: Program) => ({

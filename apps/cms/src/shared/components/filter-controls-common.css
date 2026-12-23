@@ -44,9 +44,10 @@
   --filter-area-label-font-weight: 500;
   --filter-area-label-line-height: 140%;
   --filter-area-label-padding-bottom: 2px;
-  /** 선택·No.·사용 여부 등 고정 폭 열 SSOT (CmsDataTable · `TABLE_COLUMN_WIDTHS`) */
+  /** No.·사용 여부 등 고정 폭 열 SSOT (CmsDataTable · `TABLE_COLUMN_WIDTHS`) */
   --table-fixed-column-width: 80px;
-  --table-selection-column-width: var(--table-fixed-column-width);
+  /** 체크박스(선택) 열 — 전체 표 공통 60px */
+  --table-selection-column-width: 60px;
   --table-no-column-width: var(--table-fixed-column-width);
   --table-usage-column-width: var(--table-fixed-column-width);
   /** Ant Table 내 체크박스 박스 크기 (ant-table-selection-checkbox.css) */

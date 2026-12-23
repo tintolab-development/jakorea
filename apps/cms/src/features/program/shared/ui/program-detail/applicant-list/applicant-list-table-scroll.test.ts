@@ -14,7 +14,7 @@ describe('resolveApplicantListTableMinScrollX', () => {
         { title: '학생', width: 110 },
         { title: '교사', width: 120 },
       ])
-    ).toBe(68 + 80 + 180 + 200 + 160 + 110 + 120 + 110 + 120)
+    ).toBe(60 + 80 + 180 + 200 + 160 + 110 + 120 + 110 + 120)
   })
 
   it('parses px strings and falls back for missing width', () => {
@@ -24,7 +24,7 @@ describe('resolveApplicantListTableMinScrollX', () => {
         { title: '승인', width: '180px' },
         { title: '학년' },
       ])
-    ).toBe(68 + 80 + 180 + 120)
+    ).toBe(60 + 80 + 180 + 120)
   })
 
   it('can omit selection column', () => {

@@ -135,9 +135,9 @@
   .ant-table-tbody
   > tr
   > td.ant-table-cell.ant-table-selection-column {
-  width: var(--table-selection-column-width, 80px) !important;
-  min-width: var(--table-selection-column-width, 80px) !important;
-  max-width: var(--table-selection-column-width, 80px) !important;
+  width: var(--table-selection-column-width, 60px) !important;
+  min-width: var(--table-selection-column-width, 60px) !important;
+  max-width: var(--table-selection-column-width, 60px) !important;
   padding: 12px 4px 12px 8px !important;
 }
 

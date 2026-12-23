@@ -38,7 +38,7 @@ alwaysApply: false
 
 | 열 | 값 |
 |----|----|
-| 선택 열 폭 | 공유 기본 **80px** (`ADMIN_DATA_TABLE_SELECTION_COLUMN_WIDTH`) — 실제 CMS 목록 시안(Layout / 목록·테이블)과 동일. 가이드 컴포넌트 시트는 60(Medium)/48(Small): 화면 시안이 60이면 `--table-selection-column-width: 60px` (Admin 일부 페이지 적용 중) |
+| 선택(체크박스) 열 폭 | CMS·Admin 전체 표 공통 **60px** (`ADMIN_DATA_TABLE_SELECTION_COLUMN_WIDTH` · `TABLE_COLUMN_WIDTHS.checkbox` · `--table-selection-column-width` 기본값). 화면마다 다시 지정하지 않는다. 예외: 시안이 Small(행 44px) 표인 수신자 선택 팝업만 48px |
 | No. 열 폭 | **80px** (`--table-no-column-width`) |
 
 > 구 문서의 54px · 12×20 · 16px · 10×16 · 선택 열 68px 표기는 **폐기**(공유 CSS·가이드 모두 52 / 8×12 / 14px).
@@ -72,4 +72,4 @@ alwaysApply: false
 | Admin | [table-implementation](../../../apps/admin/.cursor/rules/tables/table-implementation.mdc) |
 | CMS | [table-implementation](../../../apps/cms/.cursor/rules/tables/table-implementation.md) · [table-management](../../../apps/cms/.cursor/rules/tables/table-management.md) |
 
-**Last updated:** 2026-11-15
+**Last updated:** 2026-12-23

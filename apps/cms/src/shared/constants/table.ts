@@ -33,7 +33,8 @@ export const TABLE_COLUMN_WIDTHS = {
   status: 110,
   date: 120,
   action: 72,
-  checkbox: 80,
+  /** 행 선택 체크박스 열 — 전체 표 공통 60px */
+  checkbox: 60,
   /** No. 열 — 고정 80px · flex-shrink 0 */
   index: 80,
   /** 사용 여부 열 — 고정 80px */

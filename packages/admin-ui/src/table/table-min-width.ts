@@ -1,7 +1,7 @@
 import type { ColumnsType, ColumnType } from 'antd/es/table'
 
 /** `admin-data-table.css` 선택 열 폭(`--table-selection-column-width`)과 동일 */
-export const ADMIN_DATA_TABLE_SELECTION_COLUMN_WIDTH = 80
+export const ADMIN_DATA_TABLE_SELECTION_COLUMN_WIDTH = 60
 /** width·minWidth 둘 다 없는 열의 최소 폭 가정치 */
 export const ADMIN_DATA_TABLE_FLEX_COLUMN_FALLBACK_WIDTH = 120
 /**
