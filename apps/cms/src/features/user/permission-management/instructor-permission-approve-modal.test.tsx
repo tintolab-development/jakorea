@@ -7,7 +7,11 @@ import {
   type PermissionApproveModalKind,
 } from './instructor-permission-approve-modal'
 import { InstructorPermissionCancelApprovalModal } from './instructor-permission-cancel-approval-modal'
+import { InstructorPermissionRejectModal } from './instructor-permission-reject-modal'
+import { PermissionNotificationResendModal } from './permission-notification-resend-modal'
+import { InstructorPermissionRevokeModal } from '@/features/user/detail/ui/modal/instructor-permission-revoke-modal'
 import { InstructorPermissionStatusResetConfirmModal } from './instructor-permission-status-reset-confirm-modal'
+import { INSTRUCTOR_PERMISSION_REVOKE_CONFIRM_LABEL } from '@/features/user/detail/lib/instructor-permission-revoke-copy'
 import { INSTRUCTOR_FEE_GRADE_OPTIONS } from '@/features/program/shared/model/program-wage-info'
 import { ADMIN_PERMISSION_SELECT_OPTIONS } from '@/features/user/shared/lib/admin-permission-display'
 
@@ -40,7 +44,10 @@ beforeAll(() => {
 })
 
 beforeEach(() => showAlert.mockClear())
-afterEach(() => cleanup())
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
 const radio = (name: string) => screen.getByRole('radio', { name }) as HTMLInputElement
 const isUnselected = () => !radio('즉시').checked && !radio('직접 설정').checked
@@ -138,5 +145,105 @@ describe('권한 승인 취소 팝업 — 알림 발송 기본 미선택', () =>
       cancellationReason: '취소 사유',
       notifyTiming: 'immediate',
     })
+  })
+
+  it.each([
+    ['관리자 승인 취소', 'admin', 'APPROVED', '승인 취소'],
+    ['관리자 반려 취소', 'admin', 'REJECTED', '반려 취소'],
+    ['강사 반려 취소', 'instructor', 'REJECTED', '반려 취소'],
+  ] as const)(
+    '%s — 「직접 설정」을 고르면 예약 시각을 함께 넘긴다',
+    (_name, permissionRole, fromStatus, confirmLabel) => {
+      // 직접 설정 처음 시각은 1~2분 뒤라, 렌더가 느리면 「최소 1분 뒤」 기준을 넘긴다 — 시각을 고정한다
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T01:00:05.000Z') })
+      render(
+        <InstructorPermissionStatusResetConfirmModal
+          open
+          userDisplayName="김제이"
+          permissionRole={permissionRole}
+          fromStatus={fromStatus}
+          onCancel={() => {}}
+          onConfirm={onConfirm}
+        />
+      )
+      typeReason()
+      fireEvent.click(radio('직접 설정'))
+      fireEvent.click(screen.getByRole('button', { name: confirmLabel }))
+      const payload = onConfirm.mock.calls[0]?.[0]
+      expect(payload.notifyTiming).toBe('manual')
+      expect(payload.scheduledAt).toBe('2026-12-23T01:02:00.000Z')
+    }
+  )
+})
+
+describe('권한 반려·해제·재발송 팝업 — 알림 발송 기본 미선택', () => {
+  const onConfirm = vi.fn()
+  beforeEach(() => onConfirm.mockClear())
+
+  it.each([
+    [
+      '강사 권한 반려',
+      '반려',
+      <InstructorPermissionRejectModal
+        open
+        variant="single"
+        userDisplayName="김제이"
+        onCancel={() => {}}
+        onConfirm={onConfirm}
+      />,
+    ],
+    [
+      '관리자 권한 일괄 반려',
+      '반려',
+      <InstructorPermissionRejectModal
+        open
+        variant="bulk"
+        permissionKind="admin"
+        userDisplayName="김제이"
+        memberCount={2}
+        onCancel={() => {}}
+        onConfirm={onConfirm}
+      />,
+    ],
+    [
+      '강사 권한 해제',
+      INSTRUCTOR_PERMISSION_REVOKE_CONFIRM_LABEL,
+      <InstructorPermissionRevokeModal
+        open
+        instructorName="김제이"
+        onCancel={() => {}}
+        onConfirm={onConfirm}
+      />,
+    ],
+  ])('%s — 고르지 않고 확인하면 필수 항목 안내', (_name, label, modal) => {
+    render(modal)
+    expect(isUnselected()).toBe(true)
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '사유 입력' } })
+    fireEvent.click(screen.getByRole('button', { name: label }))
+    expect(showAlert).toHaveBeenCalledTimes(1)
+    expect(onConfirm).not.toHaveBeenCalled()
+
+    fireEvent.click(radio('즉시'))
+    fireEvent.click(screen.getByRole('button', { name: label }))
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ notifyTiming: 'immediate' }))
+  })
+
+  it('알림 재발송 — 고르기 전에는 [재발송] 비활성', () => {
+    render(
+      <PermissionNotificationResendModal
+        open
+        permissionRole="instructor"
+        userDisplayName="김제이"
+        approvalStatus="approved"
+        onCancel={() => {}}
+        onConfirm={onConfirm}
+      />
+    )
+    const button = screen.getByRole('button', { name: '재발송' }) as HTMLButtonElement
+    expect(isUnselected()).toBe(true)
+    expect(button.disabled).toBe(true)
+    fireEvent.click(radio('즉시'))
+    fireEvent.click(button)
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ notifyTiming: 'immediate' }))
   })
 })

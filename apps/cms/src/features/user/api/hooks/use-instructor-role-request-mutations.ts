@@ -140,9 +140,10 @@ export function useInstructorRoleRequestMutations() {
   })
 
   const resetPendingMutation = useMutation({
-    mutationFn: async (input: { requestId: number; reason: string }) => {
+    mutationFn: async (input: { requestId: number; reason: string; scheduledAt?: string }) => {
       await resetInstructorRoleRequestPendingRemote(input.requestId, {
         reason: input.reason.trim() || 'CMS 강사 권한 재검토',
+        ...(input.scheduledAt ? { scheduledAt: input.scheduledAt } : {}),
       })
     },
     onSuccess: async (_data, variables) => {

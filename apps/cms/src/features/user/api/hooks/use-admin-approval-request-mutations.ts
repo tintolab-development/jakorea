@@ -117,9 +117,10 @@ export function useAdminApprovalRequestMutations() {
 
   /** REJECTED 건 「반려 취소」 — reset-pending */
   const resetPendingMutation = useMutation({
-    mutationFn: async (input: { adminAccountId: number; reason: string }) => {
+    mutationFn: async (input: { adminAccountId: number; reason: string; scheduledAt?: string }) => {
       await resetAdminApprovalRequestPendingRemote(input.adminAccountId, {
         reason: input.reason.trim() || 'CMS 관리자 권한 재검토',
+        ...(input.scheduledAt ? { scheduledAt: input.scheduledAt } : {}),
       })
     },
     onSuccess: async (_data, variables) => {
@@ -130,9 +131,10 @@ export function useAdminApprovalRequestMutations() {
 
   /** APPROVED 건 「승인 취소」 — cancel-approval */
   const cancelApprovalMutation = useMutation({
-    mutationFn: async (input: { adminAccountId: number; reason: string }) => {
+    mutationFn: async (input: { adminAccountId: number; reason: string; scheduledAt?: string }) => {
       await cancelAdminApprovalRemote(input.adminAccountId, {
         reason: input.reason.trim() || 'CMS 관리자 권한 승인 취소',
+        ...(input.scheduledAt ? { scheduledAt: input.scheduledAt } : {}),
       })
     },
     onSuccess: async (_data, variables) => {

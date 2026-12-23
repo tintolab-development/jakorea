@@ -29,7 +29,10 @@ import {
   type InstructorPermissionRejectPayload,
 } from '@/features/user/permission-management/instructor-permission-reject-modal'
 import { InstructorPermissionApprovedCompleteModal } from '@/features/user/permission-management/instructor-permission-approved-complete-modal'
-import { InstructorPermissionStatusResetConfirmModal } from '@/features/user/permission-management/instructor-permission-status-reset-confirm-modal'
+import {
+  InstructorPermissionStatusResetConfirmModal,
+  type InstructorPermissionStatusResetPayload,
+} from '@/features/user/permission-management/instructor-permission-status-reset-confirm-modal'
 import {
   InstructorPermissionCancelApprovalModal,
   type InstructorPermissionCancelApprovalPayload,
@@ -945,9 +948,10 @@ export function PermissionRequestListPage() {
   )
 
   const handleConfirmPermissionResetToPending = useCallback(
-    async (payload: { cancellationReason: string; notifyTiming: 'immediate' | 'manual' }) => {
+    async (payload: InstructorPermissionStatusResetPayload) => {
       if (!permissionStatusResetConfirm) return
       const { userId, permissionRole, fromStatus } = permissionStatusResetConfirm
+      const { scheduledAt } = payload
       if (permissionRole === 'instructor' && fromStatus === 'APPROVED') {
         return
       }
@@ -970,7 +974,7 @@ export function PermissionRequestListPage() {
           return
         }
         try {
-          await resetPendingMutation.mutateAsync({ requestId, reason })
+          await resetPendingMutation.mutateAsync({ requestId, reason, scheduledAt })
         } catch (error) {
           handleError(error, { defaultMessage: getResetPendingError(error) })
           return
@@ -990,9 +994,9 @@ export function PermissionRequestListPage() {
         }
         try {
           if (fromStatus === 'APPROVED') {
-            await adminCancelApprovalMutation.mutateAsync({ adminAccountId, reason })
+            await adminCancelApprovalMutation.mutateAsync({ adminAccountId, reason, scheduledAt })
           } else {
-            await adminResetPendingMutation.mutateAsync({ adminAccountId, reason })
+            await adminResetPendingMutation.mutateAsync({ adminAccountId, reason, scheduledAt })
           }
         } catch (error) {
           handleError(error, {
