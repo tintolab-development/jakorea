@@ -111,12 +111,6 @@
   gap: 12px;
 }
 
-.notification-dropdown-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
 .notification-dropdown-item {
   box-sizing: border-box;
   width: 100%;

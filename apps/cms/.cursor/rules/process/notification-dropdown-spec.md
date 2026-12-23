@@ -39,6 +39,9 @@ Map types: e.g. `matching`, `settlement`, `schedule`/`update`, `system` — exte
 
 Rounded **6px**, background `#FAFAFA`. Stack: category tag (bracketed, mint), title, optional subtitle, date `YYYY.MM.DD`.
 
+- One list, newest first. Do **not** group by read state and do not show a “읽음” section label (CMS·Admin).  
+- Read items stay in place and are only dimmed (opacity 50%); the read/unread badge on each card stays.
+
 ## Behavior
 
 - Click outside / blur closes.  
@@ -58,4 +61,4 @@ Rounded **6px**, background `#FAFAFA`. Stack: category tag (bracketed, mint), ti
 - [ ] Six categories + filtering  
 - [ ] Dismiss on outside click  
 
-**Last updated:** 2026-04-21
+**Last updated:** 2026-12-23

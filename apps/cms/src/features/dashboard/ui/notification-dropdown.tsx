@@ -153,19 +153,20 @@ export function NotificationDropdown({
     return notifications.filter(n => n.type === category)
   }, [notifications, category])
 
-  const unreadItems = useMemo(() => filtered.filter(item => !item.read).sort(byNewest), [filtered])
-  const readItems = useMemo(() => filtered.filter(item => item.read).sort(byNewest), [filtered])
+  // 읽음 여부로 구역을 나누지 않고 전체를 최신순 한 목록으로 — 읽은 항목은 흐리게만 표시
+  const sortedItems = useMemo(() => [...filtered].sort(byNewest), [filtered])
+  const loadedUnreadCount = useMemo(() => filtered.filter(item => !item.read).length, [filtered])
 
   useEffect(() => {
     if (serverFiltered || !fetchNextPage || !hasNextPage || isFetchingNextPage) return
-    if (typeof unreadCount === 'number' && unreadCount > unreadItems.length) fetchNextPage()
+    if (typeof unreadCount === 'number' && unreadCount > loadedUnreadCount) fetchNextPage()
   }, [
     serverFiltered,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
     unreadCount,
-    unreadItems.length,
+    loadedUnreadCount,
   ])
 
   useEffect(() => {
@@ -223,28 +224,13 @@ export function NotificationDropdown({
           </div>
         ) : (
           <div className="notification-dropdown-list">
-            {unreadItems.length > 0 ? (
-              <div className="notification-dropdown-section">
-                {unreadItems.map(notification => (
-                  <NotificationRow
-                    key={notification.id}
-                    notification={notification}
-                    onActivate={handleItemClick}
-                  />
-                ))}
-              </div>
-            ) : null}
-            {readItems.length > 0 ? (
-              <div className="notification-dropdown-section">
-                {readItems.map(notification => (
-                  <NotificationRow
-                    key={notification.id}
-                    notification={notification}
-                    onActivate={handleItemClick}
-                  />
-                ))}
-              </div>
-            ) : null}
+            {sortedItems.map(notification => (
+              <NotificationRow
+                key={notification.id}
+                notification={notification}
+                onActivate={handleItemClick}
+              />
+            ))}
             <div ref={sentinelRef} className="notification-dropdown-sentinel" aria-hidden />
             {isFetchingNextPage ? (
               <div className="notification-dropdown-loading">
