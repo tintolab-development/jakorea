@@ -60,7 +60,7 @@ export function AllUsersSection(ctx: BasicInfoSectionContext) {
     cmsMayEditBasicProfileFields,
   })
   const d = memberInfoDraft
-  const isEnrolled = (d?.schoolEnrollmentStatus ?? 'enrolled') !== 'not_enrolled'
+  const isEnrolled = (d?.schoolEnrollmentStatus ?? 'enrolled') === 'enrolled'
 
   const handleSchoolSelect = (selection: SchoolSearchSelection, meta: SchoolSearchSelectMeta) => {
     if (selection.source === 'neis') {
@@ -214,7 +214,7 @@ export function AllUsersSection(ctx: BasicInfoSectionContext) {
             <CmsRadioGroup
               options={[...INDIVIDUAL_SCHOOL_ENROLLMENT_OPTIONS]}
               size="medium"
-              value={d?.schoolEnrollmentStatus || 'enrolled'}
+              value={d?.schoolEnrollmentStatus || undefined}
               onChange={event =>
                 handleEnrollmentStatusChange(event.target.value as 'enrolled' | 'not_enrolled')
               }
@@ -270,6 +270,8 @@ export function AllUsersSection(ctx: BasicInfoSectionContext) {
                 onChange={e => onMemberInfoDraftChange?.({ affiliationInstitution: e.target.value })}
                 inputSize="small"
                 width="100%"
+                // 재학 여부를 고르기 전에는 입력해도 저장되지 않으므로 막는다
+                disabled={!d?.schoolEnrollmentStatus}
                 aria-label="소속"
               />
             )

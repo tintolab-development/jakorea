@@ -15,6 +15,10 @@ import { DetailInfoFormTdDivider } from '@/shared/components/detail-info-form'
 import { toDisplayGender } from '@/features/user/api/map-member-gender-birth'
 import { formatBirthDisplayWithManAge } from '@/features/user/api/format-gender-birth-display'
 import { SCHOOL_ENROLLMENT_STATUS_LABELS } from '@/features/user/api/map-school-enrollment-status'
+import {
+  individualEnrollmentStatusToDraft,
+  splitUserAffiliationForDraft,
+} from '@/features/user/detail/lib/admin-provisioned-member-basic-info-draft'
 import { resolveInstructorMemberProfile } from '@/entities/user/lib/resolve-instructor-member-profile'
 import {
   parseAffiliationOrgSegments,
@@ -51,10 +55,15 @@ export function affiliationLine(user: Omit<User, 'password'>): string {
 }
 
 /** 소속 td — 문자 `|` 대신 TdDivider, gap 12px */
-/** 개인 회원 — 현재 학교 재학 여부 */
+/** 개인 회원 — 현재 학교 재학 여부. 정보가 없으면 수정 화면의 미선택과 같이 「-」 */
 export function individualSchoolEnrollmentStatusView(user: Omit<User, 'password'>): string {
-  if (user.schoolEnrollmentStatus === 'NOT_ENROLLED') return SCHOOL_ENROLLMENT_STATUS_LABELS.NOT_ENROLLED
-  return SCHOOL_ENROLLMENT_STATUS_LABELS.ENROLLED
+  const status = individualEnrollmentStatusToDraft(
+    user.schoolEnrollmentStatus,
+    splitUserAffiliationForDraft(user.affiliation).affiliationGrade
+  )
+  if (status === 'not_enrolled') return SCHOOL_ENROLLMENT_STATUS_LABELS.NOT_ENROLLED
+  if (status === 'enrolled') return SCHOOL_ENROLLMENT_STATUS_LABELS.ENROLLED
+  return '-'
 }
 
 export function affiliationView(user: Omit<User, 'password'>): ReactNode {

@@ -137,11 +137,12 @@ export function composeUserAffiliation(institution: string, grade: string): stri
 export function individualEnrollmentStatusToDraft(
   status: User['schoolEnrollmentStatus'] | undefined,
   affiliationGrade: string
-): 'enrolled' | 'not_enrolled' {
+): 'enrolled' | 'not_enrolled' | '' {
   if (status === 'NOT_ENROLLED') return 'not_enrolled'
   if (status === 'ENROLLED') return 'enrolled'
   if (affiliationGrade.trim()) return 'enrolled'
-  return 'enrolled'
+  // 재학 여부 정보가 없으면 미선택 — 고르지 않은 「재학」이 저장되지 않게 한다
+  return ''
 }
 
 export function composeIndividualAffiliationFromDraft(
