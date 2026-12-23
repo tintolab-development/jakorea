@@ -21,7 +21,7 @@ export interface InquiryResponse {
   programNameSnapshot?: string;
   /** 문의자 회원 ID */
   inquirerMemberId?: number;
-  /** 문의자 표시명 */
+  /** 문의자 표시명. 이 문의의 상세 판정이 원문인 관리자(Master, 해당 프로그램 Owner·Assistant, 일반 문의의 Accounting Manager·Program Manager 등)에게는 원문, 마스킹 조회 관리자(전역 Program Viewer, 해당 프로그램 Viewer 배정자 등)에게는 문의 전용 마스킹(예: 홍*동)으로 내려간다. 목록·상세·엑셀이 같은 기준이며 FE는 받은 값을 그대로 표시한다(BE-01-FINAL). */
   inquirerName?: string;
   /** 문의자 전화번호(기본 마스킹) */
   inquirerPhone?: string;

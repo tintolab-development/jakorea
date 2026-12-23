@@ -34,4 +34,6 @@ export interface AdminMeResponse {
   lastLoginAt?: string;
   createdAt?: string;
   updatedAt?: string;
+  /** 비밀번호 90일 변경 안내 대상 여부(USER-FUNC-0001). 로컬 비밀번호의 마지막 변경(또는 마지막 '나중에 하기') 후 90일이 지났거나 변경 기록이 없으면 true. 안내만 하며 어떤 API도 차단하지 않습니다. '나중에 하기'는 POST /api/admin/auth/password/expiry-notice/defer, 변경은 POST /api/admin/auth/password/change. 임시 비밀번호 변경 대기(passwordChangeRequired) 중에는 false. */
+  passwordExpired?: boolean;
 }

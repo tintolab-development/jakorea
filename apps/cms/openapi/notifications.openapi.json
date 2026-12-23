@@ -12006,7 +12006,7 @@
           },
           "passwordExpired": {
             "type": "boolean",
-            "description": "회원 전용. 이메일·비밀번호로 로그인한 세션에서 로컬 비밀번호의 마지막 변경 후 90일이 지났거나 변경 시각이 없으면(password_changed_at NULL) true. 소셜(OAuth) 로그인 세션은 계정에 만료된 로컬 비밀번호가 있어도 항상 false이며 refresh 후에도 세션의 로그인 방식이 유지됩니다. 같은 회원이 비밀번호로 새로 로그인한 세션에는 만료 정책이 적용됩니다. 로그인 방식이 기록되기 전(배포 이전)에 시작된 세션은 소셜 세션이었더라도 비밀번호 세션과 같게 판정되며, 이런 세션은 최초 로그인 후 최대 12시간(회원 세션 절대 만료) 안에 끝나고 소셜로 다시 로그인하면 소셜 세션으로 기록됩니다(USER-FUNC-0001, 건너뛰기 없음). true인 동안 비밀번호 변경·세션 유지·GET /api/portal/auth/me 외 보호 API는 403 PASSWORD_EXPIRED. passwordChangeRequired(관리자 발급 임시 비밀번호)와 별개이며 동시에 true가 되지 않습니다. POST /api/portal/auth/password/change 성공 응답에서는 false. 관리자 토큰 응답은 null. 관리자 등록 회원 온보딩(adminProvisionedOnboardingRequired=true)과 동시에 true일 수 있으며, 이때는 현재 온보딩 단계 API와 비밀번호 변경 API를 모두 허용하고 서버는 둘 사이 순서를 강제하지 않습니다. 온보딩 단계가 PROFILE·IDENTITY이면 비밀번호 변경은 409(ADMIN_PROVISIONED_PROFILE_NOT_COMPLETED/ADMIN_PROVISIONED_IDENTITY_NOT_COMPLETED)로 거절되므로 해당 단계를 먼저 완료합니다.",
+            "description": "비밀번호 90일 변경 안내 팝업 노출 여부(USER-FUNC-0001). 로컬 비밀번호의 마지막 변경 또는 마지막 '나중에 하기' 이후 90일이 지났거나 둘 다 기록이 없으면 true. 안내만 하며 어떤 API도 차단하지 않습니다(403 PASSWORD_EXPIRED 없음). '비밀번호 변경하기'는 POST /api/portal/auth/password/change(관리자: POST /api/admin/auth/password/change), '나중에 하기'는 POST /api/portal/auth/password/expiry-notice/defer(관리자: POST /api/admin/auth/password/expiry-notice/defer)를 호출하며 그 뒤 90일 동안 false입니다. 회원: 소셜(OAuth) 로그인 세션은 계정에 오래된 로컬 비밀번호가 있어도 항상 false이며 refresh 후에도 세션의 로그인 방식이 유지됩니다. 로그인 방식이 기록되기 전(배포 이전)에 시작된 세션은 비밀번호 세션과 같게 판정합니다. 관리자: 로그인(MFA 확인)·refresh 응답에 모든 관리자 세션 기준으로 채웁니다. passwordChangeRequired(관리자 발급 임시 비밀번호)와 별개이며 동시에 true가 되지 않습니다. 회원 비밀번호 변경 성공 응답에서는 false. 관리자 등록 회원 온보딩(adminProvisionedOnboardingRequired=true) 중에도 true일 수 있으며, 이때는 현재 온보딩 단계 API와 함께 비밀번호 변경·나중에 하기 API를 허용합니다. 온보딩 단계가 PROFILE·IDENTITY이면 비밀번호 변경은 409(ADMIN_PROVISIONED_PROFILE_NOT_COMPLETED/ADMIN_PROVISIONED_IDENTITY_NOT_COMPLETED)로 거절되므로 '나중에 하기'를 쓰거나 해당 단계를 먼저 완료합니다. 그 밖의 토큰 응답에서는 null일 수 있습니다.",
             "example": false,
             "nullable": true
           }
@@ -12518,6 +12518,29 @@
             "type": "string",
             "description": "클라이언트 표시용 안내 메시지",
             "example": "사전등록 회원 정보가 확인되었습니다."
+          }
+        }
+      },
+      "PasswordExpiryNoticeDeferResponse": {
+        "type": "object",
+        "description": "비밀번호 90일 변경 안내 '나중에 하기' 처리 결과",
+        "properties": {
+          "deferred": {
+            "type": "boolean",
+            "description": "이번 요청으로 '나중에 하기'가 기록되었으면 true. 현재 세션에 안내 대상이 아니면(90일 미경과, 이미 연기됨, 소셜 로그인 세션, 로컬 비밀번호 없음, 임시 비밀번호 변경 대기) 아무것도 바꾸지 않고 false.",
+            "example": true
+          },
+          "passwordExpired": {
+            "type": "boolean",
+            "description": "처리 후 현재 세션의 비밀번호 변경 안내 대상 여부. 성공 후에는 항상 false.",
+            "example": false
+          },
+          "nextNoticeAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "deferred=true일 때 다음 안내 예정 시각(이번 연기 시각 + 90일, UTC). 그 밖에는 null.",
+            "example": "2027-03-22T03:00:00Z",
+            "nullable": true
           }
         }
       },
@@ -33959,6 +33982,11 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "passwordExpired": {
+            "type": "boolean",
+            "description": "비밀번호 90일 변경 안내 대상 여부(USER-FUNC-0001). 로컬 비밀번호의 마지막 변경(또는 마지막 '나중에 하기') 후 90일이 지났거나 변경 기록이 없으면 true. 안내만 하며 어떤 API도 차단하지 않습니다. '나중에 하기'는 POST /api/admin/auth/password/expiry-notice/defer, 변경은 POST /api/admin/auth/password/change. 임시 비밀번호 변경 대기(passwordChangeRequired) 중에는 false.",
+            "example": false
           }
         }
       },
@@ -43190,7 +43218,7 @@
           },
           "passwordExpired": {
             "type": "boolean",
-            "description": "현재 요청 세션이 만료된 로컬 비밀번호를 변경해야 하는지 여부(USER-FUNC-0001). 이메일·비밀번호 로그인 세션에서 마지막 변경 후 90일이 지났거나 변경 시각이 없으면 true, 소셜(OAuth) 로그인 세션은 항상 false. 로그인·refresh 응답의 passwordExpired와 같은 규칙이며, 로그인 방식이 기록되기 전(배포 이전)에 시작된 세션은 비밀번호 세션과 같게 판정합니다. true이면 비밀번호 변경 화면으로 이동해야 하며 그 외 보호 API는 403 PASSWORD_EXPIRED. passwordChangeRequired와 별개이며 동시에 true가 되지 않습니다. 관리자 등록 회원 온보딩(adminProvisionedOnboardingRequired=true)과 동시에 true일 수 있으며, 이때는 현재 온보딩 단계 API와 비밀번호 변경 API를 모두 허용하고 서버는 둘 사이 순서를 강제하지 않습니다. 온보딩 단계가 PROFILE·IDENTITY이면 비밀번호 변경은 409(ADMIN_PROVISIONED_PROFILE_NOT_COMPLETED/ADMIN_PROVISIONED_IDENTITY_NOT_COMPLETED)로 거절되므로 해당 단계를 먼저 완료합니다.",
+            "description": "현재 요청 세션에 비밀번호 90일 변경 안내 팝업을 보여야 하는지 여부(USER-FUNC-0001). 이메일·비밀번호 로그인 세션에서 로컬 비밀번호의 마지막 변경 또는 마지막 '나중에 하기' 이후 90일이 지났거나 둘 다 기록이 없으면 true, 소셜(OAuth) 로그인 세션은 항상 false. 로그인·refresh 응답의 passwordExpired와 같은 규칙이며, 로그인 방식이 기록되기 전(배포 이전)에 시작된 세션은 비밀번호 세션과 같게 판정합니다. 안내만 하며 어떤 API도 차단하지 않습니다. '비밀번호 변경하기'는 POST /api/portal/auth/password/change, '나중에 하기'는 POST /api/portal/auth/password/expiry-notice/defer이며 나중에 하기 후 90일 동안 false. passwordChangeRequired와 별개이며 동시에 true가 되지 않습니다. 관리자 등록 회원 온보딩(adminProvisionedOnboardingRequired=true) 중에도 true일 수 있으며, 이때는 현재 온보딩 단계 API와 함께 비밀번호 변경·나중에 하기 API를 허용합니다. 온보딩 단계가 PROFILE·IDENTITY이면 비밀번호 변경은 409(ADMIN_PROVISIONED_PROFILE_NOT_COMPLETED/ADMIN_PROVISIONED_IDENTITY_NOT_COMPLETED)로 거절되므로 '나중에 하기'를 쓰거나 해당 단계를 먼저 완료합니다.",
             "example": false
           }
         }
@@ -53851,7 +53879,7 @@
               "type": "integer",
               "format": "int32"
             },
-            "description": "바로가기 키별 배지. 필드명 counts. 양수인 문서화 키만 넣는다. 값이 0이거나 해당 없는 키·문서 외 키(sponsors, textbooks 등)는 JSON에서 생략한다. 0으로 채우지 않는다. FE는 키 존재+양수만 배지 표시한다. 목록 totalElements나 GET /api/admin/dashboard/home 의 programCount/memberCount를 복제하지 않는다.\n신규 추적 키: 이 관리자의 lastReadAt(POST .../dashboard-shortcut-badges/{shortcutId}/read 가 저장한 dashboard_shortcut_badge_read.read_at) 이후 created_at 행 수. 한 번도 안 읽으면 해당 목록 현재 전체와 같아 보일 수 있다. POST /read 성공 후 그 사이 신규가 없으면 키는 생략된다.\nprograms-general-education=GET /api/admin/programs?programType=GENERAL 집합의 신규(created_at)\nprograms-economy=GET /api/admin/programs?programType=COMPANY_SCHOOL 신규\nprograms-ujat=GET /api/admin/programs?programType=UJAT 신규\nprograms-gemini=GET /api/admin/programs?programType=GEMINI 신규\nprograms-detail=GET /api/admin/programs(유형 필터 없음) 신규. home.programCount와 등호가 아님\nusers-all=GET /api/admin/users(역할 필터 없음) 신규. 사람 회원(GENERAL/SCHOOL_TEACHER/INSTRUCTOR 또는 강사 철회). home.memberCount 및 GET /api/admin/members/all과 다름\nusers-school=GET /api/admin/users?role=TEACHER 신규 (SCHOOL_TEACHER)\nusers-instructor=GET /api/admin/users?role=INSTRUCTOR 신규 (철회 강사 제외)\nusers-admin=GET /api/admin/admin-accounts 기본 목록 신규 (ACTIVE/SUSPENDED, 미삭제)\nnotices=GET /api/admin/content/notices 기본 PUBLISHED 신규 (isImportant/미읽음 아님). 목록 PUBLISHED 전체 totalElements 복제가 아님\nfaq=GET /api/admin/content/faqs 기본 PUBLISHED 신규. 목록 공개 전체 totalElements 복제가 아님\n대기 키: PENDING 현재 대기. POST /read 해도 숫자가 0이 되지 않는다. 0이면 생략, 양수면 포함.\ninquiries=GET /api/admin/inquiries?status=PENDING 현재 대기 건수(RECEIVED/IN_PROGRESS). 읽음 커서를 적용하지 않음. 필터 없는 문의 전체 totalElements가 아님\npermission-requests=GET /api/admin/instructor-role-requests?status=PENDING 현재 대기 건수. 읽음 커서를 적용하지 않음\n"
+            "description": "바로가기 키별 배지. 필드명 counts. 양수인 문서화 키만 넣는다. 값이 0이거나 해당 없는 키·문서 외 키(sponsors, textbooks 등)는 JSON에서 생략한다. 0으로 채우지 않는다. FE는 키 존재+양수만 배지 표시한다. 목록 totalElements나 GET /api/admin/dashboard/home 의 programCount/memberCount를 복제하지 않는다.\n신규 추적 키: 이 관리자의 lastReadAt(POST .../dashboard-shortcut-badges/{shortcutId}/read 가 저장한 dashboard_shortcut_badge_read.read_at) 이후 created_at 행 수. 한 번도 안 읽으면 해당 목록 현재 전체와 같아 보일 수 있다. POST /read 성공 후 그 사이 신규가 없으면 키는 생략된다.\nprograms-general-education=GET /api/admin/programs?programType=GENERAL 집합의 신규(created_at)\nprograms-economy=GET /api/admin/programs?programType=COMPANY_SCHOOL 신규\nprograms-ujat=GET /api/admin/programs?programType=UJAT 신규\nprograms-gemini=GET /api/admin/programs?programType=GEMINI 신규\nprograms-detail=GET /api/admin/programs(유형 필터 없음) 신규. home.programCount와 등호가 아님\nusers-all=GET /api/admin/users(역할 필터 없음) 신규. 사람 회원(GENERAL/SCHOOL_TEACHER/INSTRUCTOR 또는 강사 철회). home.memberCount 및 GET /api/admin/members/all과 다름\nusers-school=GET /api/admin/users?role=TEACHER 신규 (SCHOOL_TEACHER)\nusers-instructor=GET /api/admin/users?role=INSTRUCTOR 신규 (철회 강사 제외)\nusers-admin=GET /api/admin/admin-accounts 기본 목록 신규 (ACTIVE/SUSPENDED, 미삭제)\nnotices=GET /api/admin/content/notices 기본 PUBLISHED 신규 (isImportant/미읽음 아님). 목록 PUBLISHED 전체 totalElements 복제가 아님\nfaq=GET /api/admin/content/faqs 기본 PUBLISHED 신규. 목록 공개 전체 totalElements 복제가 아님\ninquiries=GET /api/admin/inquiries 기본 목록(관리자별 조회 범위 적용)의 신규. 답변 상태와 무관하게 lastReadAt 이후 등록된 문의 수(CMS-FUNC-0013, 기획 Q2 2026-12-22). 메뉴 진입 시 POST /read로 초기화된다. 100 이상 99+ 표시는 FE\n대기 키: PENDING 현재 대기. POST /read 해도 숫자가 0이 되지 않는다. 0이면 생략, 양수면 포함.\npermission-requests=GET /api/admin/instructor-role-requests?status=PENDING 현재 대기 건수. 읽음 커서를 적용하지 않음\n"
           },
           "calculatedAt": {
             "type": "string",
@@ -54382,7 +54410,7 @@
           },
           "inquirerName": {
             "type": "string",
-            "description": "문의자 표시명",
+            "description": "문의자 표시명. 이 문의의 상세 판정이 원문인 관리자(Master, 해당 프로그램 Owner·Assistant, 일반 문의의 Accounting Manager·Program Manager 등)에게는 원문, 마스킹 조회 관리자(전역 Program Viewer, 해당 프로그램 Viewer 배정자 등)에게는 문의 전용 마스킹(예: 홍*동)으로 내려간다. 목록·상세·엑셀이 같은 기준이며 FE는 받은 값을 그대로 표시한다(BE-01-FINAL).",
             "example": "서봉사"
           },
           "inquirerPhone": {
@@ -54442,6 +54470,18 @@
             "format": "date-time",
             "description": "문의 수정 시각",
             "example": "2026-06-02T09:30:00Z"
+          },
+          "canAnswer": {
+            "type": "boolean",
+            "description": "현재 관리자가 이 문의에 답변을 등록할 수 있는지(상세 조회에서만 채움, 목록에서는 생략). INQUIRY_WRITE·CRUD_NOTICE_FAQ_INQUIRY_EDIT 권한, 프로그램 문의면 Master 또는 해당 프로그램 Owner·Assistant 배정, 답변 완료(ANSWERED·CLOSED)가 아니고 등록된 답변이 없을 것을 모두 만족해야 true. 화면 제어용이며 POST /answers는 서버가 최신 권한·상태로 다시 검사한다.",
+            "example": true,
+            "nullable": true
+          },
+          "canDelete": {
+            "type": "boolean",
+            "description": "현재 관리자가 이 문의를 삭제할 수 있는지(상세 조회에서만 채움, 목록에서는 생략). INQUIRY_WRITE·CRUD_NOTICE_FAQ_INQUIRY_DELETE 권한, 프로그램 문의면 Master 또는 해당 프로그램 Owner·Assistant 배정, 답변 완료(ANSWERED·CLOSED)가 아니고 등록된 답변이 없을 것을 모두 만족해야 true. 화면 제어용이며 DELETE는 서버가 다시 검사한다.",
+            "example": false,
+            "nullable": true
           }
         }
       },

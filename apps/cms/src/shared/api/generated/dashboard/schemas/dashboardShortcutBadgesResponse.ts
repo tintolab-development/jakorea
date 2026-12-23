@@ -22,8 +22,8 @@ export interface DashboardShortcutBadgesResponse {
      * users-admin=GET /api/admin/admin-accounts 기본 목록 신규 (ACTIVE/SUSPENDED, 미삭제)
      * notices=GET /api/admin/content/notices 기본 PUBLISHED 신규 (isImportant/미읽음 아님). 목록 PUBLISHED 전체 totalElements 복제가 아님
      * faq=GET /api/admin/content/faqs 기본 PUBLISHED 신규. 목록 공개 전체 totalElements 복제가 아님
+     * inquiries=GET /api/admin/inquiries 기본 목록(관리자별 조회 범위 적용)의 신규. 답변 상태와 무관하게 lastReadAt 이후 등록된 문의 수(CMS-FUNC-0013, 기획 Q2 2026-12-22). 메뉴 진입 시 POST /read로 초기화된다. 100 이상 99+ 표시는 FE
      * 대기 키: PENDING 현재 대기. POST /read 해도 숫자가 0이 되지 않는다. 0이면 생략, 양수면 포함.
-     * inquiries=GET /api/admin/inquiries?status=PENDING 현재 대기 건수(RECEIVED/IN_PROGRESS). 읽음 커서를 적용하지 않음. 필터 없는 문의 전체 totalElements가 아님
      * permission-requests=GET /api/admin/instructor-role-requests?status=PENDING 현재 대기 건수. 읽음 커서를 적용하지 않음
      */
   counts?: DashboardShortcutBadgesResponseCounts;

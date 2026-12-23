@@ -1111,6 +1111,7 @@ export * from './participantSettings';
 export * from './participantSettlementListItemResponse';
 export * from './participationSummary';
 export * from './passwordChangeRequest';
+export * from './passwordExpiryNoticeDeferResponse';
 export * from './passwordResetConfirmRequest';
 export * from './passwordResetConfirmResponse';
 export * from './passwordResetEligibilityRequest';
