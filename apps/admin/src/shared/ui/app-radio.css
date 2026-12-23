@@ -26,6 +26,15 @@
   animation: none !important;
 }
 
+/*
+ * 브라우저 배율(75%·110% 등)에서 18px이 13.5px처럼 소수가 되면 가로·세로가 따로 반올림돼 원이 타원으로 눌린다.
+ * will-change로 원을 독립 레이어에 그려 어느 위치에서도 정원을 유지한다. (translateZ(0)·rotate(0)은 효과 없음)
+ */
+.app-radio-group .ant-radio-wrapper .ant-radio-inner,
+.app-radio.ant-radio-wrapper .ant-radio-inner {
+  will-change: transform;
+}
+
 /* ----- large (기본): 원 20px, 본문 16px, 원–텍스트 8px ----- */
 .app-radio-group--large.ant-radio-group {
   font-size: 16px;
