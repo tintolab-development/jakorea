@@ -38,11 +38,12 @@
   outline-offset: 2px;
 }
 
+/* 파일명 목록 — 가로 나열 · 간격 16, 폭이 모자라면 다음 줄로 (Figma 2118:112139 file list) */
 .file-select-field__names {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--Spacing-8, 8px);
+  flex-flow: row wrap;
+  align-items: center;
+  gap: var(--Spacing-8, 8px) var(--Spacing-16, 16px);
   max-width: 100%;
   min-width: 0;
 }
