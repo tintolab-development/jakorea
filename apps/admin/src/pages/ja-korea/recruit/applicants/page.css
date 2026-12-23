@@ -14,8 +14,8 @@
 }
 
 .recruit-applicants-page__status--pending {
-  color: var(--color-mint-01, #01a1af);
-  font-weight: 600;
+  color: var(--Status-green-main, #1e8c29);
+  font-weight: 500;
 }
 
 .recruit-applicants-page__status--confirmed {

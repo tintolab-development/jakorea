@@ -32,7 +32,7 @@ import {
   useCmsAlert,
 } from '@/shared/ui'
 
-import fileDownloadBlack20Url from '@/shared/ui/icons/file-download-black-20.svg'
+import { FileTypeIcon } from '@/shared/ui/icons/FileTypeIcon'
 
 import './detail-modal.css'
 
@@ -171,13 +171,9 @@ export function RecruitApplicantDetailModal({
           })
         }}
       >
-        <img
+        <FileTypeIcon
           className="recruit-applicant-detail-modal__file-icon"
-          src={fileDownloadBlack20Url}
-          alt=""
-          width={20}
-          height={20}
-          aria-hidden
+          fileName={data?.attachmentFileName}
         />
         <span className="recruit-applicant-detail-modal__file-name">{data?.attachmentFileName}</span>
       </button>
