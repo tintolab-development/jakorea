@@ -73,6 +73,12 @@ export const INSTRUCTOR_REGISTER_CONSENT_DESCRIPTION =
 /** 시안(8288:257987) 약관 표 라벨 셀 180 */
 export const TERMS_CONSENT_LABEL_WIDTH = 180 as const
 
+/** 교사 회원 등록 전용 필수 동의 — 라벨은 회원 상세 「약관 및 동의」와 같다 */
+export const TEACHER_INFO_CONSENT_FIELD = {
+  key: 'consentTeacherInfo',
+  label: '교사 및 기관 정보 동의',
+} as const
+
 /** CMS 신규 등록 동의서 라벨 — 시안 표기(domain 원문은 Platform과 공유) */
 export const INSTRUCTOR_REGISTER_CONSENT_DOCUMENT_LABELS: Partial<Record<string, string>> = {
   consentPaymentStatement: '지급조서 사전동의서',
@@ -150,6 +156,8 @@ export type InstructorRegisterModalFormValues = {
   oneLineIntro: string
   consentTermsOfService: ConsentValue | undefined
   consentPersonal: ConsentValue | undefined
+  /** 교사 및 기관 정보 동의 — 신규 등록의 교사 회원만 (필수) */
+  consentTeacherInfo?: ConsentValue
   consentMarketing: ConsentValue | undefined
   consentPortrait: ConsentValue | undefined
   consentPaymentStatement: ConsentValue | undefined
@@ -233,6 +241,7 @@ export const INITIAL_VALUES: InstructorProfileFormValues = {
   oneLineIntro: '',
   consentTermsOfService: undefined,
   consentPersonal: undefined,
+  consentTeacherInfo: undefined,
   /** CMS — 마케팅 미동의 고정(비활성). Form 값도 disagree로 맞춰 미선택으로 잡히지 않게 함 */
   consentMarketing: 'disagree',
   consentPortrait: 'disagree',

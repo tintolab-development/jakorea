@@ -38,6 +38,29 @@ describe('build-pre-register-terms-agreements', () => {
     ])
   })
 
+  it('교사 및 기관 정보 동의는 값을 넘긴 교사 등록에서만 필수 약관으로 들어간다', () => {
+    const base = {
+      consentTermsOfService: 'agree',
+      consentPersonal: 'agree',
+      consentMarketing: 'disagree',
+    } as const
+    const teacherRow = buildPreRegisterRadioTermsAgreements({
+      ...base,
+      consentTeacherInfo: 'agree',
+    }).find(row => row.termsType === 'TEACHER_INFO_COLLECTION')
+    expect(teacherRow).toEqual({
+      termsType: 'TEACHER_INFO_COLLECTION',
+      version: ADMIN_PRE_REGISTER_TERMS_VERSION,
+      required: true,
+      agreed: true,
+    })
+    expect(
+      buildPreRegisterRadioTermsAgreements(base).some(
+        row => row.termsType === 'TEACHER_INFO_COLLECTION'
+      )
+    ).toBe(false)
+  })
+
   it('동의서 작성형 — agree/disagree 모두 termsAgreements에 포함', () => {
     expect(
       buildPreRegisterDocumentTermsAgreements({

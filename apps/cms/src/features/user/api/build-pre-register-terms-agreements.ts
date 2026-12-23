@@ -14,6 +14,8 @@ export type PreRegisterRadioConsentFields = {
   /** 강사·개인 등록 폼 필드명 차이 (`consentPersonal` | `consentPersonalInfo`) */
   consentPersonal: PreRegisterConsentFieldValue
   consentMarketing: PreRegisterConsentFieldValue
+  /** 교사 회원 등록에서만 넘긴다. 없으면 약관 목록에 넣지 않는다 */
+  consentTeacherInfo?: PreRegisterConsentFieldValue
 }
 
 /** 동의서 작성형 — `termsAgreements.termsType` (consent-records 매핑과 동일 계열) */
@@ -40,7 +42,7 @@ function toAgreed(value: PreRegisterConsentFieldValue): boolean {
   return value === 'agree'
 }
 
-/** 라디오형 3건 — 서비스·개인정보·마케팅 */
+/** 라디오형 — 서비스·개인정보·(교사 회원만) 교사 및 기관 정보·마케팅 */
 export function buildPreRegisterRadioTermsAgreements(
   values: PreRegisterRadioConsentFields
 ): TermsAgreementRequest[] {
@@ -57,6 +59,16 @@ export function buildPreRegisterRadioTermsAgreements(
       required: true,
       agreed: toAgreed(values.consentPersonal),
     },
+    ...(values.consentTeacherInfo != null
+      ? [
+          {
+            termsType: 'TEACHER_INFO_COLLECTION' as const,
+            version: ADMIN_PRE_REGISTER_TERMS_VERSION,
+            required: true,
+            agreed: toAgreed(values.consentTeacherInfo),
+          },
+        ]
+      : []),
     {
       termsType: 'MARKETING',
       version: ADMIN_PRE_REGISTER_TERMS_VERSION,

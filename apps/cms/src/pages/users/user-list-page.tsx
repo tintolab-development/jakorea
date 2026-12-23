@@ -1057,6 +1057,8 @@ export function UserListPage() {
           {
             consentTermsOfService: values.consentTermsOfService,
             consentPersonal: values.consentPersonal,
+            consentTeacherInfo:
+              values.memberType === 'school_teacher' ? values.consentTeacherInfo : undefined,
             consentMarketing: values.consentMarketing,
           },
           {

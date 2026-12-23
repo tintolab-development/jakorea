@@ -35,6 +35,7 @@ import {
   EMPTY_CAREER,
   INITIAL_VALUES,
   InstructorProfileFormBody,
+  TEACHER_INFO_CONSENT_FIELD,
   mergeInstructorRegisterFormValues,
   type CareerRow,
   type InstructorRegisterModalFormValues,
@@ -150,7 +151,14 @@ export function InstructorRegisterModal({
     try {
       const values = mergeInstructorRegisterFormValues(rawValues)
 
-      if (hasUnsetConsentSelections(values, INSTRUCTOR_REGISTER_ALL_CONSENT_KEYS)) {
+      const isTeacherMember = values.memberType === 'school_teacher'
+
+      if (
+        hasUnsetConsentSelections(values, [
+          ...INSTRUCTOR_REGISTER_ALL_CONSENT_KEYS,
+          ...(isTeacherMember ? [TEACHER_INFO_CONSENT_FIELD.key] : []),
+        ])
+      ) {
         showRegisterAlert(
           showAlert,
           REQUIRED_FIELDS_INCOMPLETE_ALERT_MESSAGE,
@@ -161,7 +169,10 @@ export function InstructorRegisterModal({
 
       const disagreedRequiredLabels = collectDisagreedRequiredConsentLabels(
         values,
-        INSTRUCTOR_REGISTER_REQUIRED_CONSENT_FIELDS
+        [
+          ...INSTRUCTOR_REGISTER_REQUIRED_CONSENT_FIELDS,
+          ...(isTeacherMember ? [TEACHER_INFO_CONSENT_FIELD] : []),
+        ]
       )
       if (disagreedRequiredLabels.length > 0) {
         showRegisterAlert(

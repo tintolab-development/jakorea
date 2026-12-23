@@ -60,6 +60,7 @@ import {
   GENDER_OPTIONS,
   INSTRUCTOR_FREE_WRITE_ITEMS,
   MEMBER_TYPE_OPTIONS,
+  TEACHER_INFO_CONSENT_FIELD,
   TERMS_CONSENT_LABEL_WIDTH,
   INSTRUCTOR_REGISTER_CONSENT_DESCRIPTION,
   INSTRUCTOR_REGISTER_CONSENT_DOCUMENT_LABELS,
@@ -370,6 +371,28 @@ export function InstructorProfileFormBody({
         options={EMPLOYMENT_STATUS_OPTIONS}
         withAllOption={false}
         allowClear
+      />
+    </Form.Item>
+  )
+
+  const marketingConsentField = (
+    <DetailInfoForm.Field
+      label="마케팅 정보 수신 동의"
+      labelWidth={TERMS_CONSENT_LABEL_WIDTH}
+      view="-"
+      edit={
+        <Form.Item name="consentMarketing" noStyle>
+          {/* CMS 강사 등록·상세 — 마케팅 미동의 고정 */}
+          <CmsRadioGroup options={CONSENT_RADIO_OPTIONS} size="medium" disabled />
+        </Form.Item>
+      }
+    />
+  )
+  const portraitConsentEdit = (
+    <Form.Item name="consentPortrait" noStyle>
+      <ConsentDocumentFieldEdit
+        snapshot={consentWriteSnapshots.agreementByFieldKey.consentPortrait}
+        onWrite={() => handleConsentWrite('consentPortrait')}
       />
     </Form.Item>
   )
@@ -830,32 +853,44 @@ export function InstructorProfileFormBody({
                     }
                   />
                 </DetailInfoForm.Row>
-                <DetailInfoForm.Row type="double">
-                  <DetailInfoForm.Field
-                    label="마케팅 정보 수신 동의"
-                    labelWidth={TERMS_CONSENT_LABEL_WIDTH}
-                    view="-"
-                    edit={
-                      <Form.Item name="consentMarketing" noStyle>
-                        {/* CMS 강사 등록·상세 — 마케팅 미동의 고정 */}
-                        <CmsRadioGroup options={CONSENT_RADIO_OPTIONS} size="medium" disabled />
-                      </Form.Item>
-                    }
-                  />
-                  <DetailInfoForm.Field
-                    label="초상권 수집·이용 동의서"
-                    labelWidth={TERMS_CONSENT_LABEL_WIDTH}
-                    view="-"
-                    edit={
-                      <Form.Item name="consentPortrait" noStyle>
-                        <ConsentDocumentFieldEdit
-                          snapshot={consentWriteSnapshots.agreementByFieldKey.consentPortrait}
-                          onWrite={() => handleConsentWrite('consentPortrait')}
-                        />
-                      </Form.Item>
-                    }
-                  />
-                </DetailInfoForm.Row>
+                {isTeacherMember ? (
+                  <>
+                    {/* 교사 회원 — 상세(4427:48874)와 같은 순서: 교사 및 기관 정보 | 마케팅 / 초상권 */}
+                    <DetailInfoForm.Row type="double">
+                      <DetailInfoForm.Field
+                        label={TEACHER_INFO_CONSENT_FIELD.label}
+                        required
+                        labelWidth={TERMS_CONSENT_LABEL_WIDTH}
+                        view="-"
+                        edit={
+                          <Form.Item name={TEACHER_INFO_CONSENT_FIELD.key} noStyle>
+                            <CmsRadioGroup options={CONSENT_RADIO_OPTIONS} size="medium" />
+                          </Form.Item>
+                        }
+                      />
+                      {marketingConsentField}
+                    </DetailInfoForm.Row>
+                    <DetailInfoForm.Row type="single">
+                      <DetailInfoForm.Field
+                        label="초상권 수집·이용 동의서"
+                        fullRow
+                        labelWidth={TERMS_CONSENT_LABEL_WIDTH}
+                        view="-"
+                        edit={portraitConsentEdit}
+                      />
+                    </DetailInfoForm.Row>
+                  </>
+                ) : (
+                  <DetailInfoForm.Row type="double">
+                    {marketingConsentField}
+                    <DetailInfoForm.Field
+                      label="초상권 수집·이용 동의서"
+                      labelWidth={TERMS_CONSENT_LABEL_WIDTH}
+                      view="-"
+                      edit={portraitConsentEdit}
+                    />
+                  </DetailInfoForm.Row>
+                )}
               </DetailInfoForm>
 
               {/*
