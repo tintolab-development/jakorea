@@ -4,8 +4,6 @@ import { parseNoticeRoute } from './routes'
 
 export const NOTICES_LIST_RETURN_STATE_KEY = 'noticesListReturnPath'
 
-const NOTICES_LIST_RETURN_STORAGE_KEY = 'platform:notices:list-return-path'
-
 function parsePositiveInt(value: string | null, fallback: number) {
   if (!value) {
     return fallback
@@ -52,30 +50,6 @@ export function isNoticesListReturnPath(path: string) {
   }
 }
 
-export function rememberNoticesListReturnPath(path = getNoticesListReturnPath()) {
-  if (typeof window === 'undefined') return
-  if (!isNoticesListReturnPath(path)) return
-
-  try {
-    window.sessionStorage.setItem(NOTICES_LIST_RETURN_STORAGE_KEY, path)
-  } catch {
-    /* private mode 등 */
-  }
-}
-
-function readStoredNoticesListReturnPath() {
-  if (typeof window === 'undefined') return null
-
-  try {
-    const stored = window.sessionStorage.getItem(NOTICES_LIST_RETURN_STORAGE_KEY)
-    if (stored && isNoticesListReturnPath(stored)) return stored
-  } catch {
-    /* private mode 등 */
-  }
-
-  return null
-}
-
 function readReturnPathFromState(state: unknown) {
   if (!state || typeof state !== 'object') return ''
   if (!(NOTICES_LIST_RETURN_STATE_KEY in state)) return ''
@@ -84,8 +58,8 @@ function readReturnPathFromState(state: unknown) {
 }
 
 /**
- * 목록에서 상세로 넘어올 때 `state`로 넘긴 목록 주소만 읽는다(세션에 남은 예전 주소는 쓰지 않음).
- * 상세 이전글·다음글을 같은 검색 결과 안에서 찾을 때 쓴다. 목록 밖에서 들어오면 null.
+ * 목록에서 상세로 넘어올 때 `state`로 넘긴 목록 주소를 읽는다. 홈·알림 등 목록 밖에서 들어오면 null.
+ * 상세 이전글·다음글의 검색 범위와 [목록으로] 이동에 함께 쓴다.
  */
 export function readNoticesListReturnPathFromState(state?: unknown): string | null {
   const fromState = readReturnPathFromState(state)
@@ -96,12 +70,6 @@ export function readNoticesListReturnPathFromState(state?: unknown): string | nu
 export function readNoticesListParamsFromPath(path: string | null | undefined): NoticesListParams | null {
   if (!path || !isNoticesListReturnPath(path)) return null
   return readNoticesListParams(new URL(path, window.location.origin).search)
-}
-
-export function resolveNoticesListReturnPath(state?: unknown) {
-  const fromState = readReturnPathFromState(state)
-  if (isNoticesListReturnPath(fromState)) return fromState
-  return readStoredNoticesListReturnPath() ?? NOTICES_PATH
 }
 
 export function canNavigateBackInApp() {

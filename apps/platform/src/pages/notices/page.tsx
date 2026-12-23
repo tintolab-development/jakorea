@@ -6,7 +6,6 @@ import {
   NoticeListItemRow,
   NOTICES_LIST_RETURN_STATE_KEY,
   readNoticesListParams,
-  rememberNoticesListReturnPath,
   useNoticesList,
   type NoticesListParams,
 } from '@/features/notice'
@@ -31,7 +30,6 @@ export function NoticesPage() {
   const list = useNoticesList(params)
 
   useEffect(() => {
-    rememberNoticesListReturnPath()
     const onPopState = () => {
       const next = readNoticesListParams()
       setParams(next)
@@ -50,7 +48,6 @@ export function NoticesPage() {
       if (nextPath !== currentPath) {
         window.history.pushState(null, '', nextPath)
       }
-      rememberNoticesListReturnPath(nextPath)
       return merged
     })
   }, [debouncedQ])
@@ -66,7 +63,6 @@ export function NoticesPage() {
     if (nextPath !== currentPath) {
       window.history.pushState(null, '', nextPath)
     }
-    rememberNoticesListReturnPath(nextPath)
   }
 
   return (
@@ -117,7 +113,6 @@ export function NoticesPage() {
                 item={item}
                 onClick={() => {
                   const returnPath = `${window.location.pathname}${window.location.search}`
-                  rememberNoticesListReturnPath(returnPath)
                   navigate(noticeDetailPath(item.id), {
                     state: { [NOTICES_LIST_RETURN_STATE_KEY]: returnPath },
                   })
