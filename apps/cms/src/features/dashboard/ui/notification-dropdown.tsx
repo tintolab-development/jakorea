@@ -11,10 +11,7 @@ import {
   formatNotificationDate,
   resolveNotificationSubLine,
 } from '../lib/notification-inbox-display'
-import {
-  resolveNotificationServerCategory,
-  type NotificationTabKey,
-} from '../lib/notification-tab-category'
+import type { NotificationTabKey } from '../lib/notification-tab-category'
 import { EmptyState } from '@/shared/ui'
 import './notification-dropdown.css'
 
@@ -46,13 +43,9 @@ function getCategoryLabel(type: NotificationType): string {
   return CATEGORIES.find(c => c.key === key)?.label ?? '알림'
 }
 
-function byNewest(a: Notification, b: Notification): number {
-  return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-}
-
 export interface NotificationDropdownProps {
+  /** 서버가 내려준 순서(읽음 여부와 관계없이 최신순) 그대로 보여 준다 */
   notifications: Notification[]
-  unreadCount: number | null
   /** 선택 탭 — 탭별 서버 조회(`?category=`)를 위해 호출부(헤더)가 가진다 */
   category: NotificationCategoryKey
   onCategoryChange: (category: NotificationCategoryKey) => void
@@ -131,7 +124,6 @@ function NotificationRow({
 
 export function NotificationDropdown({
   notifications,
-  unreadCount,
   category,
   onCategoryChange,
   loading = false,
@@ -140,8 +132,6 @@ export function NotificationDropdown({
   isFetchingNextPage = false,
   fetchNextPage,
 }: NotificationDropdownProps) {
-  // 서버가 category로 걸러 준 탭은 전체 미읽음 수와 비교하지 않는다(끝 페이지까지 불러오게 됨)
-  const serverFiltered = resolveNotificationServerCategory(category) != null
   const bodyRef = useRef<HTMLDivElement>(null)
   const sentinelRef = useRef<HTMLDivElement>(null)
   // 카테고리 탭 — 마우스로 누른 채 끌어 가로 스크롤(끈 경우 탭 선택 안 함)
@@ -152,22 +142,6 @@ export function NotificationDropdown({
     if (category === 'all') return notifications
     return notifications.filter(n => n.type === category)
   }, [notifications, category])
-
-  // 읽음 여부로 구역을 나누지 않고 전체를 최신순 한 목록으로 — 읽은 항목은 흐리게만 표시
-  const sortedItems = useMemo(() => [...filtered].sort(byNewest), [filtered])
-  const loadedUnreadCount = useMemo(() => filtered.filter(item => !item.read).length, [filtered])
-
-  useEffect(() => {
-    if (serverFiltered || !fetchNextPage || !hasNextPage || isFetchingNextPage) return
-    if (typeof unreadCount === 'number' && unreadCount > loadedUnreadCount) fetchNextPage()
-  }, [
-    serverFiltered,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-    unreadCount,
-    loadedUnreadCount,
-  ])
 
   useEffect(() => {
     const root = bodyRef.current
@@ -224,7 +198,8 @@ export function NotificationDropdown({
           </div>
         ) : (
           <div className="notification-dropdown-list">
-            {sortedItems.map(notification => (
+            {/* 읽음 여부로 구역을 나누지 않는다 — 읽은 항목은 흐리게만 표시 */}
+            {filtered.map(notification => (
               <NotificationRow
                 key={notification.id}
                 notification={notification}

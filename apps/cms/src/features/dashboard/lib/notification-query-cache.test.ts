@@ -22,20 +22,20 @@ function notification(
 
 describe('notification-query-cache', () => {
   const inboxKey = dashboardQueryKeys.notifications('remote', {})
-  const unreadKey = dashboardQueryKeys.notifications('remote', { unreadOnly: true })
+  const categoryKey = dashboardQueryKeys.notifications('remote', { size: 20, category: 'UPDATE' })
   const countKey = dashboardQueryKeys.notificationCount('remote')
 
   it('marks a notification read and decrements unread count', () => {
     const queryClient = new QueryClient()
     const unread = notification({ id: 'n1', read: false })
     queryClient.setQueryData<Notification[]>(inboxKey, [unread])
-    queryClient.setQueryData<Notification[]>(unreadKey, [unread])
+    queryClient.setQueryData<Notification[]>(categoryKey, [unread])
     queryClient.setQueryData<number>(countKey, 2)
 
     applyNotificationRead(queryClient, 'n1')
 
     expect(queryClient.getQueryData<Notification[]>(inboxKey)?.[0]?.read).toBe(true)
-    expect(queryClient.getQueryData<Notification[]>(unreadKey)).toEqual([])
+    expect(queryClient.getQueryData<Notification[]>(categoryKey)?.[0]?.read).toBe(true)
     expect(queryClient.getQueryData<number>(countKey)).toBe(1)
   })
 
@@ -55,7 +55,7 @@ describe('notification-query-cache', () => {
 
   it('marks a notification read inside infinite inbox pages', () => {
     const queryClient = new QueryClient()
-    const inboxKey = dashboardQueryKeys.notifications('remote', { size: 20, unreadOnly: false })
+    const inboxKey = dashboardQueryKeys.notifications('remote', { size: 20 })
     queryClient.setQueryData(inboxKey, {
       pages: [
         {
@@ -93,13 +93,13 @@ describe('notification-query-cache', () => {
       notification({ id: 'n1', read: false }),
       notification({ id: 'n2', read: true }),
     ])
-    queryClient.setQueryData<Notification[]>(unreadKey, [notification({ id: 'n1', read: false })])
+    queryClient.setQueryData<Notification[]>(categoryKey, [notification({ id: 'n1', read: false })])
     queryClient.setQueryData<number>(countKey, 4)
 
     applyAllNotificationsRead(queryClient)
 
     expect(queryClient.getQueryData<Notification[]>(inboxKey)?.every(row => row.read)).toBe(true)
-    expect(queryClient.getQueryData<Notification[]>(unreadKey)).toEqual([])
+    expect(queryClient.getQueryData<Notification[]>(categoryKey)?.every(row => row.read)).toBe(true)
     expect(queryClient.getQueryData<number>(countKey)).toBe(0)
   })
 })

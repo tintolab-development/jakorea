@@ -178,13 +178,10 @@ export async function getNotifications(
 
   const notifications = notificationsByRole[userRole] || []
 
-  return notifications.sort((a, b) => {
-    // 읽지 않은 알림 우선, 그 다음 최신순
-    if (a.read !== b.read) {
-      return a.read ? 1 : -1
-    }
-    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-  })
+  // 서버(GET /api/admin/notifications)와 같이 읽음 여부와 관계없이 최신순
+  return notifications.sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  )
 }
 
 /**

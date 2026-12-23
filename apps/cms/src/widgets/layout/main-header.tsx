@@ -283,7 +283,6 @@ export function MainHeader() {
                 <div className="main-header-notification-dropdown">
                   <NotificationDropdown
                     notifications={dropdownNotifications}
-                    unreadCount={unreadCount}
                     category={notificationTab}
                     onCategoryChange={setNotificationTab}
                     loading={notificationsLoading}

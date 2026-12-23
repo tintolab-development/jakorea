@@ -12,16 +12,6 @@ function isInfiniteInbox(value: unknown): value is InfiniteData<AdminNotificatio
   return Array.isArray((value as InfiniteData<AdminNotificationInboxPage>).pages)
 }
 
-function isUnreadOnlyKey(queryKey: readonly unknown[]): boolean {
-  const last = queryKey[queryKey.length - 1]
-  return (
-    typeof last === 'object' &&
-    last != null &&
-    'unreadOnly' in last &&
-    (last as { unreadOnly?: unknown }).unreadOnly === true
-  )
-}
-
 function bumpUnreadCount(queryClient: QueryClient, delta: number): void {
   const key = dashboardQueryKeys.notificationCount('remote')
   queryClient.setQueryData<number>(key, old => {
@@ -69,9 +59,7 @@ export function applyNotificationRead(queryClient: QueryClient, id: string): voi
     queryClient.setQueryData(
       queryKey,
       mapInboxCache(old, items =>
-        isUnreadOnlyKey(queryKey)
-          ? items.filter(row => row.id !== id)
-          : items.map(row => (row.id === id ? { ...row, read: true } : row))
+        items.map(row => (row.id === id ? { ...row, read: true } : row))
       )
     )
   }
@@ -101,9 +89,7 @@ export function applyAllNotificationsRead(queryClient: QueryClient): void {
     queryClient.setQueryData(
       queryKey,
       mapInboxCache(old, items =>
-        isUnreadOnlyKey(queryKey)
-          ? []
-          : items.map(row => (row.read ? row : { ...row, read: true }))
+        items.map(row => (row.read ? row : { ...row, read: true }))
       )
     )
   }
