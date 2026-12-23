@@ -341,7 +341,7 @@ export function ItemsPanel({ section, view }: ItemsPanelProps) {
 
     if (showCategory) {
       cols.push({
-        title: '구분',
+        title: isEditing ? requiredColumnTitle('구분') : '구분',
         key: 'category',
         align: 'center',
         className: 'income-expense-table__col--category',

@@ -37,8 +37,16 @@ const MODAL_TITLE: Record<FinanceSection, Record<FinanceViewKind, string>> = {
   },
 }
 
-const MODAL_DESCRIPTION =
-  '수익총계 그래프에 신규 등록할 항목의 항목명, 비율 및 금액을 설정해 주세요.'
+const MODAL_DESCRIPTION: Record<FinanceSection, Record<FinanceViewKind, string>> = {
+  income: {
+    graph: '수익총계 그래프에 신규 등록할 항목의 항목명, 비율 및 금액을 설정해 주세요.',
+    table: '수익총계 테이블에 신규 등록할 항목의 항목명, 비율 및 금액을 설정해 주세요.',
+  },
+  expense: {
+    graph: '지출총계 그래프에 신규 등록할 항목의 항목명, 비율 및 금액을 설정해 주세요.',
+    table: '지출총계 테이블에 신규 등록할 항목의 항목명, 비율 및 금액을 설정해 주세요.',
+  },
+}
 
 type ItemFormModalProps = {
   open: boolean
@@ -106,7 +114,7 @@ export function ItemFormModal({
       open={open}
       onCancel={onCancel}
       title={title}
-      description={MODAL_DESCRIPTION}
+      description={MODAL_DESCRIPTION[section][view]}
       width={600}
       className="income-expense-item-form-modal"
       footer={
