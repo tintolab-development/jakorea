@@ -121,7 +121,6 @@ export function mapPortalProfileToLockedBasicInfo(
   profile: PortalProfileResponse | null | undefined,
 ): InstructorApplyLockedBasicInfo {
   const memberType = toInstructorFormMemberType(profile)
-  const affiliationName = profile?.affiliationName?.trim() ?? ''
 
   if (memberType === 'school_teacher') {
     return {
@@ -141,6 +140,9 @@ export function mapPortalProfileToLockedBasicInfo(
       affiliationNone: false,
     }
   }
+
+  // 재학 중 가입 회원은 학교명만, 그 외 회원은 소속명만 저장된다 (회원정보 화면과 같은 우선순위)
+  const affiliationName = profile?.schoolName?.trim() || profile?.affiliationName?.trim() || ''
 
   return {
     name: profile?.name?.trim() ?? '',
