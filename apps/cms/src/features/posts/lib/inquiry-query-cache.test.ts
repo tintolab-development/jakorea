@@ -5,6 +5,7 @@ import type { AdminInquiryRow } from '@/features/posts/model/admin-inquiry-manag
 import {
   applyDeletedInquiryToLists,
   applyUpdatedInquiryToLists,
+  refreshInquiriesAfterFailure,
   removeInquiryDetailQueries,
 } from './inquiry-query-cache'
 
@@ -56,5 +57,21 @@ describe('inquiry-query-cache', () => {
     expect(queryClient.getQueryData<AdminInquiryRow[]>(listKey)?.map(row => row.id)).toEqual(['1'])
     expect(queryClient.getQueryData(postsQueryKeys.inquiries.detail('2'))).toBeUndefined()
     expect(queryClient.getQueryData(postsQueryKeys.inquiries.answers('2'))).toBeUndefined()
+  })
+})
+
+describe('refreshInquiriesAfterFailure', () => {
+  it('목록과 실패한 문의의 상세만 다시 불러오게 한다', async () => {
+    const queryClient = new QueryClient()
+    const list = postsQueryKeys.inquiries.list('')
+    const failed = postsQueryKeys.inquiries.detail('1')
+    const other = postsQueryKeys.inquiries.detail('2')
+    for (const key of [list, failed, other]) queryClient.setQueryData(key, [])
+
+    await refreshInquiriesAfterFailure(queryClient, '1')
+
+    expect(queryClient.getQueryState(list)?.isInvalidated).toBe(true)
+    expect(queryClient.getQueryState(failed)?.isInvalidated).toBe(true)
+    expect(queryClient.getQueryState(other)?.isInvalidated).toBe(false)
   })
 })

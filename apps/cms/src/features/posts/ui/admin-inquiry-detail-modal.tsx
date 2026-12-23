@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { Spin } from 'antd'
 import { getPostsApiErrorMessage } from '@/features/posts/api/get-posts-api-error'
-import { getInquiryAttachments } from '@/features/posts/api/inquiries/admin-inquiries-service'
-import { postsQueryKeys } from '@/features/posts/api/posts-query-keys'
 import { useInquiryDetailQuery } from '@/features/posts/hooks/use-inquiry-detail-query'
 import { useInquiryMutations } from '@/features/posts/hooks/use-inquiry-mutations'
-import { usePostsRemoteEnabled } from '@/features/posts/hooks/use-posts-remote-enabled'
-import { downloadAdminFile } from '@/shared/lib/admin-file-upload'
-import { RichTextViewer } from '@/shared/rich-text'
+import { invalidateInquiryLists } from '@/features/posts/lib/inquiry-query-cache'
+import { getApiErrorHttpStatus } from '@/shared/lib/extract-api-error-message'
+import { isGlobalApiErrorAlertShown } from '@/shared/lib/show-global-api-error-alert'
 import { DetailInfoForm } from '@/shared/components/detail-info-form'
 import {
   ActionResultModal,
@@ -34,7 +32,6 @@ export interface AdminInquiryDetailModalProps {
   onSuccess: () => void
   /** 단건 삭제 확인으로 넘기기 전 id 전달 */
   onDeleteClick: (id: string) => void
-  canWrite: boolean
 }
 
 export function AdminInquiryDetailModal({
@@ -45,22 +42,20 @@ export function AdminInquiryDetailModal({
   onDeleteClick,
 }: AdminInquiryDetailModalProps) {
   const detailQuery = useInquiryDetailQuery(inquiryId, open)
-  const attachmentsEnabled = usePostsRemoteEnabled('inquiries', open && Boolean(inquiryId))
-  const attachmentsQuery = useQuery({
-    queryKey: postsQueryKeys.inquiries.attachments(inquiryId ?? ''),
-    queryFn: () => getInquiryAttachments(inquiryId!),
-    enabled: attachmentsEnabled,
-    staleTime: 30_000,
-    retry: false,
-  })
+  const queryClient = useQueryClient()
   const { replyMutation } = useInquiryMutations()
   const { showAlert } = useCmsAlert()
   const detail = detailQuery.detail
-  const attachments = attachmentsQuery.data ?? []
 
-  const handleDownloadAttachment = useCallback(async (fileObjectId: number, fileName: string) => {
-    await downloadAdminFile({ fileObjectId, fileName })
-  }, [])
+  // 볼 수 없는 문의(403)·없는 문의(404)는 상세를 띄우지 않고 공통 오류 팝업만 남긴다
+  const isForbidden = detailQuery.privacyFailure === 'forbidden'
+  const isNotFound = getApiErrorHttpStatus(detailQuery.error) === 404
+  const isUnavailable = isForbidden || isNotFound
+  useEffect(() => {
+    if (!open || !isUnavailable) return
+    if (isNotFound) void invalidateInquiryLists(queryClient)
+    onCancel()
+  }, [isNotFound, isUnavailable, onCancel, open, queryClient])
 
   const [answerText, setAnswerText] = useState('')
   const [actionResultOpen, setActionResultOpen] = useState(false)
@@ -68,15 +63,23 @@ export function AdminInquiryDetailModal({
   const [actionResultMessage, setActionResultMessage] = useState('')
 
   useEffect(() => {
+    if (open) setAnswerText('')
+  }, [inquiryId, open])
+
+  // 등록 실패 후 상세를 다시 불러와도 작성 중인 답변은 덮어쓰지 않는다
+  useEffect(() => {
     if (!open) return
-    setAnswerText(detail?.answerMarkdown ?? '')
-  }, [detail?.answerMarkdown, open])
+    setAnswerText(prev => (prev.trim() ? prev : (detail?.answerMarkdown ?? '')))
+  }, [detail?.answerMarkdown, inquiryId, open])
 
   const isAnswerRegistered =
     detail?.status === 'ANSWERED' || Boolean(detail?.answerMarkdown?.trim())
+  // 답변·삭제 가능 여부는 서로 독립된 서버 판정을 따른다
+  const canAnswer = detail?.canAnswer === true && !isAnswerRegistered
+  const canDelete = detail?.canDelete === true && !isAnswerRegistered
 
   const handleReplySubmit = useCallback(async () => {
-    if (!detail || isAnswerRegistered) return
+    if (!detail || !canAnswer) return
     const md = answerText.trim()
     if (md === '') {
       // 시안: 답변이 비면 인라인 오류 대신 공통 「필수 항목 미입력 안내」 팝업, 등록하지 않음
@@ -92,16 +95,18 @@ export function AdminInquiryDetailModal({
       onCancel()
       showRegisterCompletedAlert()
     } catch (error) {
+      // 공통 오류 팝업이 이미 안내했으면 실패 안내를 겹쳐 띄우지 않는다
+      if (isGlobalApiErrorAlertShown(error)) return
       setActionResultTitle('답변 등록 실패')
       setActionResultMessage(getPostsApiErrorMessage(error, '답변 등록에 실패했습니다.'))
       setActionResultOpen(true)
     }
-  }, [answerText, detail, isAnswerRegistered, onCancel, onSuccess, replyMutation, showAlert])
+  }, [answerText, canAnswer, detail, onCancel, onSuccess, replyMutation, showAlert])
 
   const handleDelete = useCallback(() => {
-    if (!detail) return
+    if (!detail || !canDelete) return
     onDeleteClick(detail.id)
-  }, [detail, onDeleteClick])
+  }, [canDelete, detail, onDeleteClick])
 
   const footer = (
     <>
@@ -111,7 +116,7 @@ export function AdminInquiryDetailModal({
         variant="delete"
         size="medium"
         onClick={handleDelete}
-        disabled={!detail || isAnswerRegistered} >
+        disabled={!canDelete} >
         삭제
       </CmsButton>
       <div className="admin-inquiry-detail-modal__footer-right">
@@ -123,7 +128,7 @@ export function AdminInquiryDetailModal({
           size="medium"
           onClick={handleReplySubmit}
           adminAction="send"
-          disabled={!detail || isAnswerRegistered || replyMutation.isPending} >
+          disabled={!canAnswer || replyMutation.isPending} >
           답변 등록
         </CmsButton>
       </div>
@@ -133,7 +138,7 @@ export function AdminInquiryDetailModal({
   return (
     <>
       <ContentModal
-        open={open}
+        open={open && !isUnavailable}
         onCancel={onCancel}
         title="문의상세"
         size="large"
@@ -216,54 +221,12 @@ export function AdminInquiryDetailModal({
                     label="문의 내용"
                     fullRow
                     view={
-                      <RichTextViewer
-                        markdown={detail.body}
-                        className="admin-inquiry-detail-modal__body-viewer"
-                        maxHeight="none"
-                      />
+                      <div className="admin-inquiry-detail-modal__body-viewer">{detail.body}</div>
                     }
                   />
                 </DetailInfoForm.Row>
               </DetailInfoForm>
             </section>
-
-            {attachments.length > 0 ? (
-              <section
-                className="admin-inquiry-detail-modal__section"
-                aria-labelledby="inquiry-detail-attachments-heading"
-              >
-                <h3
-                  id="inquiry-detail-attachments-heading"
-                  className="admin-inquiry-detail-modal__section-title"
-                >
-                  첨부파일
-                </h3>
-                <ul className="admin-inquiry-detail-modal__attachments">
-                  {attachments.map(item => {
-                    const fileObjectId = item.fileObjectId
-                    const fileName =
-                      item.originalFileName?.trim() || `첨부파일-${fileObjectId ?? ''}`
-                    return (
-                      <li key={item.attachmentId ?? fileObjectId ?? fileName}>
-                        {fileObjectId == null ? (
-                          fileName
-                        ) : (
-                          <button
-                            type="button"
-                            className="admin-inquiry-detail-modal__attachment-link"
-                            onClick={() => {
-                              void handleDownloadAttachment(fileObjectId, fileName)
-                            }}
-                          >
-                            {fileName}
-                          </button>
-                        )}
-                      </li>
-                    )
-                  })}
-                </ul>
-              </section>
-            ) : null}
 
             <section className="admin-inquiry-detail-modal__section">
               <CmsTextArea
@@ -275,7 +238,7 @@ export function AdminInquiryDetailModal({
                 value={answerText}
                 onChange={e => setAnswerText(e.target.value)}
                 placeholder="내용을 입력해 주세요"
-                disabled={isAnswerRegistered}
+                disabled={!canAnswer}
               />
             </section>
           </div>

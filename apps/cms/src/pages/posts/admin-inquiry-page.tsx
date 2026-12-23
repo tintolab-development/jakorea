@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState, type Key, type MouseEvent } 
 import { useSearchParams } from 'react-router-dom'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
+import { BULK_DELETE_CHUNK_SIZE } from '@/features/data-management/api/bulk-delete'
 import { getPostsApiErrorMessage } from '@/features/posts/api/get-posts-api-error'
 import { useAdminInquiryCategories } from '@/features/posts/hooks/use-admin-inquiry-categories'
 import { useInquiryListQuery } from '@/features/posts/hooks/use-inquiry-list-query'
@@ -22,6 +23,7 @@ import { FilterTableLayout } from '@/shared/components/filter-table-layout'
 import { useTablePage } from '@/shared/components/table-system/model/use-table-page'
 import { useGatedInfiniteScroll } from '@/shared/hooks/use-gated-infinite-scroll'
 import { TABLE_COLUMN_WIDTHS } from '@/shared/constants/table'
+import { isGlobalApiErrorAlertShown } from '@/shared/lib/show-global-api-error-alert'
 import { canPerformWriteAction } from '@/shared/utils/permissions'
 import { useAuthStore } from '@/features/auth/model/auth-store'
 import {
@@ -41,6 +43,15 @@ import '@/pages/users/user-list-page.css'
 import '@/features/program/general/ui/program-list.css'
 import './admin-inquiry-page.css'
 import { NO_SELECTION_ALERT } from '@/shared/constants/no-selection-alert'
+
+/** 일괄 삭제는 한 요청 단위로만 전체 롤백된다 — 나눠 보내면 일부만 지워질 수 있어 요청 전에 막는다(기획 2026-12-22) */
+const BULK_DELETE_LIMIT_ALERT = {
+  title: '문의 삭제 안내',
+  content: `한 번에 ${BULK_DELETE_CHUNK_SIZE}건까지 삭제할 수 있습니다.`,
+} as const
+
+/** 문의상세(1100)·삭제 확인(1200) 팝업보다 위에 실패 안내를 띄운다 */
+const DELETE_FAILURE_MODAL_Z_INDEX = 1300
 
 /**
  * 시안: 답변현황 120 · 카테고리 140 · 프로그램명·제목 flex:1 · 회원명·담당자 120 · 일시 200
@@ -142,7 +153,14 @@ export function AdminInquiryPage() {
     })
   }, [allowedCategorySet, setPendingFilters])
 
-  const [selectedRowKeys, setSelectedRowKeys] = useState<Key[]>([])
+  const [checkedRowKeys, setSelectedRowKeys] = useState<Key[]>([])
+  // 새로고침 뒤 이미 삭제·답변된 문의는 선택에서 뺀다 — 남아 있으면 일괄 삭제가 계속 실패한다
+  const selectedRowKeys = useMemo(() => {
+    const deletableIds = new Set(
+      tableData.filter(row => row.status !== 'ANSWERED').map(row => row.id)
+    )
+    return checkedRowKeys.filter(key => deletableIds.has(String(key)))
+  }, [checkedRowKeys, tableData])
   const [bulkDeleteConfirmOpen, setBulkDeleteConfirmOpen] = useState(false)
 
   const [detailOpen, setDetailOpen] = useState(false)
@@ -191,6 +209,10 @@ export function AdminInquiryPage() {
       showAlert(NO_SELECTION_ALERT)
       return
     }
+    if (selectedRowKeys.length > BULK_DELETE_CHUNK_SIZE) {
+      showAlert(BULK_DELETE_LIMIT_ALERT)
+      return
+    }
     setBulkDeleteConfirmOpen(true)
   }, [canWrite, selectedRowKeys.length, showAlert])
 
@@ -206,6 +228,9 @@ export function AdminInquiryPage() {
       setBulkDeleteConfirmOpen(false)
       showDeleteCompletedAlert()
     } catch (error) {
+      setBulkDeleteConfirmOpen(false)
+      // 공통 오류 팝업이 이미 안내했으면 실패 안내를 겹쳐 띄우지 않는다
+      if (isGlobalApiErrorAlertShown(error)) return
       setActionResultTitle('문의 삭제 실패')
       setActionResultMessage(getPostsApiErrorMessage(error, '삭제에 실패했습니다.'))
       setActionResultOpen(true)
@@ -230,6 +255,9 @@ export function AdminInquiryPage() {
       closeDetailModal()
       showDeleteCompletedAlert()
     } catch (error) {
+      setSingleDeleteConfirmOpen(false)
+      // 공통 오류 팝업이 이미 안내했으면 실패 안내를 겹쳐 띄우지 않는다
+      if (isGlobalApiErrorAlertShown(error)) return
       setActionResultTitle('문의 삭제 실패')
       setActionResultMessage(getPostsApiErrorMessage(error, '삭제에 실패했습니다.'))
       setActionResultOpen(true)
@@ -386,7 +414,6 @@ export function AdminInquiryPage() {
         onCancel={closeDetailModal}
         onSuccess={() => {}}
         onDeleteClick={handleDetailDeleteRequest}
-        canWrite={canWrite}
       />
       <NoticeDeleteConfirmModal
         open={singleDeleteConfirmOpen}
@@ -420,6 +447,7 @@ export function AdminInquiryPage() {
         title={actionResultTitle}
         body={actionResultMessage}
         onClose={() => setActionResultOpen(false)}
+        zIndex={DELETE_FAILURE_MODAL_Z_INDEX}
       />
       <FilterTableLayout
         hasActiveFilters={hasActiveFilters}

@@ -20,9 +20,7 @@ import {
   fetchInquiriesRemote,
   fetchInquiryAnswersRemote,
   fetchInquiryCategoriesRemote,
-  fetchInquiryAttachmentsRemote,
   fetchInquiryRemote,
-  updateInquiryAnswerRemote,
   updateInquiryCategoryRemote,
 } from '@/features/posts/api/inquiries/inquiries-api-client'
 import { fetchAllApiPages } from '@/shared/lib/fetch-all-api-pages'
@@ -71,27 +69,14 @@ export async function getInquiryDetail(id: string): Promise<AdminInquiryDetail> 
   return mapInquiryDetail(inquiry, answers)
 }
 
-export async function getInquiryAttachments(id: string) {
-  assertInquiriesRemoteReady()
-  return fetchInquiryAttachmentsRemote(id)
-}
-
 export async function submitInquiryReply(inquiryId: string, content: string): Promise<void> {
   assertInquiriesRemoteReady()
-  const answers = await fetchInquiryAnswersRemote(inquiryId)
   const trimmed = content.trim()
   if (!trimmed) {
     throw new Error('답변 내용을 입력해 주세요.')
   }
 
-  if (answers.length > 0 && answers[0]?.id != null) {
-    await updateInquiryAnswerRemote(inquiryId, String(answers[0].id), {
-      content: trimmed,
-      status: 'ANSWERED',
-    })
-    return
-  }
-
+  // 답변 수정은 없다(기획 2026-12-22). 이미 답변된 문의면 서버가 409로 안내한다
   await createInquiryAnswerRemote(inquiryId, {
     content: trimmed,
     status: 'ANSWERED',

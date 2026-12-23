@@ -13,16 +13,18 @@ vi.mock('@/features/posts/api/inquiries/inquiries-api-client', async importOrigi
     await importOriginal<typeof import('@/features/posts/api/inquiries/inquiries-api-client')>()
   return {
     ...actual,
+    createInquiryAnswerRemote: vi.fn(),
     createInquiryCategoryRemote: vi.fn(),
     fetchInquiryCategoriesRemote: vi.fn(),
   }
 })
 
 import {
+  createInquiryAnswerRemote,
   createInquiryCategoryRemote,
   fetchInquiryCategoriesRemote,
 } from '@/features/posts/api/inquiries/inquiries-api-client'
-import { createInquiryCategory, getInquiryCategories } from './admin-inquiries-service'
+import { createInquiryCategory, getInquiryCategories, submitInquiryReply } from './admin-inquiries-service'
 
 const createInquiryCategoryRemoteMock = vi.mocked(createInquiryCategoryRemote)
 const fetchInquiryCategoriesRemoteMock = vi.mocked(fetchInquiryCategoriesRemote)
@@ -75,5 +77,28 @@ describe('createInquiryCategory', () => {
     createInquiryCategoryRemoteMock.mockResolvedValue(undefined)
 
     await expect(createInquiryCategory('신규')).resolves.toBeNull()
+  })
+})
+
+describe('submitInquiryReply', () => {
+  const createAnswerMock = vi.mocked(createInquiryAnswerRemote)
+
+  beforeEach(() => {
+    createAnswerMock.mockReset()
+  })
+
+  it('답변 등록만 한 번 호출한다', async () => {
+    createAnswerMock.mockResolvedValue(undefined)
+    await submitInquiryReply('7', ' 답변 ')
+    expect(createAnswerMock).toHaveBeenCalledExactlyOnceWith('7', {
+      content: '답변',
+      status: 'ANSWERED',
+    })
+  })
+
+  it('이미 답변된 문의의 409를 그대로 전달한다', async () => {
+    const conflict = { response: { status: 409 } }
+    createAnswerMock.mockRejectedValue(conflict)
+    await expect(submitInquiryReply('7', '답변')).rejects.toBe(conflict)
   })
 })

@@ -1,7 +1,6 @@
 import { unwrapApiBody } from '@/features/data-management/api/unwrap-api-body'
 import { deletePostsByBulkIdsOrEach } from '@/features/posts/api/shared/posts-bulk-delete'
 import { getJAKoreaCMSBackendAPIPostsSubset } from '@/shared/api/generated/posts/posts-api'
-import { customInstance } from '@/shared/api/orval-mutator'
 import type {
   CategoryRequest,
   Inquiries1Params,
@@ -12,7 +11,6 @@ import type {
   PageResponse,
   PageResponseMapStringObject,
 } from '@/shared/api/generated/posts/schemas'
-import type { InquiryAnswerUpdateRequest } from '@/shared/api/generated/posts/schemas/inquiryAnswerUpdateRequest'
 import {
   patchCategoryBatchChanges,
   type CategoryBatchSaveResponse,
@@ -45,22 +43,6 @@ export async function createInquiryAnswerRemote(
   body: InquiryAnswerRequest
 ): Promise<unknown> {
   return unwrapApiBody(await postsApi.answer(pathId(inquiryId), body))
-}
-
-export async function updateInquiryAnswerRemote(
-  inquiryId: string,
-  answerId: string,
-  body: InquiryAnswerUpdateRequest
-): Promise<unknown> {
-  // OpenAPI posts subset currently omits PATCH; keep runtime path used by CMS inquiry UI.
-  return unwrapApiBody(
-    await customInstance({
-      url: `/api/admin/inquiries/${pathId(inquiryId)}/answers/${pathId(answerId)}`,
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      data: body,
-    })
-  )
 }
 
 export async function deleteInquiryRemote(id: string): Promise<void> {
@@ -104,11 +86,4 @@ export async function bulkChangeInquiryCategoriesRemote(
   changes: CategoryManagementDraftChanges
 ): Promise<CategoryBatchSaveResponse> {
   return patchCategoryBatchChanges('/api/admin/inquiry-categories/bulk-changes', changes)
-}
-
-export async function fetchInquiryAttachmentsRemote(
-  inquiryId: string
-): Promise<import('@/shared/api/generated/posts/schemas/inquiryAttachmentResponse').InquiryAttachmentResponse[]> {
-  const data = unwrapApiBody(await postsApi.attachments(pathId(inquiryId)))
-  return Array.isArray(data) ? data : []
 }

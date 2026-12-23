@@ -42,5 +42,8 @@ export type AdminInquiryRow = {
   answerMarkdown: string | null
 }
 
-/** 상세 모달 — 동일 스키마로 조회 */
-export type AdminInquiryDetail = AdminInquiryRow
+/** 상세 모달 — 목록 행 + 상세 응답에만 있는 처리 가능 여부(서버 판정) */
+export type AdminInquiryDetail = AdminInquiryRow & {
+  canAnswer: boolean
+  canDelete: boolean
+}

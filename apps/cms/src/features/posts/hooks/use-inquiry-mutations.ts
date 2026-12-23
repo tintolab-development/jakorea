@@ -7,6 +7,7 @@ import {
 import {
   applyDeletedInquiryToLists,
   invalidateInquiryLists,
+  refreshInquiriesAfterFailure,
   removeInquiryDetailQueries,
 } from '@/features/posts/lib/inquiry-query-cache'
 
@@ -20,6 +21,9 @@ export function useInquiryMutations() {
       await invalidateInquiryLists(queryClient)
       removeInquiryDetailQueries(queryClient, inquiryId)
     },
+    onError: (_error, { inquiryId }) => {
+      void refreshInquiriesAfterFailure(queryClient, inquiryId)
+    },
   })
 
   const deleteMutation = useMutation({
@@ -27,6 +31,9 @@ export function useInquiryMutations() {
     onSuccess: (_data, id) => {
       removeInquiryDetailQueries(queryClient, id)
       applyDeletedInquiryToLists(queryClient, id)
+    },
+    onError: (_error, id) => {
+      void refreshInquiriesAfterFailure(queryClient, id)
     },
   })
 
@@ -37,6 +44,9 @@ export function useInquiryMutations() {
         removeInquiryDetailQueries(queryClient, id)
         applyDeletedInquiryToLists(queryClient, id)
       }
+    },
+    onError: () => {
+      void refreshInquiriesAfterFailure(queryClient)
     },
   })
 

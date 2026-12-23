@@ -69,5 +69,8 @@ export function mapInquiryDetail(
       latestAnswer?.answeredByAdminId != null
         ? `관리자 #${latestAnswer.answeredByAdminId}`
         : base.assignee,
+    // 값이 없으면 처리할 수 없는 것으로 본다
+    canAnswer: dto.canAnswer === true,
+    canDelete: dto.canDelete === true,
   }
 }
