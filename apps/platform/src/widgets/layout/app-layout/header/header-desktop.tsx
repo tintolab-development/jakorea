@@ -7,6 +7,9 @@ import {
   useMyNotificationUnreadCountQuery,
   type PortalNotificationPopup,
 } from '@/features/notification'
+import { platformMediaQueries } from '@/shared/lib'
+import { useMediaQuery } from '@/shared/hooks'
+import { lockBodyScroll } from '@/shared/lib/lock-body-scroll'
 import { PFText } from '@/shared/ui'
 import logoUrl from '@/shared/assets/brand/ja-logo.svg'
 import notificationsActiveIconUrl from '../image/icon/notifications-active.svg'
@@ -134,6 +137,7 @@ export function HeaderDesktop({
   const notificationButtonRef = useRef<HTMLButtonElement | null>(null)
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const unreadNotificationCount = useMyNotificationUnreadCountQuery(isLoggedIn)
+  const isPcUp = useMediaQuery(platformMediaQueries.pcUp)
 
   const cancelScheduledClose = () => {
     if (closeTimerRef.current == null) return
@@ -221,6 +225,14 @@ export function HeaderDesktop({
       resizeObserver?.disconnect()
     }
   }, [isNavOpen])
+
+  /** 메뉴가 열린 동안 딤 뒤 본문이 스크롤되지 않게 한다. PC 헤더가 숨는 폭에서는 잠그지 않는다. */
+  useLayoutEffect(() => {
+    if (!isNavOpen || !isPcUp || menuPanelBottom === null) return
+    /** 창이 낮아 메뉴가 화면 밖으로 넘치면 아래 항목까지 내려갈 수 있게 스크롤을 남긴다. */
+    if (menuPanelBottom > window.innerHeight) return
+    return lockBodyScroll()
+  }, [isNavOpen, isPcUp, menuPanelBottom])
 
   const headerClassName = [
     styles.header,
