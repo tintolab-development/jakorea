@@ -24,6 +24,7 @@ import {
   MemberConversionIdentityPage,
   MemberConversionMarketingPage,
   MemberConversionPage,
+  PasswordExpiryNoticePage,
   SignInPage,
   SignUpCompletePage,
   SignUpPage,
@@ -38,6 +39,7 @@ import {
   SocialErrorPage,
   SocialLoginCompletePage,
 } from '@/pages/auth'
+import { PASSWORD_EXPIRED_NOTICE_PATH } from '@/features/auth/password-expired/notice'
 import { HomePage } from '@/pages/home'
 import {
   MypageHomePage,
@@ -201,6 +203,7 @@ export const router = createBrowserRouter([
     children: [
       { path: '/auth/required', element: <RequiredPage /> },
       { path: '/auth/sign-in', element: <SignInPage /> },
+      { path: PASSWORD_EXPIRED_NOTICE_PATH, element: <PasswordExpiryNoticePage /> },
       { path: '/auth/admin-registered/notice', element: <AdminRegisteredNoticePage /> },
       {
         element: <AdminRegisteredOnboardingLayout />,

@@ -36,6 +36,7 @@ export {
   SignUpGuardianIdentityCallbackPage,
 } from './sign-up/identity-pages'
 export { AgeTransitionIdentityCallbackPage } from './age-transition'
+export { PasswordExpiryNoticePage } from './password-expiry-notice'
 export { RequiredPage } from './required'
 export {
   MemberConversionCompletePage,

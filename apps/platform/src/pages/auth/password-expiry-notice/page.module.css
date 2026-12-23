@@ -1,0 +1,38 @@
+.page {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: var(--spacing-56);
+}
+
+.header {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.illustration {
+  display: flex;
+  width: 84px;
+  height: 84px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: var(--spacing-24);
+}
+
+.actions {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: var(--spacing-8);
+}
+
+@media (--bp-pc-up) {
+  /* 시안 하단 여백 200px — 공통 셸이 100px을 준다 */
+  .page {
+    padding-bottom: var(--spacing-100);
+  }
+}

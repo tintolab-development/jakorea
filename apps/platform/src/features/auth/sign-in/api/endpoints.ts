@@ -14,6 +14,8 @@ export const portalAuthPaths = {
   emailCheck: () => '/api/portal/auth/email/check',
   emailRecoveryLookup: () => '/api/portal/auth/email-recovery/lookup',
   passwordChange: () => '/api/portal/auth/password/change',
+  /** POST — MEMBER Bearer, 본문 없음. 비밀번호 90일 안내 「나중에 하기」 — 90일 동안 다시 안내하지 않는다 */
+  passwordExpiryNoticeDefer: () => '/api/portal/auth/password/expiry-notice/defer',
   /** POST — PUBLIC. 본인인증 후 이메일·인증 정보가 같은 회원 계정인지 확인 (eligible=true만 새 비밀번호 단계) */
   passwordResetEligibility: () => '/api/portal/auth/password-reset/eligibility',
   passwordResetConfirm: () => '/api/portal/auth/password-reset/confirm',

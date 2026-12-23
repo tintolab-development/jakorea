@@ -20,7 +20,10 @@ import {
   resolveLoginApiFailureAlert,
   usePortalLoginMutation,
 } from '@/features/auth/sign-in'
-import { markPasswordExpiredNoticeFromLogin } from '@/features/auth/password-expired/notice'
+import {
+  markPasswordExpiredNoticeFromLogin,
+  withPasswordExpiredNotice,
+} from '@/features/auth/password-expired/notice'
 import {
   isPortalSocialAuthLoginRemoteEnabled,
   platformSocialAuthClient,
@@ -161,7 +164,7 @@ export function SignInPage() {
       })
       markPasswordExpiredNoticeFromLogin(tokens)
       const nextPath = await resolvePostLoginPath(resolveRedirectPath())
-      navigate(nextPath)
+      navigate(withPasswordExpiredNotice(nextPath))
     } catch (error) {
       clearAuthTokens()
       setDevAuthLoggedIn(false)

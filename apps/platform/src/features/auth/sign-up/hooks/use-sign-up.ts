@@ -100,7 +100,6 @@ import type { SelectedAddress } from '../ui/address-search-modal'
 import type { SelectedSchool } from '../ui/school-search-modal'
 import { SCHOOL_SELECTION_INCOMPLETE_MESSAGE } from '../ui/school-search-modal/map-selected-school'
 import { completePortalLoginSession } from '@/features/auth/sign-in/lib/complete-portal-login-session'
-import { markPasswordExpiredNoticeFromLogin } from '@/features/auth/password-expired/notice'
 import {
   getEmailAvailability,
   postGeneralSignup,
@@ -1675,7 +1674,6 @@ export function useSignUp() {
       const { session } = signupResponse
       if (session) {
         completePortalLoginSession(session)
-        markPasswordExpiredNoticeFromLogin(session)
       }
 
       setSubmitMessage('')

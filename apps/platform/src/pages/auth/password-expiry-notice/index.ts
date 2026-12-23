@@ -1,0 +1,1 @@
+export { PasswordExpiryNoticePage } from './page'

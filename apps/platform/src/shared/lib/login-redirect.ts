@@ -16,6 +16,7 @@ const LOGIN_LOOP_PATH_PREFIXES = [
   '/auth/find-email',
   '/auth/find-password',
   '/auth/social',
+  '/auth/password-expiry-notice',
 ] as const
 
 function isLoginLoopPath(pathname: string): boolean {
