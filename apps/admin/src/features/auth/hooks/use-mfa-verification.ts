@@ -16,6 +16,7 @@ import {
   isAdminLocalTestMfa,
 } from '@/shared/constants/mfa-policy'
 import type { TotpProvisioning } from '@/entities/auth/model/types'
+import { ADMIN_ACCOUNT_LOCKED_MESSAGE } from '@/features/auth/errors/admin-account-locked-message'
 
 interface UseMfaVerificationOptions {
   open: boolean
@@ -326,7 +327,7 @@ export function useMfaVerification({
 
   const lockMessage =
     isLocked && lockUntil
-      ? `인증 시도 횟수를 초과했습니다. ${OTP_POLICY.lockoutDurationMinutes}분 후 다시 시도해주세요.`
+      ? ADMIN_ACCOUNT_LOCKED_MESSAGE
       : null
 
   return {

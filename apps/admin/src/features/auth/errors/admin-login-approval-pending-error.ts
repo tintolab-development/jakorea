@@ -1,6 +1,6 @@
 import { isAxiosError } from 'axios'
 
-/** 로그인 423·승인 대기 계정 — 사용자 노출 문구 */
+/** 로그인 423 ACCOUNT_PENDING_APPROVAL(승인 대기 계정) — 사용자 노출 문구 */
 export const ADMIN_LOGIN_APPROVAL_PENDING_MESSAGE =
   '관리자에 의해 승인이 필요한 계정입니다. 승인 완료 후 로그인할 수 있습니다.'
 
@@ -11,11 +11,16 @@ export class AdminLoginApprovalPendingError extends Error {
   }
 }
 
+/**
+ * 승인 대기 코드. 잠금(ACCOUNT_LOCKED)·사용 불가(ACCOUNT_INACTIVE)·로그인 비활성(LOGIN_DISABLED)도
+ * 같은 HTTP 423 으로 오므로 코드로만 구분한다.
+ */
 const ADMIN_LOGIN_APPROVAL_PENDING_CODES = new Set([
+  /** 셀프 가입 후 MASTER 승인 대기 — POST /api/admin/auth/login 423 */
+  'ACCOUNT_PENDING_APPROVAL',
   'PENDING_VERIFICATION',
   'APPROVAL_REQUIRED',
   'ADMIN_APPROVAL_PENDING',
-  'ACCOUNT_INACTIVE',
 ])
 
 export function isAdminLoginApprovalPendingCode(code: string): boolean {
@@ -32,11 +37,15 @@ export function extractAdminLoginErrorCode(payload: unknown): string | undefined
   return undefined
 }
 
+/**
+ * `error.code` 가 승인 대기 코드일 때만 승인 대기로 본다.
+ * HTTP 423 은 잠금·사용 불가 계정에도 쓰이므로 상태 코드만으로는 판단하지 않는다.
+ * (`_httpStatus` 는 기존 호출부 시그니처 유지용)
+ */
 export function isAdminLoginApprovalPendingResponse(
   payload: unknown,
-  httpStatus?: number
+  _httpStatus?: number
 ): boolean {
-  if (httpStatus === 423) return true
   const code = extractAdminLoginErrorCode(payload)
   return Boolean(code && isAdminLoginApprovalPendingCode(code))
 }

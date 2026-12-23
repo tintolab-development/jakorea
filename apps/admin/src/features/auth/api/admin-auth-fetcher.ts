@@ -4,7 +4,6 @@
 
 import { axiosInstance } from '@/shared/instance/axios-instance'
 import { adminAuthPaths } from '@/shared/config/api-paths'
-import { OTP_POLICY } from '@/shared/constants/mfa-policy'
 import type { InternalAxiosRequestConfig } from 'axios'
 import type {
   AdminMfaVerifyRequestBody,
@@ -14,6 +13,7 @@ import type {
   RefreshTokenRequestBody,
 } from '@/features/auth/model/admin-login-api.types'
 import { AdminLoginApiError } from '@/features/auth/api/admin-login-fetcher'
+import { ADMIN_ACCOUNT_LOCKED_MESSAGE } from '@/features/auth/errors/admin-account-locked-message'
 
 export class AdminMfaApiError extends Error {
   readonly code: string
@@ -27,7 +27,7 @@ export class AdminMfaApiError extends Error {
 
 function humanizeAuthErrorMessage(code: string, message: string, fallback: string): string {
   if (code === 'ACCOUNT_LOCKED' || message.includes('ACCOUNT_LOCKED')) {
-    return `인증 시도 횟수를 초과했습니다. ${OTP_POLICY.lockoutDurationMinutes}분 후 다시 시도해주세요.`
+    return ADMIN_ACCOUNT_LOCKED_MESSAGE
   }
   if (message.includes('jwt.secret')) {
     return '백엔드 JWT 설정(app.auth.jwt.secret, 32자 이상)이 없어 토큰 발급에 실패했습니다. 백엔드팀에 설정을 요청하세요.'

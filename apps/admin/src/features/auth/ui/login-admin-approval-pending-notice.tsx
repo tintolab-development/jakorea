@@ -20,13 +20,18 @@ function AdminApprovalPendingIcon() {
   )
 }
 
-export function LoginAdminApprovalPendingNotice() {
+interface LoginAdminApprovalPendingNoticeProps {
+  /** 안내 문구. 없으면 승인 대기 문구 — 잠금·사용 불가 계정도 같은 상자에 서버 문구를 넣는다 */
+  message?: string
+}
+
+export function LoginAdminApprovalPendingNotice({
+  message = ADMIN_LOGIN_APPROVAL_PENDING_MESSAGE,
+}: LoginAdminApprovalPendingNoticeProps) {
   return (
     <div className="login-admin-approval-pending-notice" role="alert">
       <AdminApprovalPendingIcon />
-      <p className="login-admin-approval-pending-notice__text">
-        {ADMIN_LOGIN_APPROVAL_PENDING_MESSAGE}
-      </p>
+      <p className="login-admin-approval-pending-notice__text">{message}</p>
     </div>
   )
 }

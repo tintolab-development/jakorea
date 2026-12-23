@@ -12,7 +12,7 @@ import type { LoginRequest } from '@/entities/auth/model/types'
 import { isRemoteApiConfigured } from '@/shared/lib/api-remote-env'
 import { MfaVerificationModal } from '@/features/auth/ui/mfa-verification-modal'
 import { LoginAdminApprovalPendingNotice } from '@/features/auth/ui/login-admin-approval-pending-notice'
-import { isAdminLoginApprovalPendingError } from '@/features/auth/errors/admin-login-approval-pending-error'
+import { resolveLoginAccountNoticeMessage } from '@/features/auth/lib/login-account-notice'
 import { useLoginAttempts } from '@/features/auth/hooks/use-login-attempts'
 import { isLoginCredentialMismatchError } from '@/features/auth/lib/login-credential-mismatch'
 import { LOGIN_POLICY } from '@/shared/constants/login-policy'
@@ -35,7 +35,8 @@ export function LoginPage() {
   const { login, loading, error, isAuthenticated, requiresMfa, user, clearError } = authStore
   const [form] = Form.useForm()
   const [mfaModalOpen, setMfaModalOpen] = useState(false)
-  const [showAdminApprovalPending, setShowAdminApprovalPending] = useState(false)
+  /** 승인 대기·잠금·사용 불가 계정 안내 상자 문구 */
+  const [accountNoticeMessage, setAccountNoticeMessage] = useState<string | null>(null)
   const [loginSubmitting, setLoginSubmitting] = useState(false)
   const apiLoginAvailable = isRemoteApiConfigured()
 
@@ -68,7 +69,7 @@ export function LoginPage() {
     }
 
     setLoginSubmitting(true)
-    setShowAdminApprovalPending(false)
+    setAccountNoticeMessage(null)
 
     try {
       const result = await login(values)
@@ -81,9 +82,10 @@ export function LoginPage() {
 
       navigate(redirectPath, { replace: true })
     } catch (loginError: unknown) {
-      if (isAdminLoginApprovalPendingError(loginError)) {
+      const noticeMessage = resolveLoginAccountNoticeMessage(loginError)
+      if (noticeMessage) {
         clearError()
-        setShowAdminApprovalPending(true)
+        setAccountNoticeMessage(noticeMessage)
         return
       }
 
@@ -132,8 +134,8 @@ export function LoginPage() {
             requiredMark={false}
             className="login-form"
             onValuesChange={() => {
-              if (showAdminApprovalPending) {
-                setShowAdminApprovalPending(false)
+              if (accountNoticeMessage) {
+                setAccountNoticeMessage(null)
               }
               if (error) {
                 clearError()
@@ -175,7 +177,9 @@ export function LoginPage() {
               />
             </Form.Item>
 
-            {showAdminApprovalPending && <LoginAdminApprovalPendingNotice />}
+            {accountNoticeMessage && (
+              <LoginAdminApprovalPendingNotice message={accountNoticeMessage} />
+            )}
 
             {isLocked && (
               <Alert
@@ -208,7 +212,7 @@ export function LoginPage() {
               />
             )}
 
-            {error && !isLocked && !showAdminApprovalPending && (
+            {error && !isLocked && !accountNoticeMessage && (
               <div className="login-error">
                 <Text type="danger">{error.message || '로그인에 실패했습니다.'}</Text>
               </div>
