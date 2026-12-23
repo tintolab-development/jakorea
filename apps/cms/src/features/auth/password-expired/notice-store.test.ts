@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { unwrapAuthTokenResult } from '@jakorea/social-auth'
 import { parseAuthTokenResponse } from '@/features/auth/lib/parse-auth-token-response'
 import { usePasswordExpiredNoticeStore } from './notice-store'
 
@@ -38,5 +39,10 @@ describe('비밀번호 90일 경과 안내', () => {
         ?.passwordExpired
     ).toBe(true)
     expect(parseAuthTokenResponse({ accessToken: 'a' })?.passwordExpired).toBeUndefined()
+  })
+
+  it('소셜 로그인 토큰 파서도 passwordExpired를 넘긴다', () => {
+    expect(unwrapAuthTokenResult({ accessToken: 'a', passwordExpired: true }).passwordExpired).toBe(true)
+    expect(unwrapAuthTokenResult({ accessToken: 'a' }).passwordExpired).toBeUndefined()
   })
 })

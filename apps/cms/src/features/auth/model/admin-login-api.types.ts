@@ -64,8 +64,8 @@ export interface AuthTokenResponse {
   /** 관리자 발급 임시 비밀번호 변경 필요 */
   passwordChangeRequired?: boolean
   /**
-   * 마지막 비밀번호 변경 후 90일 경과 — 로그인 직후 「비밀번호 변경」 안내 모달 1회.
-   * BE는 현재 회원 전용이라 관리자 로그인에는 오지 않는다(요청 중). 없으면 안내하지 않는다.
+   * 비밀번호 90일 변경 안내 대상 — 마지막 변경·마지막 「나중에 하기」 중 늦은 쪽에서 90일 경과(서버 판단).
+   * 로그인 직후 안내 화면을 1회 띄운다. 없으면 안내하지 않는다.
    */
   passwordExpired?: boolean | null
   adminProvisionedOnboardingRequired?: boolean

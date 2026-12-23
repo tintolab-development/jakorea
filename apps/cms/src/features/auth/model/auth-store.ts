@@ -483,6 +483,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
         mfaState: null,
         requiresMfa: false,
       })
+      usePasswordExpiredNoticeStore.getState().markFromLogin(tokens)
 
       clearDashboardQueryCache()
       clearLogsQueryCache()

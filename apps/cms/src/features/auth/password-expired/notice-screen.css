@@ -1,0 +1,78 @@
+.password-expired-notice {
+  display: flex;
+  box-sizing: border-box;
+  min-height: 100vh;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: #f4f5f6;
+}
+
+.password-expired-notice__card {
+  display: flex;
+  width: 600px;
+  max-width: 100%;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  gap: 40px;
+  padding: 60px;
+  border: 2px solid #fff;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow:
+    4px 4px 16px 0 rgba(0, 38, 75, 0.06),
+    0 32px 80px 0 rgba(0, 38, 75, 0.08);
+}
+
+.password-expired-notice__header {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 30px;
+}
+
+.password-expired-notice__icon {
+  display: flex;
+  width: 84px;
+  height: 84px;
+  align-items: center;
+  justify-content: center;
+}
+
+.password-expired-notice__copy {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 16px;
+  text-align: center;
+}
+
+.password-expired-notice__title {
+  margin: 0;
+  color: #3d3d3d;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 144%;
+}
+
+.password-expired-notice__description {
+  margin: 0;
+  color: #285f74;
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: -0.18px;
+  line-height: 150%;
+}
+
+.password-expired-notice__actions {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.password-expired-notice__actions .cms-button.ant-btn {
+  width: 100%;
+}

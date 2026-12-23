@@ -12,7 +12,6 @@ import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { RouterLoadingFallback } from '@/app/router/loading-fallback'
 import { discardMemberDetailReturnOutsidePrograms } from '@/features/user/detail/lib/member-detail-program-navigation-return'
 import { useAuthStore } from '@/features/auth/model/auth-store'
-import { PasswordExpiredNoticeModal } from '@/features/auth/password-expired/notice-modal'
 import { canAccessProgram } from '@/features/permission-request/lib/program-acl'
 import { canAccessPath } from '@/shared/config/menu-config'
 import { ComingSoonPage } from '@/pages/error/coming-soon-page'
@@ -164,7 +163,6 @@ export function Layout() {
           </div>
         </Content>
       </AntLayout>
-      <PasswordExpiredNoticeModal />
     </AntLayout>
   )
 }

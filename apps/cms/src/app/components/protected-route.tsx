@@ -13,6 +13,8 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { useAuthStore } from '@/features/auth/model/auth-store'
 import { ReloadRestoreFailureModal } from '@/features/auth/ui/reload-restore-failure-modal'
 import { hasPasswordChangeRequiredComplete } from '@/features/auth/password-change-required/wizard-state'
+import { PasswordExpiredNoticeScreen } from '@/features/auth/password-expired/notice-screen'
+import { usePasswordExpiredNoticeStore } from '@/features/auth/password-expired/notice-store'
 import { ComingSoonPage } from '@/pages/error/coming-soon-page'
 import {
   PASSWORD_CHANGE_REQUIRED_PATH,
@@ -40,6 +42,7 @@ export function ProtectedRoute({
   const mfaState = useAuthStore(state => state.mfaState)
   const passwordChangeRequired = useAuthStore(state => state.passwordChangeRequired)
   const isBootstrapping = useAuthStore(state => state.isBootstrapping)
+  const passwordExpiredNoticePending = usePasswordExpiredNoticeStore(state => state.pending)
 
   if (hasPasswordChangeRequiredComplete()) {
     return <Navigate to={passwordChangeRequiredPaths.complete} replace />
@@ -82,6 +85,11 @@ export function ProtectedRoute({
 
   if (requireAuth && passwordChangeRequired) {
     return <Navigate to={PASSWORD_CHANGE_REQUIRED_PATH} replace />
+  }
+
+  // 비밀번호 90일 경과 안내 — 주소는 그대로 두고 본 화면 대신 띄운다. 안내가 끝나면 가려던 화면이 나온다.
+  if (requireAuth && passwordExpiredNoticePending) {
+    return <PasswordExpiredNoticeScreen />
   }
 
   if (requiredRoles && requiredRoles.length > 0 && user) {

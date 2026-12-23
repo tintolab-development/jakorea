@@ -35,6 +35,8 @@ export const adminAuthPaths = {
   passwordResetEligibility: () => `${adminAuthPaths.prefix}/password-reset/eligibility`,
   passwordResetConfirm: () => `${adminAuthPaths.prefix}/password-reset/confirm`,
   passwordChange: () => `${adminAuthPaths.prefix}/password/change`,
+  /** POST — 비밀번호 90일 안내 「나중에 하기」. 본문 없음, 90일 동안 다시 안내하지 않는다 */
+  passwordExpiryNoticeDefer: () => `${adminAuthPaths.prefix}/password/expiry-notice/defer`,
 } as const
 
 /** GNB 계정 — `GET /api/admin/me` */
