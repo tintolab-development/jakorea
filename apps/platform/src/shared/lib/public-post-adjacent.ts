@@ -2,8 +2,9 @@
  * 공개 게시글 상세 하단 이전글·다음글.
  * 서버가 상세 응답에 `previous`·`next`(`{ id, title } | null`)로 함께 준다
  * (공지사항 `PublicNoticeDetail`, 임팩트 스토리 `PublicStoryDetail`).
- * - previous(이전글): 공개 목록 기본 순서에서 바로 아래(더 오래된) 글
- * - next(다음글): 공개 목록 기본 순서에서 바로 위(더 최근) 글
+ * 상단 고정 여부와 관계없이 게시일시 순서(같으면 id 순서)이며, 고정 글이 맨 위인 목록 순서와 다를 수 있다.
+ * - previous(이전글): 보던 목록 범위(카테고리·검색어)에서 바로 더 오래된 글
+ * - next(다음글): 보던 목록 범위에서 바로 더 최근 글
  */
 export type PublicPostNeighbor = {
   id: string
