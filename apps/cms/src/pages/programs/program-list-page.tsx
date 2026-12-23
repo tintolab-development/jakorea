@@ -154,8 +154,6 @@ function ProgramListPageContent() {
   )
 
   const {
-    formLoading,
-    handleFormSubmit,
     handleConfirmDelete,
     handleBulkDelete,
     programToDelete,
@@ -243,14 +241,6 @@ function ProgramListPageContent() {
     closeModal: closeDrawer,
     selectedItem: drawerProgram,
     setSelectedItem: setDrawerProgram,
-  } = useModalState<Program>()
-
-  const {
-    open: formModalOpen,
-    openModal: openFormModal,
-    closeModal: closeFormModal,
-    selectedItem: editingProgram,
-    isEditing: isEditingMode,
   } = useModalState<Program>()
 
   const [selectedProgramForModal, setSelectedProgramForModal] = useState<Program | null>(null)
@@ -619,11 +609,6 @@ function ProgramListPageContent() {
     navigate(getProgramAdminDetailUrlFromPathname(program.id, location.pathname))
   }
 
-  const handleEdit = (program: Program) => {
-    openFormModal(program)
-    closeDrawer()
-  }
-
   const handleViewModeToggle = () => {
     const newViewMode = viewMode === 'list' ? 'calendar' : 'list'
     setViewMode(newViewMode)
@@ -800,12 +785,6 @@ function ProgramListPageContent() {
           setDrawerProgram(null)
           setSelectedProgram(null)
         }}
-        onEditFromDrawer={() => {
-          if (selectedProgram) {
-            closeDrawer()
-            handleEdit(selectedProgram)
-          }
-        }}
         onDeleteFromDrawer={() => {
           if (selectedProgram) {
             setProgramToDelete(selectedProgram)
@@ -813,12 +792,6 @@ function ProgramListPageContent() {
           }
         }}
         loading={loading}
-        formModalOpen={formModalOpen}
-        isEditingMode={isEditingMode}
-        editingProgram={editingProgram}
-        onFormSubmit={data => handleFormSubmit(data, editingProgram, closeFormModal)}
-        onFormCancel={closeFormModal}
-        formLoading={formLoading}
         deleteModalOpen={deleteModalOpen}
         deleteProgramName={programToDelete ? resolveGeneralProgramListTitle(programToDelete) : undefined}
         onConfirmDelete={() =>

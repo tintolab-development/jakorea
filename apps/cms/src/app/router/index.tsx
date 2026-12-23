@@ -69,7 +69,6 @@ const SponsorDataPage = lazyLoad(() => import('@/pages/data-management/sponsor-p
 const TextbookPage = lazyLoad(() => import('@/pages/data-management/textbook-page'))
 const DetailedProgramPage = lazyLoad(() => import('@/pages/data-management/detailed-program-page'))
 const ProgramListPage = lazyLoad(() => import('@/pages/programs/program-list-page'))
-const ProgramFormPage = lazyLoad(() => import('@/pages/programs/program-form-page'))
 const UjatProgramListPage = lazyLoad(() => import('@/pages/programs/UJAT/page'))
 const UjatEducationRegionsPage = lazyLoad(
   () => import('@/pages/programs/UJAT/education-regions-page')
@@ -82,10 +81,6 @@ const GeminiVisitingTrainingPage = lazyLoad(
 )
 const GeminiPerformancePage = lazyLoad(
   () => import('@/pages/programs/gemini/performance/page')
-)
-const ProgramApplicationPage = lazyLoad(() => import('@/pages/programs/program-application-page'))
-const ProgramApplicationCompletePage = lazyLoad(
-  () => import('@/pages/programs/program-application-complete-page')
 )
 const PaymentOrdersPage = lazyLoad(() => import('@/pages/settlement-management/payment-orders-page'))
 const AccountPaymentsPage = lazyLoad(() => import('@/pages/settlement-management/account-payments-page'))
@@ -431,10 +426,6 @@ export const router = createBrowserRouter([
             path: 'economy-education/*',
             element: <ProgramsSubpathRedirect toBase="/programs/company-school" />,
           },
-          { path: ':id/apply', element: <ProgramApplicationPage /> }, // Phase 0.2.2: 신청서 작성 페이지
-          { path: ':id/apply/complete', element: <ProgramApplicationCompletePage /> }, // Phase 0.2.3: 신청 완료 페이지
-          { path: 'new', element: <ProgramFormPage /> },
-          { path: ':id/edit', element: <ProgramFormPage /> },
         ],
       },
       {

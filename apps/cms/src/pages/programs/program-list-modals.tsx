@@ -1,27 +1,15 @@
-import { ContentModal, DeleteGuideModal } from '@/shared/ui'
-import { ProgramForm } from '@/features/program/general/ui/program-form'
+import { DeleteGuideModal } from '@/shared/ui'
 import { EnrollmentStatusDetailModal } from '@/features/program/general/ui/enrollment-status-detail-modal'
 import { resolveProgramDeleteGuideModalCopyWithNames } from '@/features/program/shared/lib/program-delete-guide'
-import { LAYOUT_CONSTANTS } from '@/shared/constants'
 import type { Program } from '@/types/domain'
-import type { ProgramFormData } from '@/entities/program/model/schema'
 
 interface ProgramListModalsProps {
   // Drawer
   drawerOpen: boolean
   drawerProgram: Program | null
   onCloseDrawer: () => void
-  onEditFromDrawer: () => void
   onDeleteFromDrawer: () => void
   loading: boolean
-
-  // Form Modal
-  formModalOpen: boolean
-  isEditingMode: boolean
-  editingProgram: Program | null
-  onFormSubmit: (data: ProgramFormData) => Promise<void>
-  onFormCancel: () => void
-  formLoading: boolean
 
   // Delete Modal
   deleteModalOpen: boolean
@@ -36,12 +24,6 @@ interface ProgramListModalsProps {
 }
 
 export function ProgramListModals({
-  formModalOpen,
-  isEditingMode,
-  editingProgram,
-  onFormSubmit,
-  onFormCancel,
-  formLoading,
   deleteModalOpen,
   deleteProgramName,
   onConfirmDelete,
@@ -60,22 +42,6 @@ export function ProgramListModals({
         program={selectedProgramForModal}
         onCancel={onCancelEnrollmentModal}
       />
-      <ContentModal
-        open={formModalOpen}
-        title={isEditingMode ? '프로그램 수정' : '프로그램 등록'}
-        onCancel={onFormCancel}
-        width={LAYOUT_CONSTANTS.widths.modal.xlarge}
-        zIndex={1001}
-      >
-        <ProgramForm
-          key={editingProgram?.id || 'new'}
-          program={editingProgram || undefined}
-          onSubmit={onFormSubmit}
-          onCancel={onFormCancel}
-          loading={formLoading}
-        />
-      </ContentModal>
-
       <DeleteGuideModal
         open={deleteModalOpen}
         title={deleteGuide.title}

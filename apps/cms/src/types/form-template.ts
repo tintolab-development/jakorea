@@ -22,10 +22,3 @@ export interface FormFieldDef {
   /** file 타입: 최대 크기(bytes, 기본 5MB) */
   fileMaxSize?: number
 }
-
-/** 프로그램별 신청서 폼 템플릿 */
-export interface ApplicationFormTemplate {
-  programId: string
-  /** 역할별 커스텀 필드 (개인: student, 학교: school, 강사: instructor) */
-  customFields: FormFieldDef[]
-}

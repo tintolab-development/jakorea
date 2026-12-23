@@ -115,15 +115,6 @@ export function getApplicationUnavailableReason(
 }
 
 /**
- * 신청 URL 생성
- * @param programId 프로그램 ID
- * @returns 신청 URL 또는 undefined
- */
-export function getApplicationUrl(programId: string): string | undefined {
-  return `/programs/${programId}/apply`
-}
-
-/**
  * 프로그램/회차별 승인된 신청 수 계산
  * @param programId 프로그램 ID
  * @param roundId 회차 ID (선택사항)

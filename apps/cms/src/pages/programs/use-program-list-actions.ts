@@ -5,56 +5,17 @@ import { handleError } from '@/shared/utils/error-handler'
 import { useProgramStore } from '@/features/program/general/model/program-store'
 import { useProgramStatusManager } from '@/features/program/general/hooks/use-program-status-manager'
 import type { Program, ProgramLifecycleStatus } from '@/types/domain'
-import type { ProgramFormData } from '@/entities/program/model/schema'
 import { applicationService } from '@/entities/application/api/application-service'
 
 export function useProgramListActions() {
   const {
     fetchPrograms,
     deleteProgram,
-    updateProgram,
-    createProgram,
   } = useProgramStore()
   const { changeStatus: changeProgramStatus } = useProgramStatusManager()
 
-  const [formLoading, setFormLoading] = useState(false)
   const [programToDelete, setProgramToDelete] = useState<Program | null>(null)
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
-
-  const handleFormSubmit = async (
-    data: ProgramFormData,
-    editingProgram: Program | null,
-    closeFormModal: () => void
-  ) => {
-    setFormLoading(true)
-    try {
-      const programData = {
-        ...data,
-        rounds: data.rounds.map((round, index) => ({
-          ...round,
-          id: editingProgram
-            ? editingProgram.rounds[index]?.id || `round-${index + 1}`
-            : `round-${index + 1}`,
-          programId: editingProgram?.id || '',
-        })),
-      }
-
-      if (editingProgram) {
-        await updateProgram(editingProgram.id, programData)
-        } else {
-        await createProgram(programData as Omit<Program, 'id' | 'createdAt' | 'updatedAt'>)
-        }
-      closeFormModal()
-      fetchPrograms()
-    } catch (error) {
-      handleError(error, {
-        defaultMessage: editingProgram ? MESSAGES.error.update : MESSAGES.error.create,
-        context: 'ProgramFormSubmit',
-      })
-    } finally {
-      setFormLoading(false)
-    }
-  }
 
   const checkProgramRelatedData = (programId: string) => {
     const relatedApplications = applicationService
@@ -115,8 +76,6 @@ export function useProgramListActions() {
   }
 
   return {
-    formLoading,
-    handleFormSubmit,
     handleConfirmDelete,
     handleBulkDelete,
     handleStatusChange,
