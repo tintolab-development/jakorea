@@ -16,6 +16,7 @@ import './profile-password-change-modal.css'
 export type ProfilePasswordChangeModalProps = {
   open: boolean
   onCancel: () => void
+  /** 변경 완료 안내를 닫은 뒤([확인]·X) — 다음 화면의 알림이 완료 안내를 덮지 않게 한다 */
   onSuccess?: () => void
 }
 
@@ -156,9 +157,8 @@ export function ProfilePasswordChangeModal({
         newPassword: nextPassword,
       })
       form.resetFields()
-      onSuccess?.()
       onCancel()
-      showChangeCompletedAlert()
+      showChangeCompletedAlert({ onConfirm: onSuccess, onDismiss: onSuccess })
     } catch (error) {
       showAlert(resolvePasswordChangeFailureAlert(error))
     } finally {

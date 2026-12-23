@@ -22,6 +22,8 @@ export const adminAuthPaths = {
   mfaVerify: () => `${adminAuthPaths.prefix}/mfa/verify`,
   mfaEnrollment: () => `${adminAuthPaths.prefix}/mfa/enrollment`,
   passwordChange: () => `${adminAuthPaths.prefix}/password/change`,
+  /** POST — 비밀번호 90일 안내 「나중에 하기」. 본문 없음, 90일 동안 다시 안내하지 않는다 */
+  passwordExpiryNoticeDefer: () => `${adminAuthPaths.prefix}/password/expiry-notice/defer`,
 } as const
 
 /** CMS 계정(내 정보) — Homepage CRUD와 분리. Vite/PROD에서 CMS origin으로 보냄 */

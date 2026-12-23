@@ -5,11 +5,15 @@
 
 import { cmsAlertModal } from './cms-alert-modal-api'
 
-export function showChangeCompletedAlert(options?: { onConfirm?: () => void }): void {
+export function showChangeCompletedAlert(options?: {
+  onConfirm?: () => void
+  onDismiss?: () => void
+}): void {
   cmsAlertModal.show({
     title: '변경 완료',
     content: '변경되었습니다.',
     confirmLabel: '확인',
     onConfirm: options?.onConfirm,
+    onDismiss: options?.onDismiss,
   })
 }
