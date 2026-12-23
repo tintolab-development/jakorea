@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useId, useMemo, useState, type UIEvent } from 'react'
 import type { CSSProperties, KeyboardEvent, MouseEvent, ReactNode } from 'react'
-import { Checkbox, Input, Popover } from 'antd'
+import { Checkbox, Popover } from 'antd'
 import { AdminClearIconSvg, joinClassNames } from '../field/index.js'
-import { FieldChevronDownIcon } from '../icons/field-icons.js'
+import { FieldChevronDownIcon, FieldSearchIcon } from '../icons/field-icons.js'
+import { AdminInput } from '../input/index.js'
 import { useDebouncedValue } from '../lib/use-debounced-value.js'
 
 export type AdminSelectMultipleOption = {
   value: string
   label: string
+  /** 시안(Select List)에 색 배경이 없어 목록에는 쓰지 않는다. 기존 호출부 호환용. */
   tagColor?: string
   tagTextColor?: string
   /** 체크·해제 모두 막는다. 이미 선택된 값이면 선택 상태로 남는다. */
@@ -24,14 +26,6 @@ export const ADMIN_MULTI_SELECT_TAG_COLORS = [
   '#fcffe6',
   '#f9f0ff',
 ] as const
-
-function labelStyleForOption(opt: AdminSelectMultipleOption, index: number): CSSProperties {
-  const bg =
-    opt.tagColor ?? ADMIN_MULTI_SELECT_TAG_COLORS[index % ADMIN_MULTI_SELECT_TAG_COLORS.length]
-  const style: CSSProperties = { backgroundColor: bg }
-  if (opt.tagTextColor) style.color = opt.tagTextColor
-  return style
-}
 
 export type AdminSelectMultipleProps = {
   value: string[]
@@ -154,13 +148,14 @@ export function AdminSelectMultiple({
 
   const panel = (
     <div className="cms-select-multi__panel" id={listId}>
-      <Input
+      <AdminInput
         className="cms-select-multi__search"
-        size="small"
+        inputSize="medium"
+        width="100%"
+        icon={<FieldSearchIcon />}
         placeholder="검색"
         value={search}
         onChange={e => setSearch(e.target.value)}
-        allowClear
         onClick={e => e.stopPropagation()}
       />
       <ul
@@ -174,9 +169,7 @@ export function AdminSelectMultiple({
             {optionsLoading ? '목록을 불러오는 중입니다.' : '검색 결과가 없습니다.'}
           </li>
         ) : (
-          filteredOptions.map((opt, index) => {
-            const originalIndex = options.indexOf(opt)
-            const idx = originalIndex >= 0 ? originalIndex : index
+          filteredOptions.map(opt => {
             const checked = valueSet.has(opt.value)
             const optionDisabled = opt.disabled === true
             return (
@@ -197,12 +190,7 @@ export function AdminSelectMultiple({
                   disabled={optionDisabled}
                   onChange={e => toggle(opt.value, e.target.checked)}
                 >
-                  <span
-                    className="cms-select-multi__label-pill"
-                    style={labelStyleForOption(opt, idx)}
-                  >
-                    {opt.label}
-                  </span>
+                  <span className="cms-select-multi__label-pill">{opt.label}</span>
                 </Checkbox>
               </li>
             )
@@ -231,7 +219,8 @@ export function AdminSelectMultiple({
         }}
         trigger="click"
         placement="bottomLeft"
-        styles={{ body: { padding: 12 } }}
+        arrow={false}
+        classNames={{ root: 'cms-select-multi-popover' }}
         content={panel}
       >
         <button

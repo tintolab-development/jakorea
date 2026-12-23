@@ -29,6 +29,11 @@ import './admin-select.css'
 
 const CMS_SELECT_DROPDOWN_CLASS = 'cms-select-dropdown'
 
+/** 옵션 행 40 + 행 간격 2 — `admin-select.css` 옵션 높이와 같아야 가상 스크롤 위치가 맞는다 */
+const CMS_SELECT_OPTION_HEIGHT = 42
+/** 멀티 목록(`.cms-select-multi__list`) 최대 높이와 동일 */
+const CMS_SELECT_LIST_HEIGHT = 280
+
 function normalizeMultipleOptions(options: SelectProps['options']): AdminSelectMultipleOption[] {
   if (!Array.isArray(options)) return []
   return options.flatMap(opt => {
@@ -305,6 +310,8 @@ export const AdminSelect = forwardRef<RefSelectProps, AdminSelectProps>((props, 
         placeholder={placeholder}
         loading={loading}
         onOpenChange={onOpenChange}
+        listItemHeight={CMS_SELECT_OPTION_HEIGHT}
+        listHeight={CMS_SELECT_LIST_HEIGHT}
         {...rest}
         classNames={{ ...classNames, popup: { ...classNames?.popup, root: popupRootCn } }}
         mode={mode}

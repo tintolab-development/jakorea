@@ -238,16 +238,33 @@
   color: var(--Content-disabled, rgba(61, 61, 61, 0.5));
 }
 
+/*
+ * 열린 목록 — Figma 디자인 시스템 Select List / type=multi (17774:18857 · 항목 17774:18824)
+ * 목록: 폭 240 · padding 4 · 행 간격 2 · R6 · 1px #E0E0E0 · shadow 0 0 8 6%
+ * 항목: 높이 40 · 좌우 12 · 체크박스 18 ↔ 글자 8 · 16/500/150% · R4 · hover #F5F5F5 · 선택 Brand 6%
+ */
+.cms-select-multi-popover.ant-popover .ant-popover-inner {
+  padding: 4px;
+  border: 1px solid var(--Border-default, #e0e0e0);
+  border-radius: var(--Radius-6, 6px);
+  background: #fff;
+  box-shadow: 0 0 8px 0 rgba(0, 0, 0, 0.06);
+}
+
 .cms-select-multi__panel {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  min-width: 280px;
+  gap: 4px;
+  box-sizing: border-box;
+  /* 목록 바깥 폭 240 = 안쪽 230 + padding 4×2 + 선 1×2 (셀렉트 기본 폭과 같음) */
+  min-width: 230px;
   max-width: min(100vw - 32px, 400px);
 }
 
-.cms-select-multi__search {
-  width: 100%;
+/* 검색창은 목록 폭을 따라가기만 한다 — 입력 시 X가 생겨도 목록이 넓어지지 않게 */
+.cms-select-multi__panel .cms-select-multi__search.cms-input .cms-input__control {
+  width: 0;
+  min-width: 100%;
 }
 
 .cms-select-multi__list {
@@ -257,62 +274,122 @@
   max-height: 280px;
   overflow-y: auto;
   margin: 0;
-  padding: 4px 0;
+  padding: 0;
   list-style: none;
 }
 
 .cms-select-multi__row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: 6px;
-  cursor: pointer;
+  flex-shrink: 0;
+  border-radius: var(--Radius-4, 4px);
+  background: #fff;
   transition: background 0.15s ease;
 }
 
 .cms-select-multi__row:hover {
-  background: rgba(0, 0, 0, 0.04);
+  background: #f5f5f5;
 }
 
-.cms-select-multi__row--checked {
-  background: rgba(0, 0, 0, 0.03);
+.cms-select-multi__row--checked,
+.cms-select-multi__row--checked:hover {
+  background: var(--Brand-500-06, rgba(1, 161, 175, 0.06));
 }
 
-.cms-select-multi__row--disabled {
-  cursor: not-allowed;
+.cms-select-multi__row--disabled:not(.cms-select-multi__row--checked):hover {
+  background: #fff;
 }
 
-.cms-select-multi__row--disabled:hover {
-  background: transparent;
+/* 여백을 라벨에 둬서 행 전체가 눌린다 */
+.cms-select-multi__checkbox.ant-checkbox-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+}
+
+/* Ant 기준선용 빈 글자 — flex에서는 오른쪽에 gap만 더 만든다 */
+.cms-select-multi__checkbox.ant-checkbox-wrapper::after {
+  display: none;
+}
+
+.cms-select-multi__checkbox .ant-checkbox {
+  flex-shrink: 0;
+  top: 0;
+  align-self: center;
+}
+
+.cms-select-multi__checkbox .ant-checkbox + span {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+}
+
+/* 체크박스 — CMS `cms-checkbox--medium` 과 같은 18px 스펙 */
+.cms-select-multi__checkbox .ant-checkbox,
+.cms-select-multi__checkbox .ant-checkbox-inner {
+  width: 18px;
+  height: 18px;
+}
+
+.cms-select-multi__checkbox .ant-checkbox-inner {
+  border: 1px solid var(--Border-default, #e0e0e0);
+  border-radius: var(--Radius-4, 4px);
+  background: #fff;
+}
+
+.cms-select-multi__checkbox .ant-checkbox-inner::after {
+  width: calc(18px * 5 / 14);
+  height: calc(18px * 8 / 14);
+}
+
+/* 시안 hover는 행 배경만 바뀐다 — Ant 기본 hover(테두리·배경 민트)를 덮는다 */
+.cms-select-multi__row
+  .cms-select-multi__checkbox.ant-checkbox-wrapper:not(.ant-checkbox-wrapper-disabled):hover
+  .ant-checkbox:not(.ant-checkbox-checked)
+  .ant-checkbox-inner {
+  border-color: var(--Border-default, #e0e0e0);
+}
+
+.cms-select-multi__row
+  .cms-select-multi__checkbox.ant-checkbox-wrapper
+  .ant-checkbox-checked:not(.ant-checkbox-disabled)
+  .ant-checkbox-inner,
+.cms-select-multi__row
+  .cms-select-multi__checkbox.ant-checkbox-wrapper:not(.ant-checkbox-wrapper-disabled):hover
+  .ant-checkbox-checked:not(.ant-checkbox-disabled)
+  .ant-checkbox-inner {
+  border-color: var(--Border-alpha-10, rgba(61, 61, 61, 0.1));
+  background: var(--Brand-500, #00a0af);
+}
+
+.cms-select-multi__checkbox .ant-checkbox-disabled .ant-checkbox-inner {
+  border-color: var(--Border-alpha-10, rgba(61, 61, 61, 0.1));
+  background: linear-gradient(0deg, rgba(61, 61, 61, 0.16) 0%, rgba(61, 61, 61, 0.16) 100%), #fff;
+}
+
+.cms-select-multi__checkbox .ant-checkbox-disabled.ant-checkbox-checked .ant-checkbox-inner {
+  border-color: var(--Border-disabled-selected, rgba(34, 64, 75, 0.2));
+  background: linear-gradient(0deg, rgba(34, 64, 75, 0.2) 0%, rgba(34, 64, 75, 0.2) 100%), #fff;
+}
+
+.cms-select-multi__checkbox .ant-checkbox-disabled.ant-checkbox-checked .ant-checkbox-inner::after {
+  border-color: var(--Brand-800, #22404d);
+  opacity: 0.4;
+}
+
+.cms-select-multi__label-pill {
+  display: block;
+  font-family: Pretendard, sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 150%;
+  color: var(--Netural-black, #3d3d3d);
 }
 
 .cms-select-multi__row--disabled .cms-select-multi__label-pill {
   color: var(--Content-disabled, rgba(61, 61, 61, 0.5));
-}
-
-.cms-select-multi__checkbox.ant-checkbox-wrapper {
-  width: 100%;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-}
-
-.cms-select-multi__row .ant-checkbox {
-  flex-shrink: 0;
-  top: 0;
-}
-
-.cms-select-multi__label-pill {
-  flex: 1 1 auto;
-  min-width: 0;
-  padding: 4px 10px;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 140%;
-  color: var(--main-BK, #3d3d3d);
 }
 
 .cms-select-multi__empty {
@@ -322,24 +399,60 @@
   color: var(--gray-85969-d, #85969d);
 }
 
-/* 열린 드롭다운 · 옵션 텍스트 (선택·미선택 공통, Ant 선택 시 굵게 표시 덮어씀) */
-.cms-select-dropdown.ant-select-dropdown .ant-select-item-option:not(.ant-select-item-option-disabled) {
-  color: var(--Netural-black, #3d3d3d);
+/*
+ * 열린 목록(단일) — Figma 디자인 시스템 Select List / type=single (17774:18825 · 항목 17774:18824)
+ * 목록·항목 규격은 위 type=multi 와 같고 체크박스만 없다.
+ */
+.cms-select-dropdown.ant-select-dropdown {
+  /* 아래 2px는 마지막 옵션의 행 간격이 채운다 */
+  padding: 4px 4px 2px;
+  /*
+   * 선 1px은 바깥 그림자로 그린다 — 팝업 폭은 박스 선을 뺀 안쪽 폭이라, 그래야 바깥 폭이 박스와 같다.
+   * 반지름 5 + 선 1 = 시안 R6
+   */
+  border-radius: 5px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px var(--Border-default, #e0e0e0),
+    0 0 8px 0 rgba(0, 0, 0, 0.06);
 }
 
+/*
+ * 행 간격 2px은 margin이 아니라 투명 border로 만든다 — 가상 스크롤이 margin을 높이에 넣지 않아 위치가 밀린다.
+ * 아래 모서리 세로 반지름은 border 2px을 더해야 배경이 R4로 보인다.
+ */
 .cms-select-dropdown.ant-select-dropdown .ant-select-item-option,
 .cms-select-dropdown.ant-select-dropdown
   .ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-bottom: 2px solid transparent;
+  border-radius: 4px 4px 4px 4px / 4px 4px 6px 6px;
+  background-clip: padding-box;
   font-family: Pretendard, sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   font-style: normal;
   font-weight: 500;
   line-height: 150%;
 }
 
-/* 열린 드롭다운 · 선택된 옵션 배경 (단일 선택 Ant Select) */
+.cms-select-dropdown.ant-select-dropdown
+  .ant-select-item-option:not(.ant-select-item-option-disabled) {
+  color: var(--Netural-black, #3d3d3d);
+}
+
+.cms-select-dropdown.ant-select-dropdown .ant-select-item-option-disabled {
+  color: var(--Content-disabled, rgba(61, 61, 61, 0.5));
+}
+
+.cms-select-dropdown.ant-select-dropdown
+  .ant-select-item-option-active:not(.ant-select-item-option-disabled) {
+  background-color: #f5f5f5;
+}
+
 .cms-select-dropdown.ant-select-dropdown
   .ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
-  border-radius: var(--Radius-4, 4px);
-  background: var(--Brand-500-06, rgba(1, 161, 175, 0.06));
+  background-color: var(--Brand-500-06, rgba(1, 161, 175, 0.06));
 }
