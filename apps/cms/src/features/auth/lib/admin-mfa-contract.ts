@@ -4,6 +4,7 @@
  */
 
 import { OTP_POLICY } from '@/shared/constants/mfa-policy'
+import { ADMIN_LOGIN_ACCOUNT_LOCKED_MESSAGE } from '@/features/auth/errors/admin-login-account-locked-error'
 import type {
   AdminMfaChallengeResponse,
   AdminMfaSetupRequestBody,
@@ -179,7 +180,7 @@ export function mapMfaVerifyError(
   if (code === 'ACCOUNT_LOCKED') {
     return {
       kind: 'lock',
-      message: `인증 시도 횟수를 초과했습니다. ${OTP_POLICY.lockoutDurationMinutes}분 후 다시 시도해주세요.`,
+      message: ADMIN_LOGIN_ACCOUNT_LOCKED_MESSAGE,
     }
   }
   // 재로그인 등으로 이전 challenge가 무효가 된 경우(처리 유지, 문구만 「만료」 표현 제거 — 기획 확정 2026-11-14)

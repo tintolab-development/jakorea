@@ -15,6 +15,7 @@ import type { MfaState } from '@/types/mfa'
 import { unknownErrorText } from '@/shared/utils/error-handler'
 import { useCmsAlert } from '@/shared/ui/cms-alert-modal-provider'
 import type { TotpProvisioning } from '@/types/mfa'
+import { ADMIN_LOGIN_ACCOUNT_LOCKED_MESSAGE } from '@/features/auth/errors/admin-login-account-locked-error'
 
 /** 코드 불일치가 아닌 일시 오류(네트워크·서버 등) — 2단계 인증 팝업 위 알럿 */
 export const MFA_TEMPORARY_FAILURE_ALERT_TITLE = 'MFA 인증 실패 안내'
@@ -460,7 +461,7 @@ export function useMfaVerification({
 
   const lockMessage =
     displayIsLocked && displayLockUntil
-      ? `인증 시도 횟수를 초과했습니다. ${OTP_POLICY.lockoutDurationMinutes}분 후 다시 시도해주세요.`
+      ? ADMIN_LOGIN_ACCOUNT_LOCKED_MESSAGE
       : null
 
   return {

@@ -1,4 +1,5 @@
 import { AxiosError } from 'axios'
+import { ADMIN_LOGIN_ACCOUNT_LOCKED_MESSAGE } from '@/features/auth/errors/admin-login-account-locked-error'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AdminMfaApiError, fetchAdminMfaVerify } from './admin-auth-fetcher'
 
@@ -48,7 +49,7 @@ describe('fetchAdminMfaVerify — 423 오류 코드 판정', () => {
   it('본문 code 가 없을 때만 423 을 ACCOUNT_LOCKED 로 추정하고 잠금 문구를 쓴다', async () => {
     const error = await verifyFailure(423, { message: 'Locked' })
     expect(error.code).toBe('ACCOUNT_LOCKED')
-    expect(error.message).toBe('인증 시도 횟수를 초과했습니다. 30분 후 다시 시도해주세요.')
+    expect(error.message).toBe(ADMIN_LOGIN_ACCOUNT_LOCKED_MESSAGE)
   })
 
   it('423 ACCOUNT_INACTIVE·LOGIN_DISABLED 는 서버 message 를 그대로 쓴다', async () => {
