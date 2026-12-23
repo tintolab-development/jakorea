@@ -156,6 +156,8 @@ export class UjatEducationRegionsPage {
     await this.page.getByRole('button', { name: '교육 지역 등록' }).click()
     const dialog = this.page.getByRole('dialog').filter({ hasText: '교육 지역 신규 등록' })
     await expect(dialog).toBeVisible({ timeout: 15_000 })
+    // 사용 여부는 미선택으로 열린다 — 고르기 전에는 [등록] 비활성
+    await dialog.getByRole('radio', { name: '사용', exact: true }).check({ force: true })
     await dialog.getByPlaceholder('교육 지역명을 입력해 주세요').fill(name)
     await dialog.getByRole('button', { name: '등록' }).click()
 

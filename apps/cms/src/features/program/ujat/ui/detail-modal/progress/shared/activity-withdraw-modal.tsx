@@ -46,39 +46,42 @@ export function UjatEducationProgressActivityWithdrawModal({
   onConfirm,
 }: UjatEducationProgressActivityWithdrawModalProps) {
   const [stopScheduleRowId, setStopScheduleRowId] = useState<string | undefined>(undefined)
-  const [faultParty, setFaultParty] = useState<ApplicationGiveUpRequestFaultParty>(FaultParty.USER)
+  /** undefined = 미선택(기본) — 고르기 전에는 확인할 수 없다 */
+  const [faultParty, setFaultParty] = useState<ApplicationGiveUpRequestFaultParty | undefined>(
+    undefined
+  )
 
   useEffect(() => {
     if (!open) return
     setStopScheduleRowId(undefined)
-    setFaultParty(FaultParty.USER)
+    setFaultParty(undefined)
   }, [open])
 
   const hasScheduleOptions = scheduleOptions.length > 0
 
   const canConfirm = useMemo(() => {
-    if (submitting) return false
+    if (submitting || faultParty == null) return false
     if (!requireSchedule) return true
     if (!hasScheduleOptions || !stopScheduleRowId) return false
     return scheduleOptions.some(option => option.value === stopScheduleRowId)
-  }, [hasScheduleOptions, requireSchedule, scheduleOptions, stopScheduleRowId, submitting])
+  }, [faultParty, hasScheduleOptions, requireSchedule, scheduleOptions, stopScheduleRowId, submitting])
 
   const handleCancel = useCallback(() => {
     if (submitting) return
     setStopScheduleRowId(undefined)
-    setFaultParty(FaultParty.USER)
+    setFaultParty(undefined)
     onCancel()
   }, [onCancel, submitting])
 
   const handleConfirm = useCallback(() => {
-    if (!canConfirm) return
+    if (!canConfirm || faultParty == null) return
     if (requireSchedule && !stopScheduleRowId) return
     onConfirm({
       ...(stopScheduleRowId ? { stopScheduleRowId } : {}),
       faultParty,
     })
     setStopScheduleRowId(undefined)
-    setFaultParty(FaultParty.USER)
+    setFaultParty(undefined)
   }, [canConfirm, faultParty, onConfirm, requireSchedule, stopScheduleRowId])
 
   const footer = (

@@ -88,7 +88,6 @@ export interface SchoolDetailAddInstructorAssignModalProps {
   resolveSessionRoundLabel?: (session: ParticipatingSchoolSession) => string
 }
 
-const DEFAULT_ROLE: InstructorRoleKey = 'assistant'
 const MODAL_WIDTH = GENERAL_ADD_ASSIGN_MODAL_WIDTH
 
 export function SchoolDetailAddInstructorAssignModal({
@@ -168,7 +167,7 @@ export function SchoolDetailAddInstructorAssignModal({
   useEffect(() => {
     if (open) {
       form.resetFields()
-      form.setFieldsValue({ role: DEFAULT_ROLE, sessionIds: [], instructorId: undefined })
+      form.setFieldsValue({ role: undefined, sessionIds: [], instructorId: undefined })
       setLeadConfirmOpen(false)
       setLeadConfirmPayload(null)
       setNewAssignGuideOpen(false)
@@ -287,7 +286,7 @@ export function SchoolDetailAddInstructorAssignModal({
             layout="vertical"
             className="school-detail-add-instructor-assign-modal__form"
             onFinish={handleSubmit}
-            initialValues={{ instructorId: undefined, role: DEFAULT_ROLE, sessionIds: [] }}
+            initialValues={{ instructorId: undefined, role: undefined, sessionIds: [] }}
             requiredMark={false}
           >
             <div className="school-detail-add-instructor-assign-modal__fields">

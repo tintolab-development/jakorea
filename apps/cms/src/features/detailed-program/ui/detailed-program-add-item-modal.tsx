@@ -35,17 +35,17 @@ export function DetailedProgramAddItemModal({
   onSubmit,
 }: DetailedProgramAddItemModalProps) {
   const [name, setName] = useState('')
-  const [active, setActive] = useState(true)
+  const [active, setActive] = useState<boolean | null>(null)
 
   useEffect(() => {
     if (!open) return
     setName('')
-    setActive(true)
+    setActive(null)
   }, [open])
 
   const handleSubmit = useCallback(() => {
     const trimmed = name.trim()
-    if (!trimmed) {
+    if (!trimmed || active == null) {
       cmsAlertModal.show({
         title: REQUIRED_FIELDS_INCOMPLETE_ALERT_TITLE,
         content: REQUIRED_FIELDS_INCOMPLETE_ALERT_MESSAGE,

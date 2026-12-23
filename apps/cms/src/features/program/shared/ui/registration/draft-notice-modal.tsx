@@ -22,10 +22,10 @@ export function RegistrationDraftNoticeModal({
   onCancel,
   onConfirm,
 }: RegistrationDraftNoticeModalProps) {
-  const [choice, setChoice] = useState<RegistrationDraftNoticeChoice>('fresh')
+  const [choice, setChoice] = useState<RegistrationDraftNoticeChoice | null>(null)
 
   useEffect(() => {
-    if (open) setChoice('fresh')
+    if (open) setChoice(null)
   }, [open])
 
   const confirmLabel = choice === 'continue' ? '이어서 작성' : '프로그램 등록'
@@ -48,7 +48,11 @@ export function RegistrationDraftNoticeModal({
             variant="primary"
             size="medium"
             type="button"
-            onClick={() => onConfirm(choice)} >
+            disabled={choice == null}
+            onClick={() => {
+              if (choice != null) onConfirm(choice)
+            }}
+          >
             {confirmLabel}
           </CmsButton>
         </>

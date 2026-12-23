@@ -38,7 +38,8 @@ export interface SponsorRegisterModalProps {
 type FormState = {
   nameDisplayKo: string
   nameDisplayEn: string
-  organizationKind: SponsorOrganizationKind
+  /** null = 미선택(기본) */
+  organizationKind: SponsorOrganizationKind | null
   businessNumber: string
   sponsorshipStartDate: string
   sponsorshipStatus: SponsorSponsorshipStatus
@@ -53,7 +54,7 @@ type FormState = {
 const emptyForm = (): FormState => ({
   nameDisplayKo: '',
   nameDisplayEn: '',
-  organizationKind: 'corporate',
+  organizationKind: null,
   businessNumber: '',
   sponsorshipStartDate: '',
   sponsorshipStatus: 'active',
@@ -91,7 +92,14 @@ export function SponsorRegisterModal({
   const handleSubmit = useCallback((): void => {
     const nameDisplayKo = form.nameDisplayKo.trim()
     const nameDisplayEn = form.nameDisplayEn.trim()
-    if (!nameDisplayKo || !nameDisplayEn || !form.sponsorshipStartDate) return
+    if (
+      !nameDisplayKo ||
+      !nameDisplayEn ||
+      form.organizationKind == null ||
+      !form.sponsorshipStartDate
+    ) {
+      return
+    }
 
     onSubmit({
       nameDisplayKo,
@@ -115,8 +123,9 @@ export function SponsorRegisterModal({
     () =>
       form.nameDisplayKo.trim().length > 0 &&
       form.nameDisplayEn.trim().length > 0 &&
+      form.organizationKind != null &&
       form.sponsorshipStartDate.length > 0,
-    [form.nameDisplayEn, form.nameDisplayKo, form.sponsorshipStartDate]
+    [form.nameDisplayEn, form.nameDisplayKo, form.organizationKind, form.sponsorshipStartDate]
   )
 
   return (

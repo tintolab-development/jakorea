@@ -45,12 +45,15 @@ export function ActivityWithdrawScheduleModal({
   zIndex = MODAL_Z_INDEX,
 }: ActivityWithdrawScheduleModalProps) {
   const [stopSessionKey, setStopSessionKey] = useState<string | undefined>(undefined)
-  const [faultParty, setFaultParty] = useState<ApplicationGiveUpRequestFaultParty>(FaultParty.USER)
+  /** undefined = 미선택(기본) — 고르기 전에는 확인할 수 없다 */
+  const [faultParty, setFaultParty] = useState<ApplicationGiveUpRequestFaultParty | undefined>(
+    undefined
+  )
 
   useEffect(() => {
     if (!open) return
     setStopSessionKey(undefined)
-    setFaultParty(FaultParty.USER)
+    setFaultParty(undefined)
   }, [open])
 
   const hasScheduleOptions = scheduleOptions.length > 0
@@ -60,7 +63,8 @@ export function ActivityWithdrawScheduleModal({
     [scheduleOptions, stopSessionKey]
   )
 
-  const canConfirm = selectedOption != null && hasScheduleOptions && !confirming
+  const canConfirm =
+    selectedOption != null && hasScheduleOptions && faultParty != null && !confirming
 
   const handleCancel = useCallback(() => {
     if (confirming) return
@@ -69,7 +73,7 @@ export function ActivityWithdrawScheduleModal({
   }, [confirming, onCancel])
 
   const handleConfirm = useCallback(() => {
-    if (!selectedOption || confirming) return
+    if (!selectedOption || faultParty == null || confirming) return
     void onConfirm({
       stopSessionKey: selectedOption.value,
       stopScheduleLabel: selectedOption.label,

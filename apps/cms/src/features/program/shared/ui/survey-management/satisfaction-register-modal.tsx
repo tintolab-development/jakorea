@@ -25,7 +25,8 @@ export type SatisfactionRegisterModalProps = {
   audienceValue?: string | null
   onAudienceChange?: (value: string | null) => void
   audienceError?: string | null
-  runMode: SatisfactionRunMode
+  /** `null` = 설문 진행 방식 미선택 (선택 전 등록 불가) */
+  runMode: SatisfactionRunMode | null
   onRunModeChange: (value: SatisfactionRunMode) => void
   /** `null` = 설문 진행 기간 미선택 (일정별 진행에서 선택 전 등록 불가) */
   windowDays: SatisfactionWindowDays | null
@@ -64,6 +65,7 @@ export function SatisfactionRegisterModal({
   const canSubmit =
     templateValue != null &&
     templateValue !== '' &&
+    runMode != null &&
     scheduleReady &&
     (audienceOptions == null || (audienceValue != null && audienceValue !== ''))
 
@@ -136,11 +138,13 @@ export function SatisfactionRegisterModal({
             <CmsRadio value={SATISFACTION_RUN_MODE_PER_SCHEDULE}>일정별 진행</CmsRadio>
             <CmsRadio value={SATISFACTION_RUN_MODE_ONCE_AT_END}>종료 시 1회 진행</CmsRadio>
           </CmsRadioGroup>
-          <p className="survey-management-create-modal__hint">
-            {perSchedule
-              ? '배정된 교육 일정마다 교육이 끝나면 자동으로 시작됩니다.'
-              : '배정된 마지막 교육 일정이 끝난 뒤 한 번만 진행됩니다.'}
-          </p>
+          {runMode != null ? (
+            <p className="survey-management-create-modal__hint">
+              {perSchedule
+                ? '배정된 교육 일정마다 교육이 끝나면 자동으로 시작됩니다.'
+                : '배정된 마지막 교육 일정이 끝난 뒤 한 번만 진행됩니다.'}
+            </p>
+          ) : null}
         </div>
         {perSchedule ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

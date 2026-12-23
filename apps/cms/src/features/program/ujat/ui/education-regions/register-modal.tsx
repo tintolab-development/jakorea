@@ -27,18 +27,18 @@ export function UjatEducationRegionRegisterModal({
   onCancel: () => void
   onSubmit: (values: UjatEducationRegionRegisterValues) => void
 }) {
-  const [active, setActive] = useState(true)
+  const [active, setActive] = useState<boolean | null>(null)
   const [name, setName] = useState('')
 
   useEffect(() => {
     if (!open) return
-    setActive(true)
+    setActive(null)
     setName('')
   }, [open])
 
   const handleSubmit = useCallback(() => {
     const trimmed = name.trim()
-    if (!trimmed) return
+    if (!trimmed || active == null) return
     onSubmit({ active, name: trimmed })
   }, [active, name, onSubmit])
 
@@ -60,7 +60,7 @@ export function UjatEducationRegionRegisterModal({
             variant="primary"
             size="large"
             type="button"
-            disabled={!name.trim()}
+            disabled={!name.trim() || active == null}
             onClick={handleSubmit}
           >
             등록

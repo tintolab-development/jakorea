@@ -97,7 +97,7 @@ export function AddAssignRoleRadios({
   value,
   onChange,
 }: {
-  value?: InstructorRoleKey
+  value?: InstructorRoleKey | null
   onChange?: (role: InstructorRoleKey) => void
 }) {
   return (
@@ -124,7 +124,7 @@ export interface GeneralParticipantAddAssignModalProps {
   onConfirm: () => void
   confirmLoading?: boolean
   /** 강사만: 대표 강사 지정 (봉사자는 null) */
-  role?: { value: InstructorRoleKey; onChange: (role: InstructorRoleKey) => void } | null
+  role?: { value: InstructorRoleKey | null; onChange: (role: InstructorRoleKey) => void } | null
   /** 기관형만: 강사명 또는 기관명 선택 (개인형은 null) */
   target?: {
     label: string

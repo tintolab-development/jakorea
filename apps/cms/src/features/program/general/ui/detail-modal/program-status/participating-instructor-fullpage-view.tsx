@@ -312,7 +312,7 @@ export function ParticipatingInstructorFullpageView({
   const [unassignConfirmOpen, setUnassignConfirmOpen] = useState(false)
   const [assignGuideMode, setAssignGuideMode] = useState<'select' | 'add' | null>(null)
   const [assignGuideSchoolId, setAssignGuideSchoolId] = useState<string | null>(null)
-  const [assignGuideRole, setAssignGuideRole] = useState<InstructorRoleKey>('assistant')
+  const [assignGuideRole, setAssignGuideRole] = useState<InstructorRoleKey | null>(null)
   const [assignGuideSessionIds, setAssignGuideSessionIds] = useState<string[]>([])
   const [assignGuideSubmitting, setAssignGuideSubmitting] = useState(false)
   const assignGuideInFlightRef = useRef(false)
@@ -549,7 +549,7 @@ export function ParticipatingInstructorFullpageView({
     setOpenRoleDropdownId(null)
     setAssignGuideMode(null)
     setAssignGuideSchoolId(null)
-    setAssignGuideRole('assistant')
+    setAssignGuideRole(null)
     setAssignGuideSessionIds([])
   }, [d.id, institutionAssignment.assignedSchools, institutionAssignment.waitingSchools])
 
@@ -868,12 +868,11 @@ export function ParticipatingInstructorFullpageView({
     )
     setAssignGuideMode('select')
     setAssignGuideSchoolId(firstSelected?.schoolId ?? firstSelected?.id ?? null)
-    setAssignGuideRole(assignedSchools.some(row => row.role === 'lead') ? 'assistant' : 'lead')
+    setAssignGuideRole(null)
     setAssignGuideSessionIds([])
   }, [
     selectedWaitingSchoolKeys,
     waitingSchools,
-    assignedSchools,
     showAlert,
     isInstitutionProgram,
     institutionAssignment.assignments,
@@ -1122,12 +1121,12 @@ export function ParticipatingInstructorFullpageView({
   const closeAssignGuideModal = useCallback(() => {
     setAssignGuideMode(null)
     setAssignGuideSchoolId(null)
-    setAssignGuideRole('assistant')
+    setAssignGuideRole(null)
     setAssignGuideSessionIds([])
   }, [])
 
   const handleAssignGuideConfirm = useCallback(async (payload: PermissionModalPayload) => {
-    if (!assignGuideMode || !assignGuideSchoolId) return false
+    if (!assignGuideMode || !assignGuideSchoolId || assignGuideRole == null) return false
     if (assignGuideInFlightRef.current) return false
 
     if (!programHasActiveInstructorRecruitment(program)) {
@@ -1870,9 +1869,7 @@ export function ParticipatingInstructorFullpageView({
                         }
                         setAssignGuideMode('add')
                         setAssignGuideSchoolId(addAssignOptions[0]?.value ?? null)
-                        setAssignGuideRole(
-                          assignedSchools.some(row => row.role === 'lead') ? 'assistant' : 'lead'
-                        )
+                        setAssignGuideRole(null)
                         setAssignGuideSessionIds([])
                       }} >
                       추가 배정

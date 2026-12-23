@@ -32,7 +32,8 @@ export interface AssignGuideModalProps {
   instructorName: string
   institutionOptions: InstitutionOption[]
   selectedInstitutionId: string | null
-  role: InstructorRoleKey
+  /** null = 대표 강사 지정 미선택 */
+  role: InstructorRoleKey | null
   sessionOptions: InstructorAssignSessionOption[]
   selectedSessionIds: string[]
   currentCount: number | null
@@ -92,6 +93,10 @@ export function AssignGuideModal({
     confirmedInstitutionName
 
   const handleSelectConfirm = () => {
+    if (role == null) {
+      showAlert(NO_SELECTION_ALERT)
+      return
+    }
     if (!selectedInstitutionId) {
       showAlert(NO_SELECTION_ALERT)
       return

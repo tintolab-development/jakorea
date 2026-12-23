@@ -398,8 +398,8 @@ export function GeneralSurveyManagementView({
     Partial<Record<GeneralSatisfactionAudienceKey, RegisteredSurvey[]>>
   >({})
   const [satisfactionScheduleTab, setSatisfactionScheduleTab] = useState<string | null>(null)
-  const [satisfactionRunMode, setSatisfactionRunMode] = useState<SatisfactionRunMode>(
-    SATISFACTION_RUN_MODE_PER_SCHEDULE
+  const [satisfactionRunMode, setSatisfactionRunMode] = useState<SatisfactionRunMode | null>(
+    null
   )
   /** 설문 진행 기간 — 시안 13609:155708: 기본 미선택. 종료 시 1회 진행은 기간 선택이 없어 기본 일수로 마감을 잡는다 */
   const [satisfactionWindowDays, setSatisfactionWindowDays] =
@@ -1028,7 +1028,7 @@ export function GeneralSurveyManagementView({
       setCreateFieldError(null)
       if (kind === 'satisfaction' && satisfactionAudience != null) {
         setPendingSatisfactionAudience(satisfactionAudience)
-        setSatisfactionRunMode(SATISFACTION_RUN_MODE_PER_SCHEDULE)
+        setSatisfactionRunMode(null)
         setSatisfactionWindowDays(null)
         setSelectedTemplateId(
           pickRegisteredSurveyTemplateId(
@@ -1082,6 +1082,7 @@ export function GeneralSurveyManagementView({
 
   const submitCreateModal = useCallback(async () => {
     if (createModalKind == null || selectedTemplateId == null || selectedTemplateId === '') return
+    if (createModalKind === 'satisfaction' && satisfactionRunMode == null) return
     if (createModalKind === 'survey' && showSurveyPollScheduleSelectField) {
       if (
         selectedSurveyScheduleValue == null ||
@@ -1200,7 +1201,7 @@ export function GeneralSurveyManagementView({
           surveyBindingTargetScope = payload.targetScope ?? undefined
         }
         const satisfactionPayloads: SatisfactionFormBindingRequest[] = []
-        if (createModalKind === 'satisfaction') {
+        if (createModalKind === 'satisfaction' && satisfactionRunMode != null) {
           const writeFields = buildSatisfactionBindingWriteFields({
             runMode: satisfactionRunMode,
             windowDays: effectiveSatisfactionWindowDays,

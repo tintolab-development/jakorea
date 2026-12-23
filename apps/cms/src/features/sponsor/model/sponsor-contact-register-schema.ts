@@ -2,6 +2,7 @@
  * 후원사 상세 — 담당자 등록 모달 폼 스키마 (react-hook-form + zod)
  */
 
+import type { DefaultValues } from 'react-hook-form'
 import { z } from 'zod'
 import { isValidKoreanPhoneNumber } from '@jakorea/domain/shared/korean-phone'
 import type { SponsorContactType } from '@/features/sponsor/model/sponsor-management.types'
@@ -55,8 +56,9 @@ export const sponsorContactRegisterFormSchema = z.object({
 
 export type SponsorContactRegisterFormValues = z.infer<typeof sponsorContactRegisterFormSchema>
 
-export const DEFAULT_SPONSOR_CONTACT_REGISTER_FORM_VALUES: SponsorContactRegisterFormValues = {
-  contactType: 'lead',
+export const DEFAULT_SPONSOR_CONTACT_REGISTER_FORM_VALUES: DefaultValues<SponsorContactRegisterFormValues> = {
+  // 담당자 유형은 미선택으로 시작한다
+  contactType: undefined,
   name: '',
   department: '',
   position: '',

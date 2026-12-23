@@ -125,7 +125,7 @@ export function ParticipatingIndividualInstructorAssignmentSection({
   const [addAssignModalOpen, setAddAssignModalOpen] = useState(false)
   const [addAssignNotifyOpen, setAddAssignNotifyOpen] = useState(false)
   const [addAssignWaitingRowId, setAddAssignWaitingRowId] = useState<string | null>(null)
-  const [addAssignRole, setAddAssignRole] = useState<InstructorRoleKey>('assistant')
+  const [addAssignRole, setAddAssignRole] = useState<InstructorRoleKey | null>(null)
   const [assignSubmitting, setAssignSubmitting] = useState(false)
   const assignInFlightRef = useRef(false)
 
@@ -605,7 +605,7 @@ export function ParticipatingIndividualInstructorAssignmentSection({
   )
 
   const handleAddAssignSchedulePicked = useCallback(() => {
-    if (!addAssignWaitingRowId) {
+    if (!addAssignWaitingRowId || addAssignRole == null) {
       showAlert(NO_SELECTION_ALERT)
       return
     }
@@ -613,11 +613,11 @@ export function ParticipatingIndividualInstructorAssignmentSection({
     if (!waitingRow || waitingRow.assignmentStatus !== 'waiting') return
     setAddAssignModalOpen(false)
     setAddAssignNotifyOpen(true)
-  }, [addAssignWaitingRowId, showAlert, waitingSchedules])
+  }, [addAssignRole, addAssignWaitingRowId, showAlert, waitingSchedules])
 
   const handleAddAssignConfirm = useCallback(
     async (payload: PermissionModalPayload) => {
-      if (!addAssignWaitingRowId) return
+      if (!addAssignWaitingRowId || addAssignRole == null) return
       const waitingRow = waitingSchedules.find(w => w.id === addAssignWaitingRowId)
       if (!waitingRow || waitingRow.assignmentStatus !== 'waiting') return
       const ok = await createAssignmentsFromWaiting([waitingRow], payload, { role: addAssignRole })
@@ -730,10 +730,7 @@ export function ParticipatingIndividualInstructorAssignmentSection({
                   return
                 }
                 setAddAssignWaitingRowId(addAssignOptions[0]?.value ?? null)
-                // 기존 자동 규칙(대표 없으면 대표)을 기본값으로 — 기관형 추가 배정과 동일
-                setAddAssignRole(
-                  assignedSchedules.some(row => row.role === 'lead') ? 'assistant' : 'lead'
-                )
+                setAddAssignRole(null)
                 setAddAssignModalOpen(true)
               }}
             >
