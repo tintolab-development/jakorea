@@ -301,14 +301,14 @@
   margin-top: 24px;
 }
 
-/* 본문: 카드 스크롤에 맡김 */
+/* 본문: 카드 스크롤에 맡김.
+   줄어들면(flex-shrink·min-height 0) 내용만 넘쳐 카드 하단 패딩이 사라지므로 자연 높이를 유지한다. */
 .notice-detail-page__body {
   position: relative;
   margin-top: 24px;
   width: 100%;
   min-width: 0;
-  flex: 1 1 auto;
-  min-height: 0;
+  flex: 1 0 auto;
   overflow: visible;
 }
 
