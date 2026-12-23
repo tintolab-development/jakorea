@@ -6,6 +6,7 @@ import {
   careerJobBadgeVariant,
   CAREERS_PATH,
   getCareerPostingIdFromPath,
+  readCareersListReturnPathFromState,
   resolveCareersListReturnPath,
   useCareerPostingDetail,
   type CareerPostingDetailStatus,
@@ -41,7 +42,14 @@ export function CareerPostingDetailPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const postingId = getCareerPostingIdFromPath(location.pathname)
-  const { data: detail, status, adjacent, refetch } = useCareerPostingDetail(postingId)
+  // 목록에서 넘겨받은 목록 주소(검색어 포함). 목록 밖에서 들어오면 null → 이전글·다음글은 전체 기준.
+  const listPathFromList = readCareersListReturnPathFromState(location.state)
+  const {
+    data: detail,
+    status,
+    adjacent,
+    refetch,
+  } = useCareerPostingDetail(postingId, listPathFromList)
   const listReturnPath = resolveCareersListReturnPath(location.state)
 
   const handleBack = () => {
@@ -190,7 +198,7 @@ export function CareerPostingDetailPage() {
             <CareerPostingAdjacentNav
               previous={adjacent.previous}
               next={adjacent.next}
-              listReturnPath={listReturnPath}
+              listReturnPath={listPathFromList ?? undefined}
             />
 
             <div className={styles.listAction}>

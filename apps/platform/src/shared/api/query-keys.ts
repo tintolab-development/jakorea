@@ -274,8 +274,9 @@ export const platformQueryKeys = {
     /** 공개 채용공고 — GET /api/public/careers/postings (Class C, RECRUITING·RESULT) */
     postings: (query: { q: string; page: number; size: number }) =>
       [...platformQueryKeys.careers.all(), 'postings', query.q, query.page, query.size] as const,
-    /** 상세 인접글 — q 없이 size 100부터 이어 받는 공개 순서 */
-    postingsAdjacent: () => [...platformQueryKeys.careers.all(), 'postings', 'adjacent'] as const,
+    /** 상세 인접글 — 보던 목록의 검색어(q, 없으면 '')로 size 100부터 이어 받는 공개 순서 */
+    postingsAdjacent: (q: string) =>
+      [...platformQueryKeys.careers.all(), 'postings', 'adjacent', q] as const,
     /** 공개 채용공고 상세 — GET /api/public/careers/postings/{key} (Class D) */
     postingDetail: (id: string) =>
       [...platformQueryKeys.careers.all(), 'postings', 'detail', id] as const,

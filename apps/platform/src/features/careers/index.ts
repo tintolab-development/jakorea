@@ -22,6 +22,7 @@ export {
   buildCareersListPath,
   canNavigateBackInApp,
   readCareersListParams,
+  readCareersListReturnPathFromState,
   rememberCareersListReturnPath,
   resolveCareersListReturnPath,
 } from './lib/list-params'

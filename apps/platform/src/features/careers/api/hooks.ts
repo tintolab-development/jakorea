@@ -14,9 +14,14 @@ import type {
   CareerPostingDetail,
   CareerPostingDetailStatus,
 } from '../model/types'
-import { getAdjacentCareerPostings, type AdjacentCareerPostings } from '../lib/adjacent'
+import {
+  getAdjacentCareerPostings,
+  shouldUseFullCareerPostings,
+  type AdjacentCareerPostings,
+} from '../lib/adjacent'
 import { CAREERS_PAGE_SIZE } from '../lib/constants'
 import { createFallbackCareersGuideView } from '../lib/fallback-guide'
+import { readCareersListParamsFromPath } from '../lib/list-params'
 import type { CareersTalentApplySchemaValues } from '../lib/validate-talent-apply-form'
 import {
   createPublicCareerTalentApplication,
@@ -103,10 +108,10 @@ export function publicCareerPostingsQueryOptions(query: { q: string; page: numbe
   })
 }
 
-export function publicCareerPostingsAdjacentQueryOptions() {
+export function publicCareerPostingsAdjacentQueryOptions(q: string) {
   return queryOptions({
-    queryKey: platformQueryKeys.careers.postingsAdjacent(),
-    queryFn: ({ signal }) => fetchPublicCareerPostingsForAdjacent(signal),
+    queryKey: platformQueryKeys.careers.postingsAdjacent(q),
+    queryFn: ({ signal }) => fetchPublicCareerPostingsForAdjacent(q, signal),
     staleTime: POSTINGS_STALE_MS,
     gcTime: POSTINGS_GC_MS,
     refetchOnWindowFocus: false,
@@ -206,8 +211,15 @@ export function usePublicCareerPostings(params: {
   }, [params.enabled, query.data, query.isError, query.isPending, remote])
 }
 
-export function useCareerPostingDetail(id: string | null): CareerPostingDetailQuery {
+/**
+ * @param listPath 목록에서 넘겨받은 목록 주소. 검색어가 있으면 이전글·다음글을 그 검색 결과 안에서 찾는다.
+ */
+export function useCareerPostingDetail(
+  id: string | null,
+  listPath?: string | null
+): CareerPostingDetailQuery {
   const remote = isHomepageApiConfigured()
+  const q = readCareersListParamsFromPath(listPath)?.q.trim() ?? ''
   const enabled = remote && Boolean(id)
 
   const detailQuery = useQuery({
@@ -222,11 +234,6 @@ export function useCareerPostingDetail(id: string | null): CareerPostingDetailQu
     retryDelay: queryRetryDelay,
   })
 
-  const listQuery = useQuery({
-    ...publicCareerPostingsAdjacentQueryOptions(),
-    enabled: remote,
-  })
-
   const {
     data: detailPayload,
     isPending: detailPending,
@@ -234,6 +241,34 @@ export function useCareerPostingDetail(id: string | null): CareerPostingDetailQu
     error: detailError,
     refetch: refetchDetail,
   } = detailQuery
+
+  const detail = useMemo(
+    () => (detailPayload ? mapPublicCareerPostingDetail(detailPayload) : null),
+    [detailPayload]
+  )
+
+  const searchedQuery = useQuery({
+    ...publicCareerPostingsAdjacentQueryOptions(q),
+    enabled: remote,
+  })
+  const searchedJobs = useMemo(
+    () =>
+      searchedQuery.data && !searchedQuery.isError
+        ? mapPublicCareerPostings(searchedQuery.data)
+        : null,
+    [searchedQuery.data, searchedQuery.isError]
+  )
+  const needsFullList = Boolean(
+    q && detail && searchedJobs && shouldUseFullCareerPostings(searchedJobs, detail.id)
+  )
+  const fullQuery = useQuery({
+    ...publicCareerPostingsAdjacentQueryOptions(''),
+    enabled: remote && needsFullList,
+  })
+  const adjacentJobs = useMemo(() => {
+    if (!needsFullList) return searchedJobs ?? []
+    return fullQuery.data && !fullQuery.isError ? mapPublicCareerPostings(fullQuery.data) : []
+  }, [fullQuery.data, fullQuery.isError, searchedJobs, needsFullList])
 
   const result = useMemo(() => {
     const refetch = () => {
@@ -282,8 +317,7 @@ export function useCareerPostingDetail(id: string | null): CareerPostingDetailQu
       }
     }
 
-    const data = detailPayload ? mapPublicCareerPostingDetail(detailPayload) : null
-    if (!data) {
+    if (!detail) {
       return {
         data: null,
         status: 'not-found' as const,
@@ -293,24 +327,20 @@ export function useCareerPostingDetail(id: string | null): CareerPostingDetailQu
       }
     }
 
-    const adjacentJobs =
-      listQuery.data && !listQuery.isError ? mapPublicCareerPostings(listQuery.data) : []
-
     return {
-      data,
+      data: detail,
       status: 'ready' as const,
-      adjacent: getAdjacentCareerPostings(adjacentJobs, data.id),
+      adjacent: getAdjacentCareerPostings(adjacentJobs, detail.id),
       isRemoteEnabled: remote,
       refetch,
     }
   }, [
+    adjacentJobs,
+    detail,
     detailError,
     detailIsError,
-    detailPayload,
     detailPending,
     id,
-    listQuery.data,
-    listQuery.isError,
     refetchDetail,
     remote,
   ])

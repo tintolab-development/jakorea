@@ -117,14 +117,15 @@ export async function fetchPublicCareerPostings(
 }
 
 /**
- * 상세 인접글용. q 없이 page=0&size=100부터 totalCount까지 이어 받는다.
+ * 상세 인접글용. 보던 목록의 검색어(q, 없으면 전체)로 page=0&size=100부터 totalCount까지 이어 받는다.
  * 목록 화면 쿼리(size=10)와 공유하지 않는다.
  */
 export async function fetchPublicCareerPostingsForAdjacent(
+  q: string,
   signal?: AbortSignal
 ): Promise<PublicCareerPostingListResponse> {
   const first = await fetchPublicCareerPostings(
-    { page: 0, size: ADJACENT_POSTINGS_PAGE_SIZE },
+    { q, page: 0, size: ADJACENT_POSTINGS_PAGE_SIZE },
     signal
   )
   const items = [...(first.items ?? [])]
@@ -132,7 +133,7 @@ export async function fetchPublicCareerPostingsForAdjacent(
   let page = 1
   while (items.length < totalCount) {
     const next = await fetchPublicCareerPostings(
-      { page, size: ADJACENT_POSTINGS_PAGE_SIZE },
+      { q, page, size: ADJACENT_POSTINGS_PAGE_SIZE },
       signal
     )
     const batch = next.items ?? []

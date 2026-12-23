@@ -100,5 +100,6 @@
   "src/features/talent-donation/lib/talent-apply-input-rules.selfcheck.ts",
   "src/features/talent-donation/lib/talent-attachment-fields.selfcheck.ts",
   "src/features/auth/password-expired/notice.selfcheck.ts",
-  "src/shared/lib/public-post-adjacent.selfcheck.ts"
+  "src/shared/lib/public-post-adjacent.selfcheck.ts",
+  "src/features/careers/lib/adjacent.selfcheck.ts"
 ]
