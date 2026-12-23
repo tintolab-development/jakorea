@@ -9871,12 +9871,12 @@
           },
           "previous": {
             "$ref": "#/components/schemas/PublicNoticeNeighbor",
-            "description": "Older adjacent notice in the default public list order. Null when this notice is last.",
+            "description": "Older adjacent notice by publishAt, then id. Pinning is ignored. Null when this notice is the oldest.",
             "nullable": true
           },
           "next": {
             "$ref": "#/components/schemas/PublicNoticeNeighbor",
-            "description": "Newer adjacent notice in the default public list order. Null when this notice is first.",
+            "description": "Newer adjacent notice by publishAt, then id. Pinning is ignored. Null when this notice is the newest.",
             "nullable": true
           }
         }
@@ -10061,12 +10061,12 @@
           },
           "previous": {
             "$ref": "#/components/schemas/PublicStoryNeighbor",
-            "description": "Older adjacent story in the default public list order. Null when this story is last.",
+            "description": "Older adjacent story by publishAt, then id. Pinning is ignored. Null when this story is the oldest.",
             "nullable": true
           },
           "next": {
             "$ref": "#/components/schemas/PublicStoryNeighbor",
-            "description": "Newer adjacent story in the default public list order. Null when this story is first.",
+            "description": "Newer adjacent story by publishAt, then id. Pinning is ignored. Null when this story is the newest.",
             "nullable": true
           }
         }

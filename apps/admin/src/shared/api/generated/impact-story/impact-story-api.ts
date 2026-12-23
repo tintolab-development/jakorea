@@ -140,7 +140,7 @@ const togglePublished1 = (
     }
 
 /**
- * Increments the view count of this story only. previous is the next older story and next the next newer story in the public list order (pinned first, pins by createdAt, others by publishAt, then id DESC); null at either end. When categoryId and/or q are given, previous/next are looked up inside the public list for the same parameters (GET /api/public/impact-story/stories?categoryId=...&q=...), with the same search rules. Each parameter is checked on its own: a value that is invalid or does not match this story is ignored. Never 400 for categoryId or q.
+ * Increments the view count of this story only. previous is the next older story and next the next newer story by publish date (publishAt DESC, id DESC); null at either end. Pinning is ignored, so this differs from the public list order, which puts pinned rows first. When categoryId and/or q are given, previous/next are looked up among the rows of the public list for the same parameters (GET /api/public/impact-story/stories?categoryId=...&q=...), with the same search rules. Each parameter is checked on its own: a value that is invalid or does not match this story is ignored. Never 400 for categoryId or q.
  * @summary Public Impact Story detail
  */
 const detail5 = (

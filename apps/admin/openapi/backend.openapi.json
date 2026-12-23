@@ -3362,6 +3362,22 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "ja_homepage_principal",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -3387,6 +3403,14 @@
         "parameters": [
           {
             "name": "ja_homepage_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ja_homepage_principal",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -7003,6 +7027,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "ja_homepage_principal",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -7040,7 +7072,7 @@
           "ja-notice-public-controller"
         ],
         "summary": "Public notice detail",
-        "description": "Increments the view count of this notice only. previous is the next older notice and next the next newer notice in the public list order (pinned DESC, publishAt DESC, id DESC); null at either end. When q is given, previous/next are looked up inside the public list for the same q (GET /api/public/ja-korea/notices?q=...), with the same search rules. A q that is blank, too long, or does not match this notice is ignored (the whole public list is used). Never 400 for q.",
+        "description": "Increments the view count of this notice only. previous is the next older notice and next the next newer notice by publish date (publishAt DESC, id DESC); null at either end. Pinning is ignored, so this differs from the public list order, which puts pinned rows first. When q is given, previous/next are looked up among the rows of the public list for the same q (GET /api/public/ja-korea/notices?q=...), with the same search rules. A q that is blank, too long, or does not match this notice is ignored (the whole public list is used). Never 400 for q.",
         "operationId": "detail_4",
         "parameters": [
           {
@@ -7104,7 +7136,7 @@
           "impact-story-public-controller"
         ],
         "summary": "Public Impact Story detail",
-        "description": "Increments the view count of this story only. previous is the next older story and next the next newer story in the public list order (pinned first, pins by createdAt, others by publishAt, then id DESC); null at either end. When categoryId and/or q are given, previous/next are looked up inside the public list for the same parameters (GET /api/public/impact-story/stories?categoryId=...&q=...), with the same search rules. Each parameter is checked on its own: a value that is invalid or does not match this story is ignored. Never 400 for categoryId or q.",
+        "description": "Increments the view count of this story only. previous is the next older story and next the next newer story by publish date (publishAt DESC, id DESC); null at either end. Pinning is ignored, so this differs from the public list order, which puts pinned rows first. When categoryId and/or q are given, previous/next are looked up among the rows of the public list for the same parameters (GET /api/public/impact-story/stories?categoryId=...&q=...), with the same search rules. Each parameter is checked on its own: a value that is invalid or does not match this story is ignored. Never 400 for categoryId or q.",
         "operationId": "detail_5",
         "parameters": [
           {
@@ -7811,6 +7843,14 @@
           },
           {
             "name": "ja_homepage_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ja_homepage_principal",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -18379,12 +18419,12 @@
           "previous": {
             "type": "null",
             "$ref": "#/components/schemas/PublicNoticeNeighbor",
-            "description": "Older adjacent notice in the default public list order. Null when this notice is last."
+            "description": "Older adjacent notice by publishAt, then id. Pinning is ignored. Null when this notice is the oldest."
           },
           "next": {
             "type": "null",
             "$ref": "#/components/schemas/PublicNoticeNeighbor",
-            "description": "Newer adjacent notice in the default public list order. Null when this notice is first."
+            "description": "Newer adjacent notice by publishAt, then id. Pinning is ignored. Null when this notice is the newest."
           }
         }
       },
@@ -18573,12 +18613,12 @@
           "previous": {
             "type": "null",
             "$ref": "#/components/schemas/PublicStoryNeighbor",
-            "description": "Older adjacent story in the default public list order. Null when this story is last."
+            "description": "Older adjacent story by publishAt, then id. Pinning is ignored. Null when this story is the oldest."
           },
           "next": {
             "type": "null",
             "$ref": "#/components/schemas/PublicStoryNeighbor",
-            "description": "Newer adjacent story in the default public list order. Null when this story is first."
+            "description": "Newer adjacent story by publishAt, then id. Pinning is ignored. Null when this story is the newest."
           }
         }
       },

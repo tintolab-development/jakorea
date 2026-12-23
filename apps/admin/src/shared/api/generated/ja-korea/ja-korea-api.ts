@@ -825,7 +825,7 @@ const downloadHead = (
     }
 
 /**
- * Increments the view count of this notice only. previous is the next older notice and next the next newer notice in the public list order (pinned DESC, publishAt DESC, id DESC); null at either end. When q is given, previous/next are looked up inside the public list for the same q (GET /api/public/ja-korea/notices?q=...), with the same search rules. A q that is blank, too long, or does not match this notice is ignored (the whole public list is used). Never 400 for q.
+ * Increments the view count of this notice only. previous is the next older notice and next the next newer notice by publish date (publishAt DESC, id DESC); null at either end. Pinning is ignored, so this differs from the public list order, which puts pinned rows first. When q is given, previous/next are looked up among the rows of the public list for the same q (GET /api/public/ja-korea/notices?q=...), with the same search rules. A q that is blank, too long, or does not match this notice is ignored (the whole public list is used). Never 400 for q.
  * @summary Public notice detail
  */
 const detail4 = (

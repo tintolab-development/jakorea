@@ -21,8 +21,8 @@ export interface PublicStoryDetail {
   attachments?: AssetResponse[];
   authorName?: string;
   viewCount?: number;
-  /** Older adjacent story in the default public list order. Null when this story is last. */
+  /** Older adjacent story by publishAt, then id. Pinning is ignored. Null when this story is the oldest. */
   previous?: PublicStoryNeighbor | null;
-  /** Newer adjacent story in the default public list order. Null when this story is first. */
+  /** Newer adjacent story by publishAt, then id. Pinning is ignored. Null when this story is the newest. */
   next?: PublicStoryNeighbor | null;
 }

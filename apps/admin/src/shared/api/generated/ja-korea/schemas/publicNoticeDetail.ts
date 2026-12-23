@@ -18,8 +18,8 @@ export interface PublicNoticeDetail {
   attachments?: AssetResponse[];
   authorName?: string;
   viewCount?: number;
-  /** Older adjacent notice in the default public list order. Null when this notice is last. */
+  /** Older adjacent notice by publishAt, then id. Pinning is ignored. Null when this notice is the oldest. */
   previous?: PublicNoticeNeighbor | null;
-  /** Newer adjacent notice in the default public list order. Null when this notice is first. */
+  /** Newer adjacent notice by publishAt, then id. Pinning is ignored. Null when this notice is the newest. */
   next?: PublicNoticeNeighbor | null;
 }

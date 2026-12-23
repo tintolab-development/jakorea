@@ -421,7 +421,7 @@
           "impact-story-public-controller"
         ],
         "summary": "Public Impact Story detail",
-        "description": "Increments the view count of this story only. previous is the next older story and next the next newer story in the public list order (pinned first, pins by createdAt, others by publishAt, then id DESC); null at either end. When categoryId and/or q are given, previous/next are looked up inside the public list for the same parameters (GET /api/public/impact-story/stories?categoryId=...&q=...), with the same search rules. Each parameter is checked on its own: a value that is invalid or does not match this story is ignored. Never 400 for categoryId or q.",
+        "description": "Increments the view count of this story only. previous is the next older story and next the next newer story by publish date (publishAt DESC, id DESC); null at either end. Pinning is ignored, so this differs from the public list order, which puts pinned rows first. When categoryId and/or q are given, previous/next are looked up among the rows of the public list for the same parameters (GET /api/public/impact-story/stories?categoryId=...&q=...), with the same search rules. Each parameter is checked on its own: a value that is invalid or does not match this story is ignored. Never 400 for categoryId or q.",
         "operationId": "detail_5",
         "parameters": [
           {
@@ -8679,12 +8679,12 @@
           },
           "previous": {
             "$ref": "#/components/schemas/PublicNoticeNeighbor",
-            "description": "Older adjacent notice in the default public list order. Null when this notice is last.",
+            "description": "Older adjacent notice by publishAt, then id. Pinning is ignored. Null when this notice is the oldest.",
             "nullable": true
           },
           "next": {
             "$ref": "#/components/schemas/PublicNoticeNeighbor",
-            "description": "Newer adjacent notice in the default public list order. Null when this notice is first.",
+            "description": "Newer adjacent notice by publishAt, then id. Pinning is ignored. Null when this notice is the newest.",
             "nullable": true
           }
         }
@@ -8869,12 +8869,12 @@
           },
           "previous": {
             "$ref": "#/components/schemas/PublicStoryNeighbor",
-            "description": "Older adjacent story in the default public list order. Null when this story is last.",
+            "description": "Older adjacent story by publishAt, then id. Pinning is ignored. Null when this story is the oldest.",
             "nullable": true
           },
           "next": {
             "$ref": "#/components/schemas/PublicStoryNeighbor",
-            "description": "Newer adjacent story in the default public list order. Null when this story is first.",
+            "description": "Newer adjacent story by publishAt, then id. Pinning is ignored. Null when this story is the newest.",
             "nullable": true
           }
         }
