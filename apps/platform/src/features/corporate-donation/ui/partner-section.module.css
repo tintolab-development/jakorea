@@ -6,24 +6,29 @@
   flex-direction: column;
   align-items: center;
   box-sizing: border-box;
-  overflow-x: clip;
+  /* 모바일 배경 타원이 섹션보다 길어 아래로 넘치므로 양축 모두 자른다 */
+  overflow: clip;
   background: #fff;
   padding: var(--spacing-56) 0 var(--spacing-84);
   gap: var(--spacing-32);
 }
 
+/* Figma 7510:37068(모바일): Ellipse 13(1159×971 + blur 28) 상하 반전, 가로 중앙, 윗변이 섹션 상단에 닿음.
+   위쪽 중앙만 연한 파랑(#95D9F3)이고 아래·옆은 옅은 회청색(#DBE3E7)으로 빠진다. */
 .section::before {
   content: '';
   display: block;
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-image: url('../image/partner-bg.png');
+  top: -28px;
+  left: 50%;
+  width: 1215px;
+  height: 1027px;
+  transform: translateX(-50%) scaleY(-1);
+  background-image: url('../image/background/partner-bg-mobile.svg');
   background-repeat: no-repeat;
   background-position: center center;
-  background-size: 200% 116%;
+  background-size: 100% 100%;
+  pointer-events: none;
 }
 
 .title {
@@ -56,7 +61,14 @@
     padding: 180px 0;
     gap: 100px;
   }
+  /* PC 시안 BG(11001:206973)는 별도 형태 — 기존 PNG 유지 */
   .section::before {
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    transform: none;
+    background-image: url('../image/partner-bg.png');
     background-size: cover;
   }
 }
