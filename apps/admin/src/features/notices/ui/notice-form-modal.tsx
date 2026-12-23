@@ -230,7 +230,7 @@ export function NoticeFormModal({
   ])
 
   const titleText = mode === 'edit' ? '공지사항 수정' : '공지사항 등록'
-  const submitLabel = mode === 'edit' ? '저장' : '등록'
+  const submitLabel = mode === 'edit' ? '수정' : '등록'
 
   return (
     <>
