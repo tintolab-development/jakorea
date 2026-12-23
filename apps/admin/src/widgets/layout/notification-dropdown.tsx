@@ -125,9 +125,8 @@ export function NotificationDropdown({
     [notifications, category],
   )
 
-  // CMS와 같이 안 읽은 알림 → 「읽음」 구역 순, 각 구역은 최신순
-  const unreadItems = useMemo(() => filtered.filter(item => !item.read).sort(byNewest), [filtered])
-  const readItems = useMemo(() => filtered.filter(item => item.read).sort(byNewest), [filtered])
+  // 읽음 여부로 구역을 나누지 않고 전체를 최신순 한 목록으로 — 읽은 항목은 흐리게만 표시(CMS와 동일)
+  const sortedItems = useMemo(() => [...filtered].sort(byNewest), [filtered])
 
   // 항목 클릭 → 안내 팝업(시스템 안내 팝업 시안). 화면 이동은 팝업의 이동 버튼에서 한다.
   const handleItemClick = (notification: HeaderNotification) => {
@@ -193,29 +192,13 @@ export function NotificationDropdown({
           </div>
         ) : (
           <div className="notification-dropdown-list">
-            {unreadItems.length > 0 ? (
-              <div className="notification-dropdown-section">
-                {unreadItems.map(notification => (
-                  <NotificationRow
-                    key={notification.id}
-                    notification={notification}
-                    onActivate={handleItemClick}
-                  />
-                ))}
-              </div>
-            ) : null}
-            {readItems.length > 0 ? (
-              <div className="notification-dropdown-section">
-                <Text className="notification-dropdown-section-label">읽음</Text>
-                {readItems.map(notification => (
-                  <NotificationRow
-                    key={notification.id}
-                    notification={notification}
-                    onActivate={handleItemClick}
-                  />
-                ))}
-              </div>
-            ) : null}
+            {sortedItems.map(notification => (
+              <NotificationRow
+                key={notification.id}
+                notification={notification}
+                onActivate={handleItemClick}
+              />
+            ))}
           </div>
         )}
       </div>
