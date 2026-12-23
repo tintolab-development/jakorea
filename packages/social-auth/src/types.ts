@@ -59,6 +59,8 @@ export interface AuthTokenResult {
   expiresInSeconds?: number
   /** 회원 포털 토큰만. `UNDER_14` | `OVER_14`. 관리자 SSO는 없음. */
   ageGroup?: 'UNDER_14' | 'OVER_14'
+  /** 비밀번호 90일 변경 안내 대상(서버 판단). 회원 소셜 로그인은 항상 false. */
+  passwordExpired?: boolean
 }
 
 export interface SocialLinkConsent {

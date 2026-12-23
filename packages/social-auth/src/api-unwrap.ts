@@ -69,6 +69,8 @@ export function unwrapAuthTokenResult(payload: unknown): AuthTokenResult {
         expiresInSeconds:
           typeof o.expiresInSeconds === 'number' ? o.expiresInSeconds : undefined,
         ageGroup,
+        passwordExpired:
+          typeof o.passwordExpired === 'boolean' ? o.passwordExpired : undefined,
       }
     }
   }
