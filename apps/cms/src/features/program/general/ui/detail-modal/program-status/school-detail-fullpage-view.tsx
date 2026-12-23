@@ -3788,12 +3788,20 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
               open={selectAssignFeeApprovalOpen && selectAssignPendingInstructor != null}
               instructorName={selectAssignPendingInstructor?.name ?? ''}
               instructorFeeGradeLabel={selectAssignPendingInstructor?.instructorFeeGradeLabel}
+              notifyTimingInitiallyUnselected
               onCancel={() => {
+                pendingAssignNotifyRef.current = null
                 setSelectAssignFeeApprovalOpen(false)
                 setSelectAssignPendingInstructor(null)
               }}
-              onConfirm={() => {
+              onConfirm={detail => {
                 if (!selectAssignPendingInstructor) return
+                // 고른 알림 시점을 배정 create로 넘긴다(인원 초과 확인을 거쳐도 유지)
+                pendingAssignNotifyRef.current = {
+                  reason: '',
+                  notifyTiming: detail.notifyTiming,
+                  manualNotifyAt: detail.manualNotifyAt,
+                }
                 const rowToAssign = waitingRows.find(r => r.id === selectAssignPendingInstructor.id)
                 if (!rowToAssign) {
                   setSelectAssignFeeApprovalOpen(false)
@@ -3826,6 +3834,7 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
               confirmLabel="배정"
               // 일반 기관형: 승인 알림·배정 create 모두 발표일(ON_ANNOUNCEMENT)을 받는다(BE 항목 2)
               notifyTimingCapability={NOTIFY_TIMING_CAPABILITY.full}
+              notifyTimingInitiallyUnselected
               instructorName={approveAssignUnapprovedNames[0] ?? ''}
               description={`${formatInstitutionApproveAssignFeeSubject(approveAssignUnapprovedNames)}의 강사비 책정 방식을 선택해 주세요\n선택한 방식으로 강사비가 책정되며, 회원에게 승인 알림이 발송됩니다.`}
               instructorFeeGradeLabel={approveAssignFeeGradeLabel}

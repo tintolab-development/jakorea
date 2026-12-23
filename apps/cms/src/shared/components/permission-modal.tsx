@@ -131,6 +131,11 @@ export type PermissionModalProps = {
    * 미지원 옵션은 라디오를 유지하되 확인을 막고 안내한다. 기본값은 세 옵션 모두 지원.
    */
   notifyTimingCapability?: NotifyTimingCapability
+  /**
+   * true면 「알림 발송」을 미선택으로 열고, 고르기 전에는 확인 버튼을 비활성한다.
+   * 기본 false — 「즉시」 선택으로 여는 기존 화면 유지.
+   */
+  notifyTimingInitiallyUnselected?: boolean
   /** 본문 메시지와 알림 발송 사이 안내 박스 (일괄 승인 등) */
   infoCallout?: ReactNode
   /** `permission-modal`에 추가로 붙는 클래스 (모달별 스타일 오버라이드) */
@@ -199,6 +204,7 @@ export function PermissionModal({
   showNotifyTiming = true,
   notifyTimingOptions = 'three',
   notifyTimingCapability = NOTIFY_TIMING_CAPABILITY.full,
+  notifyTimingInitiallyUnselected = false,
   infoCallout,
   className: classNameProp,
   notifyBeforeReason = false,
@@ -215,7 +221,12 @@ export function PermissionModal({
 
   const [reason, setReason] = useState('')
   const [faultParty, setFaultParty] = useState<'USER' | 'ADMIN' | undefined>(undefined)
-  const [notifyTiming, setNotifyTiming] = useState<PermissionModalNotifyTiming>('immediate')
+  // 항목을 숨기면 고를 수 없으므로 미선택으로 열지 않는다
+  const initialNotifyTiming: PermissionModalNotifyTiming | null =
+    notifyTimingInitiallyUnselected && showNotifyTiming ? null : 'immediate'
+  const [notifyTiming, setNotifyTiming] = useState<PermissionModalNotifyTiming | null>(
+    initialNotifyTiming
+  )
   const [manualNotifyAt, setManualNotifyAt] = useState<Dayjs | null>(null)
   const [dateTimePickerOpen, setDateTimePickerOpen] = useState(false)
   const manualRadioAnchorRef = useRef<HTMLSpanElement>(null)
@@ -225,17 +236,17 @@ export function PermissionModal({
     if (!open) return
     setReason('')
     setFaultParty(undefined)
-    setNotifyTiming('immediate')
+    setNotifyTiming(initialNotifyTiming)
     setManualNotifyAt(null)
     setDateTimePickerOpen(false)
-  }, [open])
+  }, [open, initialNotifyTiming])
 
-  /** 발표일 경과·미설정 — 「발표일에 맞춰서」 비활성. 이미 골라 둔 상태면 즉시로 되돌린다 */
+  /** 발표일 경과·미설정 — 「발표일에 맞춰서」 비활성. 이미 골라 둔 상태면 처음 상태(즉시 또는 미선택)로 되돌린다 */
   const announcementDisabled = useNotifyAnnouncementDisabled(announcementAt)
   useEffect(() => {
     if (!open || !announcementDisabled) return
-    setNotifyTiming(prev => (prev === 'on_announcement' ? 'immediate' : prev))
-  }, [open, announcementDisabled])
+    setNotifyTiming(prev => (prev === 'on_announcement' ? initialNotifyTiming : prev))
+  }, [open, announcementDisabled, initialNotifyTiming])
 
   const showIncompleteRequiredAlert = () => {
     showAlert({
@@ -265,7 +276,7 @@ export function PermissionModal({
       })
       return
     }
-    if (showNotifyTiming && notifyTiming === 'manual' && !manualNotifyAt) {
+    if (notifyTiming == null || (showNotifyTiming && notifyTiming === 'manual' && !manualNotifyAt)) {
       showIncompleteRequiredAlert()
       return
     }
@@ -387,6 +398,7 @@ export function PermissionModal({
                 confirmDisabled ||
                 (requireReason && !confirmEnabledWithoutReason && !reason.trim()) ||
                 Boolean(unsupportedNotifyMessage) ||
+                notifyTiming == null ||
                 notifyScheduleNotReady
               }
               onClick={handleConfirm} >

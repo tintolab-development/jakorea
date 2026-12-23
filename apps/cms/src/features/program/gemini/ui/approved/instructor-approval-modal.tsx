@@ -63,6 +63,7 @@ export function GeminiInstructorApprovalModal({
       onConfirm={onConfirm}
       notifyTimingOptions="two"
       notifyTimingCapability={NOTIFY_TIMING_CAPABILITY.scheduledOnly}
+      notifyTimingInitiallyUnselected
       zIndex={zIndex}
     />
   )

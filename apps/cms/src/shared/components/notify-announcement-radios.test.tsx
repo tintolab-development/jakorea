@@ -10,6 +10,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { PermissionModal } from '@/shared/components/permission-modal'
 import { NotifyAnnouncementProvider } from '@/shared/components/notify-announcement-context'
 import { InstructorFeeApprovalModal } from '@/features/program/shared/ui/detail-modal/components/instructor-fee-approval-modal'
+import { InstructorBulkApproveModal } from '@/features/program/shared/ui/detail-modal/components/instructor-bulk-approve-modal'
 import { NOTIFY_TIMING_CAPABILITY } from '@/shared/lib/notify-timing-capability'
 import { UjatVolunteerInterview2BulkPassModal } from '@/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview2/bulk-pass-modal'
 
@@ -131,6 +132,69 @@ describe('강사비 책정 및 승인 팝업 — 같은 규칙', () => {
     cleanup()
     render(withAnnouncement(FUTURE, feeModal()))
     expect(announcementRadio().disabled).toBe(false)
+  })
+})
+
+describe('강사 신청 승인 팝업 — 알림 발송 기본 미선택', () => {
+  function feeModal(open = true) {
+    return createElement(InstructorFeeApprovalModal, {
+      open,
+      onCancel: () => {},
+      onConfirm: () => {},
+      instructorName: '김제이',
+      notifyTimingCapability: NOTIFY_TIMING_CAPABILITY.full,
+      notifyTimingInitiallyUnselected: true,
+      feePolicyContext: {
+        programWageGradeRows: [{ grade: '1급 강사비', pricing: '1시간 당 | 기본 : 1원' }],
+      },
+    })
+  }
+  function bulkModal(open = true) {
+    return createElement(InstructorBulkApproveModal, {
+      open,
+      subjectName: '김제이',
+      selectionCount: 2,
+      onCancel: () => {},
+      onConfirm: () => {},
+    })
+  }
+  const notifyRadios = () =>
+    ['즉시', '발표일에 맞춰서', '직접 설정'].map(
+      name => screen.getByRole('radio', { name }) as HTMLInputElement
+    )
+  const approveButton = () => screen.getByRole('button', { name: '승인' }) as HTMLButtonElement
+
+  it.each([
+    ['개별(강사비 책정)', feeModal],
+    ['일괄', bulkModal],
+  ])('%s 승인 — 고르기 전에는 승인 비활성, 다시 열면 미선택', (_name, modal) => {
+    const { rerender } = render(withAnnouncement(FUTURE, modal()))
+    expect(notifyRadios().some(radio => radio.checked)).toBe(false)
+    expect(approveButton().disabled).toBe(true)
+
+    fireEvent.click(screen.getByRole('radio', { name: '즉시' }))
+    expect(approveButton().disabled).toBe(false)
+
+    rerender(withAnnouncement(FUTURE, modal(false)))
+    rerender(withAnnouncement(FUTURE, modal()))
+    expect(notifyRadios().some(radio => radio.checked)).toBe(false)
+    expect(approveButton().disabled).toBe(true)
+  })
+
+  it.each([
+    ['개별(강사비 책정)', feeModal],
+    ['일괄', bulkModal],
+  ])('%s 승인 — 고른 발표일이 지나면 미선택으로 되돌린다', (_name, modal) => {
+    const { rerender } = render(withAnnouncement(FUTURE, modal()))
+    fireEvent.click(announcementRadio())
+    rerender(withAnnouncement(PASSED, modal()))
+    expect(notifyRadios().some(radio => radio.checked)).toBe(false)
+    expect(approveButton().disabled).toBe(true)
+  })
+
+  it('다른 승인·반려 팝업은 기존처럼 「즉시」로 열린다', () => {
+    render(permissionModal())
+    expect((screen.getByRole('radio', { name: '즉시' }) as HTMLInputElement).checked).toBe(true)
   })
 })
 

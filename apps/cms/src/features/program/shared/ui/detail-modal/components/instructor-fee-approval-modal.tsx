@@ -90,6 +90,11 @@ export type InstructorFeeApprovalModalProps = {
    * (BE 회신 A4 — 기획 확정 후 별도). 기본 false — 기존 승인·배정 흐름은 그대로.
    */
   hideNotifyTiming?: boolean
+  /**
+   * true면 「알림 발송」을 미선택으로 열고, 고르기 전에는 확인 버튼을 비활성한다(강사 신청 승인).
+   * 기본 false — 「즉시」 선택으로 여는 기존 흐름 유지.
+   */
+  notifyTimingInitiallyUnselected?: boolean
 }
 
 /** 일반(기관형) 시안 05-2(1141:247368) — 「[이름] 님의 … 선택해 주세요」(띄어쓰기, 첫 줄 마침표 없음) */
@@ -119,6 +124,7 @@ export function InstructorFeeApprovalModal({
   notifyTimingCapability = NOTIFY_TIMING_CAPABILITY.scheduledOnly,
   announcementAt,
   hideNotifyTiming = false,
+  notifyTimingInitiallyUnselected = false,
 }: InstructorFeeApprovalModalProps) {
   const { showAlert } = useCmsAlert()
   const announcementDisabled = useNotifyAnnouncementDisabled(announcementAt)
@@ -142,14 +148,21 @@ export function InstructorFeeApprovalModal({
     setNotifyError,
     handleLectureFeeBasisTypeChange,
     handleNotifyTimingChange,
+    resetNotifyTiming,
     buildConfirmDetail,
-  } = useInstructorFeeApprovalModal({ open, instructorFeeGradeLabel, feePolicyContext })
+  } = useInstructorFeeApprovalModal({
+    open,
+    instructorFeeGradeLabel,
+    feePolicyContext,
+    // 항목을 숨기면 고를 수 없으므로 미선택으로 열지 않는다
+    notifyTimingInitiallyUnselected: notifyTimingInitiallyUnselected && !hideNotifyTiming,
+  })
 
-  /** 발표일 경과·미설정 — 「발표일에 맞춰서」를 골라 둔 상태면 즉시로 되돌린다 */
+  /** 발표일 경과·미설정 — 「발표일에 맞춰서」를 골라 둔 상태면 처음 상태(즉시 또는 미선택)로 되돌린다 */
   useEffect(() => {
     if (!open || !announcementDisabled || notifyTiming !== 'on_announcement') return
-    handleNotifyTimingChange('immediate')
-  }, [open, announcementDisabled, notifyTiming, handleNotifyTimingChange])
+    resetNotifyTiming()
+  }, [open, announcementDisabled, notifyTiming, resetNotifyTiming])
 
   useEffect(() => {
     if (!open || !feePolicyError) return
