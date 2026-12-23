@@ -21,6 +21,7 @@
   height: 100%;
 }
 
+/* 타이틀 왼쪽 여백 8px — CMS .table-title(index.css)과 동일. 표 왼쪽 선에서 글자를 띄운다 */
 .table-title {
   color: var(--default-BK, #3d3d3d);
   font-family: Pretendard, var(--font-family-primary, sans-serif);
@@ -28,7 +29,7 @@
   font-style: normal;
   font-weight: 700;
   line-height: 140%;
-  padding-right: 0;
+  padding: 0 0 0 8px;
 }
 
 .table-title-20 {
@@ -38,7 +39,7 @@
   font-style: normal;
   font-weight: 700;
   line-height: 140%;
-  padding-right: 0;
+  padding: 0 0 0 8px;
 }
 
 .table-description--black {
