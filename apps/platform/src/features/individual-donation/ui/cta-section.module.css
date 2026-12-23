@@ -16,7 +16,8 @@
   width: 100%;
   min-width: 0;
   flex-direction: column;
-  gap: var(--spacing-24);
+  /* Figma 7918:82874(모바일): 텍스트 → 이미지 → 버튼, 간격 32 */
+  gap: var(--spacing-32);
   padding: var(--spacing-56) var(--spacing-20);
 }
 
@@ -25,7 +26,6 @@
 }
 
 .eyebrow {
-  order: 1;
   margin: 0;
   color: var(--color-primary-600);
   font-weight: 400;
@@ -35,7 +35,6 @@
 }
 
 .title {
-  order: 2;
   margin: 0;
   color: var(--color-neutral-black);
   word-break: keep-all;
@@ -45,14 +44,15 @@
   position: relative;
   width: 100%;
   min-width: 0;
-  aspect-ratio: unset;
+  /* Figma(모바일): 이미지 프레임 335×200 · radius 16 */
+  aspect-ratio: 335 / 200;
 }
 
 .imageFrame {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  border-radius: var(--radius-24);
+  border-radius: var(--radius-16);
 }
 
 .image {
@@ -64,7 +64,6 @@
 }
 
 .actionButton {
-  order: 4;
   display: flex;
   box-sizing: border-box;
   width: 100%;
@@ -117,6 +116,10 @@
 }
 
 @media (--bp-below-pc) {
+  /* .textArea가 display: contents라 버튼 래퍼가 .content의 flex 아이템이 된다. 시안대로 이미지 뒤에 둔다 */
+  .actionButtonWrap {
+    order: 1;
+  }
   .eyebrow {
     font-size: 30px;
   }
@@ -177,12 +180,10 @@
   }
 
   .eyebrow {
-    order: unset;
     color: var(--color-primary-600);
   }
 
   .title {
-    order: unset;
     color: var(--color-neutral-black);
   }
   .actionButtonWrap {
@@ -191,7 +192,6 @@
   }
 
   .actionButton {
-    order: unset;
     width: auto;
     min-width: 312px;
     padding: var(--spacing-20) var(--spacing-40) var(--spacing-20) var(--spacing-32);

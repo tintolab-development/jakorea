@@ -19,7 +19,8 @@
   min-width: 0;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--spacing-32);
+  /* Figma(모바일): 타이틀 ↔ 서브타이틀 4px, 헤더 ↔ 카드 32px */
+  gap: var(--spacing-4);
   padding-bottom: var(--spacing-32);
 }
 
@@ -33,7 +34,8 @@
   width: 100%;
   min-width: 0;
   flex-direction: column;
-  gap: var(--spacing-12);
+  /* Figma(모바일): 서브타이틀 ↔ 버튼 16px */
+  gap: var(--spacing-16);
 }
 
 .actionButton {
@@ -46,10 +48,11 @@
   justify-content: center;
   box-sizing: border-box;
   min-width: 160px;
-  height: 53px;
+  /* Figma(모바일): 높이 52px, radius 12px */
+  height: 52px;
   padding: 13px var(--spacing-28);
   border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-16);
+  border-radius: var(--radius-12);
   background: var(--color-neutral-white);
   color: var(--color-neutral-black);
   text-decoration: none;
@@ -86,7 +89,8 @@
   width: 100%;
   min-width: 0;
   flex-direction: column;
-  gap: var(--spacing-24);
+  /* Figma(모바일): 카드 사이 20px */
+  gap: var(--spacing-20);
 }
 
 .card {
@@ -236,6 +240,12 @@
     font-size: 20px;
     line-height: 30px;
     letter-spacing: -0.2px;
+  }
+
+  .actionLink {
+    /* Figma(PC): 높이 53px, radius 16px */
+    height: 53px;
+    border-radius: var(--radius-16);
   }
 
   .cardList {
