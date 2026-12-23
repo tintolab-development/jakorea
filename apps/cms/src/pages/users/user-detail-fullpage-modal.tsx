@@ -395,6 +395,19 @@ export function UserDetailFullPageModal({
   )
   const headerBreadcrumbItems = (() => {
     if (!displayUser) return []
+    // 시안: 회원 권한 관리 › 권한 승인 › {강사|관리자} 권한 신청 › {이름}
+    // 상세 URL 파라미터(`pr_detail_*`)는 권한 승인 페이지 소유 — 목록 복귀는 닫기(X)와 같은 onClose로 한다
+    if (mode === 'permission') {
+      return [
+        { label: '회원 권한 관리' },
+        { label: '권한 승인', onClick: onClose },
+        {
+          label: permissionRole === 'admin' ? '관리자 권한 신청' : '강사 권한 신청',
+          onClick: onClose,
+        },
+        { label: displayUser.name?.trim() || title },
+      ]
+    }
     const listParams = buildSearchParams(searchParams, {
       delete: [
         'id',
@@ -405,19 +418,6 @@ export function UserDetailFullPageModal({
         USER_DETAIL_INSTRUCTOR_PROFILE_QUERY_KEY,
       ],
     })
-    // 시안: 회원 권한 관리 › 권한 승인 › {강사|관리자} 권한 신청 › {이름}
-    if (mode === 'permission') {
-      return [
-        { label: '회원 권한 관리' },
-        makeBreadcrumbItem('권한 승인', location.pathname, listParams),
-        makeBreadcrumbItem(
-          permissionRole === 'admin' ? '관리자 권한 신청' : '강사 권한 신청',
-          location.pathname,
-          listParams
-        ),
-        { label: displayUser.name?.trim() || title },
-      ]
-    }
     const items = [makeBreadcrumbItem('회원 목록', location.pathname, listParams)]
     // 시안: 회원 목록 › {목록 종류} › {이름}
     const detailLabel = displayUser.name?.trim() || title
