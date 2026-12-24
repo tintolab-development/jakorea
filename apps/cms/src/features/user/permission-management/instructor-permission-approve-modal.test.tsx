@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import type { ReactElement } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { cleanup, fireEvent, render as baseRender, screen } from '@testing-library/react'
 import {
   InstructorPermissionApproveModal,
   type PermissionApproveModalKind,
@@ -14,6 +16,14 @@ import { InstructorPermissionStatusResetConfirmModal } from './instructor-permis
 import { INSTRUCTOR_PERMISSION_REVOKE_CONFIRM_LABEL } from '@/features/user/detail/lib/instructor-permission-revoke-copy'
 import { INSTRUCTOR_FEE_GRADE_OPTIONS } from '@/features/program/shared/model/program-wage-info'
 import { ADMIN_PERMISSION_SELECT_OPTIONS } from '@/features/user/shared/lib/admin-permission-display'
+
+/** 날짜 선택 달력이 공휴일 조회 훅을 쓰므로 QueryClient가 필요하다. */
+function render(ui: ReactElement) {
+  const client = new QueryClient()
+  return baseRender(ui, {
+    wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+  })
+}
 
 const showAlert = vi.fn()
 vi.mock('@/shared/ui/cms-alert-modal-provider', () => ({

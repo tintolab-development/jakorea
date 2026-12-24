@@ -21,6 +21,13 @@ export const cmsQueryKeys = {
     me: () => [...cmsQueryKeys.auth.all(), 'me'] as const,
   },
 
+  calendar: {
+    all: () => [...cmsQueryKeys.all, 'calendar'] as const,
+    /** GET /api/admin/calendar/korean-public-holidays?year= — 미니 캘린더 공휴일 색 */
+    koreanPublicHolidays: (year: number) =>
+      [...cmsQueryKeys.calendar.all(), 'korean-public-holidays', year] as const,
+  },
+
   certificates: {
     all: () => [...cmsQueryKeys.all, 'certificates'] as const,
     eligibility: (participantId: number, certificateType: string) =>

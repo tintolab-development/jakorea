@@ -6,6 +6,7 @@ import {
   countMiniCalendarWeekRows,
   miniCalendarWeekdayLabels,
 } from '../lib/calendar-mini-layout'
+import { useCalendarMiniPublicHolidayDateKeys } from '../lib/use-calendar-mini-public-holidays'
 import '../styles/calendar.css'
 
 interface CalendarMiniProps {
@@ -34,13 +35,20 @@ function renderCalendarMiniCell(
   rangeSelection: { start: Dayjs; end: Dayjs } | null,
   disabledDate: ((date: Dayjs) => boolean) | undefined,
   onSelectDate: (date: Dayjs) => void,
-  multiSelectHighlight: boolean
+  multiSelectHighlight: boolean,
+  holidayDateKeys: ReadonlySet<string>
 ) {
   const isCurrentMonth = date.isSame(currentMonth, 'month')
   const hasSchedule = isCurrentMonth && programDates.has(date.format('YYYY-MM-DD'))
   const dayOfWeek = date.day()
+  const isHoliday = holidayDateKeys.has(date.format('YYYY-MM-DD'))
+  // 공휴일은 일요일과 같은 빨강. 토요일 공휴일도 공휴일이 우선한다(대시보드 일정 달력과 동일).
   const weekendClass =
-    dayOfWeek === 0 ? 'calendar-mini-cell--sunday' : dayOfWeek === 6 ? 'calendar-mini-cell--saturday' : ''
+    isHoliday || dayOfWeek === 0
+      ? 'calendar-mini-cell--sunday'
+      : dayOfWeek === 6
+        ? 'calendar-mini-cell--saturday'
+        : ''
 
   if (rangeSelection != null) {
     const a = rangeSelection.start
@@ -148,6 +156,7 @@ export function CalendarMini({
   const weekRows = useMemo(() => countMiniCalendarWeekRows(currentMonth), [currentMonth])
   const gridDays = useMemo(() => buildMiniCalendarGridDays(currentMonth), [currentMonth])
   const weekdayLabels = miniCalendarWeekdayLabels()
+  const holidayDateKeys = useCalendarMiniPublicHolidayDateKeys(currentMonth)
 
   const miniStyle = {
     '--calendar-mini-week-rows': weekRows,
@@ -209,7 +218,8 @@ export function CalendarMini({
                       rangeSelection,
                       disabledDate,
                       onSelectDate,
-                      multiSelectHighlight
+                      multiSelectHighlight,
+                      holidayDateKeys
                     )}
                   </td>
                 ))}

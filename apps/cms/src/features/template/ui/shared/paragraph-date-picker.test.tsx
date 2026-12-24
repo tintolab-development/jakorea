@@ -1,9 +1,18 @@
 /** @vitest-environment jsdom */
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, cleanup, fireEvent, render as baseRender, screen, waitFor } from '@testing-library/react'
 import dayjs from 'dayjs'
-import { useState } from 'react'
+import { useState, type ReactElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ParagraphDatePicker } from './paragraph-date-picker'
+
+/** 날짜 선택 달력이 공휴일 조회 훅을 쓰므로 QueryClient가 필요하다. */
+function render(ui: ReactElement) {
+  const client = new QueryClient()
+  return baseRender(ui, {
+    wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+  })
+}
 
 const START = '2026-09-01T00:00:00.000Z'
 const END = '2026-09-30T00:00:00.000Z'
