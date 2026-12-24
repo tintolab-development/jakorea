@@ -746,6 +746,9 @@ function withUjatCreateRowCopy(
       candidate.recruitmentType === row.recruitmentType &&
       (kind === 'institution' || candidate.recruitTerm === row.recruitTerm)
     )
+    const typedAttachmentIds = typedRow?.attachments
+      ?.map(item => item.fileObjectId)
+      .filter((id): id is number => typeof id === 'number' && id > 0)
     const publicTitle = resolveUjatRecruitAnnouncementTitle(display, kind)
     const { interviewStartAt: _start, interviewEndAt: _end, ...rowWithoutInterview } = row
     const programRangeKey =
@@ -763,6 +766,8 @@ function withUjatCreateRowCopy(
       ...(typedRow?.thumbnailFileObjectId !== undefined
         ? { thumbnailFileObjectId: typedRow.thumbnailFileObjectId }
         : {}),
+      // 첨부를 건드리지 않았으면 undefined(legacy overlay 폴백), 모두 지웠으면 빈 배열이다.
+      ...(typedAttachmentIds !== undefined ? { attachmentFileObjectIds: typedAttachmentIds } : {}),
       announcementTitle: publicTitle !== '-' ? publicTitle : undefined,
       programDescription: display.description || undefined,
       recruitmentGuide: display.recruitmentGuide || undefined,

@@ -943,58 +943,63 @@ function AttachmentDetailField({
                       setAttachmentError(GENERAL_ATTACHMENT_COUNT_EXCEEDED_MESSAGE)
                       return
                     }
-                    const owner = resolveProgramMediaAttachmentUploadOwner(program)
-                    setUploading(true)
-                    try {
-                      const uploadedIds: number[] = []
-                      for (const file of files) {
-                        const uploaded = await uploadAdminFileMaybeMock({ file, owner })
-                        uploadedIds.push(uploaded.fileObjectId)
-                      }
-                      if (uploadedIds.length === 0) return
-                      if (!hasProgramMediaTarget(program)) {
-                        const previous = form!.getValues('attachmentFileNames') ?? []
-                        const names = [...previous, ...files.map(file => file.name)]
-                        form!.setValue('attachmentFileNames', names)
-                        if (isUjatTypedRecruitmentDraftProgram(program)) {
-                          const previousIds =
-                            form!.getValues('recruitmentAttachmentFileObjectIds') ?? []
-                          form!.setValue(
-                            'recruitmentAttachmentFileObjectIds',
-                            [...previousIds, ...uploadedIds],
-                            { shouldDirty: true }
-                          )
+                    const task = (async () => {
+                      const owner = resolveProgramMediaAttachmentUploadOwner(program)
+                      setUploading(true)
+                      try {
+                        const uploadedIds: number[] = []
+                        for (const file of files) {
+                          const uploaded = await uploadAdminFileMaybeMock({ file, owner })
+                          uploadedIds.push(uploaded.fileObjectId)
                         }
+                        if (uploadedIds.length === 0) return
+                        if (!hasProgramMediaTarget(program)) {
+                          const previous = form!.getValues('attachmentFileNames') ?? []
+                          const names = [...previous, ...files.map(file => file.name)]
+                          form!.setValue('attachmentFileNames', names)
+                          if (isUjatTypedRecruitmentDraftProgram(program)) {
+                            const previousIds =
+                              form!.getValues('recruitmentAttachmentFileObjectIds') ?? []
+                            form!.setValue(
+                              'recruitmentAttachmentFileObjectIds',
+                              [...previousIds, ...uploadedIds],
+                              { shouldDirty: true }
+                            )
+                          }
+                          onNamesChange?.(names)
+                          setAttachmentError(null)
+                          return
+                        }
+                        const existing = await fetchProgramMediaAttachments(program).catch(() => [])
+                        const existingIds = existing
+                          .map(item => item.fileObjectId)
+                          .filter((id): id is number => typeof id === 'number' && id > 0)
+                        const linked = await putProgramMediaAttachments(program, [
+                          ...existingIds,
+                          ...uploadedIds,
+                        ])
+                        const names = linked
+                          .map(item => item.originalFileName?.trim() || '')
+                          .filter(Boolean)
+                        form!.setValue('attachmentFileNames', names)
                         onNamesChange?.(names)
+                        onTotalBytesChange?.(
+                          linked.reduce((sum, item) => sum + (item.fileSize ?? 0), 0)
+                        )
                         setAttachmentError(null)
-                        return
+                      } catch (error) {
+                        setAttachmentError(
+                          extractApiErrorMessage(axiosErrorData(error), {
+                            fallback: '첨부파일을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+                          })
+                        )
+                      } finally {
+                        setUploading(false)
                       }
-                      const existing = await fetchProgramMediaAttachments(program).catch(() => [])
-                      const existingIds = existing
-                        .map(item => item.fileObjectId)
-                        .filter((id): id is number => typeof id === 'number' && id > 0)
-                      const linked = await putProgramMediaAttachments(program, [
-                        ...existingIds,
-                        ...uploadedIds,
-                      ])
-                      const names = linked
-                        .map(item => item.originalFileName?.trim() || '')
-                        .filter(Boolean)
-                      form!.setValue('attachmentFileNames', names)
-                      onNamesChange?.(names)
-                      onTotalBytesChange?.(
-                        linked.reduce((sum, item) => sum + (item.fileSize ?? 0), 0)
-                      )
-                      setAttachmentError(null)
-                    } catch (error) {
-                      setAttachmentError(
-                        extractApiErrorMessage(axiosErrorData(error), {
-                          fallback: '첨부파일을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.',
-                        })
-                      )
-                    } finally {
-                      setUploading(false)
-                    }
+                    })()
+                    // 올라가는 중에 등록하면 첨부가 빠지지 않도록 저장이 업로드를 기다린다
+                    trackRecruitDetailMediaUpload(task)
+                    await task
                   }
                 : undefined
             }

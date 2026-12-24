@@ -329,6 +329,11 @@ export function withRecruitmentCreateMedia<T extends RecruitmentCreateMediaMatch
       const media = readRecruitDetailMediaFromOverlay(overlay, prefixes)
       assertRecruitmentThumbnailReady(media.thumbFileName, fromOverlay.thumbnailFileObjectId)
     }
+    // UJAT typed 행의 첨부는 빈 배열(모두 삭제)까지 그대로 우선한다. 일반 프로그램은 기존 동작.
+    const typedUjatAttachmentIds =
+      variant === 'ujat'
+        ? (row as RecruitmentCreateMediaFields).attachmentFileObjectIds
+        : undefined
     const rowAttachments = (row as { attachments?: { fileObjectId?: number }[] }).attachments
     const rowAttachmentIds = rowAttachments
       ?.map(item => item.fileObjectId)
@@ -345,7 +350,9 @@ export function withRecruitmentCreateMedia<T extends RecruitmentCreateMediaMatch
             : {}),
       ...(rowAttachmentIds && rowAttachmentIds.length > 0
         ? { attachmentFileObjectIds: rowAttachmentIds }
-        : {}),
+        : typedUjatAttachmentIds != null
+          ? { attachmentFileObjectIds: typedUjatAttachmentIds }
+          : {}),
     }
   })
 }

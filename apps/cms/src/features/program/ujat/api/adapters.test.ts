@@ -184,6 +184,48 @@ describe('UJAT program adapters', () => {
     expect(request.recruitments?.find(row => row.recruitTerm === 'SECOND_HALF')?.thumbnailFileObjectId).toBe(913)
   })
 
+  it('등록 폼에서 올린 첨부를 기관·상반기·하반기 행에 나눠 CREATE에 전달하고 PATCH에는 넣지 않는다', () => {
+    const base: Program = {
+      ...program,
+      programRecruitments: [
+        { recruitmentType: 'PARTICIPANT', applicationType: 'ORGANIZATION' },
+        { recruitmentType: 'VOLUNTEER', recruitTerm: 'FIRST_HALF' },
+        { recruitmentType: 'VOLUNTEER', recruitTerm: 'SECOND_HALF' },
+      ],
+    }
+    const values = programToDetailEditValues(base)
+    const pending = applyUjatRegistrationRecruitmentFormsToProgram(base, {
+      institution: { ...values, announcementTitle: '기관', recruitmentAttachmentFileObjectIds: [283] },
+      volunteerH1: { ...values, announcementTitle: '상반기', recruitmentAttachmentFileObjectIds: [285, 288] },
+      volunteerH2: { ...values, announcementTitle: '하반기', recruitmentAttachmentFileObjectIds: [287] },
+    })
+    const request = toCreateRequest(pending, { draft, overlay: {} })
+    expect(request.recruitments?.find(row => row.recruitmentType === 'PARTICIPANT')?.attachmentFileObjectIds).toEqual([283])
+    expect(request.recruitments?.find(row => row.recruitTerm === 'FIRST_HALF')?.attachmentFileObjectIds).toEqual([285, 288])
+    expect(request.recruitments?.find(row => row.recruitTerm === 'SECOND_HALF')?.attachmentFileObjectIds).toEqual([287])
+    expect(toUpdateRequest(pending).recruitments?.some(row => 'attachmentFileObjectIds' in row)).toBe(false)
+  })
+
+  it('등록 폼에서 모두 지운 첨부를 overlay로 되살리지 않고, 건드리지 않은 행만 overlay를 쓴다', () => {
+    const pending: Program = {
+      ...program,
+      programRecruitments: [
+        { recruitmentType: 'PARTICIPANT', applicationType: 'ORGANIZATION', attachments: [{ fileObjectId: 283 }] },
+        { recruitmentType: 'VOLUNTEER', recruitTerm: 'FIRST_HALF', attachments: [] },
+        { recruitmentType: 'VOLUNTEER', recruitTerm: 'SECOND_HALF' },
+      ],
+      ujatRegistrationOverlay: {
+        'ujatRecruit.detailInfo.attachmentFileObjectIds': [997],
+        'recruitVolunteer.h1.detailInfo.attachmentFileObjectIds': [998],
+        'recruitVolunteer.h2.detailInfo.attachmentFileObjectIds': [999],
+      },
+    }
+    const request = toCreateRequest(pending, { draft, overlay: pending.ujatRegistrationOverlay ?? {} })
+    expect(request.recruitments?.find(row => row.recruitmentType === 'PARTICIPANT')?.attachmentFileObjectIds).toEqual([283])
+    expect(request.recruitments?.find(row => row.recruitTerm === 'FIRST_HALF')?.attachmentFileObjectIds).toEqual([])
+    expect(request.recruitments?.find(row => row.recruitTerm === 'SECOND_HALF')?.attachmentFileObjectIds).toEqual([999])
+  })
+
   it('create 요청은 programType·serviceDetailJson을 body 앞쪽에 둔다', () => {
     const request = toCreateRequest(program, { draft, overlay: {} })
     const keys = Object.keys(request)
