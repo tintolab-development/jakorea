@@ -736,6 +736,9 @@ export function mapInstructorMemberDetailToUser(
     fallbackRole: options?.fallbackRole ?? 'INSTRUCTOR',
   })
   user.role = 'INSTRUCTOR'
+  // 현재 소속 학교 PK의 기준은 교사 상세(`/teacher`)다. 강사 프로필의 PK는 예전 학교일 수 있어 쓰지 않는다.
+  // 값을 비워 두면 목록 행·이전 화면에 남은 학교 PK도 병합 때 지워지고, 재직 현황 저장이 현재 학교를 다시 조회한다.
+  user.organizationId = undefined
 
   const detailListMetrics = mapApiUserListRowMetrics(
     (member as MemberDetailResponse & { listMetrics?: ApiUserListRowMetrics }).listMetrics ??

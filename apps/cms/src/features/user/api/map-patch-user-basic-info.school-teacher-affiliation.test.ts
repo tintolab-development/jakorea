@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mapPatchUserBasicInfoToApiRequest } from './map-patch-user-basic-info'
-import { mapInstructorMemberDetailToUser } from './map-member-detail-to-user'
+import { mapInstructorMemberDetailToUser, mapTeacherMemberDetailToUser } from './map-member-detail-to-user'
+import { mergeListUserWithFetchedDetail } from './merge-list-user-with-detail'
 import {
   draftToAdminProvisionedInstructorBasicInfoPatch,
   userToAdminProvisionedBasicDraft,
@@ -46,7 +47,7 @@ const dualBody = (edit: Partial<AdminProvisionedMemberBasicInfoDraft>) =>
   )
 
 describe('교사 겸 강사 상세 수정 — 소속 학교', () => {
-  it('학교를 새로 고르면 schoolSelection으로 보내고 예전 학교명·PK는 싣지 않는다', () => {
+  it('학교를 새로 고르면 schoolSelection으로 보내고 예전 학교명·PK·재직 상태는 싣지 않는다', () => {
     const body = dualBody(NEIS_SELECTION)
     expect(body.schoolSelection).toEqual({
       name: '부산초등학교',
@@ -62,7 +63,7 @@ describe('교사 겸 강사 상세 수정 — 소속 학교', () => {
     })
     expect(body.profile?.affiliation).not.toHaveProperty('organizationId')
     expect(body.profile?.affiliation).not.toHaveProperty('schoolName')
-    expect(body.profile?.affiliation?.employmentStatus).toBe('ACTIVE')
+    expect(body.profile?.affiliation).not.toHaveProperty('employmentStatus')
   })
 
   it('학교를 바꾸지 않으면 기존 학교명·PK를 그대로 두고 schoolSelection을 보내지 않는다', () => {
@@ -71,6 +72,7 @@ describe('교사 겸 강사 상세 수정 — 소속 학교', () => {
     expect(body.profile?.affiliation).toMatchObject({
       organizationId: 5,
       schoolName: '서울초등학교',
+      employmentStatus: 'ACTIVE',
     })
   })
 
@@ -83,5 +85,30 @@ describe('교사 겸 강사 상세 수정 — 소속 학교', () => {
     )
     expect(body).not.toHaveProperty('schoolSelection')
     expect(body.profile?.affiliation?.organizationNames).toEqual(['새소속'])
+  })
+})
+
+describe('교사 겸 강사 상세 조회 — 소속 학교 PK', () => {
+  const member = { memberId: 1, name: '김강사', roles: ['SCHOOL_TEACHER', 'INSTRUCTOR'] }
+
+  it('재직 현황 저장으로 남은 예전 학교 PK를 학교 변경 뒤 상세 결과가 지운다', () => {
+    const afterStatusChange = mapTeacherMemberDetailToUser({
+      member,
+      organizationId: 5,
+      organizationName: '서울초등학교',
+      employmentStatus: 'ON_LEAVE',
+    } as never)
+    expect(afterStatusChange.organizationId).toBe(5)
+
+    const afterSchoolChange = mapInstructorMemberDetailToUser({
+      member,
+      profile: {
+        memberType: 'SCHOOL_TEACHER',
+        affiliation: { organizationId: 9, schoolName: '부산초등학교', employmentStatus: 'ON_LEAVE' },
+      },
+    } as never)
+    const merged = mergeListUserWithFetchedDetail(afterStatusChange, afterSchoolChange)
+    expect(merged.organizationId).toBeUndefined()
+    expect(merged.affiliatedSchoolName).toBe('부산초등학교')
   })
 })

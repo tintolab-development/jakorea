@@ -224,11 +224,13 @@ export function mapPatchUserBasicInfoToApiRequest(
     if (schoolSelection) {
       // 교사 겸 강사 학교 변경 — 등록과 같이 최상위 schoolSelection으로 보내고 학교명·PK는 서버가 함께 확정한다.
       // 학교명만 profile로 보내면 서버가 예전 학교 PK를 유지한 채 이름만 바꾼다.
+      // 강사 프로필의 재직 상태는 재직 현황 드롭다운 저장이 반영되지 않은 예전 값일 수 있어, 서버가 현재 교사 상태를 쓰게 뺀다.
       body.schoolSelection = schoolSelection
       if (body.profile.affiliation) {
         const {
           schoolName: _schoolName,
           organizationId: _organizationId,
+          employmentStatus: _employmentStatus,
           ...affiliation
         } = body.profile.affiliation
         body.profile = { ...body.profile, affiliation }
