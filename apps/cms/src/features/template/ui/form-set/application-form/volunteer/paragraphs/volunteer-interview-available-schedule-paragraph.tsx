@@ -40,6 +40,7 @@ import {
   type InterviewProtectedSlot,
 } from '@/features/template/ui/form-set/application-form/volunteer/lib/interview-protected-slots'
 import { getPublicHolidayDateKeysForSchedule } from '@/features/program/ujat/ui/detail-modal/application-volunteer/screening/interview-assign/schedule-utils'
+import { usePublicHolidayDateKeysByYears } from '@/shared/components/calendar/lib/use-calendar-mini-public-holidays'
 import { useGeneralRecruitOverlayKv } from '@/features/template/ui/form-set/recruit-form/shared/general-recruit-overlay-sync'
 import { useCmsAlert } from '@/shared/ui'
 import { useIsGeneralRegistrationWizard } from '@/features/template/context/general-registration-wizard-context'
@@ -249,8 +250,15 @@ function VolunteerInterviewScheduleBlock({
     () => withBlockedDates(blockedDates),
     [blockedDates, withBlockedDates]
   )
+  // 동기 집합은 교육 기간 공휴일만 담고 있을 수 있어 신청된 날짜의 해를 따로 조회해 함께 본다
+  const protectedYearHolidayDateKeys = usePublicHolidayDateKeysByYears(
+    [...protectedOwnDates].map(date => dayjs(date).year())
+  )
   const recurringExclusionLocks = hasProtectedSlots
-    ? interviewRecurringExclusionLocks(protectedOwnDates, getPublicHolidayDateKeysForSchedule())
+    ? interviewRecurringExclusionLocks(
+        protectedOwnDates,
+        new Set([...getPublicHolidayDateKeysForSchedule(), ...protectedYearHolidayDateKeys])
+      )
     : undefined
   const protectedSlotLabels = useMemo(
     () => new Set((protectedSlots ?? []).map(interviewProtectedSlotLabel)),
