@@ -507,27 +507,6 @@ export function instructorBankLine(user: Omit<User, 'password'>, revealed: boole
   return left || holder || '-'
 }
 
-/** 강사 기본 정보 — 정산 계좌 정보 td (문자 `|` 대신 TdDivider, gap 12px) */
-export function instructorBankView(user: Omit<User, 'password'>, revealed: boolean): ReactNode {
-  const info = user.instructorInfo
-  if (!info) return '-'
-
-  if (revealed) {
-    const bank = String(info.bankName ?? '').trim()
-    const rawNum = String(info.accountNumber ?? '').trim()
-    const rawHolder = String(info.accountHolder ?? '').trim()
-    const left = [bank, rawNum].filter(Boolean).join(' ')
-    if (left && rawHolder) return inlineSegmentsWithDivider([left, rawHolder])
-    return left || rawHolder || '-'
-  }
-
-  const parts = formatInstructorSettlementAccountParts(info)
-  if (!parts) return '-'
-  const { left, holder } = parts
-  if (left && holder) return inlineSegmentsWithDivider([left, holder])
-  return left || holder || '-'
-}
-
 export function institutionTimesLabel(n: number | undefined): string {
   return n != null && !Number.isNaN(n) ? `${n}회` : '-'
 }

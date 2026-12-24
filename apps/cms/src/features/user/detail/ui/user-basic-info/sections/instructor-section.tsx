@@ -13,7 +13,6 @@ import {
   detailAddressView,
   genderBirthView,
   instructorApplicationTypeLine,
-  instructorBankView,
   instructorCareerYearsLine,
   instructorFeeGradeLine,
   oneLineIntroLine,
@@ -441,11 +440,11 @@ export function InstructorSection(ctx: BasicInfoSectionContext) {
         </EditableRow>
       )}
 
-      {/* 시안: 강사 신청 상세는 「자택 주소지 | 정산 계좌 정보(은행명/계좌번호 ㅣ 예금주)」 한 행 */}
-      <EditableRow type={isInstructorPermissionDetail ? 'double' : 'single'}>
+      {/* 정산 계좌 정보 행은 두지 않는다 — 계좌는 지급조서 사전 동의서에서만 다룬다(내부 결정 2026-12-24) */}
+      <EditableRow type="single">
         <EditableField
           label="자택 주소지"
-          fullRow={!isInstructorPermissionDetail}
+          fullRow
           readOnlyDisplay={editing.isReadOnlyDisplay}
           view={<span>{detailAddressView(user, personalInfoRevealed)}</span>}
           edit={
@@ -458,13 +457,6 @@ export function InstructorSection(ctx: BasicInfoSectionContext) {
             />
           }
         />
-        {isInstructorPermissionDetail ? (
-          <EditableField
-            label="정산 계좌 정보"
-            readOnlyDisplay
-            view={<span>{instructorBankView(user, personalInfoRevealed)}</span>}
-          />
-        ) : null}
       </EditableRow>
 
       {useCompactBasicInfo ? (
