@@ -18,6 +18,10 @@ import { useStoryWysiwygEditor } from '@/features/impact-stories/hooks/use-story
 import { IMPACT_STORY_PIN_MAX } from '@/features/impact-stories/lib/pin-limits'
 import { canEnableNewStoryPin } from '@/features/impact-stories/lib/pinned-count-query'
 import {
+  isStoryDeleteBlocked,
+  STORY_DELETE_BLOCKED_ALERT,
+} from '@/features/impact-stories/lib/story-delete-blocked'
+import {
   getRemoteRichTextBodyError,
   isEmptyAdminHtml,
   isHtmlContent,
@@ -359,7 +363,13 @@ export function StoryFormModal({
                 size="medium"
                 type="button"
                 disabled={deleteLoading || confirmLoading}
-                onClick={() => setDeleteConfirmOpen(true)}
+                onClick={() => {
+                  if (isStoryDeleteBlocked(initial)) {
+                    showAlert(STORY_DELETE_BLOCKED_ALERT)
+                    return
+                  }
+                  setDeleteConfirmOpen(true)
+                }}
               >
                 삭제
               </CmsButton>

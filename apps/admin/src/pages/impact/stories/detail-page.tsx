@@ -21,6 +21,12 @@ import {
 import { impactStoriesQueryKeys } from '@/features/impact-stories/api/query-keys'
 import { IMPACT_STORIES_CHANGED_EVENT } from '@/features/impact-stories/api/store'
 import { impactStoryMutationFailureAlert } from '@/features/impact-stories/lib/mutation-failure-alert'
+import {
+  isStoryDeleteBlocked,
+  isStoryDeleteBlockedError,
+  STORY_DELETE_BLOCKED_ALERT,
+  storyDeleteFailureAlert,
+} from '@/features/impact-stories/lib/story-delete-blocked'
 import { isPinLimitError } from '@/features/impact-stories/lib/pin-limits'
 import { resolvePinnedCountExcludingSelf } from '@/features/impact-stories/lib/pinned-count-query'
 import { StoryFormModal, type StoryFormValues } from '@/features/impact-stories/ui/story-form-modal'
@@ -81,11 +87,9 @@ export function ImpactStoryDetailPage() {
       setDeleteOpen(false)
       goList()
       showDeleteCompletedAlert()
-    } catch {
-      showAlert({
-        title: '삭제 실패',
-        content: '게시글 삭제에 실패했습니다. 다시 시도해 주세요.',
-      })
+    } catch (error) {
+      if (isStoryDeleteBlockedError(error)) setDeleteOpen(false)
+      showAlert(storyDeleteFailureAlert(error))
     }
   }, [goList, id, removeMutation, showAlert])
 
@@ -149,7 +153,13 @@ export function ImpactStoryDetailPage() {
         void pinCountQuery.refetch()
         setEditOpen(true)
       }}
-      onDelete={() => setDeleteOpen(true)}
+      onDelete={() => {
+        if (isStoryDeleteBlocked(story)) {
+          showAlert(STORY_DELETE_BLOCKED_ALERT)
+          return
+        }
+        setDeleteOpen(true)
+      }}
       editOpen={editOpen}
       onEditCancel={() => setEditOpen(false)}
       onEditSubmit={values => {
@@ -358,9 +368,7 @@ function ImpactStoryDetailView({
                 {story.isPublic ? '공개' : '비공개'}
               </span>
               {categoryName ? (
-                <span className="impact-story-detail-page__badge impact-story-detail-page__badge--category">
-                  {categoryName}
-                </span>
+                <span className="impact-story-detail-page__category">{categoryName}</span>
               ) : null}
             </div>
             <span className="admin-detail-top-actions">

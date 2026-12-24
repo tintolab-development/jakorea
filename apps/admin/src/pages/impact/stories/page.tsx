@@ -25,6 +25,12 @@ import { IMPACT_STORIES_CHANGED_EVENT } from '@/features/impact-stories/api/stor
 import { isPinLimitError } from '@/features/impact-stories/lib/pin-limits'
 import { resolvePinnedCountExcludingSelf } from '@/features/impact-stories/lib/pinned-count-query'
 import { impactStoryMutationFailureAlert } from '@/features/impact-stories/lib/mutation-failure-alert'
+import {
+  isStoryDeleteBlocked,
+  isStoryDeleteBlockedError,
+  STORY_DELETE_BLOCKED_ALERT,
+  storyDeleteFailureAlert,
+} from '@/features/impact-stories/lib/story-delete-blocked'
 import { CategoryManagementModal } from '@/features/impact-stories/ui/category-management-modal'
 import { StoryFormModal, type StoryFormValues } from '@/features/impact-stories/ui/story-form-modal'
 import { StoryPinnedIcon } from '@/features/impact-stories/ui/story-pin-icon'
@@ -303,8 +309,13 @@ export function ImpactStoriesPage() {
       showAlert(NO_SELECTION_ALERT)
       return
     }
+    const selectedIds = new Set(selectedRowKeys.map(String))
+    if (rows.some(row => selectedIds.has(row.id) && isStoryDeleteBlocked(row))) {
+      showAlert(STORY_DELETE_BLOCKED_ALERT)
+      return
+    }
     setBulkDeleteOpen(true)
-  }, [selectedRowKeys.length, showAlert])
+  }, [rows, selectedRowKeys, showAlert])
 
   const handleBulkDeleteConfirm = useCallback(async () => {
     try {
@@ -312,11 +323,9 @@ export function ImpactStoriesPage() {
       setSelectedRowKeys([])
       setBulkDeleteOpen(false)
       showDeleteCompletedAlert()
-    } catch {
-      showAlert({
-        title: '삭제 실패',
-        content: '게시글 삭제에 실패했습니다. 다시 시도해 주세요.',
-      })
+    } catch (error) {
+      if (isStoryDeleteBlockedError(error)) setBulkDeleteOpen(false)
+      showAlert(storyDeleteFailureAlert(error))
       void listQuery.refetch()
     }
   }, [listQuery, removeMutation, selectedRowKeys, showAlert])

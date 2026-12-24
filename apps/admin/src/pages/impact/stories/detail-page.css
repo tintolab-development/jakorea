@@ -116,9 +116,18 @@
   background: var(--JA-mint-01, #01a1af);
 }
 
-.impact-story-detail-page__badge--category {
-  background: rgba(1, 161, 175, 0.12);
+/* 카테고리 — 시안 2100:103258(공개)·2100:103334(비공개): 배경 없는 민트 텍스트 */
+.impact-story-detail-page__category {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   color: var(--color-mint-01, #01a1af);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: Pretendard, var(--font-family-primary, sans-serif);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 150%;
 }
 
 .impact-story-detail-page__top-badges {

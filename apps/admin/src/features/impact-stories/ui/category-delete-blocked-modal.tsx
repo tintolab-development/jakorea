@@ -8,6 +8,9 @@ import './category-management-modal.css'
 
 const Z = 1100
 const WIDTH = 600
+/** 시안 35:18067 문구 */
+const DESCRIPTION =
+  '현재 해당 카테고리에 등록된 게시글이 있습니다.\n카테고리를 삭제하려면 등록된 게시글을 삭제하거나 다른 카테고리로 변경해 주세요.'
 
 type Props = {
   open: boolean
@@ -24,9 +27,9 @@ export function CategoryDeleteBlockedModal({ open, onClose, zIndex = Z }: Props)
       width={WIDTH}
       zIndex={zIndex}
       className="is-category-delete-blocked"
-      description="등록된 게시글이 있는 카테고리는 삭제할 수 없습니다."
+      description={DESCRIPTION}
       footer={
-        <CmsButton variant="primary" size="medium" type="button" onClick={onClose}>
+        <CmsButton variant="secondary" size="medium" type="button" onClick={onClose}>
           확인
         </CmsButton>
       }
