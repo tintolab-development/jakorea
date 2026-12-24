@@ -31,9 +31,20 @@ export function BasicInfoLayoutRenderer({
   })
 
   if (resolution.layout === BasicInfoLayout.SPLIT_CARD) {
+    /** 강사·교사 겸 강사 전체 수정 — 필수 표시는 섹션 제목 `*` (시안 8248:144827). 강사비만 수정할 때는 제외 */
+    const showRequiredTitle =
+      mode === 'edit' &&
+      resolution.splitSectionVariant === 'instructor' &&
+      shared.cmsMayEditBasicProfileFields &&
+      !shared.feeJaRestrictedEdit
     return (
       <div className="user-basic-info-section__split-cards">
-        <DetailInfoForm title="기본 정보" description={caption} mode={mode}>
+        <DetailInfoForm
+          title="기본 정보"
+          description={caption}
+          className={showRequiredTitle ? 'user-basic-info-section--required-title' : undefined}
+          mode={mode}
+        >
           {rendered.meta ?? null}
         </DetailInfoForm>
         <DetailInfoForm

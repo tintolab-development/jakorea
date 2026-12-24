@@ -164,6 +164,11 @@ import { useCmsAlert } from '@/shared/ui/cms-alert-modal-provider'
 import { showRegisterCompletedAlert } from '@/shared/ui/show-register-completed-alert'
 import { showUpdateCompletedAlert } from '@/shared/ui/show-update-completed-alert'
 import { updateTeacherMemberEmploymentStatusAndRefresh } from '@/features/user/api/update-teacher-member-employment-status'
+import { isMemberBasicInfoRequiredMissing } from '@/features/user/detail/lib/basic-info-required-missing'
+import {
+  REQUIRED_FIELDS_INCOMPLETE_ALERT_MESSAGE,
+  REQUIRED_FIELDS_INCOMPLETE_ALERT_TITLE,
+} from '@/shared/constants/messages'
 import { invalidateMemberDetailHistoryQueries } from '@/features/user/api/invalidate-member-detail-history-queries'
 import { isMembersRemoteEnabled } from '@/features/user/api/member-remote-capabilities'
 import {
@@ -1296,6 +1301,22 @@ export function useUserDetailController({
     }
     if (basicInfoEditScope === 'profile' && displayUser.role === 'ADMIN') {
       if (!canStartAdminMemberProfileEdit(currentUser, displayUser)) return
+    }
+    // 비운 필수 값은 patch에서 빠져 서버가 이전 값을 유지한다 — `*` 항목은 저장 전에 막는다.
+    if (
+      basicInfoEditScope === 'profile' &&
+      isMemberBasicInfoRequiredMissing({
+        role: displayUser.role,
+        draft,
+        adminProfileEditable:
+          displayUser.role === 'ADMIN' && canEditAdminMemberInfo(currentUser, displayUser),
+      })
+    ) {
+      showAlert({
+        title: REQUIRED_FIELDS_INCOMPLETE_ALERT_TITLE,
+        content: REQUIRED_FIELDS_INCOMPLETE_ALERT_MESSAGE,
+      })
+      return
     }
     // 코멘트 신규 작성은 「등록 완료」, 그 외(코멘트 수정·비움, 기본 정보 수정)는 「수정 완료」
     const showSaveCompletedAlert =

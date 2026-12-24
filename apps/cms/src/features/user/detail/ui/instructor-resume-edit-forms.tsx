@@ -18,6 +18,7 @@ import {
   InstructorProfileFormBody,
   type InstructorProfileFormValues,
 } from '@/features/user/shared/ui/instructor-profile-form'
+import { isInstructorDetailEditResumeMissing } from '@/features/user/shared/lib/validate-cms-instructor-detail-edit'
 import '@/features/user/shared/ui/instructor-register-modal.css'
 
 type InstructorDraft = AdminProvisionedMemberBasicInfoDraft
@@ -83,7 +84,14 @@ export function InstructorResumeEditForms({
     if (initializedSessionKeyRef.current === editSessionKey) return
     initializedSessionKeyRef.current = editSessionKey
     form.setFieldsValue(initialValues)
-  }, [editSessionKey, form, initialValues])
+    // 저장 직전 컨트롤러가 현재 폼 값으로 「학력사항 *」·「경력사항 *」 필수 미입력을 확인한다
+    onMemberInfoDraftChange({
+      instructorResumeRequiredMissing: () =>
+        isInstructorDetailEditResumeMissing(
+          form.getFieldsValue(true) as InstructorProfileFormValues
+        ),
+    })
+  }, [editSessionKey, form, initialValues, onMemberInfoDraftChange])
 
   useEffect(() => {
     if (draftFlushRef == null) return

@@ -34,6 +34,7 @@ import {
   type MemberConsentAgreementDraftSnapshot,
   type MemberConsentCrimeDraftSnapshot,
 } from '@/features/user/shared/lib/member-register-consent-write-snapshot'
+import { isInstructorDetailEditBasicInfoMissing } from '@/features/user/shared/lib/validate-cms-instructor-detail-edit'
 import { DetailInfoForm } from '@/shared/components/detail-info-form'
 import { CmsSelect } from '@/shared/ui'
 import { INSTRUCTOR_FEE_GRADE_OPTIONS } from '@/features/program/shared/model/program-wage-info'
@@ -89,6 +90,9 @@ export function InstructorDetailEditForm({
     !isInstructorPermissionDetail &&
     resolveInstructorMemberProfile(user) === 'school_teacher'
 
+  /** 강사비 등급 칸이 보이는 화면에서만 필수 */
+  const requireFeeGrade = !isInstructorPermissionDetail && !isSchoolTeacherOnly
+
   const initialValues = useMemo(
     () => mapUserToInstructorProfileFormValues(user, instructorResumeApplicantRow),
     [user, instructorResumeApplicantRow]
@@ -102,8 +106,16 @@ export function InstructorDetailEditForm({
     initializedSessionKeyRef.current = editSessionKey
     form.setFieldsValue(initialValues)
     // 기본정보만 draft 동기화 — termsAgreements는 userToAdminProvisionedBasicDraft 초기값 유지
-    onMemberInfoDraftChange(mapInstructorProfileFormToBasicInfoDraftPartial(initialValues))
-  }, [editSessionKey, form, initialValues, onMemberInfoDraftChange])
+    onMemberInfoDraftChange({
+      ...mapInstructorProfileFormToBasicInfoDraftPartial(initialValues),
+      // 저장 직전 컨트롤러가 현재 폼 값으로 「기본 정보 *」 필수 미입력을 확인한다
+      instructorBasicRequiredMissing: () =>
+        isInstructorDetailEditBasicInfoMissing(
+          form.getFieldsValue(true) as InstructorProfileFormValues,
+          { requireFeeGrade }
+        ),
+    })
+  }, [editSessionKey, form, initialValues, onMemberInfoDraftChange, requireFeeGrade])
 
   useEffect(() => {
     const grade = memberInfoDraft.jaEvaluationGrade?.trim()

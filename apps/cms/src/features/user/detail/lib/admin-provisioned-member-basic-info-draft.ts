@@ -110,6 +110,13 @@ export type AdminProvisionedMemberBasicInfoDraft = {
   consentTermsDirty?: boolean
   /** 관리자 — 권한 유형 태그 */
   adminPermissionVariant?: AdminPermissionTagVariant | ''
+  /**
+   * 강사·교사 수정 폼(기본 정보)이 올리는 필수 미입력 판정 — 저장 직전 현재 폼 값으로 계산한다.
+   * 저장 payload에는 쓰지 않는다.
+   */
+  instructorBasicRequiredMissing?: () => boolean
+  /** 강사 수정 폼(학력사항·경력사항)이 올리는 필수 미입력 판정. 저장 payload에는 쓰지 않는다. */
+  instructorResumeRequiredMissing?: () => boolean
 }
 
 export function splitUserAffiliationForDraft(affiliation: string | undefined): {
