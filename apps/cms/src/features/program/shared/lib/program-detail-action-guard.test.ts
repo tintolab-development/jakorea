@@ -37,6 +37,7 @@ describe('classifyProgramDetailActionLabel', () => {
     '승인 취소',
     '활동 포기',
     '코멘트 작성',
+    '코멘트 수정',
     '출결 정정',
     '알림 재발송',
     '만족도조사 등록',

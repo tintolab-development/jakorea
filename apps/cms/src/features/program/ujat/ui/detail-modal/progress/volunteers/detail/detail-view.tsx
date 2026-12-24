@@ -14,6 +14,8 @@ import { resolveSessionProgramRole } from '@/entities/program/lib/program-privac
 import { PersonalInfoRevealButton } from '@/features/user/detail/ui/personal-info-reveal-button'
 import { unmaskVolunteerApplicationPrivacyRemote } from '@/features/program/general/api/applications-api-client'
 import { cacheProjectedProgramPrivacy } from '@/features/program/shared/lib/program-my-assignment'
+import { resolveAdminCommentButtonLabel } from '@/features/user/detail/lib/admin-comment-copy'
+import { showAdminCommentSavedAlert } from '@/features/user/detail/lib/show-admin-comment-saved-alert'
 import { MemberAdminCommentModal } from '@/features/user/detail/ui/modal/member-admin-comment-modal'
 import type { UjatVolunteerPreferredRegion } from '@/features/program/ujat/model/ujat-volunteer-screening-constants'
 import { upsertAdminCommentByTargetRemote } from '@/features/program/general/api/admin-comments-api-client'
@@ -341,10 +343,7 @@ export function UjatEducationProgressVolunteerDetailView({
       await queryClient.invalidateQueries({
         queryKey: ujatQueryKeys.volunteerApplicationComments(program.id, detail.volunteerId),
       })
-      showAlert({
-        title: '코멘트 저장',
-        content: '관리자 코멘트가 저장되었습니다.',
-      })
+      showAdminCommentSavedAlert(adminComment)
     } catch (error) {
       showAlert({
         title: '저장 실패',
@@ -361,6 +360,7 @@ export function UjatEducationProgressVolunteerDetailView({
     queryClient,
     remoteReady,
     showAlert,
+    adminComment,
   ])
 
   const handleAdminCommentModalCancel = useCallback(() => {
@@ -447,7 +447,7 @@ export function UjatEducationProgressVolunteerDetailView({
               variant="primary"
               onClick={handleAdminCommentEditEnter}
             >
-              코멘트 작성
+              {resolveAdminCommentButtonLabel(adminComment)}
             </FilterTableToolbarButton>
           <PersonalInfoRevealButton
             disabled={programPrivacyPending}
@@ -541,6 +541,8 @@ export function UjatEducationProgressVolunteerDetailView({
       <MemberAdminCommentModal
         open={adminCommentModalOpen}
         value={adminCommentDraft}
+        allowEmpty={Boolean(adminComment.trim())}
+        mode={adminComment.trim() ? 'edit' : 'create'}
         loading={savingComment}
         onChange={setAdminCommentDraft}
         onCancel={handleAdminCommentModalCancel}

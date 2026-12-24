@@ -21,6 +21,8 @@ import { CmsTextTabs } from '@/shared/ui/cms-text-tabs'
 import { usePersonalInfoReveal } from '@/features/user/detail/lib/use-personal-info-reveal'
 import { resolveSessionProgramRole } from '@/entities/program/lib/program-privacy-access'
 import { PersonalInfoRevealButton } from '@/features/user/detail/ui/personal-info-reveal-button'
+import { resolveAdminCommentButtonLabel } from '@/features/user/detail/lib/admin-comment-copy'
+import { showAdminCommentSavedAlert } from '@/features/user/detail/lib/show-admin-comment-saved-alert'
 import { MemberAdminCommentModal } from '@/features/user/detail/ui/modal/member-admin-comment-modal'
 import { shouldUseGeneralApplicationsRemoteApi } from '@/features/program/general/api/applications-remote-capabilities'
 import {
@@ -796,6 +798,7 @@ export function ParticipatingParticipantFullpageView({
         setSavedAdminComment(updated.adminComment ?? '')
         setParticipantPatches(prev => ({ ...prev, adminComment: updated.adminComment }))
         setAdminCommentModalOpen(false)
+        showAdminCommentSavedAlert(savedAdminComment)
         return
       } catch {
         void showAlert({
@@ -811,7 +814,7 @@ export function ParticipatingParticipantFullpageView({
         ? buildProgramApiUnavailableSaveContent('참여자 관리자 코멘트')
         : '개인 신청 ID가 없어 코멘트를 저장할 수 없습니다. participants API에 sourceApplicationId 매핑이 필요합니다.',
     })
-  }, [adminCommentDraft, hasIndividualApplicationId, mergedParticipant, showAlert])
+  }, [adminCommentDraft, hasIndividualApplicationId, mergedParticipant, showAlert, savedAdminComment])
 
   const handleAdminCommentModalCancel = useCallback(() => {
     setAdminCommentModalOpen(false)
@@ -935,7 +938,7 @@ export function ParticipatingParticipantFullpageView({
                     variant="primary"
                     size="h40"
                     onClick={handleAdminCommentEditEnter} >
-                    코멘트 작성
+                    {resolveAdminCommentButtonLabel(savedAdminComment)}
                   </CmsButton>
                   <PersonalInfoRevealButton disabled={programPrivacyPending}
                     labelMode="stickyReveal"
@@ -1069,6 +1072,8 @@ export function ParticipatingParticipantFullpageView({
       <MemberAdminCommentModal
         open={adminCommentModalOpen}
         value={adminCommentDraft}
+        allowEmpty={Boolean(savedAdminComment.trim())}
+        mode={savedAdminComment.trim() ? 'edit' : 'create'}
         onChange={handleAdminCommentDraftChange}
         onCancel={handleAdminCommentModalCancel}
         onConfirm={handleAdminCommentSave}

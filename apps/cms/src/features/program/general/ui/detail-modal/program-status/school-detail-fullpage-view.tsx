@@ -194,6 +194,8 @@ import { useGeneralProgramPosts } from '@/features/program/general/hooks/use-gen
 import { usePersonalInfoReveal } from '@/features/user/detail/lib/use-personal-info-reveal'
 import { resolveSessionProgramRole } from '@/entities/program/lib/program-privacy-access'
 import { PersonalInfoRevealButton } from '@/features/user/detail/ui/personal-info-reveal-button'
+import { resolveAdminCommentButtonLabel } from '@/features/user/detail/lib/admin-comment-copy'
+import { showAdminCommentSavedAlert } from '@/features/user/detail/lib/show-admin-comment-saved-alert'
 import { MemberAdminCommentModal } from '@/features/user/detail/ui/modal/member-admin-comment-modal'
 import {
   InstitutionAddressDetailEdit,
@@ -1416,6 +1418,7 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
         })
         setAdminCommentModalOpen(false)
         setAdminCommentError(undefined)
+        showAdminCommentSavedAlert(mergedDetail.adminComment)
         return
       } catch {
         void showAlert({
@@ -1437,6 +1440,7 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
     organizationApplicationId,
     queryClient,
     showAlert,
+    mergedDetail.adminComment,
   ])
 
   const handleAdminCommentModalCancel = useCallback(() => {
@@ -3284,7 +3288,7 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
                 <>
                   {showAdminCommentSection ? (
                     <CmsButton variant="primary" size="h40" onClick={handleAdminCommentEditEnter}>
-                      코멘트 작성
+                      {resolveAdminCommentButtonLabel(mergedDetail.adminComment)}
                     </CmsButton>
                   ) : null}
                   <PersonalInfoRevealButton
@@ -4006,6 +4010,8 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
       <MemberAdminCommentModal
         open={adminCommentModalOpen}
         value={adminCommentDraft}
+        allowEmpty={Boolean(mergedDetail.adminComment?.trim())}
+        mode={mergedDetail.adminComment?.trim() ? 'edit' : 'create'}
         onChange={handleAdminCommentDraftChange}
         onCancel={handleAdminCommentModalCancel}
         onConfirm={handleAdminCommentSave}

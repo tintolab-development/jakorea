@@ -99,6 +99,8 @@ import {
   PersonalInfoRevealButton,
   PERSONAL_INFO_REVEAL_BUTTON_LABEL,
 } from '@/features/user/detail/ui/personal-info-reveal-button'
+import { resolveAdminCommentButtonLabel } from '@/features/user/detail/lib/admin-comment-copy'
+import { showAdminCommentSavedAlert } from '@/features/user/detail/lib/show-admin-comment-saved-alert'
 import { MemberAdminCommentModal } from '@/features/user/detail/ui/modal/member-admin-comment-modal'
 import './applicants-detail-contents.css'
 import {
@@ -299,8 +301,8 @@ function headerBtnEditInfoDisabled(): ApplicantHeaderActionItem {
 
 function headerBtnWriteComment(
   onClick: () => void,
-  disabled = false,
-  label = '코멘트 작성'
+  disabled: boolean,
+  label: string
 ): ApplicantHeaderActionItem {
   return {
     key: 'write-comment',
@@ -427,6 +429,8 @@ function resolveApplicantHeaderItems(params: {
   onCancelInstructorEdit?: () => void
   isAdminCommentWriteEnabled?: boolean
   onEnterAdminCommentEdit?: () => void
+  /** 저장된 관리자 코멘트 — 버튼명(작성/수정) 결정 */
+  savedAdminComment?: string
   individualAvailableActions?: string[]
   individualSecondInterviewScreeningStatus?: GeneralSecondInterviewScreeningStatus
   individualInterviewResultStatus?: string | null
@@ -480,6 +484,7 @@ function resolveApplicantHeaderItems(params: {
     onCancelInstructorEdit,
     isAdminCommentWriteEnabled = false,
     onEnterAdminCommentEdit,
+    savedAdminComment,
     individualAvailableActions,
     individualSecondInterviewScreeningStatus,
     individualInterviewResultStatus,
@@ -525,7 +530,13 @@ function resolveApplicantHeaderItems(params: {
     items.push(editButton)
 
     if (isAdminCommentWriteEnabled && onEnterAdminCommentEdit) {
-      items.push(headerBtnWriteComment(onEnterAdminCommentEdit, isEditingInstitutionDetail))
+      items.push(
+        headerBtnWriteComment(
+          onEnterAdminCommentEdit,
+          isEditingInstitutionDetail,
+          resolveAdminCommentButtonLabel(savedAdminComment)
+        )
+      )
     }
 
     items.push(headerBtnPrivacy(onRevealPersonalInfo))
@@ -564,7 +575,13 @@ function resolveApplicantHeaderItems(params: {
     }
 
     if (isAdminCommentWriteEnabled && onEnterAdminCommentEdit) {
-      items.push(headerBtnWriteComment(onEnterAdminCommentEdit, isEditingIndividualDetail))
+      items.push(
+        headerBtnWriteComment(
+          onEnterAdminCommentEdit,
+          isEditingIndividualDetail,
+          resolveAdminCommentButtonLabel(savedAdminComment)
+        )
+      )
     }
 
     items.push(headerBtnPrivacy(onRevealPersonalInfo))
@@ -592,8 +609,7 @@ function resolveApplicantHeaderItems(params: {
         headerBtnWriteComment(
           onEnterAdminCommentEdit,
           isEditingInstructorDetail,
-          // 일반(기관형) 시안 06-1·06-2(1141:244079·1141:243841) — 「코멘트 수정」
-          isGeneralOrganizationProgram(program) ? '코멘트 수정' : '코멘트 작성'
+          resolveAdminCommentButtonLabel(savedAdminComment)
         )
       )
     }
@@ -1033,6 +1049,7 @@ export function ApplicantsDetailContents({
           },
         ])
         setAdminCommentModalOpen(false)
+        showAdminCommentSavedAlert(institutionData.adminComment)
         return
       } catch {
         void showAlert({
@@ -1091,6 +1108,7 @@ export function ApplicantsDetailContents({
       if (!updated) return
       onIndividualDetailSaved?.(updated)
       setIsIndividualAdminCommentModalOpen(false)
+      showAdminCommentSavedAlert(individualData.adminComment)
       return
     }
     if (!shouldUseGeneralApplicationsRemoteApi()) {
@@ -1107,6 +1125,7 @@ export function ApplicantsDetailContents({
       )
       onIndividualDetailSaved?.(updated)
       setIsIndividualAdminCommentModalOpen(false)
+      showAdminCommentSavedAlert(individualData.adminComment)
     } catch (error) {
       void showAlert({
         title: '안내',
@@ -1218,6 +1237,7 @@ export function ApplicantsDetailContents({
         ),
       })
       setIsInstructorAdminCommentModalOpen(false)
+      showAdminCommentSavedAlert(instructorData.managerComment)
     } catch {
       void showAlert({
         title: '안내',
@@ -1674,6 +1694,11 @@ export function ApplicantsDetailContents({
         : isApprovedInstructor
           ? handleInstructorAdminCommentEditEnter
           : handleAdminCommentEditEnter,
+      savedAdminComment: isApprovedIndividual
+        ? individualData?.adminComment
+        : isApprovedInstructor
+          ? instructorData?.managerComment
+          : institutionData?.adminComment,
       individualAvailableActions: individualData?.availableActions,
       individualSecondInterviewScreeningStatus: individualData?.secondInterviewScreeningStatus,
       individualInterviewResultStatus: individualData?.interviewResultStatus,
@@ -2005,6 +2030,8 @@ export function ApplicantsDetailContents({
       <MemberAdminCommentModal
         open={adminCommentModalOpen}
         value={adminCommentDraft}
+        allowEmpty={Boolean(institutionData?.adminComment?.trim())}
+        mode={institutionData?.adminComment?.trim() ? 'edit' : 'create'}
         onChange={handleAdminCommentDraftChange}
         onCancel={handleAdminCommentModalCancel}
         onConfirm={handleAdminCommentSave}
@@ -2012,9 +2039,10 @@ export function ApplicantsDetailContents({
       <MemberAdminCommentModal
         open={isIndividualAdminCommentModalOpen}
         value={individualAdminCommentDraft}
+        mode={individualData?.adminComment?.trim() ? 'edit' : 'create'}
         loading={individualAdminCommentSaving}
         maxLength={2000}
-        allowEmpty={Boolean(individualData?.adminComment)}
+        allowEmpty={Boolean(individualData?.adminComment?.trim())}
         onChange={handleIndividualAdminCommentDraftChange}
         onCancel={handleIndividualAdminCommentModalCancel}
         onConfirm={handleIndividualAdminCommentSave}
@@ -2022,6 +2050,8 @@ export function ApplicantsDetailContents({
       <MemberAdminCommentModal
         open={isInstructorAdminCommentModalOpen}
         value={instructorAdminCommentDraft}
+        allowEmpty={Boolean(instructorData?.managerComment?.trim())}
+        mode={instructorData?.managerComment?.trim() ? 'edit' : 'create'}
         onChange={handleInstructorAdminCommentDraftChange}
         onCancel={handleInstructorAdminCommentModalCancel}
         onConfirm={handleInstructorAdminCommentSave}

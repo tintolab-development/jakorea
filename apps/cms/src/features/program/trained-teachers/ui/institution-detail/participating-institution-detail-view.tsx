@@ -76,6 +76,8 @@ import { cacheProjectedProgramPrivacy } from '@/features/program/shared/lib/prog
 import { generalApplicationsQueryKeys } from '@/features/program/general/api/general-applications-query-keys'
 import { mergeOrganizationApplicationDetailOntoSchoolDetail } from '@/features/program/general/lib/school-detail'
 import type { OrganizationApplicationDetailResponse } from '@/shared/api/generated/dashboard/schemas/organizationApplicationDetailResponse'
+import { resolveAdminCommentButtonLabel } from '@/features/user/detail/lib/admin-comment-copy'
+import { showAdminCommentSavedAlert } from '@/features/user/detail/lib/show-admin-comment-saved-alert'
 import { MemberAdminCommentModal } from '@/features/user/detail/ui/modal/member-admin-comment-modal'
 import { resolveTrainedTeacherTextbookDeliveryBadge } from '@/features/program/trained-teachers/api/organization-applications-adapters'
 import { shouldUseTrainedTeacherProgramsRemoteApi } from '@/features/program/trained-teachers/api/capabilities'
@@ -599,6 +601,7 @@ export function TrainedTeachersParticipatingInstitutionDetailView({
         })
         setAdminCommentModalOpen(false)
         setAdminCommentError(undefined)
+        showAdminCommentSavedAlert(mergedDetail.adminComment)
         return
       } catch {
         void showAlert({
@@ -612,7 +615,7 @@ export function TrainedTeachersParticipatingInstitutionDetailView({
       title: PROGRAM_API_UNAVAILABLE_TITLE,
       content: buildProgramApiUnavailableSaveContent('참여 기관 관리자 코멘트'),
     })
-  }, [adminCommentDraft, detail.id, onSaveBasicInfo, showAlert])
+  }, [adminCommentDraft, detail.id, onSaveBasicInfo, showAlert, mergedDetail.adminComment])
 
   const handleAdminCommentModalCancel = useCallback(() => {
     setAdminCommentModalOpen(false)
@@ -1051,7 +1054,7 @@ export function TrainedTeachersParticipatingInstitutionDetailView({
                 <>
                   {showAdminCommentSection ? (
                     <CmsButton variant="primary" size="h40" onClick={handleAdminCommentEditEnter}>
-                      코멘트 작성
+                      {resolveAdminCommentButtonLabel(mergedDetail.adminComment)}
                     </CmsButton>
                   ) : null}
                   <PersonalInfoRevealButton
@@ -1231,6 +1234,8 @@ export function TrainedTeachersParticipatingInstitutionDetailView({
       <MemberAdminCommentModal
         open={adminCommentModalOpen}
         value={adminCommentDraft}
+        allowEmpty={Boolean(mergedDetail.adminComment?.trim())}
+        mode={mergedDetail.adminComment?.trim() ? 'edit' : 'create'}
         onChange={handleAdminCommentDraftChange}
         onCancel={handleAdminCommentModalCancel}
         onConfirm={handleAdminCommentSave}

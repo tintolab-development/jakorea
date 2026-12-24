@@ -33,6 +33,8 @@ import { DetailInfoForm } from '@/shared/components/detail-info-form'
 import { usePersonalInfoReveal } from '@/features/user/detail/lib/use-personal-info-reveal'
 import { resolveSessionProgramRole } from '@/entities/program/lib/program-privacy-access'
 import { PersonalInfoRevealButton } from '@/features/user/detail/ui/personal-info-reveal-button'
+import { resolveAdminCommentButtonLabel } from '@/features/user/detail/lib/admin-comment-copy'
+import { showAdminCommentSavedAlert } from '@/features/user/detail/lib/show-admin-comment-saved-alert'
 import { MemberAdminCommentModal } from '@/features/user/detail/ui/modal/member-admin-comment-modal'
 import { formatCmsScheduleDisplayLabel } from '@/features/program/general/lib/organization-preferred-schedule-label'
 import { ScheduleLinesCell } from '@/features/program/shared/ui/schedule-lines-cell'
@@ -1589,6 +1591,7 @@ export function ParticipatingInstructorFullpageView({
         })
         setAdminCommentModalOpen(false)
         setAdminCommentError(undefined)
+        showAdminCommentSavedAlert(savedAdminComment)
         return
       } catch {
         void showAlert({
@@ -1608,6 +1611,7 @@ export function ParticipatingInstructorFullpageView({
     instructorApplicationId,
     queryClient,
     showAlert,
+    savedAdminComment,
   ])
 
   const handleAdminCommentModalCancel = useCallback(() => {
@@ -1797,7 +1801,7 @@ export function ParticipatingInstructorFullpageView({
                     variant="primary"
                     size="h40"
                     onClick={handleAdminCommentEditEnter} >
-                    코멘트 작성
+                    {resolveAdminCommentButtonLabel(savedAdminComment)}
                   </CmsButton>
                   <PersonalInfoRevealButton disabled={programPrivacyPending}
                     labelMode="stickyReveal"
@@ -2103,6 +2107,8 @@ export function ParticipatingInstructorFullpageView({
       <MemberAdminCommentModal
         open={adminCommentModalOpen}
         value={adminCommentDraft}
+        allowEmpty={Boolean(savedAdminComment.trim())}
+        mode={savedAdminComment.trim() ? 'edit' : 'create'}
         onChange={handleAdminCommentDraftChange}
         onCancel={handleAdminCommentModalCancel}
         onConfirm={handleAdminCommentSave}

@@ -15,6 +15,8 @@ import { MESSAGES } from '@/shared/constants/messages'
 import { usePersonalInfoReveal } from '@/features/user/detail/lib/use-personal-info-reveal'
 import { resolveSessionProgramRole } from '@/entities/program/lib/program-privacy-access'
 import { PersonalInfoRevealButton } from '@/features/user/detail/ui/personal-info-reveal-button'
+import { resolveAdminCommentButtonLabel } from '@/features/user/detail/lib/admin-comment-copy'
+import { showAdminCommentSavedAlert } from '@/features/user/detail/lib/show-admin-comment-saved-alert'
 import { MemberAdminCommentModal } from '@/features/user/detail/ui/modal/member-admin-comment-modal'
 import { shouldUseGeneralApplicationsRemoteApi } from '@/features/program/general/api/applications-remote-capabilities'
 import { unmaskVolunteerApplicationPrivacyRemote } from '@/features/program/general/api/applications-api-client'
@@ -399,6 +401,7 @@ export function ParticipatingVolunteerFullpageView({
         setVolunteerPatches(prev => ({ ...prev, adminComment: result.commentText ?? trimmed }))
         setAdminCommentModalOpen(false)
         setAdminCommentError(undefined)
+        showAdminCommentSavedAlert(savedAdminComment)
         return
       } catch {
         void showAlert({
@@ -419,6 +422,7 @@ export function ParticipatingVolunteerFullpageView({
     hasVolunteerApplicationId,
     showAlert,
     volunteerApplicationId,
+    savedAdminComment,
   ])
 
   const handleAdminCommentModalCancel = useCallback(() => {
@@ -465,7 +469,7 @@ export function ParticipatingVolunteerFullpageView({
                 variant="primary"
                 size="h40"
                 onClick={handleAdminCommentEditEnter} >
-                코멘트 작성
+                {resolveAdminCommentButtonLabel(savedAdminComment)}
               </CmsButton>
               <PersonalInfoRevealButton disabled={programPrivacyPending}
                 labelMode="stickyReveal"
@@ -545,6 +549,8 @@ export function ParticipatingVolunteerFullpageView({
       <MemberAdminCommentModal
         open={adminCommentModalOpen}
         value={adminCommentDraft}
+        allowEmpty={Boolean(savedAdminComment.trim())}
+        mode={savedAdminComment.trim() ? 'edit' : 'create'}
         onChange={handleAdminCommentDraftChange}
         onCancel={handleAdminCommentModalCancel}
         onConfirm={handleAdminCommentSave}

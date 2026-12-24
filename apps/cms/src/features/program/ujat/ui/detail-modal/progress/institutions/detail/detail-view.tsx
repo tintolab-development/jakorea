@@ -32,6 +32,8 @@ import {
 } from '@/features/program/ujat/lib/ujat-class-remap-api-error'
 import { EnrollmentProgramDetailPostsTab } from '@/features/user/detail/ui/enrollment-program-detail-posts-tab'
 import { PersonalInfoRevealButton } from '@/features/user/detail/ui/personal-info-reveal-button'
+import { resolveAdminCommentButtonLabel } from '@/features/user/detail/lib/admin-comment-copy'
+import { showAdminCommentSavedAlert } from '@/features/user/detail/lib/show-admin-comment-saved-alert'
 import { MemberAdminCommentModal } from '@/features/user/detail/ui/modal/member-admin-comment-modal'
 import { isMembersRemoteEnabled } from '@/features/user/api/member-remote-capabilities'
 import { useAffiliatedTeachersQuery } from '@/features/user/api/hooks/use-member-detail-subresource-queries'
@@ -639,10 +641,7 @@ export function UjatEducationProgressInstitutionDetailView({
           detail.institutionId
         ),
       })
-      showAlert({
-        title: '코멘트 저장',
-        content: '관리자 코멘트가 저장되었습니다.',
-      })
+      showAdminCommentSavedAlert(adminComment)
     } catch (error) {
       showAlert({
         title: '저장 실패',
@@ -659,6 +658,7 @@ export function UjatEducationProgressInstitutionDetailView({
     queryClient,
     remoteReady,
     showAlert,
+    adminComment,
   ])
 
   const handleAdminCommentModalCancel = useCallback(() => {
@@ -717,7 +717,7 @@ export function UjatEducationProgressInstitutionDetailView({
                     variant="primary"
                     size="h40"
                     onClick={handleAdminCommentEditEnter} >
-                    코멘트 작성
+                    {resolveAdminCommentButtonLabel(adminComment)}
                   </CmsButton>
                 <PersonalInfoRevealButton disabled={programPrivacyPending}
                   labelMode="stickyReveal"
@@ -846,6 +846,8 @@ export function UjatEducationProgressInstitutionDetailView({
       <MemberAdminCommentModal
         open={adminCommentModalOpen}
         value={adminCommentDraft}
+        allowEmpty={Boolean(adminComment.trim())}
+        mode={adminComment.trim() ? 'edit' : 'create'}
         loading={savingComment}
         onChange={setAdminCommentDraft}
         onCancel={handleAdminCommentModalCancel}
