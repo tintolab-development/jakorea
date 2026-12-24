@@ -185,7 +185,7 @@ export function HowSectionCard({ items }: Props) {
   )
 
   return (
-    <div className="talent-intro-section">
+    <div className="admin-list-card talent-intro-section">
       <div className="admin-list-toolbar">
         <div className="table-header-title--wrapper">
           <span className="table-title">■ JA와 함께하는 방법</span>

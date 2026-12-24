@@ -1,28 +1,18 @@
-/* 재능기부 소개 관리 — 신청 관리와 같이 페이지 높이를 잠그지 않고 layout-content가 스크롤 */
+/* 재능기부 소개 관리 — 섹션별 흰 카드, 간격 32 (시안 496:39011 · 기업후원 안내 관리와 같은 구조)
+ * 카드 radius 16 · 안쪽 여백 24 · 타이틀↔표 16은 공통 admin-list-card / admin-list-toolbar 규격.
+ * 신청 관리와 같이 페이지 높이를 잠그지 않고 layout-content가 스크롤.
+ */
 .talent-intro-page {
-  width: 100%;
-  min-width: 0;
-}
-
-.talent-intro-page > .talent-intro-card.admin-list-card {
   display: flex;
   flex-direction: column;
   gap: 32px;
-  margin-bottom: 0;
+  width: 100%;
+  min-width: 0;
 }
 
-.talent-intro-page .talent-intro-section {
-  display: flex;
-  flex-direction: column;
+.talent-intro-page > .admin-list-card {
   flex: 0 0 auto;
-  min-width: 0;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
+  margin-bottom: 0;
 }
 
 .talent-intro-page .talent-intro-section .admin-list-toolbar {

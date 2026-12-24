@@ -129,7 +129,7 @@ export function InterviewSectionCard({ slot, siblingLinkedStoryIds = [] }: Props
   }, [draft, saveMutation, showAlert, siblingLinkedStoryIds, slot.id, slot.version])
 
   return (
-    <div className="talent-intro-section talent-intro-interview">
+    <div className="admin-list-card talent-intro-section talent-intro-interview">
       <div className="admin-list-toolbar">
         <div className="table-header-title--wrapper">
           <span className="table-title">{slotTitle(slot.id)}</span>

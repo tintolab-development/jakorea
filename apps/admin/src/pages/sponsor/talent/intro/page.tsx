@@ -1,5 +1,5 @@
 /**
- * 재능기부 소개 관리 — 단일 흰 카드 안에 배너 · 방법 · 인터뷰
+ * 재능기부 소개 관리 — 배너 · 방법 · 인터뷰를 섹션별 흰 카드로 나눈다 (시안 496:39011)
  */
 
 import { useTalentDonationIntro } from '@/features/talent-donation-intro/api/hooks'
@@ -43,19 +43,17 @@ export function TalentDonationIntroPage() {
 
   return (
     <div className="talent-intro-page">
-      <div className="admin-list-card talent-intro-card">
-        <BannerSectionCard banner={data.banner} />
-        <HowSectionCard items={data.howItems} />
-        {data.interviews.map(slot => (
-          <InterviewSectionCard
-            key={slot.id}
-            slot={slot}
-            siblingLinkedStoryIds={data.interviews
-              .filter(item => item.id !== slot.id)
-              .map(item => item.linkedStoryId)}
-          />
-        ))}
-      </div>
+      <BannerSectionCard banner={data.banner} />
+      <HowSectionCard items={data.howItems} />
+      {data.interviews.map(slot => (
+        <InterviewSectionCard
+          key={slot.id}
+          slot={slot}
+          siblingLinkedStoryIds={data.interviews
+            .filter(item => item.id !== slot.id)
+            .map(item => item.linkedStoryId)}
+        />
+      ))}
     </div>
   )
 }
