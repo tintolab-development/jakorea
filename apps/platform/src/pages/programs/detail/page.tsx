@@ -1,3 +1,4 @@
+import { usePostViewMetric } from '@/features/analytics'
 import { DEFAULT_PROGRAM_APPLICATION_REQUEST_ERROR_MESSAGE } from '@/features/program/lib/application-api-error'
 import { PLATFORM_ALERT_COPY } from '@/shared/lib/platform-alert-copy'
 import {
@@ -86,6 +87,8 @@ export function ProgramDetailPage() {
   const programId = getProgramIdFromPath()
   const focus = readPortalRecruitmentFocus(search)
   const { program, isLoading } = useProgramDetail(programId, { focus })
+  // useProgramDetail은 신청·마이페이지에서도 쓰므로 훅이 아니라 상세 화면에서만 집계한다.
+  usePostViewMetric('PARTICIPATION_APPLY_DETAIL_VIEW', program?.id)
   const fromPath = new URLSearchParams(search).get('from')
   const applySelection =
     program?.focusedRecruitmentIds?.length === 1
