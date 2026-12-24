@@ -30,7 +30,7 @@ const IMAGE_GUIDE_LINES = [
   '- 권장 배너 사이즈는 800 × 560px입니다.',
 ]
 
-const MODAL_DESCRIPTION = '재능기부의 상단 배너 이미지와 문구를 설정해 주세요.'
+const MODAL_DESCRIPTION = '재능기부의 상단 배너 이미지와 텍스트를 설정해 주세요.'
 
 function isAllowedImageFile(file: File): boolean {
   const type = file.type.toLowerCase()
@@ -47,7 +47,6 @@ function readFileAsDataUrl(file: File): Promise<string> {
     reader.readAsDataURL(file)
   })
 }
-
 
 type FormBodyProps = {
   initial: TalentDonationBanner

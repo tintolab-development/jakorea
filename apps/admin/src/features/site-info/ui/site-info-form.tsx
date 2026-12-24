@@ -130,7 +130,9 @@ const SiteInfoTextField = memo(function SiteInfoTextField({
     <div className="site-info-form__text-field">
       <CmsInput
         className={
-          isEditing ? 'site-info-inline-field site-info-inline-field--edit' : 'site-info-inline-field'
+          isEditing
+            ? 'site-info-inline-field site-info-inline-field--edit'
+            : 'site-info-inline-field'
         }
         inputSize="small"
         width="100%"
@@ -339,7 +341,7 @@ export function SiteInfoFormCard({ data }: Props) {
         common ?? {
           title: '저장 실패',
           content: '사이트 정보 저장에 실패했습니다. 다시 시도해 주세요.',
-        },
+        }
       )
     } finally {
       inFlightRef.current = false
@@ -467,7 +469,7 @@ export function SiteInfoFormCard({ data }: Props) {
           </DetailInfoForm.Row>
           <DetailInfoForm.Row type="single">
             <DetailInfoForm.Field
-              label="브라우저탭 아이콘"
+              label="브라우저 탭 아이콘"
               labelWidth={200}
               required={isEditing}
               view={null}
@@ -476,7 +478,7 @@ export function SiteInfoFormCard({ data }: Props) {
                   <ImageEditField
                     imageUrl={browserTabIconPreview(draft.faviconUrl)}
                     fileName={isSeedFavicon(draft.faviconUrl) ? '' : (draft.faviconFileName ?? '')}
-                    alt="브라우저탭 아이콘 미리보기"
+                    alt="브라우저 탭 아이콘 미리보기"
                     variant="favicon"
                     onChange={(url, fileName, file) =>
                       updateDraft({
@@ -498,7 +500,7 @@ export function SiteInfoFormCard({ data }: Props) {
                 ) : (
                   <ImageView
                     url={browserTabIconPreview(image.faviconUrl)}
-                    alt="브라우저탭 아이콘"
+                    alt="브라우저 탭 아이콘"
                     variant="favicon"
                   />
                 )
