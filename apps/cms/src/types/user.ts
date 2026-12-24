@@ -74,6 +74,8 @@ export interface SchoolAffiliatedTeacherRow {
   phone: string
   email: string
   employmentStatus: SchoolTeacherEmploymentStatus
+  /** `false`면 다른 학교로 옮긴 전근 이력 행 — 재직 현황 변경 불가. 값이 없으면 현재 소속으로 본다. */
+  currentAffiliation?: boolean
   joinedAt: DateValue
   /** 연결된 CMS 회원 id — 있으면 행 클릭 시 해당 회원 상세로 이동 */
   linkedUserId?: UUID

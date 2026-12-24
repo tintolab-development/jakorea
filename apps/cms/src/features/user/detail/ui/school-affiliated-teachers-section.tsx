@@ -160,7 +160,12 @@ export function SchoolAffiliatedTeachersSection({
             statusOptions={SCHOOL_TEACHER_EMPLOYMENT_STATUS_DROPDOWN_OPTIONS}
             getTag={getCompactEmploymentStatusTag}
             isItemDisabled={(cur, opt) => cur === opt}
-            onChange={next => handleEmploymentStatusChange(record.id, next)}
+            // 다른 학교로 옮긴 전근 이력 행은 서버가 변경을 받지 않아 태그만 표시한다.
+            onChange={
+              record.currentAffiliation === false
+                ? undefined
+                : next => handleEmploymentStatusChange(record.id, next)
+            }
             isOpen={openEmploymentDropdownId === record.id}
             onOpenChange={open =>
               requestSchoolTeacherEmploymentDropdownOpen(open, roleCode, nextOpen =>

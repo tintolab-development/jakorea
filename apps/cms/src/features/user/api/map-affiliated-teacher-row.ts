@@ -4,7 +4,10 @@ import type { SchoolAffiliatedTeacherRow, SchoolTeacherEmploymentStatus } from '
 import { registerMemberIdMapping } from '@/features/user/api/member-id-registry'
 import { coercePositiveInt } from '@/features/user/api/user-response-row-id'
 
-type AffiliatedTeacherApiRow = ApiSchoolAffiliatedTeacherRow | SchoolAffiliatedTeacherResponse
+/** `currentAffiliation`은 OpenAPI 타입 재생성 전까지 여기서만 보탠다. */
+type AffiliatedTeacherApiRow = (ApiSchoolAffiliatedTeacherRow | SchoolAffiliatedTeacherResponse) & {
+  currentAffiliation?: boolean
+}
 
 function mapEmploymentStatus(raw?: string): SchoolTeacherEmploymentStatus {
   const v = raw?.trim().toUpperCase()
@@ -39,6 +42,9 @@ export function mapAffiliatedTeacherRow(row: AffiliatedTeacherApiRow): SchoolAff
     phone: row.phone?.trim() || '-',
     email: row.email?.trim() || '-',
     employmentStatus: mapEmploymentStatus(row.employmentStatus),
+    ...(typeof row.currentAffiliation === 'boolean'
+      ? { currentAffiliation: row.currentAffiliation }
+      : {}),
     joinedAt: row.joinedAt ?? new Date().toISOString(),
     ...(linkedUserId ? { linkedUserId } : {}),
     ...(teacherMemberId != null ? { teacherMemberId } : {}),

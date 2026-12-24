@@ -30,6 +30,15 @@ describe('mapAffiliatedTeacherRow', () => {
     expect(row.teacherMemberId).toBe(42)
     expect(row.linkedUserId).toBe('42')
   })
+
+  it('현재 소속 여부를 그대로 넘기고, 필드가 없는 이전 응답은 비워 둔다', () => {
+    const history = { memberId: 10, employmentStatus: 'TRANSFERRED', currentAffiliation: false }
+    expect(mapAffiliatedTeacherRow(history).currentAffiliation).toBe(false)
+    expect(
+      mapAffiliatedTeacherRow({ ...history, currentAffiliation: true }).currentAffiliation
+    ).toBe(true)
+    expect(mapAffiliatedTeacherRow({ memberId: 10 })).not.toHaveProperty('currentAffiliation')
+  })
 })
 
 describe('resolveAffiliatedTeacherWithdrawTarget', () => {
