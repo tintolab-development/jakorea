@@ -32,6 +32,10 @@ export type SettingsConsentItem = {
   withdrawable?: boolean
   /** 서버 `status` — WITHDRAWN이면 철회 버튼 비활성 */
   status?: string
+  /** 서버 `status=WITHDRAWN` — 「동의 철회」 표시 */
+  withdrawn?: boolean
+  /** 철회 일시(표시용) — 철회 상태일 때만 */
+  withdrawnAt?: string
   /** 서버 `consentStatus` — 초상권은 동의 시 항상 `PARTIAL`이라 라벨 판정에 `allItemsAgreed`를 쓴다 */
   consentStatus?: string
   /** 서버 `consentType` (정규화) — 라벨 함수의 초상권 분기용 */

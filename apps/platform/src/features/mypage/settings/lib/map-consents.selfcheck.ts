@@ -368,4 +368,29 @@ assert.equal(
   null,
 )
 
+// 철회 — 「동의 철회」와 철회 일시를 싣고, 철회가 아니면 withdrawnAt이 와도 쓰지 않는다
+const withdrawnAtMapped = buildConsentItemsFromSummaries([
+  {
+    consentType: 'FACILITATOR_PLEDGE',
+    agreed: false,
+    status: 'WITHDRAWN',
+    agreedAt: '2026-11-01T01:00:00Z',
+    withdrawnAt: '2026-11-08T01:20:30Z',
+  },
+  {
+    consentType: 'ADMINISTRATIVE_INFO_CONSENT',
+    agreed: true,
+    status: 'AGREED',
+    withdrawnAt: '2026-11-08T01:20:30Z',
+  },
+])
+const withdrawnAtPledge = withdrawnAtMapped.documentItems.find(item => item.id === 'educatorPledge')
+assert.equal(withdrawnAtPledge?.agreed, false)
+assert.equal(withdrawnAtPledge?.withdrawn, true)
+assert.equal(withdrawnAtPledge?.withdrawnAt, formatConsentAgreedAt('2026-11-08T01:20:30Z'))
+assert.equal(withdrawnAtPledge?.agreedAt, undefined)
+const withdrawnAtAdmin = withdrawnAtMapped.documentItems.find(item => item.id === 'administrativeJoint')
+assert.equal(withdrawnAtAdmin?.withdrawn, false)
+assert.equal(withdrawnAtAdmin?.withdrawnAt, undefined)
+
 console.log('map-consents.selfcheck: ok')

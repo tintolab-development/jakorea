@@ -124,7 +124,14 @@ function applyLocalWithdrawn(
 ): SettingsConsentItem[] {
   return items.map(item =>
     withdrawnIds.has(item.id)
-      ? { ...item, agreed: false, agreedAt: undefined, withdrawable: false, status: 'WITHDRAWN' }
+      ? {
+          ...item,
+          agreed: false,
+          agreedAt: undefined,
+          withdrawable: false,
+          status: 'WITHDRAWN',
+          withdrawn: true,
+        }
       : item,
   )
 }
@@ -252,32 +259,44 @@ function ConsentRequirementLabel({ required }: { required: boolean }) {
   )
 }
 
+const WITHDRAWN_CONSENT_STATUS_LABEL = '동의 철회'
+
 function ConsentStatusBadge({
   agreed,
   consentStatus,
   consentType,
   allItemsAgreed,
   expired = false,
+  withdrawn = false,
 }: {
   agreed: boolean
   consentStatus?: string
   consentType?: string
   allItemsAgreed?: boolean | null
   expired?: boolean
+  /** 철회한 동의 — 「미동의」 대신 「동의 철회」 */
+  withdrawn?: boolean
 }) {
-  const label = resolveConsentStatusDisplayLabel({
-    agreed,
-    consentStatus,
-    consentType,
-    allItemsAgreed,
-    expired,
-    agreedLabel: '동의',
-  })
+  const label =
+    withdrawn && !agreed && !expired
+      ? WITHDRAWN_CONSENT_STATUS_LABEL
+      : resolveConsentStatusDisplayLabel({
+          agreed,
+          consentStatus,
+          consentType,
+          allItemsAgreed,
+          expired,
+          agreedLabel: '동의',
+        })
   return (
     <PFStateBadge
       size="small"
-      /** 「동의 만료」 색은 디자인 미정 — 기존 만료 항목 표시(미동의)와 같은 비활성 톤 유지 */
-      tone={label === '미동의' || expired ? 'disabled' : 'progress'}
+      /** 「동의 만료」·「동의 철회」 색은 디자인 미정 — 미동의와 같은 비활성 톤 유지 */
+      tone={
+        label === '미동의' || label === WITHDRAWN_CONSENT_STATUS_LABEL || expired
+          ? 'disabled'
+          : 'progress'
+      }
       className={styles.statusBadge}
     >
       {label}
@@ -368,7 +387,13 @@ function ConsentCard({
             consentType={item.consentType}
             allItemsAgreed={item.allItemsAgreed}
             expired={item.expired === true}
+            withdrawn={item.withdrawn === true}
           />
+          {!agreed && item.withdrawn === true && item.expired !== true && item.withdrawnAt ? (
+            <PFText typo="bd-sm-rg" color="neutral-cool-500">
+              {DEFAULT_WITHDRAW_COMPLETE_DATE_LABEL} {item.withdrawnAt}
+            </PFText>
+          ) : null}
           {item.kind === 'document' && agreed && (item.agreedAt || item.validityLabel) ? (
             <PFText typo="bd-sm-rg" color="neutral-cool-500">
               {[

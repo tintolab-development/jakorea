@@ -26,6 +26,8 @@ export type PortalConsentSummary = {
   listed?: boolean | null
   status?: string
   agreedAt?: string
+  /** 철회 일시 — status=WITHDRAWN일 때만 쓴다 */
+  withdrawnAt?: string | null
   expiresAt?: string
   expired?: boolean
   withdrawable?: boolean

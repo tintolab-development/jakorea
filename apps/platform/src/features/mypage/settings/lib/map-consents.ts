@@ -159,6 +159,8 @@ export function buildConsentItemsFromSummaries(summaries: PortalConsentSummary[]
       required: summary.required ?? meta.required,
       agreed,
       agreedAt: agreed ? formatConsentAgreedAt(summary.agreedAt) : undefined,
+      withdrawn,
+      withdrawnAt: withdrawn ? formatConsentAgreedAt(summary.withdrawnAt) : undefined,
       hint: shouldShowReconsentHint({ id: meta.id, expired, reconsentRequired, status })
         ? resolveExpiredHint(meta.id)
         : meta.hint,
