@@ -9,16 +9,12 @@ import { ItemDeleteButton } from '@/features/template/ui/shared/item-delete-butt
 import type { UnavailableDatesExclusionState } from '@/features/template/ui/form-set/shared/unavailable-dates-exclusion'
 import { ContentModal } from '@/shared/ui/content-modal'
 import { CmsButton } from '@/shared/ui/cms-button'
+import { usePublicHolidayDateKeysByYears } from '@/shared/components/calendar/lib/use-calendar-mini-public-holidays'
 import { useIsGeneralRegistrationWizard } from '@/features/template/context/general-registration-wizard-context'
 import './direct-unavailable-date-add-button.css'
 
 const WEEKDAYS_KO = ['일', '월', '화', '수', '목', '금', '토'] as const
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
-
-/** 강사 배정 안내 캘린더와 동일 — 공휴일 숫자 색(빨강)용 (모듈 top-level 호출 금지 — schedule-utils 순환 import) */
-function unavailableModalHolidayDateKeys(): Set<string> {
-  return getPublicHolidayDateKeysForSchedule()
-}
 
 /** 모달 칩 토큰 — 폼 체크박스(토·일·공휴일 제외)와 양방향 연동 */
 const RECURRING_SATURDAY = '토요일'
@@ -89,25 +85,29 @@ function formatModalSelectedLabel(
 }
 
 /** 모달 칩(토·일·공휴일)에 따라 해당 요일·공휴일을 캘린더에서 비활성 */
-function isDateBlockedByRecurringTokens(date: Dayjs, selected: string[]): boolean {
+function isDateBlockedByRecurringTokens(
+  date: Dayjs,
+  selected: string[],
+  holidayDateKeys: ReadonlySet<string>
+): boolean {
   if (selected.includes(RECURRING_SATURDAY) && date.day() === 6) return true
   if (selected.includes(RECURRING_SUNDAY) && date.day() === 0) return true
-  if (
-    selected.includes(RECURRING_HOLIDAY) &&
-    unavailableModalHolidayDateKeys().has(date.format('YYYY-MM-DD'))
-  ) {
-    return true
+  if (selected.includes(RECURRING_HOLIDAY)) {
+    const key = date.format('YYYY-MM-DD')
+    // 동기 집합은 화면이 채운 기간(UJAT는 교육 기간)만 담고 있어 연 단위 조회 결과를 함께 본다
+    if (holidayDateKeys.has(key) || getPublicHolidayDateKeysForSchedule().has(key)) return true
   }
   return false
 }
 
 function buildCalendarDisabledDate(
   selected: string[],
+  holidayDateKeys: ReadonlySet<string>,
   baseDisabledDate?: (date: Dayjs) => boolean
 ): (date: Dayjs) => boolean {
   return (date: Dayjs) => {
     if (baseDisabledDate?.(date)) return true
-    return isDateBlockedByRecurringTokens(date, selected)
+    return isDateBlockedByRecurringTokens(date, selected, holidayDateKeys)
   }
 }
 
@@ -231,10 +231,25 @@ export function DirectUnavailableDateAddButton({
     [selectedDates]
   )
 
+  // 「모든 공휴일」 제외가 켜졌을 때만 필요 — 보이는 달·첫 진입 달·선택된 날짜의 해를 조회
+  const isHolidayExcluded =
+    exclusionState?.excludeHoliday === true && !exclusionState.excludeNone
+  const holidayDateKeys = usePublicHolidayDateKeysByYears(
+    isHolidayExcluded
+      ? [
+          currentMonth.year(),
+          (initialCalendarDate ?? dayjs()).year(),
+          ...[...appliedDates, ...selectedDates]
+            .filter(value => ISO_DATE_PATTERN.test(value))
+            .map(value => dayjs(value).year()),
+        ]
+      : []
+  )
+
   // 모달 칩(토·일·공휴일 제외) + 외부 disabledDate → 캘린더 비활성
   const calendarDisabledDate = useMemo(
-    () => buildCalendarDisabledDate(selectedDates, disabledDate),
-    [disabledDate, selectedDates]
+    () => buildCalendarDisabledDate(selectedDates, holidayDateKeys, disabledDate),
+    [disabledDate, holidayDateKeys, selectedDates]
   )
 
   const appliedDateText = useMemo(
@@ -306,7 +321,7 @@ export function DirectUnavailableDateAddButton({
               return
             }
             const draftSelected = buildModalSelectedDates(appliedDates, exclusionState)
-            const openDisabledDate = buildCalendarDisabledDate(draftSelected, disabledDate)
+            const openDisabledDate = buildCalendarDisabledDate(draftSelected, holidayDateKeys, disabledDate)
             const initialDate = findNextEnabledDate(
               initialCalendarDate ?? dayjs(),
               openDisabledDate

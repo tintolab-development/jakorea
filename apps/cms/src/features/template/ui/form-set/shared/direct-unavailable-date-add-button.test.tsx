@@ -1,9 +1,48 @@
 /** @vitest-environment jsdom */
-import { act, cleanup, render } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render as renderView,
+  screen,
+  waitFor,
+} from '@testing-library/react'
 import dayjs from 'dayjs'
-import { useState } from 'react'
+import { useState, type ReactElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  fetchKoreanPublicHolidays,
+  setKoreanPublicHolidayDateKeysSync,
+} from '@/features/program/ujat/api/korean-public-holidays'
 import { DirectUnavailableDateAddButton } from './direct-unavailable-date-add-button'
+
+// 원본을 불러오면 순환 import로 가짜 함수가 적용되지 않아 통째로 대체한다
+vi.mock('@/features/program/ujat/api/korean-public-holidays', () => {
+  let syncDates = new Set<string>()
+  return {
+    fetchKoreanPublicHolidays: vi.fn(async () => []),
+    useKoreanPublicHolidayDateKeys: () => new Set<string>(),
+    getKoreanPublicHolidayDateKeysSync: () => syncDates,
+    setKoreanPublicHolidayDateKeysSync: (dates: readonly string[]) => {
+      syncDates = new Set(dates)
+    },
+  }
+})
+vi.mock('@/entities/user/api/auth-service', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  hasRemoteAdminSession: () => true,
+}))
+vi.mock('@/shared/lib/api-remote-env', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  isRemoteApiConfigured: () => true,
+}))
+
+function render(ui: ReactElement) {
+  return renderView(
+    <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>
+  )
+}
 
 afterEach(() => {
   cleanup()
@@ -64,5 +103,62 @@ describe('DirectUnavailableDateAddButton', () => {
     render(<Host />)
     expect(onApplyDatesChange).not.toHaveBeenCalled()
     expect(document.body.textContent).toContain('0')
+  })
+})
+
+describe('「모든 공휴일」 제외와 날짜 선택', () => {
+  // 교육 기간(3~6월) 공휴일만 동기 집합에 있고, 면접 기간(2월) 공휴일은 연 단위 조회로만 알 수 있는 상태
+  const interviewHoliday = '2027-02-08'
+
+  function openModal(excludeHoliday: boolean, appliedDates: string[] = []) {
+    setKoreanPublicHolidayDateKeysSync(['2027-05-05'])
+    vi.mocked(fetchKoreanPublicHolidays).mockClear()
+    vi.mocked(fetchKoreanPublicHolidays).mockResolvedValue([interviewHoliday, '2027-05-05'])
+    const onApplyDatesChange = vi.fn()
+    render(
+      <DirectUnavailableDateAddButton
+        appliedDates={appliedDates}
+        onApplyDatesChange={onApplyDatesChange}
+        initialCalendarDate={dayjs('2027-02-01')}
+        exclusionState={{
+          excludeNone: false,
+          excludeSaturday: false,
+          excludeSunday: false,
+          excludeHoliday,
+        }}
+      />
+    )
+    fireEvent.click(screen.getByRole('button', { name: /진행 불가일 직접 추가/ }))
+    return onApplyDatesChange
+  }
+
+  function cell(day: number): HTMLElement {
+    const found = [
+      ...document.querySelectorAll<HTMLElement>(
+        '.calendar-mini-cell:not(.calendar-mini-cell--other-month)'
+      ),
+    ].find(el => el.textContent === String(day))
+    if (!found) throw new Error(`${day}일 칸이 없습니다`)
+    return found
+  }
+
+  afterEach(() => setKoreanPublicHolidayDateKeysSync([]))
+
+  it('제외를 켜면 면접 기간의 공휴일도 선택할 수 없고 평일은 선택된다', async () => {
+    const onApply = openModal(true)
+    await waitFor(() => expect(cell(8).getAttribute('aria-disabled')).toBe('true'))
+    fireEvent.click(cell(8))
+    fireEvent.click(cell(10))
+    fireEvent.click(screen.getByRole('button', { name: '설정' }))
+    expect(onApply).toHaveBeenCalledWith(['2027-02-10'])
+  })
+
+  it('제외를 끄면 공휴일을 직접 선택할 수 있다', async () => {
+    const onApply = openModal(false)
+    await waitFor(() => expect(cell(8).className).toContain('calendar-mini-cell--sunday'))
+    expect(cell(8).getAttribute('aria-disabled')).toBe('false')
+    fireEvent.click(cell(8))
+    fireEvent.click(screen.getByRole('button', { name: '설정' }))
+    expect(onApply).toHaveBeenCalledWith([interviewHoliday])
   })
 })
