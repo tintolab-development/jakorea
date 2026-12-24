@@ -257,10 +257,11 @@ function buildSectionSpecs(): Record<MenuViewTabId, SectionSpec[]> {
         section: {
           id: 'program-apply',
           title: '프로그램 신청',
-          metric: { kind: 'simple', entryViews: 0 },
+          metric: { kind: 'entry-posts', entryViews: 0, postViews: 0 },
         },
         codes: {
           entry: ['PARTICIPATION_APPLY_VIEW'],
+          posts: ['PARTICIPATION_APPLY_DETAIL_VIEW'],
         },
       },
       {

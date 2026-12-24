@@ -69,3 +69,45 @@ describe('mapMenuStatisticsToDomain impact story', () => {
     expect(recruit?.metric).toEqual({ kind: 'entry-posts', entryViews: 5, postViews: 6 })
   })
 })
+
+describe('mapMenuStatisticsToDomain program apply', () => {
+  const participation = (
+    metrics: ReadonlyArray<{ metricCode: string; eventCount: number }>,
+    eventCount: number,
+  ): MenuStatistics => ({
+    from: period.from,
+    to: period.to,
+    menus: [
+      {
+        topMenu: TopMenuStatisticsTopMenu.PARTICIPATION,
+        eventCount,
+        items: [{ menuCode: 'PARTICIPATION_APPLY', metrics: [...metrics] }],
+      },
+    ],
+  })
+
+  it('maps list into 대메뉴 and detail into 게시글 총 조회수', () => {
+    const result = mapMenuStatisticsToDomain(
+      participation(
+        [
+          { metricCode: 'PARTICIPATION_APPLY_VIEW', eventCount: 9 },
+          { metricCode: 'PARTICIPATION_APPLY_DETAIL_VIEW', eventCount: 15 },
+        ],
+        24,
+      ),
+      period,
+    )
+    const apply = result.sectionsByTab.participate.find(section => section.id === 'program-apply')
+    expect(apply?.metric).toEqual({ kind: 'entry-posts', entryViews: 9, postViews: 15 })
+    expect(result.summary.participate).toBe(24)
+  })
+
+  it('shows 0 when the server has no detail metric yet', () => {
+    const result = mapMenuStatisticsToDomain(
+      participation([{ metricCode: 'PARTICIPATION_APPLY_VIEW', eventCount: 9 }], 9),
+      period,
+    )
+    const apply = result.sectionsByTab.participate.find(section => section.id === 'program-apply')
+    expect(apply?.metric).toEqual({ kind: 'entry-posts', entryViews: 9, postViews: 0 })
+  })
+})
