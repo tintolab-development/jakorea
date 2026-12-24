@@ -48,6 +48,8 @@ export type SettingsConsentItem = {
   signed?: boolean
   /** 서버 listed. boolean만 유지. null은 true로 올리지 않는다. */
   listed?: boolean
+  /** 서버 `adminRegisteredDocumentAvailable` — 관리자 등록 동의서. `documentId` 없이 유형으로 조회한다 */
+  adminRegisteredDocumentAvailable?: boolean
 }
 
 export type BasicConsentAudience = {

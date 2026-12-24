@@ -46,6 +46,11 @@ export type PortalConsentSummary = {
    * 라벨(동의/부분 동의) 전용. 참여 여부 판단·요청 바디에 쓰지 않는다.
    */
   allItemsAgreed?: boolean | null
+  /**
+   * 관리자가 서면으로 받아 등록한 동의서가 현재 동의이고 회원이 내용을 볼 수 있음.
+   * true면 `documentId`가 없으므로 `.../{consentType}/admin-registered-document`로 조회한다.
+   */
+  adminRegisteredDocumentAvailable?: boolean
 }
 
 /** PUT /api/portal/me/marketing-consent — PortalMarketingConsentUpdateRequest */
@@ -199,6 +204,53 @@ export type PortalConsentDocumentDetail = {
     templateCode?: string
     schemaJson?: unknown
   } | null
+}
+
+/** 관리자 등록 성범죄 경력 조회 동의서 원본 — 회원 인증이 필요해 blob으로 받는다 */
+export const PORTAL_ADMIN_REGISTERED_CRIME_ORIGINAL_PATH = `${PORTAL_CONSENTS_PATH}/CRIMINAL_HISTORY_CHECK_CONSENT/admin-registered-document/original`
+
+/**
+ * GET /api/portal/me/consents/{consentType}/admin-registered-document
+ * — MemberPortalAdminRegisteredConsentDocument. 회원 전자서명 문서가 아니라 서명 이미지가 없다.
+ */
+export type PortalAdminRegisteredConsentDocument = {
+  consentType?: string
+  title?: string
+  termsVersion?: string
+  agreedAt?: string
+  expiresAt?: string | null
+  /** 작성형 동의서의 작성 내용. 성범죄 경력 조회 동의서는 null */
+  filledDocument?: PortalConsentDocumentDetail['filledDocument']
+  /** 성범죄 경력 조회 동의서 원본 파일 정보 */
+  originalFile?: {
+    fileName?: string
+    contentType?: string
+    fileSize?: number
+    contentEndpoint?: string
+  } | null
+}
+
+export async function fetchPortalAdminRegisteredConsentDocument(
+  consentType: string,
+  signal?: AbortSignal,
+): Promise<PortalAdminRegisteredConsentDocument> {
+  const res = await axiosClient.get(
+    `${PORTAL_CONSENTS_PATH}/${encodeURIComponent(consentType)}/admin-registered-document`,
+    { signal },
+  )
+  return unwrapEnvelope<PortalAdminRegisteredConsentDocument>(res.data) ?? {}
+}
+
+/** 관리자 등록 동의서 응답을 제출 문서 상세와 같은 모양으로 — 작성 내용·기본정보 해석을 함께 쓴다 */
+export function toConsentDocumentDetailFromAdminRegistered(
+  document: PortalAdminRegisteredConsentDocument,
+): PortalConsentDocumentDetail {
+  return {
+    consentType: document.consentType,
+    title: document.title,
+    signedAt: document.agreedAt,
+    filledDocument: document.filledDocument ?? null,
+  }
 }
 
 export async function fetchPortalConsentDocument(

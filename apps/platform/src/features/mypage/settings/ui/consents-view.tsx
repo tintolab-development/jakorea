@@ -57,8 +57,10 @@ import {
 } from '../lib/settings-consent-key'
 import {
   CrimeConsentDownloadError,
+  downloadAdminRegisteredCrimeConsent,
   downloadSubmittedCrimeConsent,
 } from '../lib/download-submitted-crime-consent'
+import { resolveConsentDocumentSource } from '../lib/consent-document-source'
 import { CRIME_CONSENT_MESSAGES } from '../../instructor-apply/consent/crime-consent-original'
 import { toCrimeConsentFailureAlert } from '../../instructor-apply/consent/crime-consent-alert'
 import { EMPTY_SETTINGS_VALUE } from '../lib/constants'
@@ -621,8 +623,8 @@ export function SettingsConsentsView() {
     }
   }
 
-  /** 원본 재제출로 문서가 바뀔 수 있어, 다운로드 직전 GET /me/consents의 documentId만 쓴다. */
-  const resolveLatestCrimeConsentDocumentId = async (): Promise<number | null | undefined> => {
+  /** 원본 재제출로 문서가 바뀔 수 있어, 다운로드 직전 GET /me/consents의 값만 쓴다. */
+  const resolveLatestCrimeConsentItem = async (): Promise<SettingsConsentItem | undefined> => {
     const summaries = await queryClient.fetchQuery({
       queryKey: platformQueryKeys.mypage.consents(),
       queryFn: ({ signal }) => fetchPortalConsents(signal),
@@ -630,26 +632,35 @@ export function SettingsConsentsView() {
     })
     return buildConsentItemsFromSummaries(summaries).documentItems.find(
       next => next.id === 'sexOffenseCheck',
-    )?.documentId
+    )
   }
 
   const downloadCrimeConsent = async (item: SettingsConsentItem) => {
-    let documentId: number | null | undefined = item.documentId
+    let latest: SettingsConsentItem | undefined = item
     if (consents.isRemoteSession) {
       try {
-        documentId = await resolveLatestCrimeConsentDocumentId()
+        latest = await resolveLatestCrimeConsentItem()
       } catch (error) {
         setNotice(resolvePlatformErrorAlert(error))
         return
       }
     }
-    if (documentId == null) {
+    const source = resolveConsentDocumentSource(latest)
+    if (source.kind === 'none') {
       setNotice(PLATFORM_ALERT_COPY.requestFailed)
       return
     }
     try {
-      await downloadSubmittedCrimeConsent(documentId)
+      if (source.kind === 'adminRegistered') {
+        await downloadAdminRegisteredCrimeConsent()
+      } else {
+        await downloadSubmittedCrimeConsent(source.documentId)
+      }
     } catch (error) {
+      // 관리자 등록 동의서가 그사이 바뀌면 조회가 거절된다. 동의 현황을 다시 받는다.
+      if (source.kind === 'adminRegistered') {
+        void queryClient.invalidateQueries({ queryKey: platformQueryKeys.mypage.consents() })
+      }
       if (
         error instanceof CrimeConsentDownloadError &&
         error.code === 'PORTAL_CONSENT_SIGNED_FILE_NOT_READY'

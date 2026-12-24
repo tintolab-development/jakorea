@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import { buildPlatformConsentFillOptions, isCrimeConsentTemplate } from '@jakorea/form-schema/consent'
 import type { PaymentStatementBasicInfoValues } from '@jakorea/form-schema/consent'
 import type { WritingFormDraft, WritingFormParagraph } from '@jakorea/form-schema/writing-form'
@@ -12,8 +13,18 @@ import {
   isPlatformRateLimitedError,
 } from '@/shared/lib/platform-error-alert'
 import { useMypageMember } from '@/features/mypage/hooks/use-mypage-member'
-import { fetchPortalConsentDocument } from '../api/consents'
-import { fetchSubmittedCrimeConsentOriginal } from '../lib/download-submitted-crime-consent'
+import { platformQueryKeys } from '@/shared/api/query-keys'
+import {
+  fetchPortalAdminRegisteredConsentDocument,
+  fetchPortalConsentDocument,
+  toConsentDocumentDetailFromAdminRegistered,
+  type PortalConsentDocumentDetail,
+} from '../api/consents'
+import { resolveConsentDocumentSource } from '../lib/consent-document-source'
+import {
+  fetchAdminRegisteredCrimeConsentOriginal,
+  fetchSubmittedCrimeConsentOriginal,
+} from '../lib/download-submitted-crime-consent'
 import { renderCrimeConsentPdfToPageObjectUrls } from '../lib/render-crime-consent-preview-pages'
 import {
   buildConsentDocumentPreviewHeaderTitle,
@@ -128,6 +139,7 @@ export function ConsentDocumentPreviewOverlay({
   fallbackSignatureImageSrc = null,
 }: ConsentDocumentPreviewOverlayProps) {
   const { displayName: memberName } = useMypageMember()
+  const queryClient = useQueryClient()
   const [currentPage, setCurrentPage] = useState(1)
   const [isLoading, setIsLoading] = useState(false)
   /** 불러오기 실패 안내 팝업 — 확인 시 미리보기를 닫는다 */
@@ -214,10 +226,24 @@ export function ConsentDocumentPreviewOverlay({
         }
       }
 
+      const source = resolveConsentDocumentSource(item)
+
       try {
-        let detail = null
-        if (isRemoteSession) {
-          if (item.documentId == null) {
+        let detail: PortalConsentDocumentDetail | null = null
+        if (isRemoteSession && source.kind === 'adminRegistered') {
+          // 관리자가 서면으로 받아 등록한 동의서 — 전자서명 문서가 아니라 서명 이미지가 없다.
+          // 성범죄 동의서는 작성 내용 없이 원본만 있어 아래에서 원본을 바로 받는다.
+          if (!isCrimeConsentTemplate(templateId)) {
+            const registered = await fetchPortalAdminRegisteredConsentDocument(source.consentType)
+            detail = toConsentDocumentDetailFromAdminRegistered(registered)
+          }
+          if (!cancelled) {
+            setIsSubmittedDocument(true)
+            setSubmittedAtRaw(detail?.signedAt?.trim() || item.agreedAt)
+            setPaymentBasicInfo(readPaymentBasicInfoFromConsentDetail(detail))
+          }
+        } else if (isRemoteSession) {
+          if (source.kind !== 'document') {
             if (fallbackDraft != null && !isCrimeConsentTemplate(templateId)) {
               applyLocalDraftFallback()
               return
@@ -225,7 +251,7 @@ export function ConsentDocumentPreviewOverlay({
             setLoadFailedAlert(NO_SUBMITTED_DOCUMENT_ALERT)
             return
           }
-          detail = await fetchPortalConsentDocument(item.documentId)
+          detail = await fetchPortalConsentDocument(source.documentId)
           if (!cancelled) {
             setIsSubmittedDocument(true)
             setSubmittedAtRaw(detail.signedAt?.trim() || item.agreedAt)
@@ -251,8 +277,11 @@ export function ConsentDocumentPreviewOverlay({
         if (isCrimeConsentTemplate(previewTemplateId)) {
           // 제출 원본은 GET .../content로 받는다. detail.content는 약관 본문이라 주소로 쓰지 않는다.
           let crimePages: string[] = []
-          if (isRemoteSession && item.documentId != null) {
-            const original = await fetchSubmittedCrimeConsentOriginal(item.documentId)
+          if (isRemoteSession && source.kind !== 'none') {
+            const original =
+              source.kind === 'adminRegistered'
+                ? await fetchAdminRegisteredCrimeConsentOriginal()
+                : await fetchSubmittedCrimeConsentOriginal(source.documentId)
             crimePages =
               original.kind === 'pdf'
                 ? await renderCrimeConsentPdfToPageObjectUrls(original.blob)
@@ -291,6 +320,10 @@ export function ConsentDocumentPreviewOverlay({
         }
         setDraft(resolved)
       } catch (error) {
+        // 관리자 등록 동의서가 그사이 철회·만료·재서명으로 바뀌면 조회가 거절된다. 동의 현황을 다시 받는다.
+        if (source.kind === 'adminRegistered') {
+          void queryClient.invalidateQueries({ queryKey: platformQueryKeys.mypage.consents() })
+        }
         if (!cancelled) setLoadFailedAlert(resolvePreviewLoadFailedAlert(error))
       } finally {
         if (!cancelled) setIsLoading(false)
@@ -309,6 +342,7 @@ export function ConsentDocumentPreviewOverlay({
     fallbackDraft,
     fallbackPaymentBasicInfo,
     fallbackSignatureImageSrc,
+    queryClient,
   ])
 
   const pages = useMemo(() => {

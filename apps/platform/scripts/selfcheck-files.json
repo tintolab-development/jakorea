@@ -71,6 +71,7 @@
   "src/features/mypage/volunteer/ujat-schedules/lib/history.selfcheck.ts",
   "src/shared/lib/format-display-date.selfcheck.ts",
   "src/features/mypage/settings/lib/format-consent-agreed-at.selfcheck.ts",
+  "src/features/mypage/settings/lib/consent-document-source.selfcheck.ts",
   "src/features/mypage/instructor-apply/lib/format-instructor-apply-datetime.selfcheck.ts",
   "src/shared/ui/pf-form-signature-block/normalize-form-signature.selfcheck.ts",
   "src/shared/lib/file-upload-overlay.selfcheck.ts",

@@ -173,6 +173,7 @@ export function buildConsentItemsFromSummaries(summaries: PortalConsentSummary[]
       expired,
       signed: summary.signed === true,
       listed: typeof summary.listed === 'boolean' ? summary.listed : undefined,
+      adminRegisteredDocumentAvailable: summary.adminRegisteredDocumentAvailable === true,
     }
     const target = DOCUMENT_SECTION_IDS.has(meta.id) ? documentItems : basicItems
     if (seen.has(meta.id)) {
