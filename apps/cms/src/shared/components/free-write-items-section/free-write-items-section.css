@@ -31,7 +31,7 @@
 }
 
 .free-write-items-section__required {
-  color: var(--color-error, #ff4d4f);
+  color: var(--Status-red-main, #c32f4a);
   font-size: 18px;
   font-weight: 700;
   line-height: 140%;

@@ -56,7 +56,7 @@
 .instructor-register-career > .detail-info-form__header .detail-info-form__title::after {
   content: '*';
   margin-left: 2px;
-  color: var(--color-error, #ff4d4f);
+  color: var(--Status-red-main, #c32f4a);
 }
 
 /* 약관 및 동의 — 시안(14661:55226): 섹션 제목 `*` 없음, 동의서 묶음 소제목 없음(표 2장) */

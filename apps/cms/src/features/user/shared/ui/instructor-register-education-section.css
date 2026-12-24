@@ -1,7 +1,7 @@
 .instructor-register-education > .detail-info-form__header .detail-info-form__title::after {
   content: '*';
   margin-left: 2px;
-  color: var(--color-error, #ff4d4f);
+  color: var(--Status-red-main, #c32f4a);
 }
 
 .instructor-register-education__row {
