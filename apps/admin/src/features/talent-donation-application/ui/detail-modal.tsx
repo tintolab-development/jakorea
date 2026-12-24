@@ -227,101 +227,110 @@ export function TalentDonationApplicationDetailModal({
               <h3 id="talent-app-basic-heading" className="talent-app-detail-modal__section-title">
                 기본 정보
               </h3>
-              <DetailInfoForm
-                title="기본 정보"
-                hideHeader
-                mode="view"
-                className="talent-app-detail-modal__table"
-              >
-                <DetailInfoForm.Row type="double">
-                  <DetailInfoForm.Field
-                    label="신청일시"
-                    view={<span>{formatDateTimeDotWithKoreanWeekday(data.appliedAt)}</span>}
-                    edit={null}
-                    readOnlyDisplay
-                  />
-                  <DetailInfoForm.Field
-                    label="확인일시"
-                    view={confirmedView}
-                    edit={null}
-                    readOnlyDisplay
-                  />
-                </DetailInfoForm.Row>
-                <DetailInfoForm.Row type="double">
-                  <DetailInfoForm.Field
-                    label="처리 상태"
-                    view={
-                      <span
-                        className={
-                          data.status === 'pending'
-                            ? 'talent-app-detail-modal__status talent-app-detail-modal__status--pending'
-                            : 'talent-app-detail-modal__status talent-app-detail-modal__status--confirmed'
-                        }
-                      >
-                        {statusLabel(data.status)}
-                      </span>
-                    }
-                    edit={null}
-                    readOnlyDisplay
-                  />
-                  <DetailInfoForm.Field
-                    label="개인정보 수집·이용 동의"
-                    view={<span>{data.privacyConsent ? '동의' : '-'}</span>}
-                    edit={null}
-                    readOnlyDisplay
-                  />
-                </DetailInfoForm.Row>
-                <DetailInfoForm.Row type="double">
-                  <DetailInfoForm.Field
-                    label="신청자명"
-                    view={<span>{data.applicantName || '-'}</span>}
-                    edit={null}
-                    readOnlyDisplay
-                  />
-                  <DetailInfoForm.Field
-                    label="성별 및 생년월일"
-                    view={genderDobView}
-                    edit={null}
-                    readOnlyDisplay
-                  />
-                </DetailInfoForm.Row>
-                <DetailInfoForm.Row type="double">
-                  <DetailInfoForm.Field
-                    label="연락처"
-                    view={<span>{data.phone || '-'}</span>}
-                    edit={null}
-                    readOnlyDisplay
-                  />
-                  <DetailInfoForm.Field
-                    label="이메일"
-                    view={<span>{data.email || '-'}</span>}
-                    edit={null}
-                    readOnlyDisplay
-                  />
-                </DetailInfoForm.Row>
-                <DetailInfoForm.Row type="double">
-                  <DetailInfoForm.Field
-                    label="소속"
-                    view={<span>{data.affiliation || '-'}</span>}
-                    edit={null}
-                    readOnlyDisplay
-                  />
-                  <DetailInfoForm.Field
-                    label="자택 주소"
-                    view={<span>{data.homeAddress || '-'}</span>}
-                    edit={null}
-                    readOnlyDisplay
-                  />
-                </DetailInfoForm.Row>
-                <DetailInfoForm.Row type="single">
-                  <DetailInfoForm.Field
-                    label="재능 기부 가능 기간"
-                    view={<span>{formatDateRangeDot(data.availableFrom, data.availableTo)}</span>}
-                    edit={null}
-                    readOnlyDisplay
-                  />
-                </DetailInfoForm.Row>
-              </DetailInfoForm>
+              <div className="talent-app-detail-modal__basic-tables">
+                <DetailInfoForm
+                  title="기본 정보"
+                  hideHeader
+                  mode="view"
+                  className="talent-app-detail-modal__table"
+                >
+                  <DetailInfoForm.Row type="double">
+                    <DetailInfoForm.Field
+                      label="신청일시"
+                      view={<span>{formatDateTimeDotWithKoreanWeekday(data.appliedAt)}</span>}
+                      edit={null}
+                      readOnlyDisplay
+                    />
+                    <DetailInfoForm.Field
+                      label="확인일시"
+                      view={confirmedView}
+                      edit={null}
+                      readOnlyDisplay
+                    />
+                  </DetailInfoForm.Row>
+                  <DetailInfoForm.Row type="double">
+                    <DetailInfoForm.Field
+                      label="처리 상태"
+                      view={
+                        <span
+                          className={
+                            data.status === 'pending'
+                              ? 'talent-app-detail-modal__status talent-app-detail-modal__status--pending'
+                              : 'talent-app-detail-modal__status talent-app-detail-modal__status--confirmed'
+                          }
+                        >
+                          {statusLabel(data.status)}
+                        </span>
+                      }
+                      edit={null}
+                      readOnlyDisplay
+                    />
+                    <DetailInfoForm.Field
+                      label="개인정보 수집·이용 동의"
+                      view={<span>{data.privacyConsent ? '동의' : '-'}</span>}
+                      edit={null}
+                      readOnlyDisplay
+                    />
+                  </DetailInfoForm.Row>
+                </DetailInfoForm>
+                <DetailInfoForm
+                  title="기본 정보"
+                  hideHeader
+                  mode="view"
+                  className="talent-app-detail-modal__table"
+                >
+                  <DetailInfoForm.Row type="double">
+                    <DetailInfoForm.Field
+                      label="신청자명"
+                      view={<span>{data.applicantName || '-'}</span>}
+                      edit={null}
+                      readOnlyDisplay
+                    />
+                    <DetailInfoForm.Field
+                      label="성별 및 생년월일"
+                      view={genderDobView}
+                      edit={null}
+                      readOnlyDisplay
+                    />
+                  </DetailInfoForm.Row>
+                  <DetailInfoForm.Row type="double">
+                    <DetailInfoForm.Field
+                      label="연락처"
+                      view={<span>{data.phone || '-'}</span>}
+                      edit={null}
+                      readOnlyDisplay
+                    />
+                    <DetailInfoForm.Field
+                      label="이메일"
+                      view={<span>{data.email || '-'}</span>}
+                      edit={null}
+                      readOnlyDisplay
+                    />
+                  </DetailInfoForm.Row>
+                  <DetailInfoForm.Row type="double">
+                    <DetailInfoForm.Field
+                      label="소속"
+                      view={<span>{data.affiliation || '-'}</span>}
+                      edit={null}
+                      readOnlyDisplay
+                    />
+                    <DetailInfoForm.Field
+                      label="자택 주소"
+                      view={<span>{data.homeAddress || '-'}</span>}
+                      edit={null}
+                      readOnlyDisplay
+                    />
+                  </DetailInfoForm.Row>
+                  <DetailInfoForm.Row type="single">
+                    <DetailInfoForm.Field
+                      label="재능기부 가능 기간"
+                      view={<span>{formatDateRangeDot(data.availableFrom, data.availableTo)}</span>}
+                      edit={null}
+                      readOnlyDisplay
+                    />
+                  </DetailInfoForm.Row>
+                </DetailInfoForm>
+              </div>
             </section>
 
             <section
