@@ -11,3 +11,8 @@ export const ADMIN_COMMENT_SENSITIVE_INFO_NOTICE =
  */
 export const ADMIN_COMMENT_SENSITIVE_INFO_NOTICE_INSTRUCTOR_AND_PERMISSION =
   '주민등록번호, 건강정보 등 민감한 개인정보가 포함되지 않도록 주의해 주세요.'
+
+/** 코멘트 버튼명 — 저장된 코멘트가 있으면 「코멘트 수정」, 없으면 「코멘트 작성」 */
+export function resolveAdminCommentButtonLabel(savedComment: string | null | undefined): string {
+  return savedComment?.trim() ? '코멘트 수정' : '코멘트 작성'
+}

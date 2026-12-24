@@ -136,7 +136,7 @@ export function PermissionHeaderActions({
           variant="primary"
           disabled={isCommentEditing}
           onClick={pageShell.onStartAdminCommentEdit} >
-          코멘트 작성
+          {pageShell.hasSavedAdminComment ? '코멘트 수정' : '코멘트 작성'}
         </CmsButton>
       ) : null}
       {personalInfoButton ? (

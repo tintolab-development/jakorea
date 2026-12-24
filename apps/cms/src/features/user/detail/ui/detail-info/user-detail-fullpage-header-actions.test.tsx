@@ -11,6 +11,7 @@ const mockShell = {
   basicInfoEditing: false,
   basicInfoEditScope: 'profile' as const,
   basicInfoSaveLoading: false,
+  hasSavedAdminComment: false,
   basicInfoEntrySource: undefined as string | undefined,
   onStartBasicInfoEdit: vi.fn(),
   onStartAdminCommentEdit: vi.fn(),
@@ -18,6 +19,8 @@ const mockShell = {
   onSaveBasicInfoEdit: vi.fn(),
   onOpenInstructorPermissionRevoke: vi.fn(),
 }
+
+const mockPolicy = vi.hoisted(() => ({ showAdminComment: false }))
 
 vi.mock('./user-detail-fullpage-shell-context', () => ({
   useUserDetailFullpageShell: () => mockShell,
@@ -32,7 +35,7 @@ vi.mock('@/features/user/shared/lib/admin-provisioned-member-policy', () => ({
   canAccessAdminCommentInAdminDetail: () => true,
   canStartAdminMemberProfileEdit: () => true,
   isCmsAdminUser: () => true,
-  shouldShowAdminCommentSectionForViewer: () => false,
+  shouldShowAdminCommentSectionForViewer: () => mockPolicy.showAdminComment,
   shouldShowCmsMemberInfoEditButtonOrInstructorRestricted: () => true,
 }))
 
@@ -58,6 +61,8 @@ beforeEach(() => {
   mockShell.basicInfoEditing = false
   mockShell.basicInfoEditScope = 'profile'
   mockShell.basicInfoSaveLoading = false
+  mockShell.hasSavedAdminComment = false
+  mockPolicy.showAdminComment = false
   mockShell.onStartBasicInfoEdit.mockReset()
   mockShell.onCancelBasicInfoEdit.mockReset()
   mockShell.onSaveBasicInfoEdit.mockReset()
@@ -159,6 +164,19 @@ describe('UserDetailFullPageHeaderActions', () => {
     expect(screen.getByRole('button', { name: '강사 권한 종료' })).toBeTruthy()
     expect(screen.getByRole('button', { name: '회원 탈퇴' })).toBeTruthy()
     expect(screen.getByRole('button', { name: '정보 수정' })).toBeTruthy()
+  })
+
+  it('저장된 코멘트가 없으면 코멘트 작성, 있으면 코멘트 수정으로 표시한다', () => {
+    mockPolicy.showAdminComment = true
+    renderHeader(memberUser)
+    expect(screen.getByRole('button', { name: '코멘트 작성' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '코멘트 수정' })).toBeNull()
+    cleanup()
+
+    mockShell.hasSavedAdminComment = true
+    renderHeader(memberUser)
+    expect(screen.getByRole('button', { name: '코멘트 수정' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '코멘트 작성' })).toBeNull()
   })
 
   it('저장 클릭은 기존 저장 핸들러를 호출한다', () => {

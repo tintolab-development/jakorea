@@ -47,6 +47,7 @@ import {
 } from './resolve-member-program-history-resource-flags'
 import {
   fetchSchoolOrganizationProgramEnrollmentHistoryQuery,
+  useMemberCommentsQuery,
   useSchoolOrganizationProgramEnrollmentHistoryQuery,
 } from '@/features/user/api/hooks/use-member-detail-subresource-queries'
 import { useUserDetailUrlSync } from './use-user-detail-url-sync'
@@ -160,6 +161,7 @@ import {
 } from '@/features/user/api/member-program-history-ids'
 import type { CertificateIssueReasonValue } from '@/features/user/detail/ui/modal/certificate-bulk-issue-reason-modal'
 import { useCmsAlert } from '@/shared/ui/cms-alert-modal-provider'
+import { showRegisterCompletedAlert } from '@/shared/ui/show-register-completed-alert'
 import { showUpdateCompletedAlert } from '@/shared/ui/show-update-completed-alert'
 import { updateTeacherMemberEmploymentStatusAndRefresh } from '@/features/user/api/update-teacher-member-employment-status'
 import { invalidateMemberDetailHistoryQueries } from '@/features/user/api/invalidate-member-detail-history-queries'
@@ -301,6 +303,19 @@ export function useUserDetailController({
     () => resolveAdminCommentResource(displayUser),
     [displayUser]
   )
+  /**
+   * 저장되어 있는 코멘트 — 헤더 버튼명(작성/수정)과 편집 초깃값에 쓴다.
+   * 조회는 상세 정보 탭이 하고 여기서는 캐시만 구독한다. 저장 직후 먼저 갱신되는 회원 값을 우선한다.
+   */
+  const { data: adminCommentData } = useMemberCommentsQuery(
+    adminCommentResource?.resourceId,
+    membersRemote,
+    MEMBER_DETAIL_SCREEN_CODE,
+    adminCommentResource?.target,
+    { manualFetch: true }
+  )
+  const savedAdminComment =
+    (displayUser?.adminComment ?? '').trim() || (adminCommentData?.comment ?? '').trim()
 
   /** 상세 모달 재진입·대상 전환마다 comments GET (consent/teachers는 기존 key 유지) */
   const [detailVisitKey, setDetailVisitKey] = useState(0)
@@ -1241,25 +1256,10 @@ export function useUserDetailController({
     }
 
     const draft = userToAdminCommentOnlyDraft(displayUser)
-    const fromUser = (displayUser.adminComment ?? '').trim()
-    const commentResource = resolveAdminCommentResource(displayUser)
-    const fromCommentsCache =
-      !fromUser && membersRemote && commentResource
-        ? (
-            queryClient.getQueryData<MemberAdminCommentQueryData>(
-              memberQueryKeys.comments(
-                commentResource.resourceId,
-                MEMBER_DETAIL_SCREEN_CODE,
-                commentResource.target
-              )
-            )?.comment ?? ''
-          ).trim()
-        : ''
-    const existingComment = fromUser || fromCommentsCache || draft.adminComment
-    setAdminCommentEditExisting((existingComment ?? '').trim())
+    setAdminCommentEditExisting(savedAdminComment)
     setBasicInfoDraft({
       ...draft,
-      adminComment: existingComment,
+      adminComment: savedAdminComment,
     })
     setBasicInfoEditScope('comment')
     setBasicInfoEditing(true)
@@ -1271,8 +1271,7 @@ export function useUserDetailController({
     searchParams,
     currentUser,
     focusDetailInfoTab,
-    membersRemote,
-    queryClient,
+    savedAdminComment,
   ])
 
   const cancelBasicInfoEdit = useCallback(() => {
@@ -1298,6 +1297,11 @@ export function useUserDetailController({
     if (basicInfoEditScope === 'profile' && displayUser.role === 'ADMIN') {
       if (!canStartAdminMemberProfileEdit(currentUser, displayUser)) return
     }
+    // 코멘트 신규 작성은 「등록 완료」, 그 외(코멘트 수정·비움, 기본 정보 수정)는 「수정 완료」
+    const showSaveCompletedAlert =
+      basicInfoEditScope === 'comment' && !adminCommentEditExisting
+        ? showRegisterCompletedAlert
+        : showUpdateCompletedAlert
     setBasicInfoSaveLoading(true)
     try {
       // Remote 코멘트 전용: upsert만 호출 (상세 GET·목록 invalidate 없음)
@@ -1374,7 +1378,7 @@ export function useUserDetailController({
         setBasicInfoDraft(null)
         endPersonalInfoReveal()
         onMemberBasicInfoSaved?.(merged, { skipListInvalidate: true })
-        showUpdateCompletedAlert()
+        showSaveCompletedAlert()
         return
       }
 
@@ -1544,7 +1548,7 @@ export function useUserDetailController({
         merged,
         skipListInvalidate ? { skipListInvalidate: true } : undefined
       )
-      showUpdateCompletedAlert()
+      showSaveCompletedAlert()
     } catch (error) {
       // 관리자 계정 이메일 변경 실패(중복·형식·변경 불가)는 알럿 대신 이메일 입력란에 서버 문구를 표시한다.
       const emailFieldMessage =
@@ -1985,6 +1989,8 @@ export function useUserDetailController({
           : null,
       /** 코멘트 모달 — 저장된 코멘트가 있으면 비워 저장(삭제) 허용 */
       adminCommentAllowEmpty: adminCommentEditExisting.length > 0,
+      /** 헤더 버튼명 — 저장된 코멘트가 있으면 「코멘트 수정」 */
+      hasSavedAdminComment: savedAdminComment.length > 0,
       adminPermissionVariantPatching,
       instructorPermissionRevokeOpen,
       jaGradeEvaluationOpen,
