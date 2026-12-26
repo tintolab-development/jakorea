@@ -9,7 +9,7 @@ import type { AdminMemberConsentSummaryFilledDocumentUnavailableReason } from '.
 import type { AdminMemberConsentSummaryStatus } from './adminMemberConsentSummaryStatus';
 
 /**
- * 관리자 회원 상세 현재 동의 상태. consentType~signupFilledDocumentAvailable은 포털 MemberPortalConsentSummary와 같은 값이다.
+ * 관리자 회원 상세 현재 동의 상태. consentType~adminRegisteredDocumentAvailable은 포털 MemberPortalConsentSummary와 같은 값이다.
  * currentConsentRecordId 이후 필드는 관리자 전용이며, 이 유형의 현재 상태를 결정한 기록 하나만 기준으로 한다(이전 기록의 작성본으로 대체하지 않는다).
  * 대표 기록 선택: 현재 상태가 전자서명 문서(documentId)로 정해졌으면 그 문서의 포털 전자서명 동의 기록(source_flow=PORTAL_E_SIGNATURE_{documentId})을,
  * 동의 기록으로 정해졌으면 그 기록을 쓴다. 동의 기록은 유형별 updated_at DESC, id DESC, 초상권은 포털 동의 요약과 같은 증빙 순서로 하나를 고른다.
@@ -26,17 +26,17 @@ export interface AdminMemberConsentSummary {
      * 현재 동의 상태. 화면 문구는 이 값으로 정한다.
      * - NOT_APPLICABLE: 회원 유형상 해당 없음
      * - NOT_AGREED: 동의한 적 없음(동의 기록 없음 포함)
-     * - AGREED: 동의(전자서명이 필요 없는 유형, 또는 CMS 회원 상세 수정에서 관리자가 작성·저장한 초상권·지급조서·교육진행자 서약서·행정정보 공동이용 동의서. 이 경우 signed=false)
+     * - AGREED: 동의(전자서명이 필요 없는 유형, 또는 CMS 회원 신규 등록·회원 상세 수정에서 관리자가 작성·저장한 초상권·지급조서·교육진행자 서약서·행정정보 공동이용 동의서와 관리자가 원본을 연결한 성범죄경력 조회 동의서. 이 경우 signed=false)
      * - SIGNED: 전자서명 동의
      * - CONSENTED: 보호자 동의 완료(GUARDIAN_CONSENT 원천 값)
      * - EXPIRED: 동의 유효기간 만료. 재동의 필요
-     * - WITHDRAWN: 철회. 재동의 필요
+     * - WITHDRAWN: 철회. 재동의 필요. 이후 약관 버전이 바뀌어도 유지
      * - POLICY_UPDATED: 동의한 약관 버전이 현재 게시 버전과 다름. 재동의 필요
      * - SIGNATURE_REQUIRED: 동의 기록은 있으나 필요한 서명/작성본 증빙이 없음. 재동의 필요
      * - DRAFT: 전자서명 작성 중(서명 전)
      * - VOID: 무효 처리된 전자서명 문서(초상권)
      * 만료되면 agreed는 항상 false다(agreed=true와 expired=true는 함께 오지 않는다). EXPIRED와 WITHDRAWN은 서로 다른 값이다.
-     * 부분 동의 여부는 status가 아니라 consentStatus(PARTIAL/DISAGREED)와 allItemsAgreed로 표시한다.
+     * 부분 동의 여부는 status가 아니라 consentStatus(PARTIAL/DISAGREED, 초상권 전용)와 allItemsAgreed로 표시한다. 지급조서·영수증 사전 동의서는 allItemsAgreed=false가 부분 동의다.
      */
   status?: AdminMemberConsentSummaryStatus;
   agreedAt?: string;
@@ -54,7 +54,7 @@ export interface AdminMemberConsentSummary {
   /** MemberPortalConsentSummary.consentStatus와 같다. PORTRAIT_RIGHTS 전용(동의면 PARTIAL, 아니면 DISAGREED), 그 외 유형은 항상 null. */
   consentStatus?: string | null;
   programEligible?: boolean;
-  /** PORTRAIT_RIGHTS 전용. MemberPortalConsentSummary.allItemsAgreed와 같다. */
+  /** MemberPortalConsentSummary.allItemsAgreed와 같다. PORTRAIT_RIGHTS·PAYMENT_STATEMENT_CONSENT·RECEIPT_PRE_CONSENT 전용이며 false이면 부분 동의. */
   allItemsAgreed?: boolean | null;
   /** MemberPortalConsentSummary.listed와 같다. */
   listed?: boolean | null;
@@ -62,6 +62,8 @@ export interface AdminMemberConsentSummary {
   withdrawBlockedReason?: string | null;
   /** MemberPortalConsentSummary.signupFilledDocumentAvailable과 동일합니다. true이고 filledDocumentAvailable=true이며 filledDocumentRevealEndpoint가 있을 때 회원가입 초상권 작성본을 기존 관리자 사유·권한 검사를 거쳐 조회할 수 있습니다. */
   signupFilledDocumentAvailable?: boolean | null;
+  /** MemberPortalConsentSummary.adminRegisteredDocumentAvailable과 같다. 관리자가 등록한 동의서가 현재 유효한 동의여서 회원이 홈페이지에서 그 내용을 볼 수 있으면 true. */
+  adminRegisteredDocumentAvailable?: boolean;
   /** 이 유형의 현재 상태를 결정한 동의 기록 id(consent-records의 consentRecordId). 대응하는 동의 기록이 없으면 null. */
   currentConsentRecordId?: number | null;
   /** currentConsentRecordId 기록의 작성본을 지금 열 수 있으면 true. true이면 filled-document 조회가 성공하는 조건과 같다. */

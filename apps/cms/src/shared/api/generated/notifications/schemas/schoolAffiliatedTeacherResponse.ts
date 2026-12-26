@@ -19,5 +19,7 @@ export interface SchoolAffiliatedTeacherResponse {
   phone?: string;
   email?: string;
   employmentStatus?: string;
+  /** 이 학교가 교사의 현재 소속이면 true. false는 다른 학교로 옮긴 전근 이력이며 재직 상태를 변경할 수 없습니다. */
+  currentAffiliation?: boolean;
   joinedAt?: string;
 }

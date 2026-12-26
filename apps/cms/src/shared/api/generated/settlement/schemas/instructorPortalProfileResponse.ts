@@ -9,7 +9,7 @@ import type { InstructorCmsProfile } from './instructorCmsProfile';
 import type { InstructorCmsSettlement } from './instructorCmsSettlement';
 
 /**
- * 강사 회원의 포탈 회원정보 설정 응답. 강사비/JA 등급은 조회 전용입니다.
+ * 강사 회원의 포탈 회원정보 설정 응답. 강사비/JA 등급은 조회 전용입니다. 교사 겸 강사의 profile.affiliation.employmentStatus는 teacherEmploymentStatus와 같은 현재 재직 상태입니다.
  */
 export interface InstructorPortalProfileResponse {
   profile?: InstructorCmsProfile;

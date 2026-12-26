@@ -28,7 +28,7 @@ export interface MemberPortalConsentSummary {
   /** PORTRAIT_RIGHTS 전용. 동의(agreed=true)면 PARTIAL, 아니면 DISAGREED. 1·2·3번 항목 전부 동의했는지는 allItemsAgreed로 구분합니다. 그 외 유형은 항상 null입니다. */
   consentStatus?: string | null;
   programEligible?: boolean;
-  /** PORTRAIT_RIGHTS 전용. 1·2·3번 항목(본인 촬영·위임 촬영·활용) 모두 동의하면 true, 하나라도 미동의하거나 DISAGREED/철회이면 false. 비초상권 유형, 또는 원본 작성 문서가 없어 판정할 수 없는 과거 기록은 null. 제출 시점 스냅샷이며 프로그램 참여 게이트는 programEligible만 사용합니다. */
+  /** PORTRAIT_RIGHTS·PAYMENT_STATEMENT_CONSENT·RECEIPT_PRE_CONSENT 전용. PORTRAIT_RIGHTS: 1·2·3번 항목(본인 촬영·위임 촬영·활용) 모두 동의하면 true, 하나라도 미동의하거나 DISAGREED/철회이면 false. PAYMENT_STATEMENT_CONSENT·RECEIPT_PRE_CONSENT: 개인정보 제3자 제공·이용 항목에 동의하면 true, 미동의(부분 동의)이면 false, 동의 기록이 없거나 미동의·철회 상태이면 null. 작성 문서나 해당 항목이 없어 판정할 수 없는 기록과 그 외 유형은 null. 제출 시점 스냅샷이며 프로그램 참여 게이트는 programEligible만 사용합니다. */
   allItemsAgreed?: boolean | null;
   /** 4종 서약/동의의 마이페이지 노출 이력. 해당 4종은 항상 true/false이며, 그 외 유형에는 포함하지 않습니다. */
   listed?: boolean | null;
@@ -38,4 +38,8 @@ export interface MemberPortalConsentSummary {
   withdrawBlockedReason?: string | null;
   /** 회원 단위 초상권 가입 작성본 열람 가능 여부. PORTRAIT_RIGHTS에만 true/false를 반환하며 프로그램 단위 조회에는 false입니다. true는 현재 결정된 가입 작성본의 메타데이터가 유효함을 뜻하며 실제 조회에서 복호화·해시를 다시 검사합니다. 동의 효력·참여 자격·전자서명 PDF 존재와 별개입니다. */
   signupFilledDocumentAvailable?: boolean | null;
+  /** 관리자가 등록한 동의서가 현재 유효한 동의이고 회원이 그 내용을 볼 수 있는지 여부. true면 GET /api/portal/me/consents/{consentType}/admin-registered-document로 조회합니다. 회원이 직접 전자서명한 동의가 현재 동의이거나 미동의·철회·만료·약관 변경 상태이면 false입니다. */
+  adminRegisteredDocumentAvailable?: boolean;
+  /** 철회 일시. status=WITHDRAWN일 때만 값이 있고, 그 외 상태는 null입니다. 철회한 동의는 이후 약관 버전이 바뀌어도 WITHDRAWN과 이 값을 유지하며, 다시 동의하면 null입니다. */
+  withdrawnAt?: string | null;
 }

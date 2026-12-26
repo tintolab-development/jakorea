@@ -12,8 +12,8 @@ export interface TermsAgreement {
   required?: boolean;
   agreed?: boolean;
   agreedAt?: string;
-  /** Document bound to this application; null for legacy requests */
+  /** 이 신청에 연결된 회원 전자서명 문서 ID. 관리자가 등록한 동의서로 신청했거나 연결 이전의 과거 신청이면 null입니다. */
   portalConsentDocumentId?: number | null;
-  /** Consent record ID for the application document; null for legacy requests */
+  /** 이 신청에 연결된 동의 기록 ID. portalConsentDocumentId가 null이고 이 값이 있으면 관리자가 등록한 동의서입니다. 연결 이전의 과거 신청이면 null입니다. */
   consentRecordId?: number | null;
 }

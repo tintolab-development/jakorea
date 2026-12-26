@@ -13915,7 +13915,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ApplicationDecisionCancelRequest"
+                "$ref": "#/components/schemas/VolunteerCancelRejectionRequest"
               }
             }
           },
@@ -52091,6 +52091,51 @@
         }
       }
     },
+    "/api/portal/me/consents/{consentType}/admin-registered-document": {
+      "get": {
+        "tags": [
+          "기타 API"
+        ],
+        "summary": "관리자가 등록한 내 동의서 조회",
+        "description": "### 이 API가 하는 일\n- 관리자가 등록한 내 동의서 조회\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: 회원포탈 약관·동의 (`null`)\n- 프론트 담당 영역: member-portal-consent (`member-portal-consent`)\n- 호출 방식: `GET /api/portal/me/consents/{consentType}/admin-registered-document`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: authenticated member portal action\n- 응답 사용 위치: 관리자가 등록한 내 동의서 조회\n- 프론트 조회 키: `get_api_portal_me_consents_by_consenttype_admin_registered_document`\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: 라우트 준비 완료\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: MEMBER_PORTAL_CONSENT_SMOKE\n- 목데이터 대체: server state via authenticated API; no legal evidence in localStorage\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 일반/교사/강사 회원 계정\n- 필요 권한: 별도 세부 권한 없음\n- 접근 범위: SELF_OWNED 범위 정책\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: MEMBER_CONSENT 개인정보 정책\n- 감사로그 저장: 필수 아님\n\n### 상태값/화면 배지 기준\n- 조회 API는 응답 원본 status/code 값을 화면 배지 라벨과 분리해서 보관합니다. 라벨은 프론트 표시용, 원본 값은 후속 API 호출 조건으로 사용합니다.\n### Swagger에서 확인할 때\n- 목록 조회는 page/size/status/date/search 필터를 바꿔가며 응답이 화면 필터와 일치하는지 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: 현재 유효한 관리자 등록 동의서만 본인에게 반환",
+        "operationId": "adminRegisteredDocument",
+        "parameters": [
+          {
+            "name": "consentType",
+            "in": "path",
+            "description": "경로 파라미터입니다. 요청값 출처: authenticated member portal action",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberPortalAdminRegisteredConsentDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "요청 값이 유효하지 않습니다. error.code와 검증 상세 내용을 사용자 메시지로 변환합니다."
+          },
+          "401": {
+            "description": "인증이 필요하거나 토큰이 만료되었습니다. 로그인 또는 토큰 갱신 흐름으로 이동합니다."
+          },
+          "403": {
+            "description": "현재 계정에 필요한 권한 또는 접근 범위가 없습니다. 버튼 노출 조건도 함께 점검합니다."
+          },
+          "500": {
+            "description": "서버 내부 오류입니다. requestId와 서버 로그를 확인합니다."
+          }
+        }
+      }
+    },
     "/api/portal/me/consents/programs/{programId}/portrait-rights": {
       "get": {
         "tags": [
@@ -52310,6 +52355,33 @@
           },
           "500": {
             "description": "서버 내부 오류입니다. requestId와 서버 로그를 확인합니다."
+          }
+        }
+      }
+    },
+    "/api/portal/me/consents/CRIMINAL_HISTORY_CHECK_CONSENT/admin-registered-document/original": {
+      "get": {
+        "tags": [
+          "기타 API"
+        ],
+        "summary": "관리자가 등록한 내 성범죄 경력조회 동의서 원본 스트리밍",
+        "description": "### 이 API가 하는 일\n- 관리자가 등록한 내 성범죄 경력조회 동의서 원본 스트리밍\n- API 분류: 내부 처리 또는 보조 API\n- 사용하는 화면: 회원포탈 약관·동의 (`null`)\n- 프론트 담당 영역: member-portal-consent (`member-portal-consent`)\n- 호출 방식: `GET /api/portal/me/consents/CRIMINAL_HISTORY_CHECK_CONSENT/admin-registered-document/original`\n\n### 화면/프론트 사용 기준\n- 요청값 출처: authenticated member portal action\n- 응답 사용 위치: 관리자가 등록한 내 성범죄 경력조회 동의서 원본 스트리밍\n- 프론트 조회 키: `get_api_portal_me_consents_criminal_history_check_consent_admin_registered_document_original`\n- 구현 상태: 구현 완료\n- 로컬/스테이징 준비도: 라우트 준비 완료\n- 외부 연동 확인: 외부 연동 대기 없음\n- 스테이징 점검 기준: MEMBER_PORTAL_CONSENT_SMOKE\n- 목데이터 대체: server state via authenticated API; no legal evidence in localStorage\n- 화면에서는 이 API 응답을 기준으로 목록, 상세, 상태 배지, 버튼 노출 여부를 갱신합니다.\n\n### 권한/보안\n- 호출 가능 계정: 일반/교사/강사 회원 계정\n- 필요 권한: 별도 세부 권한 없음\n- 접근 범위: SELF_OWNED 범위 정책\n- 인증 API가 아니라면 Swagger 우측 상단 Authorize에 관리자 또는 회원 Bearer 토큰을 입력한 뒤 호출합니다.\n\n### 개인정보/감사 정책\n- 개인정보 노출 기준: MEMBER_CONSENT 개인정보 정책\n- 감사로그 저장: 필수\n- 개인정보 원문 조회, 민감파일 다운로드, export 계열 요청은 감사로그 저장에 실패하면 요청도 차단됩니다.\n\n### 상태값/화면 배지 기준\n- 조회 API는 응답 원본 status/code 값을 화면 배지 라벨과 분리해서 보관합니다. 라벨은 프론트 표시용, 원본 값은 후속 API 호출 조건으로 사용합니다.\n### Swagger에서 확인할 때\n- 목록 조회는 page/size/status/date/search 필터를 바꿔가며 응답이 화면 필터와 일치하는지 확인합니다.\n- 로컬 더미 데이터는 `local` profile에서만 사용합니다. 운영/스테이징 데이터와 혼동하지 않습니다.\n- 인증이 필요한 API는 먼저 로그인/MFA API로 토큰을 받은 뒤 Authorize에 입력합니다.\n\n### 프론트 구현 참고\n- 성공 응답은 화면 상태 또는 조회 캐시에 반영하고, 실패 응답은 error.code 기준으로 알림/팝업을 분기합니다.\n- 목록 API는 페이지/필터/검색어/정렬 조건을 조회 키에 포함해 캐시 충돌을 피합니다.\n- 생성/수정/삭제 API 성공 후에는 관련 목록과 상세 조회를 다시 불러옵니다.\n- 날짜, 금액, 상태 배지는 백엔드 원본 값과 화면 정의서의 라벨 매핑을 기준으로 표시합니다.\n- 검토 메모: 관리자가 올린 원본을 해시 검증 후 중계하고 파일 접근 이력 기록",
+        "operationId": "streamAdminRegisteredOriginal",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "요청 값이 유효하지 않습니다. error.code와 검증 상세 내용을 사용자 메시지로 변환합니다."
+          },
+          "401": {
+            "description": "인증이 필요하거나 토큰이 만료되었습니다. 로그인 또는 토큰 갱신 흐름으로 이동합니다."
+          },
+          "403": {
+            "description": "현재 계정에 필요한 권한 또는 접근 범위가 없습니다. 버튼 노출 조건도 함께 점검합니다."
+          },
+          "500": {
+            "description": "감사로그 저장 또는 서버 처리 실패입니다. 개인정보/민감파일 요청은 감사 실패 시 차단 정책(fail-closed 정책)으로 성공 처리하지 않습니다."
           }
         }
       }
@@ -80561,7 +80633,7 @@
               "null"
             ],
             "format": "int64",
-            "description": "전자서명 문서 철회 시 문서 ID. documentId 없는 legacy ledger 철회에서는 null."
+            "description": "전자서명 문서 철회 시 문서 ID. documentId 없는 legacy ledger와 관리자 등록 동의 철회에서는 null."
           },
           "consentType": {
             "type": "string"
@@ -83511,26 +83583,6 @@
           "result"
         ]
       },
-      "ApplicationDecisionCancelRequest": {
-        "type": "object",
-        "description": "신청 결정 취소 요청. notification을 생략하면 즉시 발송합니다.",
-        "properties": {
-          "reason": {
-            "type": "string",
-            "description": "승인/반려 취소 사유. 상태 이력과 알림에 사용됩니다.",
-            "example": "신청 정보 재검토 필요",
-            "maxLength": 500,
-            "minLength": 2
-          },
-          "notification": {
-            "$ref": "#/components/schemas/Notification",
-            "description": "취소 결과 알림 시점. 강사 Cancellation.notification과 같은 필드. 생략하면 즉시 발송"
-          }
-        },
-        "required": [
-          "reason"
-        ]
-      },
       "Notification": {
         "type": "object",
         "description": "IMMEDIATE | SCHEDULED | ON_ANNOUNCEMENT. 기관 승인 body의 평탄 timing과 섞지 않습니다.",
@@ -83551,6 +83603,46 @@
             "description": "timing=SCHEDULED일 때 필수. 현재 시각 이후 ISO-8601"
           }
         }
+      },
+      "VolunteerCancelRejectionRequest": {
+        "type": "object",
+        "description": "봉사자 반려 취소 요청. UJAT 최종 면접 불합격 취소에서만 reason을 생략할 수 있습니다.",
+        "properties": {
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "반려 취소 사유. 관리자 상태 이력에 남습니다. UJAT(DGBONG 포함) 최종 면접 불합격 취소는 생략할 수 있고, 그 외(일반 프로그램, 서류 반려, 면접 없는 반려)는 필수입니다.",
+            "example": "신청 정보 재검토 필요",
+            "maxLength": 500,
+            "minLength": 2
+          },
+          "notification": {
+            "$ref": "#/components/schemas/Notification",
+            "description": "취소 결과 알림 시점. 생략하면 즉시 발송"
+          }
+        }
+      },
+      "ApplicationDecisionCancelRequest": {
+        "type": "object",
+        "description": "신청 결정 취소 요청. notification을 생략하면 즉시 발송합니다.",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "승인/반려 취소 사유. 상태 이력과 알림에 사용됩니다.",
+            "example": "신청 정보 재검토 필요",
+            "maxLength": 500,
+            "minLength": 2
+          },
+          "notification": {
+            "$ref": "#/components/schemas/Notification",
+            "description": "취소 결과 알림 시점. 강사 Cancellation.notification과 같은 필드. 생략하면 즉시 발송"
+          }
+        },
+        "required": [
+          "reason"
+        ]
       },
       "IndividualApprovalWithScopeRequest": {
         "type": "object",
@@ -95755,7 +95847,7 @@
               "null"
             ],
             "format": "int64",
-            "description": "Document bound to this application; null for legacy requests"
+            "description": "이 신청에 연결된 회원 전자서명 문서 ID. 관리자가 등록한 동의서로 신청했거나 연결 이전의 과거 신청이면 null입니다."
           },
           "consentRecordId": {
             "type": [
@@ -95763,7 +95855,7 @@
               "null"
             ],
             "format": "int64",
-            "description": "Consent record ID for the application document; null for legacy requests"
+            "description": "이 신청에 연결된 동의 기록 ID. portalConsentDocumentId가 null이고 이 값이 있으면 관리자가 등록한 동의서입니다. 연결 이전의 과거 신청이면 null입니다."
           }
         }
       },
@@ -101823,7 +101915,7 @@
       },
       "InstructorPortalProfileResponse": {
         "type": "object",
-        "description": "강사 회원의 포탈 회원정보 설정 응답. 강사비/JA 등급은 조회 전용입니다.",
+        "description": "강사 회원의 포탈 회원정보 설정 응답. 강사비/JA 등급은 조회 전용입니다. 교사 겸 강사의 profile.affiliation.employmentStatus는 teacherEmploymentStatus와 같은 현재 재직 상태입니다.",
         "properties": {
           "profile": {
             "$ref": "#/components/schemas/InstructorCmsProfile"
@@ -102402,6 +102494,10 @@
           "employmentStatus": {
             "type": "string"
           },
+          "currentAffiliation": {
+            "type": "boolean",
+            "description": "이 학교가 교사의 현재 소속이면 true. false는 다른 학교로 옮긴 전근 이력이며 재직 상태를 변경할 수 없습니다."
+          },
           "joinedAt": {
             "type": "string",
             "format": "date-time"
@@ -102668,6 +102764,11 @@
             ],
             "format": "int64",
             "description": "승인 또는 반려된 관리자 계정 PK. PENDING_VERIFICATION이면 null. 회원 PK(memberId)가 아니다. 재발송 POST /api/admin/admin-approval-requests/{adminAccountId}/resend-notification"
+          },
+          "organizationId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "교사(교사 겸 강사 포함)의 현재 소속 학교 organization PK. 회원 수정(PATCH) 응답에서 반환하며, 교사가 아니거나 소속 학교가 없으면 필드를 생략합니다."
           }
         }
       },
@@ -113811,7 +113912,7 @@
               "boolean",
               "null"
             ],
-            "description": "PORTRAIT_RIGHTS 전용. 1·2·3번 항목(본인 촬영·위임 촬영·활용) 모두 동의하면 true, 하나라도 미동의하거나 DISAGREED/철회이면 false. 비초상권 유형, 또는 원본 작성 문서가 없어 판정할 수 없는 과거 기록은 null. 제출 시점 스냅샷이며 프로그램 참여 게이트는 programEligible만 사용합니다."
+            "description": "PORTRAIT_RIGHTS·PAYMENT_STATEMENT_CONSENT·RECEIPT_PRE_CONSENT 전용. PORTRAIT_RIGHTS: 1·2·3번 항목(본인 촬영·위임 촬영·활용) 모두 동의하면 true, 하나라도 미동의하거나 DISAGREED/철회이면 false. PAYMENT_STATEMENT_CONSENT·RECEIPT_PRE_CONSENT: 개인정보 제3자 제공·이용 항목에 동의하면 true, 미동의(부분 동의)이면 false, 동의 기록이 없거나 미동의·철회 상태이면 null. 작성 문서나 해당 항목이 없어 판정할 수 없는 기록과 그 외 유형은 null. 제출 시점 스냅샷이며 프로그램 참여 게이트는 programEligible만 사용합니다."
           },
           "listed": {
             "type": [
@@ -113838,6 +113939,89 @@
               "null"
             ],
             "description": "회원 단위 초상권 가입 작성본 열람 가능 여부. PORTRAIT_RIGHTS에만 true/false를 반환하며 프로그램 단위 조회에는 false입니다. true는 현재 결정된 가입 작성본의 메타데이터가 유효함을 뜻하며 실제 조회에서 복호화·해시를 다시 검사합니다. 동의 효력·참여 자격·전자서명 PDF 존재와 별개입니다."
+          },
+          "adminRegisteredDocumentAvailable": {
+            "type": "boolean",
+            "description": "관리자가 등록한 동의서가 현재 유효한 동의이고 회원이 그 내용을 볼 수 있는지 여부. true면 GET /api/portal/me/consents/{consentType}/admin-registered-document로 조회합니다. 회원이 직접 전자서명한 동의가 현재 동의이거나 미동의·철회·만료·약관 변경 상태이면 false입니다."
+          },
+          "withdrawnAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "철회 일시. status=WITHDRAWN일 때만 값이 있고, 그 외 상태는 null입니다. 철회한 동의는 이후 약관 버전이 바뀌어도 WITHDRAWN과 이 값을 유지하며, 다시 동의하면 null입니다."
+          }
+        }
+      },
+      "MemberPortalAdminRegisteredConsentDocument": {
+        "type": "object",
+        "description": "관리자가 서면으로 받아 등록한 회원 본인의 현재 유효한 동의서. 회원 전자서명 문서가 아니므로 documentId와 서명 이미지가 없습니다.",
+        "properties": {
+          "consentType": {
+            "type": "string",
+            "example": "PAYMENT_STATEMENT_CONSENT"
+          },
+          "title": {
+            "type": "string"
+          },
+          "termsVersion": {
+            "type": "string"
+          },
+          "agreedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "동의 일시. 동의 현황의 agreedAt과 같습니다."
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "filledDocument": {
+            "description": "관리자가 작성한 내용. 문서 상세의 filledDocument와 같은 형식이며 주민등록번호는 가려집니다. CRIMINAL_HISTORY_CHECK_CONSENT는 null입니다.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FilledDocumentRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "originalFile": {
+            "description": "관리자가 올린 동의서 원본 파일. CRIMINAL_HISTORY_CHECK_CONSENT에만 있습니다.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MemberPortalAdminRegisteredConsentOriginalFile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "MemberPortalAdminRegisteredConsentOriginalFile": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string",
+            "description": "application/pdf, image/jpeg 또는 image/png"
+          },
+          "fileSize": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "contentEndpoint": {
+            "type": "string",
+            "description": "원본 바이트를 내려받는 GET 경로. 회원 인증이 필요합니다.",
+            "example": "/api/portal/me/consents/CRIMINAL_HISTORY_CHECK_CONSENT/admin-registered-document/original"
           }
         }
       },
@@ -114682,7 +114866,7 @@
       },
       "AdminMemberConsentSummary": {
         "type": "object",
-        "description": "관리자 회원 상세 현재 동의 상태. consentType~signupFilledDocumentAvailable은 포털 MemberPortalConsentSummary와 같은 값이다.\ncurrentConsentRecordId 이후 필드는 관리자 전용이며, 이 유형의 현재 상태를 결정한 기록 하나만 기준으로 한다(이전 기록의 작성본으로 대체하지 않는다).\n대표 기록 선택: 현재 상태가 전자서명 문서(documentId)로 정해졌으면 그 문서의 포털 전자서명 동의 기록(source_flow=PORTAL_E_SIGNATURE_{documentId})을,\n동의 기록으로 정해졌으면 그 기록을 쓴다. 동의 기록은 유형별 updated_at DESC, id DESC, 초상권은 포털 동의 요약과 같은 증빙 순서로 하나를 고른다.\n강사 역할 승인 등으로 같은 시각에 복사된 기록이 있어도 전자서명 문서가 현재 상태를 정했으면 그 문서의 기록이 선택된다.",
+        "description": "관리자 회원 상세 현재 동의 상태. consentType~adminRegisteredDocumentAvailable은 포털 MemberPortalConsentSummary와 같은 값이다.\ncurrentConsentRecordId 이후 필드는 관리자 전용이며, 이 유형의 현재 상태를 결정한 기록 하나만 기준으로 한다(이전 기록의 작성본으로 대체하지 않는다).\n대표 기록 선택: 현재 상태가 전자서명 문서(documentId)로 정해졌으면 그 문서의 포털 전자서명 동의 기록(source_flow=PORTAL_E_SIGNATURE_{documentId})을,\n동의 기록으로 정해졌으면 그 기록을 쓴다. 동의 기록은 유형별 updated_at DESC, id DESC, 초상권은 포털 동의 요약과 같은 증빙 순서로 하나를 고른다.\n강사 역할 승인 등으로 같은 시각에 복사된 기록이 있어도 전자서명 문서가 현재 상태를 정했으면 그 문서의 기록이 선택된다.",
         "properties": {
           "consentType": {
             "type": "string"
@@ -114704,7 +114888,7 @@
           },
           "status": {
             "type": "string",
-            "description": "현재 동의 상태. 화면 문구는 이 값으로 정한다.\n- NOT_APPLICABLE: 회원 유형상 해당 없음\n- NOT_AGREED: 동의한 적 없음(동의 기록 없음 포함)\n- AGREED: 동의(전자서명이 필요 없는 유형, 또는 CMS 회원 상세 수정에서 관리자가 작성·저장한 초상권·지급조서·교육진행자 서약서·행정정보 공동이용 동의서. 이 경우 signed=false)\n- SIGNED: 전자서명 동의\n- CONSENTED: 보호자 동의 완료(GUARDIAN_CONSENT 원천 값)\n- EXPIRED: 동의 유효기간 만료. 재동의 필요\n- WITHDRAWN: 철회. 재동의 필요\n- POLICY_UPDATED: 동의한 약관 버전이 현재 게시 버전과 다름. 재동의 필요\n- SIGNATURE_REQUIRED: 동의 기록은 있으나 필요한 서명/작성본 증빙이 없음. 재동의 필요\n- DRAFT: 전자서명 작성 중(서명 전)\n- VOID: 무효 처리된 전자서명 문서(초상권)\n만료되면 agreed는 항상 false다(agreed=true와 expired=true는 함께 오지 않는다). EXPIRED와 WITHDRAWN은 서로 다른 값이다.\n부분 동의 여부는 status가 아니라 consentStatus(PARTIAL/DISAGREED)와 allItemsAgreed로 표시한다.",
+            "description": "현재 동의 상태. 화면 문구는 이 값으로 정한다.\n- NOT_APPLICABLE: 회원 유형상 해당 없음\n- NOT_AGREED: 동의한 적 없음(동의 기록 없음 포함)\n- AGREED: 동의(전자서명이 필요 없는 유형, 또는 CMS 회원 신규 등록·회원 상세 수정에서 관리자가 작성·저장한 초상권·지급조서·교육진행자 서약서·행정정보 공동이용 동의서와 관리자가 원본을 연결한 성범죄경력 조회 동의서. 이 경우 signed=false)\n- SIGNED: 전자서명 동의\n- CONSENTED: 보호자 동의 완료(GUARDIAN_CONSENT 원천 값)\n- EXPIRED: 동의 유효기간 만료. 재동의 필요\n- WITHDRAWN: 철회. 재동의 필요. 이후 약관 버전이 바뀌어도 유지\n- POLICY_UPDATED: 동의한 약관 버전이 현재 게시 버전과 다름. 재동의 필요\n- SIGNATURE_REQUIRED: 동의 기록은 있으나 필요한 서명/작성본 증빙이 없음. 재동의 필요\n- DRAFT: 전자서명 작성 중(서명 전)\n- VOID: 무효 처리된 전자서명 문서(초상권)\n만료되면 agreed는 항상 false다(agreed=true와 expired=true는 함께 오지 않는다). EXPIRED와 WITHDRAWN은 서로 다른 값이다.\n부분 동의 여부는 status가 아니라 consentStatus(PARTIAL/DISAGREED, 초상권 전용)와 allItemsAgreed로 표시한다. 지급조서·영수증 사전 동의서는 allItemsAgreed=false가 부분 동의다.",
             "enum": [
               "NOT_APPLICABLE",
               "NOT_AGREED",
@@ -114774,7 +114958,7 @@
               "boolean",
               "null"
             ],
-            "description": "PORTRAIT_RIGHTS 전용. MemberPortalConsentSummary.allItemsAgreed와 같다."
+            "description": "MemberPortalConsentSummary.allItemsAgreed와 같다. PORTRAIT_RIGHTS·PAYMENT_STATEMENT_CONSENT·RECEIPT_PRE_CONSENT 전용이며 false이면 부분 동의."
           },
           "listed": {
             "type": [
@@ -114799,6 +114983,10 @@
               "null"
             ],
             "description": "MemberPortalConsentSummary.signupFilledDocumentAvailable과 동일합니다. true이고 filledDocumentAvailable=true이며 filledDocumentRevealEndpoint가 있을 때 회원가입 초상권 작성본을 기존 관리자 사유·권한 검사를 거쳐 조회할 수 있습니다."
+          },
+          "adminRegisteredDocumentAvailable": {
+            "type": "boolean",
+            "description": "MemberPortalConsentSummary.adminRegisteredDocumentAvailable과 같다. 관리자가 등록한 동의서가 현재 유효한 동의여서 회원이 홈페이지에서 그 내용을 볼 수 있으면 true."
           },
           "currentConsentRecordId": {
             "type": [

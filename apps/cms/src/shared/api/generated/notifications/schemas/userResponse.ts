@@ -100,4 +100,6 @@ export interface UserResponse {
   instructorRoleRequestId?: number | null;
   /** 승인 또는 반려된 관리자 계정 PK. PENDING_VERIFICATION이면 null. 회원 PK(memberId)가 아니다. 재발송 POST /api/admin/admin-approval-requests/{adminAccountId}/resend-notification */
   adminAccountId?: number | null;
+  /** 교사(교사 겸 강사 포함)의 현재 소속 학교 organization PK. 회원 수정(PATCH) 응답에서 반환하며, 교사가 아니거나 소속 학교가 없으면 필드를 생략합니다. */
+  organizationId?: number;
 }
