@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "http://192.168.2.93:8081",
+      "url": "http://jakorea-homepage.ngrok.app",
       "description": "Generated server url"
     }
   ],
