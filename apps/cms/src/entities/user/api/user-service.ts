@@ -1439,7 +1439,9 @@ export async function createUser(request: CreateUserRequest): Promise<Omit<User,
       ) {
         throw new IdentityAlreadyRegisteredError('pre-register')
       }
-      throw new Error(getMemberApiErrorMessage(error, '회원 사전 등록에 실패했습니다.'))
+      throw new Error(getMemberApiErrorMessage(error, '회원 사전 등록에 실패했습니다.'), {
+        cause: error,
+      })
     }
   }
 
@@ -1739,7 +1741,7 @@ export async function deleteUser(
       if (options?.role === 'SCHOOL' && isSchoolDeleteBlockedError(error)) {
         throw new SchoolDeleteBlockedError()
       }
-      throw new Error(getMemberApiErrorMessage(error, '회원 삭제에 실패했습니다.'))
+      throw new Error(getMemberApiErrorMessage(error, '회원 삭제에 실패했습니다.'), { cause: error })
     }
   }
 
@@ -1856,6 +1858,6 @@ export async function deleteUsersByListKind(
     }
   } catch (error) {
     if (isSchoolDeleteBlockedError(error)) throw new SchoolDeleteBlockedError()
-    throw new Error(getMemberApiErrorMessage(error, '회원 삭제에 실패했습니다.'))
+    throw new Error(getMemberApiErrorMessage(error, '회원 삭제에 실패했습니다.'), { cause: error })
   }
 }

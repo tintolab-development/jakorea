@@ -2,6 +2,7 @@
  * 권한 승인 — 강사·관리자 탭, 회원 권한 신청 목록
  */
 
+import { showNotificationResendRequestFailedAlert } from '@/shared/ui/show-notification-resend-request-failed-alert'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useNavigateToAncestor } from '@/shared/hooks/use-history-ancestor-navigation'
@@ -70,6 +71,7 @@ import {
 } from '@/features/user/api/member-remote-capabilities'
 import { useInstructorRoleRequestMutations } from '@/features/user/api/hooks/use-instructor-role-request-mutations'
 import { useAdminApprovalRequestMutations } from '@/features/user/api/hooks/use-admin-approval-request-mutations'
+import { showActionFailedAlertUnlessShown } from '@/shared/lib/show-action-failed-alert'
 import { handleError } from '@/shared/utils/error-handler'
 import { showNotificationResendRequestCompletedAlert, useCmsAlert } from '@/shared/ui'
 import { canAdminAction, guardAdminAction } from '@/shared/lib/admin-role-policy'
@@ -627,6 +629,7 @@ export function PermissionRequestListPage() {
           finishBulk(userIds, memberCount, source)
         } catch (error) {
           handleError(error, { defaultMessage: getApproveError(error) })
+          showActionFailedAlertUnlessShown(error, getApproveError(error))
         }
         return
       }
@@ -720,6 +723,7 @@ export function PermissionRequestListPage() {
           finishBulk(userIds, memberCount, source)
         } catch (error) {
           handleError(error, { defaultMessage: getAdminApproveError(error) })
+          showActionFailedAlertUnlessShown(error, getAdminApproveError(error))
         }
         return
       }
@@ -872,6 +876,7 @@ export function PermissionRequestListPage() {
           )
           if (memberId == null) {
             handleError(new Error('승인 취소할 회원 memberId를 찾지 못했습니다.'))
+            showActionFailedAlertUnlessShown(null)
             return
           }
           const requestId =
@@ -908,6 +913,7 @@ export function PermissionRequestListPage() {
               : null)
           if (!baseUser) {
             handleError(new Error('승인 취소할 회원 정보를 찾지 못했습니다.'))
+            showActionFailedAlertUnlessShown(null)
             return
           }
           const revoked = applyInstructorPermissionRevokedToUser(baseUser)
@@ -932,6 +938,7 @@ export function PermissionRequestListPage() {
           return
         }
         handleError(error, { defaultMessage: getRevokeError(error) })
+        showActionFailedAlertUnlessShown(error, getRevokeError(error))
       } finally {
         permissionReviewInFlightRef.current = false
       }
@@ -971,12 +978,14 @@ export function PermissionRequestListPage() {
           instructorListRef.current?.getRequestIdForUser(userId)
         if (requestId == null) {
           handleError(new Error('재검토할 권한 신청 ID를 찾지 못했습니다.'))
+          showActionFailedAlertUnlessShown(null)
           return
         }
         try {
           await resetPendingMutation.mutateAsync({ requestId, reason, scheduledAt })
         } catch (error) {
           handleError(error, { defaultMessage: getResetPendingError(error) })
+          showActionFailedAlertUnlessShown(error, getResetPendingError(error))
           return
         }
       } else if (permissionRole === 'admin' && adminRemote) {
@@ -990,6 +999,7 @@ export function PermissionRequestListPage() {
                 : '반려 취소할 관리자 신청 ID를 찾지 못했습니다.'
             )
           )
+          showActionFailedAlertUnlessShown(null)
           return
         }
         try {
@@ -999,12 +1009,12 @@ export function PermissionRequestListPage() {
             await adminResetPendingMutation.mutateAsync({ adminAccountId, reason, scheduledAt })
           }
         } catch (error) {
-          handleError(error, {
-            defaultMessage:
-              fromStatus === 'APPROVED'
-                ? getAdminCancelApprovalError(error)
-                : getAdminResetPendingError(error),
-          })
+          const message =
+            fromStatus === 'APPROVED'
+              ? getAdminCancelApprovalError(error)
+              : getAdminResetPendingError(error)
+          handleError(error, { defaultMessage: message })
+          showActionFailedAlertUnlessShown(error, message)
           return
         }
       } else if (permissionRole === 'instructor') {
@@ -1093,6 +1103,7 @@ export function PermissionRequestListPage() {
           finishBulk(userIds)
         } catch (error) {
           handleError(error, { defaultMessage: getRejectError(error) })
+          showActionFailedAlertUnlessShown(error, getRejectError(error))
         }
         return
       }
@@ -1173,6 +1184,7 @@ export function PermissionRequestListPage() {
           finishBulk(userIds)
         } catch (error) {
           handleError(error, { defaultMessage: getAdminRejectError(error) })
+          showActionFailedAlertUnlessShown(error, getAdminRejectError(error))
         }
         return
       }
@@ -1214,6 +1226,7 @@ export function PermissionRequestListPage() {
         handleError(new Error('승인·반려 상태에서만 알림을 재발송할 수 있습니다.'), {
           context: 'permissionRequestList.resendNotification.invalidStatus',
         })
+        showActionFailedAlertUnlessShown(null)
         return
       }
       const displayName =
@@ -1253,6 +1266,7 @@ export function PermissionRequestListPage() {
           handleError(new Error('알림 재발송할 권한 신청 ID를 찾지 못했습니다.'), {
             context: 'permissionRequestList.resendNotification.missingRequestId',
           })
+          showActionFailedAlertUnlessShown(null)
           return
         }
         try {
@@ -1260,7 +1274,7 @@ export function PermissionRequestListPage() {
           setPermissionNotificationResend(null)
           showNotificationResendRequestCompletedAlert()
         } catch (error) {
-          handleError(error, { defaultMessage: getResendNotificationError(error) })
+          showNotificationResendRequestFailedAlert(error, getResendNotificationError(error))
         }
         return
       }
@@ -1272,6 +1286,7 @@ export function PermissionRequestListPage() {
           handleError(new Error('알림 재발송할 관리자 신청 ID를 찾지 못했습니다.'), {
             context: 'permissionRequestList.resendNotification.missingAdminId',
           })
+          showActionFailedAlertUnlessShown(null)
           return
         }
         try {
@@ -1279,7 +1294,7 @@ export function PermissionRequestListPage() {
           setPermissionNotificationResend(null)
           showNotificationResendRequestCompletedAlert()
         } catch (error) {
-          handleError(error, { defaultMessage: getAdminResendNotificationError(error) })
+          showNotificationResendRequestFailedAlert(error, getAdminResendNotificationError(error))
         }
         return
       }

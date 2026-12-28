@@ -66,6 +66,12 @@ import {
 import { resolveAdminProvisionedTempPassword } from '@/features/user/lib/admin-provisioned-temp-password'
 import { guardAdminAction } from '@/shared/lib/admin-role-policy'
 import { useSessionAdminRoleCode } from '@/shared/lib/use-session-admin-role-code'
+import { getMemberApiErrorMessage } from '@/features/user/api/get-member-api-error'
+import { networkAwareAlertTitle } from '@/shared/lib/extract-api-error-message'
+import {
+  getApiErrorSource,
+  showActionFailedAlertUnlessShown,
+} from '@/shared/lib/show-action-failed-alert'
 import { handleError } from '@/shared/utils/error-handler'
 import { showIdentityAlreadyRegisteredAlertIfNeeded } from '@/features/user/shared/lib/identity-already-registered-alert'
 import {
@@ -950,8 +956,13 @@ export function UserListPage() {
       closeCreateModal()
       invalidateList()
     } catch (error) {
-      showIdentityAlreadyRegisteredAlertIfNeeded(error, showAlert)
       handleError(error, { defaultMessage: '회원 추가에 실패했습니다.' })
+      if (!showIdentityAlreadyRegisteredAlertIfNeeded(error, showAlert)) {
+        showActionFailedAlertUnlessShown(
+          error,
+          getMemberApiErrorMessage(error, '회원 추가에 실패했습니다.')
+        )
+      }
       throw error
     }
   }
@@ -977,6 +988,10 @@ export function UserListPage() {
       invalidateList()
     } catch (error) {
       handleError(error, { defaultMessage: '학교 등록에 실패했습니다.' })
+      showActionFailedAlertUnlessShown(
+        error,
+        getMemberApiErrorMessage(error, '학교 등록에 실패했습니다.')
+      )
       throw error
     }
   }
@@ -1009,8 +1024,13 @@ export function UserListPage() {
       closeAdminRegisterModal()
       showRegisterCompletedAlert()
     } catch (error) {
-      showIdentityAlreadyRegisteredAlertIfNeeded(error, showAlert)
       handleError(error, { defaultMessage: '관리자 등록에 실패했습니다.' })
+      if (!showIdentityAlreadyRegisteredAlertIfNeeded(error, showAlert)) {
+        showActionFailedAlertUnlessShown(
+          error,
+          getMemberApiErrorMessage(error, '관리자 등록에 실패했습니다.')
+        )
+      }
       throw error
     }
   }
@@ -1094,8 +1114,13 @@ export function UserListPage() {
       )
       closeInstructorRegisterModal()
     } catch (error) {
-      showIdentityAlreadyRegisteredAlertIfNeeded(error, showAlert)
       handleError(error, { defaultMessage: '강사 등록에 실패했습니다.' })
+      if (!showIdentityAlreadyRegisteredAlertIfNeeded(error, showAlert)) {
+        showActionFailedAlertUnlessShown(
+          error,
+          getMemberApiErrorMessage(error, '강사 등록에 실패했습니다.')
+        )
+      }
       throw error
     }
   }
@@ -1151,7 +1176,7 @@ export function UserListPage() {
       }
       handleError(error, { defaultMessage: '회원 삭제에 실패했습니다.' })
       showAlert({
-        title: '안내',
+        title: networkAwareAlertTitle(getApiErrorSource(error), '안내'),
         content: error instanceof Error && error.message ? error.message : '회원 삭제에 실패했습니다.',
         confirmLabel: '확인',
       })
@@ -1211,7 +1236,7 @@ export function UserListPage() {
         }
         handleError(error, { defaultMessage: '회원 삭제에 실패했습니다.' })
         showAlert({
-          title: '안내',
+          title: networkAwareAlertTitle(getApiErrorSource(error), '안내'),
           content: error instanceof Error && error.message ? error.message : '회원 탈퇴 처리에 실패했습니다.',
           confirmLabel: '확인',
         })
@@ -1285,6 +1310,10 @@ export function UserListPage() {
         setDetailBridgeUser(prev => (prev?.id === ctx.userId ? updated : prev))
       } catch (error) {
         handleError(error, { defaultMessage: '관리자 권한 유형 변경에 실패했습니다.' })
+        showActionFailedAlertUnlessShown(
+          error,
+          getMemberApiErrorMessage(error, '관리자 권한 유형 변경에 실패했습니다.')
+        )
       } finally {
         setAdminPermissionChangingUserId(null)
       }

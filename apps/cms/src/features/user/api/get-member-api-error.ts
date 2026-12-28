@@ -3,6 +3,8 @@ import {
   extractApiErrorCode,
   extractApiErrorField,
   extractApiErrorMessage,
+  isNoResponseApiError,
+  NETWORK_ERROR_ALERT_CONTENT,
   readApiErrorEnvelopeText,
 } from '@/shared/lib/extract-api-error-message'
 import { getNotificationTimingApiErrorMessage } from '@/shared/lib/notification-schedule'
@@ -150,6 +152,7 @@ export function getMemberApiErrorMessage(error: unknown, fallback: string): stri
     })
     if (extracted) return extracted
   }
+  if (isNoResponseApiError(error)) return NETWORK_ERROR_ALERT_CONTENT
   if (error instanceof Error && error.message.trim()) {
     return error.message
   }
