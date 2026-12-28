@@ -14,12 +14,6 @@
   overflow-x: hidden;
 }
 
-.auth-card.auth-card--find-email {
-  height: 426px;
-  min-height: 426px;
-  overflow: hidden;
-}
-
 .find-email-page-content {
   display: flex;
   flex-direction: column;

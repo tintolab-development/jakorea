@@ -1,10 +1,4 @@
 import { Alert } from 'antd'
-import type { ReactNode } from 'react'
-
-import {
-  IDENTITY_MODULE_IDLE_DESCRIPTION,
-  IDENTITY_MODULE_IDLE_TITLE,
-} from '@jakorea/domain/shared/identity-module-copy'
 
 import type { IdentityVerificationHookStatus } from '@/features/auth/identity-verification'
 
@@ -16,9 +10,6 @@ interface RegisterIdentityStatusPanelProps {
   verifiedName?: string
   verifiedPhone?: string
   className?: string
-  idleTitle?: string
-  /** `null`이면 본문(meta)을 숨깁니다. */
-  idleDescription?: ReactNode | null
 }
 
 function maskPhone(phone: string): string {
@@ -35,8 +26,6 @@ export function RegisterIdentityStatusPanel({
   verifiedName,
   verifiedPhone,
   className,
-  idleTitle = IDENTITY_MODULE_IDLE_TITLE,
-  idleDescription = IDENTITY_MODULE_IDLE_DESCRIPTION,
 }: RegisterIdentityStatusPanelProps) {
   const rootClass = className ? `register-identity-module ${className}` : 'register-identity-module'
 
@@ -70,13 +59,6 @@ export function RegisterIdentityStatusPanel({
     )
   }
 
-  // 인증 창이 열려 있거나(popup_open) 결과를 처리 중(completing)이어도 안내 문구는 idle과 동일하게 유지한다.
-  return (
-    <div className={rootClass} role="region" aria-label="통신사 본인인증 안내">
-      <p className="register-identity-module__title">{idleTitle}</p>
-      {idleDescription != null ? (
-        <p className="register-identity-module__meta">{idleDescription}</p>
-      ) : null}
-    </div>
-  )
+  // 인증 전·진행 중에는 보여 줄 결과가 없으므로 상자를 띄우지 않는다.
+  return null
 }

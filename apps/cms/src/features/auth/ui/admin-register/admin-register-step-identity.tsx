@@ -1,5 +1,4 @@
 import { useEffect } from 'react'
-import type { ReactNode } from 'react'
 import { CmsButton } from '@/shared/ui'
 
 import type { IdentityVerificationHookStatus } from '@/features/auth/identity-verification'
@@ -15,8 +14,6 @@ interface AdminRegisterStepIdentityProps {
   errorMessage?: string | null
   verifiedName?: string
   verifiedPhone?: string
-  idleTitle?: string
-  idleDescription?: ReactNode | null
 }
 
 export function AdminRegisterStepIdentity({
@@ -26,8 +23,6 @@ export function AdminRegisterStepIdentity({
   errorMessage,
   verifiedName,
   verifiedPhone,
-  idleTitle,
-  idleDescription,
 }: AdminRegisterStepIdentityProps) {
   useEffect(() => {
     if (status !== 'error' || !errorMessage) {
@@ -54,8 +49,6 @@ export function AdminRegisterStepIdentity({
           status={status}
           verifiedName={verifiedName}
           verifiedPhone={verifiedPhone}
-          idleTitle={idleTitle}
-          idleDescription={idleDescription}
         />
         <div className="auth-actions" style={{ marginTop: '40px' }}>
           <CmsButton
