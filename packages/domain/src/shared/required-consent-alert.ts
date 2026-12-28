@@ -55,6 +55,20 @@ export function isPortraitRightsConsentType(value: string | null | undefined): b
 }
 
 /**
+ * 「개인정보 제3자 제공·이용」만 동의하지 않을 수 있는 동의서 — 지급조서·영수증 사전 동의서.
+ * 서버 `allItemsAgreed === false`면 「부분 동의」. 판정할 수 없는 기록(null)은 「동의」로 둔다.
+ */
+const THIRD_PARTY_PARTIAL_CONSENT_TYPES = new Set([
+  'PAYMENT_STATEMENT_CONSENT',
+  'PAYMENT_STATEMENT_PRE_CONSENT',
+  'RECEIPT_PRE_CONSENT',
+])
+
+export function isThirdPartyPartialConsentType(value: string | null | undefined): boolean {
+  return THIRD_PARTY_PARTIAL_CONSENT_TYPES.has((value ?? '').trim().toUpperCase())
+}
+
+/**
  * 동의 상태 표시 라벨.
  *
  * `expired`이면 다른 상태와 관계없이 「동의 만료」를 쓴다. 기간제 여부는 호출부가 판단한다.
@@ -65,6 +79,8 @@ export function isPortraitRightsConsentType(value: string | null | undefined): b
  * - `allItemsAgreed === true` → 동의 라벨
  * - `false`/`null`/생략(일부 미동의·판정 불가 과거 기록) → 부분 동의. 「동의」로 올리지 않는다.
  * 참여 가능 여부는 `programEligible`만 쓴다. 이 함수는 라벨만 정한다.
+ *
+ * 지급조서·영수증 사전 동의서는 `allItemsAgreed === false`일 때만 「부분 동의」다.
  *
  * `consentType`이 없으면 기존대로 `PARTIAL`을 보고, 그때만 `allItemsAgreed === true`면 동의 라벨을 쓴다.
  */
@@ -77,7 +93,7 @@ export function resolveConsentStatusDisplayLabel(options: {
   disagreedLabel?: string
   /** 서버 `consentType` — 초상권 분기 판단 */
   consentType?: string | null
-  /** 초상권 전용 응답 필드. 비초상권·원본 없는 과거 기록은 null */
+  /** 초상권·지급조서·영수증 사전 동의서 응답 필드. 그 밖의 유형·원본 없는 과거 기록은 null */
   allItemsAgreed?: boolean | null
 }): string {
   if (options.expired === true) return EXPIRED_CONSENT_DISPLAY_LABEL
@@ -87,6 +103,10 @@ export function resolveConsentStatusDisplayLabel(options: {
     if (!options.agreed || disagreedStatus) return disagreedLabel
     if (options.allItemsAgreed === true) return options.agreedLabel
     return PARTIAL_CONSENT_DISPLAY_LABEL
+  }
+  if (isThirdPartyPartialConsentType(options.consentType)) {
+    if (!options.agreed) return disagreedLabel
+    return options.allItemsAgreed === false ? PARTIAL_CONSENT_DISPLAY_LABEL : options.agreedLabel
   }
   if (isPartialConsentStatus(options.consentStatus)) {
     if (options.agreed && options.allItemsAgreed === true) return options.agreedLabel

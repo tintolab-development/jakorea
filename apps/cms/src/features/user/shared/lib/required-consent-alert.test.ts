@@ -232,5 +232,16 @@ describe('required-consent-alert', () => {
         })
       ).toBe('미동의')
     })
+
+    it('지급조서·영수증 사전 동의서는 allItemsAgreed가 false일 때만 부분 동의', () => {
+      const label = (consentType: string, agreed: boolean, allItemsAgreed: boolean | null) =>
+        resolveConsentStatusDisplayLabel({ agreed, consentType, allItemsAgreed, agreedLabel: '동의' })
+      expect(label('PAYMENT_STATEMENT_CONSENT', true, false)).toBe('부분 동의')
+      expect(label('RECEIPT_PRE_CONSENT', true, false)).toBe('부분 동의')
+      expect(label('PAYMENT_STATEMENT_CONSENT', true, true)).toBe('동의')
+      expect(label('PAYMENT_STATEMENT_CONSENT', true, null)).toBe('동의')
+      expect(label('PAYMENT_STATEMENT_CONSENT', false, false)).toBe('미동의')
+      expect(label('FACILITATOR_PLEDGE', true, false)).toBe('동의')
+    })
   })
 })
