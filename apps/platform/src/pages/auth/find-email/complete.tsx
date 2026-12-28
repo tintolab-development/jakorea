@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { clearFoundEmail, peekFoundEmail } from '@/features/auth/find-email'
-import illustSearchUrl from '@/shared/assets/illustration/graphic-84-08.png'
+import illustCheckUrl from '@/shared/assets/illustration/graphic-check-84.png'
 import { PFButton, PFText } from '@/shared/ui'
 import styles from './complete.module.css'
 import { authPageCopyClass } from '@/widgets/layout/auth-page-shell'
@@ -25,9 +25,9 @@ export function FindEmailCompletePage() {
   return (
     <section>
       <div className={styles.intro}>
-        <img className={styles.illustration} src={illustSearchUrl} alt="" aria-hidden="true" />
+        <img className={styles.illustration} src={illustCheckUrl} alt="" aria-hidden="true" />
         <PFText as="h1" typo="hd-md" color="black" className={authPageCopyClass('title')}>
-          가입한 이메일을 찾았어요
+          가입한 이메일을 찾았어요.
         </PFText>
         <PFText as="p" typo="bd-lg-rg" color="primary-800" className={authPageCopyClass('description')}>
           아래 이메일로 로그인할 수 있어요.
