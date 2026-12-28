@@ -6,7 +6,7 @@ import { institutionHasRegisteredTeachers } from '@/features/user/shared/lib/ins
 export const ADMIN_REGISTERED_MEMBER_DETAIL_CAPTION = '관리자에 의해 등록된 회원입니다.'
 
 /** 학교(기관) 상세 기본 정보 `DetailInfoForm` description에 붙는 문구 */
-export const ADMIN_REGISTERED_SCHOOL_DETAIL_CAPTION = '관리자에 의해 등록된 학교입니다'
+export const ADMIN_REGISTERED_SCHOOL_DETAIL_CAPTION = '관리자에 의해 등록된 학교입니다.'
 
 type UserLike = Pick<
   User,
@@ -194,7 +194,7 @@ export function schoolHasAffiliatedTeacherLinkedAccount(user: SchoolUserLike): b
 }
 
 /**
- * 기본 정보 `DetailInfoForm` description「관리자에 의해 등록된 학교입니다」
+ * 기본 정보 `DetailInfoForm` description「관리자에 의해 등록된 학교입니다.」
  * — 관리자 등록 학교이면서 본인 가입 완료 전이고, 연동된 교사 회원이 없을 때만
  */
 export function shouldShowAdminRegisteredSchoolDetailCaption(user: SchoolUserLike): boolean {
