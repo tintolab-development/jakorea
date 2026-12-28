@@ -1,7 +1,9 @@
 import { AxiosError, type AxiosResponse } from 'axios'
 import { describe, expect, it } from 'vitest'
 import {
+  FEATURED_STORY_DELETE_BLOCKED_ALERT,
   isStoryDeleteBlocked,
+  isStoryDeleteBlockedError,
   STORY_DELETE_BLOCKED_ALERT,
   storyDeleteFailureAlert,
 } from './story-delete-blocked'
@@ -24,9 +26,14 @@ describe('게시글 삭제 불가 안내', () => {
     expect(storyDeleteFailureAlert(conflict('IMPACT_STORY_DELETE_BLOCKED'))).toBe(
       STORY_DELETE_BLOCKED_ALERT
     )
-    expect(storyDeleteFailureAlert(conflict('IMPACT_FEATURED_STORY_CONFLICT')).title).toBe(
-      '삭제 실패'
-    )
+    expect(storyDeleteFailureAlert(conflict('OPTIMISTIC_LOCK_CONFLICT')).title).toBe('삭제 실패')
     expect(storyDeleteFailureAlert(new Error('network')).title).toBe('삭제 실패')
+  })
+
+  it('메인 대표 게시글은 대표 게시글 변경을 안내하고, 확인창을 닫을 거절로 본다', () => {
+    const error = conflict('IMPACT_FEATURED_STORY_CONFLICT')
+    expect(storyDeleteFailureAlert(error)).toBe(FEATURED_STORY_DELETE_BLOCKED_ALERT)
+    expect(isStoryDeleteBlockedError(error)).toBe(true)
+    expect(isStoryDeleteBlockedError(conflict('OPTIMISTIC_LOCK_CONFLICT'))).toBe(false)
   })
 })
