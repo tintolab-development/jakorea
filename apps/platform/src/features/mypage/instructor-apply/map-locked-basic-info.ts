@@ -123,6 +123,12 @@ export function mapPortalProfileToLockedBasicInfo(
   const memberType = toInstructorFormMemberType(profile)
 
   if (memberType === 'school_teacher') {
+    /**
+     * 강사로 등록된 교사만 자택 주소가 있다. 최상위 `address`는 가입 때 주소가 섞일 수 있고
+     * `teacherOrganization`은 학교 주소라 대신 쓰지 않는다. 강사가 아니면 빈 값(강사 신청에서 직접 입력).
+     */
+    const registeredHome = profile?.instructorProfile?.profile?.homeAddress
+
     return {
       name: profile?.name?.trim() ?? '',
       gender: toInstructorFormGender(profile?.gender),
@@ -130,9 +136,8 @@ export function mapPortalProfileToLockedBasicInfo(
       birthDate: toInstructorFormBirthDate(profile?.birthDate),
       contact: profile?.phone?.trim() ?? '',
       email: profile?.email?.trim() ?? '',
-      /** 교사 회원정보에 자택 주소 없음 — 강사 신청에서 직접 입력 */
-      homeAddress: '',
-      homeAddressDetail: '',
+      homeAddress: registeredHome?.line?.trim() ?? '',
+      homeAddressDetail: registeredHome?.detail?.trim() ?? '',
       memberType,
       schoolName: profile?.schoolName?.trim() ?? '',
       employmentStatus: toInstructorFormEmploymentStatus(profile?.teacherEmploymentStatus),
@@ -186,14 +191,16 @@ export function getMockInstructorApplyLockedBasic(
     }
   }
   const teacher = isTeacherDevProfile(profile)
+  /** 강사가 아닌 교사만 등록된 자택 주소가 없다 */
+  const hasHomeAddress = profile !== 'school_teacher'
   return {
     name: MOCK_MYPAGE_USER_NAME || MOCK_VERIFIED_NAME,
     gender: 'male',
     birthDate: '1990.01.01',
     contact: MOCK_VERIFIED_PHONE,
     email: 'hong@example.com',
-    homeAddress: teacher ? '' : '서울특별시 중구 세종대로 110',
-    homeAddressDetail: teacher ? '' : 'JA Korea',
+    homeAddress: hasHomeAddress ? '서울특별시 중구 세종대로 110' : '',
+    homeAddressDetail: hasHomeAddress ? 'JA Korea' : '',
     memberType: teacher ? 'school_teacher' : 'general',
     schoolName: teacher ? '서울초등학교' : '',
     employmentStatus: teacher ? 'ACTIVE' : '',
