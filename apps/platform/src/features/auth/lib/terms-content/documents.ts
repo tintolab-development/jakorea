@@ -210,7 +210,7 @@ export const PRIVACY_POLICY_CONTENT: TermsDocumentContent = {
       ],
       table: {
         columns: [
-          { key: 'category', label: '구분', width: '36%' },
+          { key: 'category', label: '구분', width: '33.3%' },
           { key: 'items', label: '처리 항목' },
         ],
         rows: [
@@ -416,7 +416,7 @@ const GUARDIAN_LEGAL_CONTENT: TermsDocumentContent = {
       paragraphs: [],
       table: {
         columns: [
-          { key: 'category', label: '구분', width: '28%' },
+          { key: 'category', label: '구분', width: '33.3%' },
           { key: 'items', label: '처리 항목', align: 'left' },
         ],
         rows: [

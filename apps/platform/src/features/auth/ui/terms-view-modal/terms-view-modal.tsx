@@ -11,8 +11,9 @@ type TermsViewModalProps = {
   open: boolean
   type: TermsViewType
   onClose: () => void
-  /** 가입 화면에서만 전달. 없으면 본문 확인용으로 라디오를 숨긴다. */
+  /** 동의 여부. 둘 다 없으면(개인정보처리방침 등 동의 대상이 아닌 문서) 라디오를 숨긴다. */
   agreed?: boolean
+  /** 없으면 `agreed`를 현재 상태로 보여 주기만 한다(마이페이지 약관 보기). */
   onAgreedChange?: (agreed: boolean) => void
   /** 기본은 윤곽선 닫기 */
   actionLabel?: string
@@ -28,14 +29,15 @@ export function TermsViewModal({
   open,
   type,
   onClose,
-  agreed = false,
+  agreed,
   onAgreedChange,
   actionLabel = '닫기',
   actionVariant = 'outline',
 }: TermsViewModalProps) {
   const titleId = useId()
   const radioName = useId()
-  const showConsent = onAgreedChange != null
+  const readOnly = onAgreedChange == null
+  const showConsent = agreed != null || !readOnly
 
   return (
     <PFModal
@@ -43,7 +45,7 @@ export function TermsViewModal({
       open={open}
       onClose={onClose}
       ariaLabelledBy={titleId}
-      className={styles.modal}
+      className={showConsent ? `${styles.modal} ${styles.consentModal}` : styles.modal}
       mobilePlacement={'full'}
     >
       <header className={styles.header}>
@@ -67,16 +69,20 @@ export function TermsViewModal({
       {showConsent ? (
         <div className={styles.consent} role="radiogroup" aria-label="약관 동의">
           {CONSENT_OPTIONS.map(option => (
-            <label key={option.label} className={styles.consentOption}>
+            <label
+              key={option.label}
+              className={`${styles.consentOption}${readOnly ? ` ${styles.consentOptionReadOnly}` : ''}`}
+            >
               <input
                 className={styles.radioInput}
                 type="radio"
                 name={radioName}
-                checked={agreed === option.value}
-                onChange={() => onAgreedChange(option.value)}
+                checked={(agreed ?? false) === option.value}
+                disabled={readOnly}
+                onChange={() => onAgreedChange?.(option.value)}
               />
               <span className={styles.radioMark} aria-hidden="true" />
-              <PFText typo="bd-md-md" color="black">
+              <PFText typo="bd-md-sb" color="black">
                 {option.label}
               </PFText>
             </label>

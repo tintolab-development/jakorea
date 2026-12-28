@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { isAxiosError } from 'axios'
 import { resolveConsentStatusDisplayLabel } from '@jakorea/domain/shared/required-consent-alert'
 import { useQueryClient } from '@tanstack/react-query'
-import { TermsViewModal, useTermsViewModal } from '@/features/auth'
+import { TermsViewModal } from '@/features/auth'
 import { platformQueryKeys } from '@/shared/api/query-keys'
 import { PLATFORM_ALERT_COPY, type PlatformAlertCopy } from '@/shared/lib/platform-alert-copy'
 import {
@@ -510,7 +510,7 @@ export function SettingsConsentsView() {
   const [searchParams] = useSearchParams()
   /** 프로그램 신청 필수 동의 게이트에서 넘어온 빠진 동의서·서약서 — 작성 전이어도 카드 노출 */
   const applyGateRequiredRaw = searchParams.get(APPLY_GATE_REQUIRED_CONSENTS_PARAM)
-  const terms = useTermsViewModal()
+  const [viewedTermsItem, setViewedTermsItem] = useState<SettingsConsentItem | null>(null)
   const queryClient = useQueryClient()
   const consents = useSettingsConsents()
   const { guardian } = useSettingsView()
@@ -901,9 +901,7 @@ export function SettingsConsentsView() {
             item={item}
             marketingAgreed={marketingAgreed}
             onMarketingChange={handleMarketingChange}
-            onViewTerms={next => {
-              if (next.termsViewType) terms.open(next.termsViewType)
-            }}
+            onViewTerms={setViewedTermsItem}
             onViewDocument={item.kind === 'document' ? setDocumentPreviewItem : undefined}
             onWriteDocument={item.kind === 'document' ? handleWriteDocument : undefined}
             onWithdraw={BASIC_WITHDRAW_COPY[item.id] ? openWithdrawConfirm : undefined}
@@ -924,9 +922,7 @@ export function SettingsConsentsView() {
             marketingAgreed={marketingAgreed}
             showRequirementLabel={false}
             onMarketingChange={handleMarketingChange}
-            onViewTerms={next => {
-              if (next.termsViewType) terms.open(next.termsViewType)
-            }}
+            onViewTerms={setViewedTermsItem}
             onViewDocument={setDocumentPreviewItem}
             onWriteDocument={handleWriteDocument}
             onDownloadDocument={handleDownloadDocument}
@@ -944,8 +940,13 @@ export function SettingsConsentsView() {
         onClose={() => setDocumentPreviewItem(null)}
       />
 
-      {terms.openType ? (
-        <TermsViewModal open={terms.isOpen} type={terms.openType} onClose={terms.close} />
+      {viewedTermsItem?.termsViewType ? (
+        <TermsViewModal
+          open
+          type={viewedTermsItem.termsViewType}
+          agreed={viewedTermsItem.kind === 'toggle' ? marketingAgreed : viewedTermsItem.agreed}
+          onClose={() => setViewedTermsItem(null)}
+        />
       ) : null}
 
       <ConsentWithdrawConfirm

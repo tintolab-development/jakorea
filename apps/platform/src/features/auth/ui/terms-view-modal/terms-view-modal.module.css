@@ -141,21 +141,27 @@
   width: 100%;
 }
 
+/* 동의 라디오 — Figma 8614:99171 (20px · 라벨 간격 8 · 항목 좌 4/우 16 · 항목 간 8) */
 .consent {
   display: flex;
   width: 100%;
   flex-shrink: 0;
   align-items: center;
-  gap: 24px;
+  gap: var(--spacing-8);
 }
 
 .consentOption {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--spacing-8);
   min-height: 44px;
+  padding: 0 var(--spacing-16) 0 var(--spacing-4);
   cursor: pointer;
+}
+
+.consentOptionReadOnly {
+  cursor: default;
 }
 
 .radioInput {
@@ -168,17 +174,17 @@
 
 .radioMark {
   box-sizing: border-box;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   flex-shrink: 0;
-  border: 2px solid var(--color-neutral-cool-300, #c8cdd2);
+  border: 1px solid var(--color-border-default, #d9d9d9);
   border-radius: 50%;
   background: #fff;
 }
 
 .radioInput:checked + .radioMark {
   border-color: var(--color-primary-500, #01a1af);
-  background: radial-gradient(circle, var(--color-primary-500, #01a1af) 0 5px, #fff 6px);
+  background: radial-gradient(circle, var(--color-primary-500, #01a1af) 0 4.5px, #fff 5.5px);
 }
 
 .radioInput:focus-visible + .radioMark {
@@ -195,21 +201,22 @@
 .closeButton {
   display: flex;
   width: 100%;
-  height: 48px;
-  padding: 6px 16px;
+  min-height: 53px;
+  padding: 12px var(--spacing-28);
   flex-direction: column;
   justify-content: center;
   align-items: center;
   gap: 4px;
   border: 1px solid var(--color-border-default, #d9d9d9);
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-12, 12px);
   background: #fff;
   color: var(--color-neutral-black, #3d3d3d);
   font-family: Pretendard, var(--font-family-base, sans-serif);
-  font-size: 14px;
+  font-size: 18px;
   font-style: normal;
   font-weight: 600;
   line-height: 150%;
+  letter-spacing: -0.01em;
   cursor: pointer;
 }
 
@@ -226,6 +233,43 @@
 .closeButton:focus-visible {
   outline: 2px solid var(--color-border-focus, #01a1af);
   outline-offset: 2px;
+}
+
+/* 동의 약관 팝업 PC — Figma 12639:47935 */
+@media (min-width: 1080px) {
+  .consentModal.consentModal {
+    gap: var(--spacing-28);
+    box-shadow:
+      0 0 12px 3px rgb(14 42 53 / 8%),
+      0 14px 23px 0 rgb(14 42 53 / 10%);
+  }
+
+  .consentModal .content {
+    gap: var(--spacing-24);
+  }
+
+  .consentModal .consentOption {
+    min-height: 24px;
+  }
+
+  .consentModal .tableContainer :global(th),
+  .consentModal .tableContainer :global(td) {
+    height: 54px;
+    padding: var(--spacing-8) var(--spacing-20);
+  }
+
+  .consentModal .tableContainer :global(th),
+  .consentModal .tableContainer :global(th span) {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 150%;
+    letter-spacing: -0.01em;
+  }
+
+  .consentModal .tableContainer :global(td),
+  .consentModal .tableContainer :global(td span) {
+    font-weight: 500;
+  }
 }
 
 @media (max-width: 767px) {
