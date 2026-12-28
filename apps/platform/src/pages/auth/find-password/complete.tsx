@@ -16,21 +16,26 @@ export function FindPasswordCompletePage() {
 
   return (
     <section>
-        <div className={styles.intro}>
-          <img className={styles.illustration} src={illustCheckUrl} alt="" aria-hidden="true" />
-          <PFText as="h1" typo="hd-md" color="black" className={authPageCopyClass('title')}>
-            비밀번호가 변경되었어요.
-          </PFText>
-          <PFText as="p" typo="bd-lg-rg" color="primary-800" className={authPageCopyClass('description')}>
-            새 비밀번호로 로그인해 주세요.
-          </PFText>
-        </div>
+      <div className={styles.intro}>
+        <img className={styles.illustration} src={illustCheckUrl} alt="" aria-hidden="true" />
+        <PFText as="h1" typo="hd-md" color="black" className={authPageCopyClass('title')}>
+          비밀번호 변경이 완료되었어요.
+        </PFText>
+        <PFText
+          as="p"
+          typo="bd-lg-rg"
+          color="primary-800"
+          className={authPageCopyClass('description')}
+        >
+          변경된 비밀번호로 다시 로그인해 주세요.
+        </PFText>
+      </div>
 
-        <div className={styles.actions}>
-          <PFButton size="xlarge" width="100%" onClick={handleGoLogin}>
-            로그인하기
-          </PFButton>
-        </div>
+      <div className={styles.actions}>
+        <PFButton size="xlarge" width="100%" onClick={handleGoLogin}>
+          로그인하기
+        </PFButton>
+      </div>
     </section>
   )
 }
