@@ -434,7 +434,7 @@ describe('mapPatchUserBasicInfoToApiRequest', () => {
     expect(body.feeGrade).toBe('1')
   })
 
-  it('강사비 제한 수정도 profile.defaultFeeGrade와 feeGrade를 보내고 JA 등급은 제외한다', () => {
+  it('강사비 제한 수정은 등급만 보내고 프로필·JA 등급은 보내지 않는다', () => {
     const patch = draftToInstructorFeeAndJaGradePatch(
       instructorDraft({
         instructorFeeGrade: '3급 강사비',
@@ -442,7 +442,7 @@ describe('mapPatchUserBasicInfoToApiRequest', () => {
         instructorCmsProfile: {
           memberType: 'GENERAL',
           affiliation: { organizationNames: [] },
-          homeAddress: { line: '' },
+          homeAddress: { line: '서울특별시 **' },
           education: {},
           career: { level: 'experienced', rows: [] },
           jaKoreaActivities: [],
@@ -456,11 +456,11 @@ describe('mapPatchUserBasicInfoToApiRequest', () => {
     )
     const body = mapPatchUserBasicInfoToApiRequest(patch)
 
-    expect(body.listMetrics?.instructorFeeGradeLabel).toBe('3급 강사비')
-    expect(body.listMetrics?.jaEvaluationGrade).toBeUndefined()
-    expect(body.profile?.defaultFeeGrade).toBe('3')
-    expect(body.profile?.defaultJaGrade).toBeUndefined()
-    expect(body.feeGrade).toBe('3')
+    // 서버는 본인 소유 회원에게 등급 외 필드가 하나라도 실리면 409로 거절한다.
+    expect(body).toEqual({
+      listMetrics: { instructorFeeGradeLabel: '3급 강사비' },
+      feeGrade: '3',
+    })
   })
 })
 

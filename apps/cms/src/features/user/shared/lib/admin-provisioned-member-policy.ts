@@ -32,15 +32,14 @@ export function shouldShowCmsMemberInfoEditButton(user: UserLike): boolean {
 }
 
 /**
- * 어드민 등록 강사·교사겸강사(`instructor_only` / `instructor_dual`) —
- * [정보 수정]은 노출하되 **본인인증 완료 후**에는 강사비 등급·JA만 수정 가능한 대상인지.
- * (미본인인증은 `shouldShowCmsMemberInfoEditButton` + `profile` scope로 기본정보 전체.
- *  순수 교사 `school_teacher`는 대상 아님.)
+ * 강사·교사겸강사(`instructor_only` / `instructor_dual`) — 등록 유형과 무관하게 강사비 등급은 수정 가능한 대상인지.
+ * - 직접 가입 · 관리자 등록 후 본인인증 완료: 강사비 등급만 (`instructor_fee_ja` scope)
+ * - 관리자 등록 + 미본인인증: `shouldShowCmsMemberInfoEditButton`이 우선해 기본정보 전체 (`profile` scope)
+ * 순수 교사 `school_teacher`는 대상 아님.
  */
 export function isCmsInstructorFeeJaRestrictedEditTarget(
   user: InstructorRestrictedEditUserLike
 ): boolean {
-  if (!user.registeredByAdmin) return false
   if (user.role !== 'INSTRUCTOR') return false
   return resolveInstructorMemberProfile(user) !== 'school_teacher'
 }
@@ -62,7 +61,7 @@ export function shouldShowCmsMemberInfoEditButtonOrInstructorRestricted(
   if (user.role === 'SCHOOL') {
     return shouldShowCmsSchoolInfoEditButton(user)
   }
-  // 순수 교사: 수정 없음. 강사·겸직: 미본인인증=전체 / 본인인증 후=강사비·JA만.
+  // 순수 교사: 수정 없음. 강사·겸직: 관리자 등록·미본인인증=전체 / 직접 가입·본인인증 후=강사비 등급만.
   if (user.role === 'INSTRUCTOR') {
     if (resolveInstructorMemberProfile(user) === 'school_teacher') return false
     return shouldShowCmsMemberInfoEditButton(user) || isCmsInstructorFeeJaRestrictedEditTarget(user)
@@ -72,8 +71,8 @@ export function shouldShowCmsMemberInfoEditButtonOrInstructorRestricted(
 
 /**
  * 기본 정보 폼 — CMS 인라인 편집 가능 여부.
- * 강사·겸직은 미본인인증(admin-provisioned)일 때만 true. 본인인증 후·순수 교사는 false
- * (후자는 `instructor_fee_ja` scope로 강사비만).
+ * 강사·겸직은 미본인인증(admin-provisioned)일 때만 true. 직접 가입·본인인증 후·순수 교사는 false
+ * (직접 가입·본인인증 후 강사·겸직은 `instructor_fee_ja` scope로 강사비 등급만).
  */
 export function shouldShowCmsBasicProfileFieldsEdit(
   user: InstructorRestrictedEditUserLike & SchoolUserLike

@@ -74,6 +74,19 @@ describe('isCmsInstructorFeeJaRestrictedEditTarget', () => {
     ).toBe(true)
   })
 
+  it('직접 가입한 강사·교사 겸 강사도 강사비 등급 수정 대상이다', () => {
+    for (const instructorMemberProfile of ['instructor_only', 'instructor_dual'] as const) {
+      expect(
+        isCmsInstructorFeeJaRestrictedEditTarget({
+          role: 'INSTRUCTOR',
+          instructorMemberProfile,
+          registeredByAdmin: false,
+          identitySelfSignupCompletedAfterAdminRegistration: true,
+        })
+      ).toBe(true)
+    }
+  })
+
   it('is false for non-instructor roles', () => {
     expect(
       isCmsInstructorFeeJaRestrictedEditTarget({
@@ -115,6 +128,35 @@ describe('shouldShowCmsMemberInfoEditButtonOrInstructorRestricted', () => {
         identitySelfSignupCompletedAfterAdminRegistration: true,
       })
     ).toBe(true)
+  })
+
+  it('직접 가입 강사는 [정보 수정]을 노출하되 기본정보는 잠근다', () => {
+    const selfRegistered = {
+      role: 'INSTRUCTOR',
+      instructorMemberProfile: 'instructor_only',
+      registeredByAdmin: false,
+      identitySelfSignupCompletedAfterAdminRegistration: true,
+    } as const
+    expect(shouldShowCmsMemberInfoEditButtonOrInstructorRestricted(selfRegistered)).toBe(true)
+    expect(shouldShowCmsBasicProfileFieldsEdit(selfRegistered)).toBe(false)
+  })
+
+  it('직접 가입한 교사·개인 회원은 [정보 수정]을 노출하지 않는다', () => {
+    expect(
+      shouldShowCmsMemberInfoEditButtonOrInstructorRestricted({
+        role: 'INSTRUCTOR',
+        instructorMemberProfile: 'school_teacher',
+        registeredByAdmin: false,
+        identitySelfSignupCompletedAfterAdminRegistration: true,
+      })
+    ).toBe(false)
+    expect(
+      shouldShowCmsMemberInfoEditButtonOrInstructorRestricted({
+        role: 'INDIVIDUAL',
+        registeredByAdmin: false,
+        identitySelfSignupCompletedAfterAdminRegistration: true,
+      })
+    ).toBe(false)
   })
 
   it('hides edit for admin-provisioned school teacher (before or after identity)', () => {

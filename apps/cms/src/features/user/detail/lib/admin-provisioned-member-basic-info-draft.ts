@@ -671,7 +671,11 @@ function instructorCmsProfileWithoutJaGrade(
   return rest
 }
 
-/** 어드민 등록 강사·교사겸강사 — 제한 수정: 강사비 등급만 (JA는 평가 모달 경로) */
+/**
+ * 강사·교사겸강사 제한 수정(직접 가입·본인인증 완료) — 강사비 등급만 보낸다 (JA는 평가 모달 경로).
+ * 프로필을 함께 보내면 서버가 회원 소유 정보 수정으로 보고 저장 전체를 거절하고(409
+ * `CMS_MEMBER_PROFILE_NOT_EDITABLE_AFTER_MEMBER_VERIFICATION`), 마스킹된 주소가 원본을 덮을 수 있다.
+ */
 export function draftToInstructorFeeAndJaGradePatch(
   draft: AdminProvisionedMemberBasicInfoDraft
 ): PatchUserBasicInfoInput {
@@ -680,14 +684,6 @@ export function draftToInstructorFeeAndJaGradePatch(
     listMetrics: {
       ...(feeGrade ? { instructorFeeGradeLabel: feeGrade } : {}),
     },
-    ...(draft.instructorCmsProfile
-      ? {
-          instructorCmsProfile: {
-            ...instructorCmsProfileWithoutJaGrade(draft.instructorCmsProfile),
-            ...(feeGrade ? { defaultFeeGrade: feeGrade } : {}),
-          },
-        }
-      : {}),
   }
 }
 
