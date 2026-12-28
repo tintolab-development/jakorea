@@ -10,7 +10,7 @@ import {
 import { hasDuplicateCategoryName } from './notice-category-domain'
 
 describe('category-management-draft', () => {
-  it.each(['한글', 'Notice_01', '공지-01'])('allows %s', value => {
+  it.each(['한글', 'Notice_01', '공지-01', '카테고리 이름'])('allows %s', value => {
     expect(validateCategoryName(value)).toBe('valid')
   })
 
@@ -18,7 +18,7 @@ describe('category-management-draft', () => {
     expect(validateCategoryName(value)).toBe('empty')
   })
 
-  it.each(['공지사항!', '카테고리 이름', '공지/FAQ'])('rejects unsupported characters: %j', value => {
+  it.each(['공지사항!', '공지/FAQ'])('rejects unsupported characters: %j', value => {
     expect(validateCategoryName(value)).toBe('invalid_characters')
   })
 
@@ -83,5 +83,10 @@ describe('categoryNameFieldError (QA-0272)', () => {
   it('허용하지 않는 문자는 문자 안내, 유효하면 null', () => {
     expect(categoryNameFieldError('공지!')).toBe(CATEGORY_NAME_INVALID_CHARACTERS_MESSAGE)
     expect(categoryNameFieldError('일반_공지-1')).toBeNull()
+  })
+
+  it('띄어쓰기가 있는 이름을 허용한다', () => {
+    expect(categoryNameFieldError('최종 합격 발표')).toBeNull()
+    expect(categoryNameFieldError('서류 심사 결과')).toBeNull()
   })
 })

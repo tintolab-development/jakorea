@@ -1,7 +1,7 @@
 import type { PostsCategoryRow } from '@/features/posts/model/posts-category-row'
 
 export const CATEGORY_NAME_INVALID_CHARACTERS_MESSAGE =
-  '한글, 영문, 숫자, 밑줄(_), 하이픈(-)만 입력할 수 있습니다.'
+  '한글, 영문, 숫자, 띄어쓰기, 밑줄(_), 하이픈(-)만 입력할 수 있습니다.'
 export const CATEGORY_NAME_REQUIRED_MESSAGE = '카테고리명을 입력해주세요.'
 
 export type CategoryNameValidation = 'valid' | 'empty' | 'invalid_characters'
@@ -27,7 +27,7 @@ export type CategoryManagementDraftChanges = {
 export function validateCategoryName(value: string): CategoryNameValidation {
   const name = value.trim()
   if (!name) return 'empty'
-  return /^[가-힣A-Za-z0-9_-]+$/u.test(name) ? 'valid' : 'invalid_characters'
+  return /^[가-힣A-Za-z0-9_ -]+$/u.test(name) ? 'valid' : 'invalid_characters'
 }
 
 /** 입력칸 에러 문구 (QA-0272) — 유효하면 null */
