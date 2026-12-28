@@ -51,6 +51,17 @@ export function requestSchoolTeacherEmploymentDropdownOpen(
   applyOpen(open)
 }
 
+/** 서버 코드 — 목록은 `ON_LEAVE`·`TRANSFERRED`, 강사 프로필은 `LEAVE`·`TRANSFER`·`RESIGNED`로 내려준다 */
+const EMPLOYMENT_STATUS_BY_SERVER_CODE: Readonly<Record<string, SchoolTeacherEmploymentStatus>> = {
+  ACTIVE: 'ACTIVE',
+  ON_LEAVE: 'ON_LEAVE',
+  LEAVE: 'ON_LEAVE',
+  TRANSFERRED: 'TRANSFERRED',
+  TRANSFER: 'TRANSFERRED',
+  WITHDRAWN: 'WITHDRAWN',
+  RESIGNED: 'WITHDRAWN',
+}
+
 export function parseSchoolTeacherEmploymentStatus(
   label: string | undefined
 ): SchoolTeacherEmploymentStatus | null {
@@ -60,7 +71,7 @@ export function parseSchoolTeacherEmploymentStatus(
   if (/휴직/.test(t)) return 'ON_LEAVE'
   if (/전근/.test(t)) return 'TRANSFERRED'
   if (/재직/.test(t)) return 'ACTIVE'
-  return null
+  return EMPLOYMENT_STATUS_BY_SERVER_CODE[t.toUpperCase()] ?? null
 }
 
 export function SchoolTeacherEmploymentStatusBadge({

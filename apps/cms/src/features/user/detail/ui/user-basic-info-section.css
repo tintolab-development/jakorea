@@ -306,8 +306,19 @@
 }
 
 /* 시안 15520:103404: 학교 상세 수정 — 기관명(학교 검색) 입력 셀 padding 12 (공통 수정 셀 12/16 대비) */
-.user-basic-info-section .detail-info-form__field-content--edit:has(.school-search__trigger-wrap) {
+.user-basic-info-section:not(
+    .user-basic-info-section--instructor-profile-card,
+    .user-basic-info-section--school-teacher-profile-card
+  )
+  .detail-info-form__field-content--edit:has(.school-search__trigger-wrap) {
   padding: 12px;
+}
+
+/* 교사 겸 강사 수정 — 소속 학교 검색(100%)이 줄어들어 「│ 재직 현황 태그」까지 칸 안에 들어오게 한다 */
+.user-basic-info-section--instructor-profile-card
+  .detail-info-form-inputs-wrapper-no-gap
+  > .school-search__trigger-wrap {
+  flex-shrink: 1;
 }
 
 /* 강사·교사 겸 강사 정보 수정 — 섹션 제목 필수 표시 `*` */

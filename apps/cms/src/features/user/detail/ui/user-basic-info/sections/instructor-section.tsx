@@ -6,7 +6,10 @@
 import type { ReactNode } from 'react'
 import { ScheduleChangeHistoryBadge } from '@/shared/components/schedule-change-history-badge'
 import { isInstructorDualProfile } from '@/entities/user/lib/resolve-instructor-member-profile'
-import { SchoolTeacherEmploymentStatusDropdown } from '@/features/user/detail/lib/school-teacher-employment-status'
+import {
+  parseSchoolTeacherEmploymentStatus,
+  SchoolTeacherEmploymentStatusDropdown,
+} from '@/features/user/detail/lib/school-teacher-employment-status'
 import { EditableField } from '../fields/editable-field'
 import { EditableRow } from '../fields/editable-row'
 import {
@@ -221,6 +224,19 @@ export function InstructorSection(ctx: BasicInfoSectionContext) {
     </span>
   )
 
+  /** 소속 옆 「│ 재직 현황 태그」 — 값이 없으면 구분선까지 그리지 않는다 */
+  const employmentStatusTag =
+    parseSchoolTeacherEmploymentStatus(user.listMetrics?.employmentStatusLabel) != null ? (
+      <>
+        <DetailInfoForm.InputsSeparator />
+        <SchoolTeacherEmploymentStatusDropdown
+          userId={user.id}
+          employmentStatusLabel={user.listMetrics?.employmentStatusLabel}
+          onChange={ctx.onEmploymentStatusChange}
+        />
+      </>
+    ) : null
+
   const businessIncomeRadioValue =
     d?.instructorBusinessIncome === '해당'
       ? 'yes'
@@ -333,12 +349,7 @@ export function InstructorSection(ctx: BasicInfoSectionContext) {
             view={
               <span className="detail-info-form-inputs-wrapper-no-gap">
                 <InstructorAffiliationView user={user} />
-                <DetailInfoForm.InputsSeparator />
-                <SchoolTeacherEmploymentStatusDropdown
-                  userId={user.id}
-                  employmentStatusLabel={user.listMetrics?.employmentStatusLabel}
-                  onChange={ctx.onEmploymentStatusChange}
-                />
+                {employmentStatusTag}
               </span>
             }
             edit={
@@ -354,12 +365,7 @@ export function InstructorSection(ctx: BasicInfoSectionContext) {
                   inputSize="small"
                   width="100%"
                 />
-                <DetailInfoForm.InputsSeparator />
-                <SchoolTeacherEmploymentStatusDropdown
-                  userId={user.id}
-                  employmentStatusLabel={user.listMetrics?.employmentStatusLabel}
-                  onChange={ctx.onEmploymentStatusChange}
-                />
+                {employmentStatusTag}
               </span>
             }
           />

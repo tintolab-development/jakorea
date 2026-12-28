@@ -78,10 +78,18 @@ export function mapInstructorActivityTypesToLabels(
   return labels
 }
 
+/** 강사 프로필의 재직 상태 코드 — 교사 재직 상태 코드와 이름만 다르다 */
+const PROFILE_EMPLOYMENT_STATUS_ALIAS: Readonly<Record<string, SchoolTeacherEmploymentStatus>> = {
+  LEAVE: 'ON_LEAVE',
+  TRANSFER: 'TRANSFERRED',
+  RESIGNED: 'WITHDRAWN',
+}
+
 export function toEmploymentStatusDisplayLabel(raw: string | undefined | null): string | undefined {
   const trimmed = raw?.trim()
   if (!trimmed || isInstructorMaskedPlaceholder(trimmed)) return undefined
-  const upper = trimmed.toUpperCase()
+  const code = trimmed.toUpperCase()
+  const upper = PROFILE_EMPLOYMENT_STATUS_ALIAS[code] ?? code
   if (upper in SCHOOL_TEACHER_EMPLOYMENT_BADGE_LABEL) {
     return SCHOOL_TEACHER_EMPLOYMENT_BADGE_LABEL[upper as SchoolTeacherEmploymentStatus]
   }
