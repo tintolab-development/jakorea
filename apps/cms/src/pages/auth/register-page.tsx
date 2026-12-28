@@ -16,11 +16,23 @@ import {
   precheckAdminSignupIdentity,
   type AdminSignupIdentityPrecheckResult,
 } from '@/features/auth/api/admin-register-service'
+import { isAdminRegisterRemoteEnabled } from '@/features/auth/api/admin-register-remote-capabilities'
+import {
+  showIdentityReverifyRequiredAlert,
+  showSignupPendingAlert,
+} from '@/features/auth/lib/admin-signup-alerts'
+import { classifyAdminSignupError } from '@/features/auth/lib/admin-signup-error'
 import { useAdminRegisterWizard } from '@/features/auth/hooks/use-admin-register-wizard'
 import { FindEmailResultView } from '@/features/auth/ui/find-email/find-email-result-view'
 import { RegisteredByAdminNotice } from '@/features/auth/ui/admin-register/registered-by-admin-notice'
+import { showIdentityVerificationFailedAlert } from '@/features/auth/ui/admin-register/show-identity-failed-alert'
+import { showActionFailedAlertUnlessShown } from '@/shared/lib/show-action-failed-alert'
 import { showGlobalApiErrorAlert } from '@/shared/lib/show-global-api-error-alert'
-import { AdminRegisterStepEmail } from '@/features/auth/ui/admin-register/admin-register-step-email'
+import { showRateLimitedAlert } from '@/shared/ui/show-rate-limited-alert'
+import {
+  AdminRegisterStepEmail,
+  type EmailStepNextResult,
+} from '@/features/auth/ui/admin-register/admin-register-step-email'
 import { AdminRegisterStepIdentity } from '@/features/auth/ui/admin-register/admin-register-step-identity'
 import { AdminRegisterStepReview } from '@/features/auth/ui/admin-register/admin-register-step-review'
 import { AdminRegisterStepPassword } from '@/features/auth/ui/admin-register/admin-register-step-password'
@@ -43,18 +55,67 @@ type RegisteredAccountNotice = Extract<
   { kind: 'registered_by_admin' } | { kind: 'already_registered' }
 >
 
+const IDENTITY_STEP = 1
+const EMAIL_STEP = 3
+
+/** 사전 검사가 화면 이동 없이 실패했을 때 — 안내는 한 번만 띄운다 */
+function showPrecheckFailedAlert(error: unknown): void {
+  if (classifyAdminSignupError(error).kind === 'rate_limited') {
+    showRateLimitedAlert()
+    return
+  }
+  if (isAxiosError(error) && showGlobalApiErrorAlert(error)) return
+  showActionFailedAlertUnlessShown(error)
+}
+
 export function RegisterPage() {
   const navigate = useNavigate()
   const { params } = useQueryParams<{ redirect?: string }>()
-  const { currentStep, formData, updateStepData, goNext, goPrev, buildCompletePath, totalSteps } =
-    useAdminRegisterWizard({ redirectPath: params.redirect })
+  const {
+    currentStep,
+    formData,
+    updateStepData,
+    goNext,
+    goPrev,
+    goToStep,
+    buildCompletePath,
+    totalSteps,
+  } = useAdminRegisterWizard({ redirectPath: params.redirect })
   const [isPrechecking, setIsPrechecking] = useState(false)
   const [registeredNotice, setRegisteredNotice] = useState<RegisteredAccountNotice | null>(null)
+  /** 가입 제출이 409로 거절한 이메일 */
+  const [rejectedEmail, setRejectedEmail] = useState<string | null>(null)
+
+  /** 인증 결과를 모두 지우고 본인인증부터 다시 한다. 약관 동의와 이메일 입력값은 유지한다 */
+  const restartIdentity = useCallback(
+    (reason: 'expired' | 'mismatch') => {
+      updateStepData({
+        identityVerificationSessionId: undefined,
+        identityVerificationSessionUuid: undefined,
+        identityVerificationProfileToken: undefined,
+        identityVerificationStatus: undefined,
+        identityVerifiedAt: undefined,
+        verifiedName: undefined,
+        verifiedPhone: undefined,
+        verifiedBirthDate: undefined,
+        verifiedGender: undefined,
+      })
+      goToStep(IDENTITY_STEP)
+      if (reason === 'mismatch') showIdentityVerificationFailedAlert()
+      else showIdentityReverifyRequiredAlert()
+    },
+    [goToStep, updateStepData]
+  )
 
   /** 본인인증 직후 같은 본인정보 관리자 계정이 있는지 확인한다(BE R2). true면 다음 단계로 진행 */
   const precheckBeforeTerms = useCallback(
     async (result: IdentityChallengeCompleteResult): Promise<boolean> => {
-      if (!result.profileToken) return true
+      if (!result.profileToken) {
+        // 토큰이 없으면 가입을 제출할 수 없다. 목업 모드만 토큰 없이 진행한다
+        if (!isAdminRegisterRemoteEnabled()) return true
+        restartIdentity('mismatch')
+        return false
+      }
       setIsPrechecking(true)
       try {
         const precheck = await precheckAdminSignupIdentity({
@@ -63,18 +124,18 @@ export function RegisterPage() {
         })
         if (precheck.kind === 'continue') return true
         // 본인인증부터 다시 — 1단계에 머문다
-        if (precheck.kind === 'reverify') return false
-        setRegisteredNotice(precheck)
+        if (precheck.kind === 'reverify') restartIdentity('expired')
+        else if (precheck.kind === 'signup_pending') showSignupPendingAlert()
+        else if (precheck.kind !== 'email_taken') setRegisteredNotice(precheck)
         return false
       } catch (error) {
-        // 429 등 — 기존 공통 오류 처리
-        if (isAxiosError(error)) showGlobalApiErrorAlert(error)
+        showPrecheckFailedAlert(error)
         return false
       } finally {
         setIsPrechecking(false)
       }
     },
-    []
+    [restartIdentity]
   )
 
   const handleIdentitySuccess = useCallback(
@@ -96,6 +157,7 @@ export function RegisterPage() {
       updateStepData({
         identityVerificationSessionId: result.sessionId,
         identityVerificationSessionUuid: result.sessionUuid ?? String(result.sessionId),
+        identityVerificationProfileToken: result.profileToken,
         identityVerificationStatus: 'verified',
         identityVerifiedAt: result.verifiedAt,
         verifiedName: result.verifiedName,
@@ -117,9 +179,48 @@ export function RegisterPage() {
     goNext()
   }
 
-  const handleEmailNext = (values: AdminRegisterStep4Data) => {
+  /** `email/check`는 신청자를 모르므로, 이메일을 포함해 한 번 더 확인한 뒤 다음 단계로 간다 */
+  const handleEmailNext = async (values: AdminRegisterStep4Data): Promise<EmailStepNextResult> => {
+    if (isAdminRegisterRemoteEnabled()) {
+      const sessionId = formData.identityVerificationSessionId
+      const profileToken = formData.identityVerificationProfileToken
+      if (sessionId == null || !profileToken) {
+        restartIdentity('expired')
+        return
+      }
+      try {
+        const precheck = await precheckAdminSignupIdentity({
+          identityVerificationSessionId: sessionId,
+          profileToken,
+          email: values.email,
+        })
+        if (precheck.kind === 'email_taken') return 'email_taken'
+        if (precheck.kind === 'reverify') {
+          updateStepData(values)
+          restartIdentity('expired')
+          return
+        }
+        if (precheck.kind === 'signup_pending') {
+          showSignupPendingAlert()
+          return
+        }
+        if (precheck.kind !== 'continue') {
+          setRegisteredNotice(precheck)
+          return
+        }
+      } catch (error) {
+        showPrecheckFailedAlert(error)
+        return
+      }
+    }
+    setRejectedEmail(null)
     updateStepData(values)
     goNext()
+  }
+
+  const handleSubmitEmailTaken = () => {
+    setRejectedEmail(formData.email ?? null)
+    goToStep(EMAIL_STEP)
   }
 
   const handlePasswordNext = (values: AdminRegisterStep5Data) => {
@@ -167,6 +268,7 @@ export function RegisterPage() {
             emailLocalPart: formData.emailLocalPart,
             email: formData.email,
           }}
+          rejectedEmail={rejectedEmail}
           onNext={handleEmailNext}
           onBack={handleBack}
         />
@@ -189,6 +291,8 @@ export function RegisterPage() {
           formData={formData}
           onBack={handleBack}
           completePath={buildCompletePath()}
+          onReverify={restartIdentity}
+          onEmailTaken={handleSubmitEmailTaken}
         />
       )
     }

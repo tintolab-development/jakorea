@@ -1,6 +1,9 @@
 import { formatKoreanPhoneNumber } from '@jakorea/domain/shared/korean-phone'
 
-import type { AdminSelfSignupRequest } from '@/features/auth/model/admin-register-api.types'
+import {
+  AdminRegisterApiError,
+  type AdminSelfSignupRequest,
+} from '@/features/auth/model/admin-register-api.types'
 import type { AdminRegisterWizardData } from '@/types/admin-register'
 
 function resolveSignupName(formData: AdminRegisterWizardData): string {
@@ -20,7 +23,21 @@ function resolveIdentitySessionUuid(formData: AdminRegisterWizardData): string {
   if (formData.identityVerificationSessionId != null) {
     return String(formData.identityVerificationSessionId)
   }
-  throw new Error('본인인증 세션 정보가 없습니다.')
+  throw identityRequiredError()
+}
+
+/** 서버의 본인인증 필요 오류와 같은 코드로 던져 화면이 1단계(본인인증)로 보내게 한다 */
+function identityRequiredError(): AdminRegisterApiError {
+  return new AdminRegisterApiError(
+    'IDENTITY_VERIFICATION_REQUIRED',
+    '본인인증 정보가 없습니다. 본인인증을 다시 진행해 주세요.'
+  )
+}
+
+function resolveProfileToken(formData: AdminRegisterWizardData): string {
+  const profileToken = formData.identityVerificationProfileToken?.trim()
+  if (!profileToken) throw identityRequiredError()
+  return profileToken
 }
 
 export function buildAdminSelfSignupRequest(
@@ -50,9 +67,11 @@ export function buildAdminSelfSignupRequest(
       ? formatKoreanPhoneNumber(formData.verifiedPhone) || formData.verifiedPhone
       : undefined,
     identityVerificationSessionUuid: resolveIdentitySessionUuid(formData),
+    profileToken: resolveProfileToken(formData),
     termsVersion: resolvedTermsVersion,
     termsAgreed: formData.termsOfService,
     privacyAgreed: formData.privacyPolicy,
     mfaSetupAgreed: formData.mfaSetupAgreed,
+    marketingAgreed: formData.marketingConsent === true,
   }
 }

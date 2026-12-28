@@ -8,6 +8,8 @@ export type IdentityVerificationStatus = 'idle' | 'pending' | 'verified' | 'fail
 export interface AdminRegisterWizardData {
   identityVerificationSessionId?: number
   identityVerificationSessionUuid?: string
+  /** 세션 번호와 같은 인증 결과에서 받은 토큰. 화면 메모리에만 두고 URL·브라우저 저장소에 남기지 않는다 */
+  identityVerificationProfileToken?: string
   identityVerificationStatus?: IdentityVerificationStatus
   identityVerifiedAt?: string
   verifiedName?: string

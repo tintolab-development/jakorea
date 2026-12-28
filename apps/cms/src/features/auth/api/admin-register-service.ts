@@ -18,12 +18,14 @@ import {
 } from '@/features/auth/model/admin-register-api.types'
 import { checkEmailAvailability, register } from '@/entities/user/api/register-service'
 import type { AdminRegisterWizardData } from '@/types/admin-register'
-import { getApiErrorCode, getApiErrorHttpStatus } from '@/shared/lib/extract-api-error-message'
+import { classifyAdminSignupError } from '@/features/auth/lib/admin-signup-error'
 
 /** 생성 스키마에서 빠졌다. 가입 본인인증 직후 사전 검사 본문. */
 type AdminSignupIdentityPrecheckRequest = {
   identityVerificationSessionId: number
   profileToken: string
+  /** 이메일 단계에서만 보낸다. 다른 사람이 승인 대기 중인 이메일인지 서버가 함께 판정한다 */
+  email?: string
 }
 
 type AdminSignupIdentityPrecheckResponse = {
@@ -40,6 +42,13 @@ export interface AdminRegisterCompleteResult {
   signupSocialLinkToken?: string
   signupSocialLinkExpiresAt?: string
 }
+
+/** 공개 가입 API — 토큰이 필요 없고, 오류는 화면이 한 번만 안내한다 */
+const SIGNUP_REQUEST_OPTIONS = {
+  skipAuth: true,
+  skipRefresh: true,
+  skipGlobalErrorAlert: true,
+} as Parameters<typeof axiosClient.post>[2]
 
 function unwrapApiData<T>(payload: unknown): T {
   if (!payload || typeof payload !== 'object') {
@@ -64,7 +73,8 @@ async function completeAdminSignupRemote(
   try {
     const { data: payload } = await axiosClient.post<unknown>(
       adminAuthPaths.signupComplete(),
-      body
+      body,
+      SIGNUP_REQUEST_OPTIONS
     )
     const result = unwrapApiData<AdminSelfSignupResponse>(payload)
     persistSignupSocialLinkHandoff(
@@ -83,10 +93,12 @@ async function completeAdminSignupRemote(
     if (error instanceof AdminRegisterApiError) {
       throw error
     }
-    const axiosErr = error as { response?: { data?: unknown } }
-    if (axiosErr.response?.data) {
-      throw parseAdminRegisterApiError(axiosErr.response.data)
+    // 본문이 비었거나 형식이 다른 프록시 오류도 한국어 기본 문구로 바꾼다
+    const response = (error as { response?: { data?: unknown; status?: number } }).response
+    if (response) {
+      throw parseAdminRegisterApiError(response.data, response.status)
     }
+    // 응답 없는 네트워크 오류는 그대로 던져 화면이 「네트워크 오류 안내」를 띄운다
     throw error instanceof Error ? error : new AdminRegisterApiError('NETWORK', '회원가입 요청에 실패했습니다.')
   }
 }
@@ -146,7 +158,7 @@ export async function completeAdminSignup(
   return completeAdminSignupMock(formData)
 }
 
-/** 회원가입 본인인증 직후 사전 검사 결과 */
+/** 회원가입 사전 검사 결과 (본인인증 직후 · 이메일 단계) */
 export type AdminSignupIdentityPrecheckResult =
   | { kind: 'continue' }
   /** MASTER가 등록한 관리자 계정 — 「관리자 등록 회원 안내」 */
@@ -155,12 +167,15 @@ export type AdminSignupIdentityPrecheckResult =
   | { kind: 'already_registered'; maskedEmail: string | null }
   /** 400 IDENTITY_VERIFICATION_REQUIRED · 401 — 본인인증부터 다시 */
   | { kind: 'reverify' }
-
-const PRECHECK_REVERIFY_CODES = new Set(['IDENTITY_VERIFICATION_REQUIRED'])
+  /** 409 ADMIN_EMAIL_ALREADY_EXISTS — 이메일 단계에 머문다 */
+  | { kind: 'email_taken' }
+  /** 409 ADMIN_IDENTITY_ALREADY_REGISTERED — 다른 이메일로 이미 승인 대기 중 */
+  | { kind: 'signup_pending' }
 
 /**
  * `POST /api/admin/auth/signup/identity-precheck` (BE R2). 인증 계열이라 성공 응답은 최상위 JSON이다.
- * 본인인증부터 다시 할 오류 외에는 그대로 던진다(호출부에서 공통 오류 처리).
+ * 통과해도 최종 판정은 `signup/complete`가 다시 한다.
+ * 화면 이동이 필요한 오류 외에는 그대로 던진다(호출부에서 공통 오류 처리).
  */
 export async function precheckAdminSignupIdentity(
   body: AdminSignupIdentityPrecheckRequest
@@ -172,10 +187,7 @@ export async function precheckAdminSignupIdentity(
     const { data: payload } = await axiosClient.post<unknown>(
       adminAuthPaths.signupIdentityPrecheck(),
       body,
-      // 토큰 불필요 — 오류 안내는 호출부에서(본인인증 재시도 / 공통 오류 알럿)
-      { skipAuth: true, skipRefresh: true, skipGlobalErrorAlert: true } as Parameters<
-        typeof axiosClient.post
-      >[2]
+      SIGNUP_REQUEST_OPTIONS
     )
     const result = unwrapApiData<AdminSignupIdentityPrecheckResponse>(payload)
     if (result.alreadyRegistered !== true) return { kind: 'continue' }
@@ -184,10 +196,9 @@ export async function precheckAdminSignupIdentity(
       ? { kind: 'registered_by_admin', maskedEmail }
       : { kind: 'already_registered', maskedEmail }
   } catch (error) {
-    const code = getApiErrorCode(error)
-    if (getApiErrorHttpStatus(error) === 401 || (code && PRECHECK_REVERIFY_CODES.has(code))) {
-      return { kind: 'reverify' }
-    }
+    const { kind } = classifyAdminSignupError(error)
+    if (kind === 'reverify' || kind === 'email_taken') return { kind }
+    if (kind === 'identity_registered') return { kind: 'signup_pending' }
     throw error
   }
 }

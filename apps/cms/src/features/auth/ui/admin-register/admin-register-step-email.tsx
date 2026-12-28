@@ -4,18 +4,26 @@ import type { ReactNode } from 'react'
 import { CmsButton } from '@/shared/ui'
 
 import { checkAdminRegisterEmailAvailability } from '@/features/auth/api/admin-register-service'
+import { classifyAdminSignupError } from '@/features/auth/lib/admin-signup-error'
 import { SOCIAL_ACCOUNT_LINK_ENABLED } from '@/features/auth/lib/social-account-link-enabled'
 import {
   buildJakoreaEmail,
   isValidJakoreaEmailLocalPart,
   JAKOREA_EMAIL_DOMAIN,
 } from '@/features/auth/lib/jakorea-email'
+import { showRateLimitedAlert } from '@/shared/ui/show-rate-limited-alert'
 import type { AdminRegisterStep4Data, AdminRegisterWizardData } from '@/types/admin-register'
 
 import { RegisterJakoreaEmailField } from './register-jakorea-email-field'
 import { RegisterStepHeader } from './register-step-header'
 
 type EmailDuplicateStatus = 'idle' | 'checking' | 'available' | 'unavailable'
+
+const EMAIL_AVAILABLE_MESSAGE = '사용할 수 있는 이메일입니다.'
+const EMAIL_TAKEN_MESSAGE = '이미 가입된 이메일입니다.'
+
+/** `email_taken`이면 이 단계에 머물며 입력칸 아래에 안내한다 */
+export type EmailStepNextResult = 'email_taken' | void
 
 interface RegisterJakoreaEmailFormItemProps {
   value?: string
@@ -26,6 +34,7 @@ interface RegisterJakoreaEmailFormItemProps {
   required?: boolean
   message?: ReactNode
   checking?: boolean
+  disabled?: boolean
   hasError?: boolean
 }
 
@@ -38,6 +47,7 @@ function RegisterJakoreaEmailFormItem({
   required,
   message,
   checking,
+  disabled,
   hasError,
 }: RegisterJakoreaEmailFormItemProps) {
   return (
@@ -52,6 +62,7 @@ function RegisterJakoreaEmailFormItem({
       }}
       onCheckDuplicate={onCheckDuplicate}
       checking={checking}
+      disabled={disabled}
       hasError={hasError}
     />
   )
@@ -59,12 +70,15 @@ function RegisterJakoreaEmailFormItem({
 
 interface AdminRegisterStepEmailProps {
   initialValues?: Pick<AdminRegisterWizardData, 'emailLocalPart' | 'email'>
-  onNext: (values: AdminRegisterStep4Data) => void
+  /** 가입 제출이 거절한 이메일. 이 이메일로 돌아오면 「사용 가능」 대신 중복 안내를 보여 준다 */
+  rejectedEmail?: string | null
+  onNext: (values: AdminRegisterStep4Data) => Promise<EmailStepNextResult>
   onBack: () => void
 }
 
 export function AdminRegisterStepEmail({
   initialValues,
+  rejectedEmail,
   onNext,
   onBack,
 }: AdminRegisterStepEmailProps) {
@@ -72,17 +86,30 @@ export function AdminRegisterStepEmail({
   const [verifiedEmail, setVerifiedEmail] = useState('')
   const [duplicateStatus, setDuplicateStatus] = useState<EmailDuplicateStatus>('idle')
   const [duplicateMessage, setDuplicateMessage] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
     form.setFieldsValue({
       emailLocalPart: initialValues?.emailLocalPart ?? '',
     })
     if (initialValues?.email && initialValues.emailLocalPart) {
+      if (initialValues.email === rejectedEmail) {
+        setVerifiedEmail('')
+        setDuplicateStatus('unavailable')
+        setDuplicateMessage(EMAIL_TAKEN_MESSAGE)
+        return
+      }
       setVerifiedEmail(initialValues.email)
       setDuplicateStatus('available')
-      setDuplicateMessage('사용할 수 있는 이메일입니다.')
+      setDuplicateMessage(EMAIL_AVAILABLE_MESSAGE)
     }
-  }, [form, initialValues?.email, initialValues?.emailLocalPart])
+  }, [form, initialValues?.email, initialValues?.emailLocalPart, rejectedEmail])
+
+  const markEmailTaken = () => {
+    setDuplicateStatus('unavailable')
+    setDuplicateMessage(EMAIL_TAKEN_MESSAGE)
+    setVerifiedEmail('')
+  }
 
   const resetDuplicateCheck = () => {
     setDuplicateStatus('idle')
@@ -99,35 +126,49 @@ export function AdminRegisterStepEmail({
     setDuplicateStatus('checking')
     setDuplicateMessage(null)
 
+    // 확인하는 동안 입력값을 바꿨으면 이전 이메일의 결과를 쓰지 않는다
+    const isStale = () => (form.getFieldValue('emailLocalPart')?.trim() ?? '') !== localPart
+
     try {
       const email = buildJakoreaEmail(localPart)
       const isAvailable = await checkAdminRegisterEmailAvailability(email)
+      if (isStale()) return
 
       if (isAvailable) {
         setDuplicateStatus('available')
-        setDuplicateMessage('사용할 수 있는 이메일입니다.')
+        setDuplicateMessage(EMAIL_AVAILABLE_MESSAGE)
         setVerifiedEmail(email)
         return
       }
 
-      setDuplicateStatus('unavailable')
-      setDuplicateMessage('이미 가입된 이메일입니다.')
-      setVerifiedEmail('')
-    } catch {
+      markEmailTaken()
+    } catch (error) {
+      if (isStale()) return
       setDuplicateStatus('idle')
+      if (classifyAdminSignupError(error).kind === 'rate_limited') {
+        setVerifiedEmail('')
+        showRateLimitedAlert()
+        return
+      }
       setDuplicateMessage('중복 확인에 실패했습니다. 다시 시도해 주세요.')
       setVerifiedEmail('')
     }
   }
 
-  const handleFinish = (values: { emailLocalPart: string }) => {
-    if (duplicateStatus !== 'available' || !verifiedEmail) {
+  const handleFinish = async (values: { emailLocalPart: string }) => {
+    if (submitting || duplicateStatus !== 'available' || !verifiedEmail) {
       return
     }
-    onNext({
-      emailLocalPart: values.emailLocalPart.trim(),
-      email: verifiedEmail,
-    })
+    setSubmitting(true)
+    try {
+      const result = await onNext({
+        emailLocalPart: values.emailLocalPart.trim(),
+        email: verifiedEmail,
+      })
+      if (result === 'email_taken') markEmailTaken()
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const canProceed = duplicateStatus === 'available'
@@ -192,15 +233,22 @@ export function AdminRegisterStepEmail({
             onLocalPartChange={resetDuplicateCheck}
             onCheckDuplicate={handleDuplicateCheck}
             checking={duplicateStatus === 'checking'}
+            disabled={submitting}
             hasError={duplicateStatus === 'unavailable'}
           />
         </Form.Item>
 
         <div className="auth-actions" style={{ marginTop: '40px' }}>
-          <CmsButton variant="primary" size="h52" type="submit" disabled={!canProceed}>
+          <CmsButton
+            variant="primary"
+            size="h52"
+            type="submit"
+            loading={submitting}
+            disabled={!canProceed}
+          >
             다음
           </CmsButton>
-          <CmsButton variant="default" size="h52" onClick={onBack}>
+          <CmsButton variant="default" size="h52" disabled={submitting} onClick={onBack}>
             이전으로
           </CmsButton>
         </div>

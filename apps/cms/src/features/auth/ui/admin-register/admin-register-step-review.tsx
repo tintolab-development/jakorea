@@ -4,6 +4,15 @@ import { useNavigate } from 'react-router-dom'
 import { CmsButton } from '@/shared/ui'
 
 import { completeAdminSignup } from '@/features/auth/api/admin-register-service'
+import { showSignupIdentityRegisteredAlert } from '@/features/auth/lib/admin-signup-alerts'
+import { classifyAdminSignupError } from '@/features/auth/lib/admin-signup-error'
+import {
+  isNoResponseApiError,
+  NETWORK_ERROR_ALERT_CONTENT,
+  NETWORK_ERROR_ALERT_TITLE,
+} from '@/shared/lib/extract-api-error-message'
+import { cmsAlertModal } from '@/shared/ui/cms-alert-modal-api'
+import { showRateLimitedAlert } from '@/shared/ui/show-rate-limited-alert'
 import type { AdminRegisterWizardData } from '@/types/admin-register'
 
 import { RegisterReviewSummary } from './register-review-summary'
@@ -13,6 +22,10 @@ interface AdminRegisterStepReviewProps {
   formData: AdminRegisterWizardData
   onBack: () => void
   completePath: string
+  /** 본인인증 만료·사용됨·불일치 — 1단계로 되돌린다 */
+  onReverify: (reason: 'expired' | 'mismatch') => void
+  /** 이미 쓰는 이메일 — 이메일 단계로 되돌린다 */
+  onEmailTaken: () => void
 }
 
 function isIdentityVerified(formData: AdminRegisterWizardData): boolean {
@@ -27,10 +40,28 @@ export function AdminRegisterStepReview({
   formData,
   onBack,
   completePath,
+  onReverify,
+  onEmailTaken,
 }: AdminRegisterStepReviewProps) {
   const navigate = useNavigate()
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+
+  const handleSubmitError = (error: unknown) => {
+    const classified = classifyAdminSignupError(error)
+    if (classified.kind === 'reverify') return onReverify(classified.reason)
+    if (classified.kind === 'email_taken') return onEmailTaken()
+    if (classified.kind === 'identity_registered') return showSignupIdentityRegisteredAlert()
+    if (classified.kind === 'rate_limited') return showRateLimitedAlert()
+    if (isNoResponseApiError(error)) {
+      cmsAlertModal.show({
+        title: NETWORK_ERROR_ALERT_TITLE,
+        content: NETWORK_ERROR_ALERT_CONTENT,
+      })
+      return
+    }
+    setSubmitError(error instanceof Error ? error.message : '회원가입에 실패했습니다.')
+  }
 
   const handleComplete = async () => {
     if (
@@ -52,7 +83,7 @@ export function AdminRegisterStepReview({
       await completeAdminSignup(formData)
       navigate(completePath, { replace: true })
     } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : '회원가입에 실패했습니다.')
+      handleSubmitError(error)
     } finally {
       setSubmitting(false)
     }

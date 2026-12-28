@@ -41,15 +41,20 @@ export async function checkAdminAuthEmail(
   }
 
   try {
-    const { data: payload } = await axiosClient.post<unknown>(adminAuthPaths.emailCheck(), body)
+    const { data: payload } = await axiosClient.post<unknown>(
+      adminAuthPaths.emailCheck(),
+      body,
+      // 회원가입 중복확인은 입력칸 아래에 안내하므로 공통 알럿을 함께 띄우지 않는다
+      { skipGlobalErrorAlert: purpose === 'SIGNUP' } as Parameters<typeof axiosClient.post>[2]
+    )
     return unwrapEmailCheckResponse(payload)
   } catch (error) {
     if (error instanceof AdminRegisterApiError) {
       throw error
     }
-    const axiosErr = error as { response?: { data?: unknown } }
+    const axiosErr = error as { response?: { data?: unknown; status?: number } }
     if (axiosErr.response?.data) {
-      throw parseAdminRegisterApiError(axiosErr.response.data)
+      throw parseAdminRegisterApiError(axiosErr.response.data, axiosErr.response.status)
     }
     throw error instanceof Error
       ? new AdminRegisterApiError('NETWORK', error.message)

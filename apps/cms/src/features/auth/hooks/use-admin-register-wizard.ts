@@ -26,6 +26,10 @@ export function useAdminRegisterWizard(options: UseAdminRegisterWizardOptions = 
     setCurrentStep(prev => Math.max(prev - 1, 1))
   }, [])
 
+  const goToStep = useCallback((step: number) => {
+    setCurrentStep(Math.min(Math.max(step, 1), ADMIN_REGISTER_TOTAL_STEPS))
+  }, [])
+
   const buildLoginPath = useCallback(() => {
     if (!redirectPath) {
       return '/login'
@@ -46,6 +50,7 @@ export function useAdminRegisterWizard(options: UseAdminRegisterWizardOptions = 
     updateStepData,
     goNext,
     goPrev,
+    goToStep,
     buildLoginPath,
     buildCompletePath,
     totalSteps: ADMIN_REGISTER_TOTAL_STEPS,

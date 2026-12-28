@@ -59,6 +59,13 @@ describe('precheckAdminSignupIdentity — POST /api/admin/auth/signup/identity-p
     await expect(precheckAdminSignupIdentity(BODY)).resolves.toEqual({ kind: 'reverify' })
   })
 
+  it('409는 이메일 중복과 다른 이메일의 승인 대기 신청을 구분한다', async () => {
+    post.mockRejectedValueOnce(apiError(409, 'ADMIN_EMAIL_ALREADY_EXISTS'))
+    await expect(precheckAdminSignupIdentity(BODY)).resolves.toEqual({ kind: 'email_taken' })
+    post.mockRejectedValueOnce(apiError(409, 'ADMIN_IDENTITY_ALREADY_REGISTERED'))
+    await expect(precheckAdminSignupIdentity(BODY)).resolves.toEqual({ kind: 'signup_pending' })
+  })
+
   it('429 등 그 밖의 오류는 호출부 공통 오류 처리로 던진다', async () => {
     const error = apiError(429, 'RATE_LIMITED')
     post.mockRejectedValueOnce(error)
