@@ -67,6 +67,22 @@ describe('sanitize-e2e-error-log', () => {
     expect(items[0]?.requestBodyPreview).toBeUndefined()
   })
 
+  it('조회 주소와 화면 주소의 본인인증 토큰을 가린다', () => {
+    const scrubbed = scrubE2eErrorLogEntry({
+      id: '2',
+      occurredAt: '2026-12-29T00:00:00.000Z',
+      situation: '/register/identity/callback',
+      route: '/register/identity/callback?sessionId=1001&profileToken=live-token',
+      method: 'GET',
+      requestPath: '/api/auth/verification-sessions/identity/1001/profile?profileToken=live-token',
+      httpStatus: 401,
+      errorCode: 'UNAUTHORIZED',
+      message: 'expired',
+    })
+    expect(JSON.stringify(scrubbed)).not.toContain('live-token')
+    expect(scrubbed.route).toContain('sessionId=1001')
+  })
+
   it('일반 API 본문은 그대로 둔다', () => {
     const preview = previewForE2eErrorLog({
       requestPath: '/api/admin/programs/186359',

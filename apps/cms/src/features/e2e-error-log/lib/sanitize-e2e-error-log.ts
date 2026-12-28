@@ -8,7 +8,7 @@ import type { E2eErrorLogEntry } from '@/features/e2e-error-log/model/types'
 export const REDACTED = '[REDACTED]'
 
 const SENSITIVE_KEY_RE =
-  /^(refresh[_-]?token|access[_-]?token|id[_-]?token|id_token|token|password|passwd|pwd|new[_-]?password|old[_-]?password|current[_-]?password|confirm[_-]?password|otp|mfa(?:code|_code)?|totp|secret|client[_-]?secret|authorization|auth[_-]?code|refresh)$/i
+  /^(refresh[_-]?token|access[_-]?token|id[_-]?token|id_token|profile[_-]?token|token|password|passwd|pwd|new[_-]?password|old[_-]?password|current[_-]?password|confirm[_-]?password|otp|mfa(?:code|_code)?|totp|secret|client[_-]?secret|authorization|auth[_-]?code|refresh)$/i
 
 const AUTH_PATH_RE =
   /\/(auth|login|logout|refresh|token|password|passwd|mfa|otp|totp)(\/|$|\?)/i
@@ -61,6 +61,14 @@ function parseMaybeJson(raw: string): unknown {
   return raw
 }
 
+/** 주소 쿼리의 토큰 값을 가린다 — 본인인증 프로필 조회·콜백 주소에 `profileToken`이 실린다 */
+export function redactSensitiveQuery(url: string): string {
+  if (!url) return url
+  return url.replace(/([?&#])([^=&#?]+)=([^&#]*)/g, (match, separator: string, key: string) =>
+    isSensitiveKey(key) ? `${separator}${key}=${REDACTED}` : match
+  )
+}
+
 export function redactSensitivePreview(value: unknown): string | undefined {
   if (value == null) return undefined
   try {
@@ -86,20 +94,27 @@ export function previewForE2eErrorLog(args: {
   return redactSensitivePreview(args.body)
 }
 
-export function scrubE2eErrorLogEntry<T extends Pick<E2eErrorLogEntry, 'requestPath' | 'requestBodyPreview' | 'responseBodyPreview'>>(
+export function scrubE2eErrorLogEntry<T extends Pick<
+    E2eErrorLogEntry,
+    'route' | 'requestPath' | 'requestBodyPreview' | 'responseBodyPreview'
+  >>(
   entry: T
 ): T {
   const requestBodyPreview = isAuthSensitiveRequestPath(entry.requestPath)
     ? undefined
     : redactSensitivePreview(entry.requestBodyPreview)
   const responseBodyPreview = redactSensitivePreview(entry.responseBodyPreview)
+  const route = redactSensitiveQuery(entry.route)
+  const requestPath = redactSensitiveQuery(entry.requestPath)
   if (
+    route === entry.route &&
+    requestPath === entry.requestPath &&
     requestBodyPreview === entry.requestBodyPreview &&
     responseBodyPreview === entry.responseBodyPreview
   ) {
     return entry
   }
-  return { ...entry, requestBodyPreview, responseBodyPreview }
+  return { ...entry, route, requestPath, requestBodyPreview, responseBodyPreview }
 }
 
 export function scrubE2eErrorLogEntries(items: E2eErrorLogEntry[]): {
