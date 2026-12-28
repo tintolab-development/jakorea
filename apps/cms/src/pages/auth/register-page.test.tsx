@@ -192,15 +192,31 @@ describe('RegisterPage — profileToken 연동', () => {
     expect(showAlert).not.toHaveBeenCalled()
   })
 
-  it('다른 이메일로 승인 대기 중이면 이메일 단계에서 안내만 한다', async () => {
+  it('이메일 단계의 alreadyRegistered는 가입된 계정으로 단정하지 않고 그 단계에서 안내한다', async () => {
     await verifyIdentity()
     await agreeTerms()
     await enterEmail()
-    replies[PRECHECK] = [coded(409, 'ADMIN_IDENTITY_ALREADY_REGISTERED')]
+    replies[PRECHECK] = [{ data: { alreadyRegistered: true, maskedEmail: 'ho***@jakorea.org' } }]
     clickNext()
     await waitFor(() => expect(alertTitles()).toEqual(['가입 신청 안내']))
+    expect(screen.queryByText('가입한 이메일을 찾았습니다.')).toBeNull()
     expect(screen.getByPlaceholderText('이메일 아이디')).toBeTruthy()
     expect(bodiesOf(PRECHECK)).toHaveLength(2)
+  })
+
+  it('1단계의 alreadyRegistered는 기존처럼 「가입한 이메일 안내」로 보낸다', async () => {
+    replies[PRECHECK] = [{ data: { alreadyRegistered: true, maskedEmail: 'ho***@jakorea.org' } }]
+    await verifyIdentity()
+    await screen.findByText('가입한 이메일을 찾았습니다.')
+    expect(showAlert).not.toHaveBeenCalled()
+  })
+
+  it('제출 시 같은 사람의 계정·신청이 있으면 같은 안내를 한 번 띄운다', async () => {
+    await goToReview()
+    replies[COMPLETE] = [coded(409, 'ADMIN_IDENTITY_ALREADY_REGISTERED')]
+    submit()
+    await waitFor(() => expect(alertTitles()).toEqual(['가입 신청 안내']))
+    expect(bodiesOf(COMPLETE)).toHaveLength(1)
   })
 
   it('이메일 사전확인 429는 「처리 제한 안내」만 띄우고 다시 부르지 않는다', async () => {

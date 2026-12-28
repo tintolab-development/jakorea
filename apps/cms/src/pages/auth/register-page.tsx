@@ -19,7 +19,7 @@ import {
 import { isAdminRegisterRemoteEnabled } from '@/features/auth/api/admin-register-remote-capabilities'
 import {
   showIdentityReverifyRequiredAlert,
-  showSignupPendingAlert,
+  showSignupIdentityRegisteredAlert,
 } from '@/features/auth/lib/admin-signup-alerts'
 import { classifyAdminSignupError } from '@/features/auth/lib/admin-signup-error'
 import { useAdminRegisterWizard } from '@/features/auth/hooks/use-admin-register-wizard'
@@ -125,7 +125,6 @@ export function RegisterPage() {
         if (precheck.kind === 'continue') return true
         // 본인인증부터 다시 — 1단계에 머문다
         if (precheck.kind === 'reverify') restartIdentity('expired')
-        else if (precheck.kind === 'signup_pending') showSignupPendingAlert()
         else if (precheck.kind !== 'email_taken') setRegisteredNotice(precheck)
         return false
       } catch (error) {
@@ -200,12 +199,9 @@ export function RegisterPage() {
           restartIdentity('expired')
           return
         }
-        if (precheck.kind === 'signup_pending') {
-          showSignupPendingAlert()
-          return
-        }
         if (precheck.kind !== 'continue') {
-          setRegisteredNotice(precheck)
+          // 다른 이메일로 승인 대기 중일 수 있어 「가입한 이메일 안내」 화면으로 보내지 않는다
+          showSignupIdentityRegisteredAlert()
           return
         }
       } catch (error) {

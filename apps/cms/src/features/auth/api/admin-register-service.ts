@@ -169,11 +169,11 @@ export type AdminSignupIdentityPrecheckResult =
   | { kind: 'reverify' }
   /** 409 ADMIN_EMAIL_ALREADY_EXISTS — 이메일 단계에 머문다 */
   | { kind: 'email_taken' }
-  /** 409 ADMIN_IDENTITY_ALREADY_REGISTERED — 다른 이메일로 이미 승인 대기 중 */
-  | { kind: 'signup_pending' }
 
 /**
  * `POST /api/admin/auth/signup/identity-precheck` (BE R2). 인증 계열이라 성공 응답은 최상위 JSON이다.
+ * 본인의 승인 대기 신청은 이메일 없이 부르면 걸리지 않고, 이메일을 포함해 부르면 다른 이메일일 때만
+ * `alreadyRegistered: true`다. 이때는 가입된 계정과 구분되지 않는다.
  * 통과해도 최종 판정은 `signup/complete`가 다시 한다.
  * 화면 이동이 필요한 오류 외에는 그대로 던진다(호출부에서 공통 오류 처리).
  */
@@ -198,7 +198,6 @@ export async function precheckAdminSignupIdentity(
   } catch (error) {
     const { kind } = classifyAdminSignupError(error)
     if (kind === 'reverify' || kind === 'email_taken') return { kind }
-    if (kind === 'identity_registered') return { kind: 'signup_pending' }
     throw error
   }
 }
