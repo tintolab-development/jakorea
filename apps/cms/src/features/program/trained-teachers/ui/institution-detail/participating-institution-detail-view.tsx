@@ -2,6 +2,7 @@
  * 교육받은 교사 — 프로그램 진행 현황 참여 기관 상세 (신청 정보 | 학생 명단 | 출석 관리 | 교육 일지)
  */
 
+import { showNotificationResendRequestFailedAlert } from '@/shared/ui/show-notification-resend-request-failed-alert'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FullscreenSpinner } from '@/shared/ui/fullscreen-spinner'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -92,7 +93,11 @@ import {
   parseTrainedTeacherStopScheduleId,
 } from '@/features/program/trained-teachers/lib/organization-activity-withdraw-schedules'
 import { fetchAdminProgramSchedulesRemote } from '@/features/program/general/api/program-schedules-api-client'
-import { extractApiErrorMessage, getApiErrorCode } from '@/shared/lib/extract-api-error-message'
+import {
+  extractApiErrorMessage,
+  getApiErrorCode,
+  readApiErrorAlertMessage,
+} from '@/shared/lib/extract-api-error-message'
 import { ApplicationGiveUpRequestFaultParty as FaultParty } from '@/shared/api/generated/dashboard/schemas/applicationGiveUpRequestFaultParty'
 import axios from 'axios'
 import { upsertAdminCommentByTargetRemote } from '@/features/program/general/api/admin-comments-api-client'
@@ -867,10 +872,10 @@ export function TrainedTeachersParticipatingInstitutionDetailView({
         })
         showNotificationResendRequestCompletedAlert()
       } catch (error) {
-        void showAlert({
-          title: '알림 재발송 실패',
-          content: extractApiErrorMessage(error) || '알림 재발송에 실패했습니다.',
-        })
+        showNotificationResendRequestFailedAlert(
+          error,
+          readApiErrorAlertMessage(error, '알림 재발송에 실패했습니다.')
+        )
       } finally {
         setNotificationResendSubmitting(false)
       }

@@ -1,3 +1,4 @@
+import { showNotificationResendRequestFailedAlert } from '@/shared/ui/show-notification-resend-request-failed-alert'
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -398,15 +399,15 @@ export function useApplicantsDetail({
         error && typeof error === 'object' && 'response' in error
           ? (error as { response?: { data?: unknown } }).response?.data
           : undefined
-      showAlert({
-        title: '알림 재발송 실패',
-        content: extractApiErrorMessage(responseData, {
+      showNotificationResendRequestFailedAlert(
+        error,
+        extractApiErrorMessage(responseData, {
           httpStatus: getApiErrorHttpStatus(error),
           fallback: '알림을 재발송하지 못했습니다. 다시 시도해 주세요.',
-        }),
-      })
+        })
+      )
     },
-    [showAlert]
+    []
   )
 
   const applyRemoteInstitutionDecision = useCallback(
@@ -1924,7 +1925,7 @@ export function useApplicantsDetail({
       await applicationsRemote.invalidateApplications()
       return true
     } catch (error) {
-      notifyRemoteDecisionFailure(error)
+      notifyNotificationResendFailure(error)
       return false
     }
   }

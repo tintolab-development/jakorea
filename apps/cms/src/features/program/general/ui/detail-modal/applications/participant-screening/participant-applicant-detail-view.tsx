@@ -1,3 +1,4 @@
+import { showNotificationResendRequestFailedAlert } from '@/shared/ui/show-notification-resend-request-failed-alert'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Program } from '@/types/domain'
@@ -964,13 +965,13 @@ export function GeneralParticipantApplicantDetailView({
               error && typeof error === 'object' && 'response' in error
                 ? (error as { response?: { data?: unknown } }).response?.data
                 : undefined
-            void showAlert({
-              title: '알림 재발송 실패',
-              content: extractApiErrorMessage(responseData, {
+            showNotificationResendRequestFailedAlert(
+              error,
+              extractApiErrorMessage(responseData, {
                 httpStatus: getApiErrorHttpStatus(error),
                 fallback: '알림을 재발송하지 못했습니다. 다시 시도해 주세요.',
-              }),
-            })
+              })
+            )
           }
         }}
       />

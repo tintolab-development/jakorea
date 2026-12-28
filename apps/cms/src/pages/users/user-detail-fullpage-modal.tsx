@@ -3,6 +3,7 @@
  * 전체 회원 목록 행 클릭 시 프로그램 상세와 동일한 LNB+메인 레이아웃으로 노출
  */
 
+import { showNotificationResendRequestFailedAlert } from '@/shared/ui/show-notification-resend-request-failed-alert'
 import { useCallback, useMemo, useState, type MutableRefObject } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { DetailModalSidebar } from '@/shared/ui/detail-modal-sidebar'
@@ -52,7 +53,6 @@ import {
 import { toScheduledOnlyNotifyTiming } from '@/features/program/general/lib/application-decision-notify-timing'
 import { isNotifyTimingSupported, NOTIFY_TIMING_CAPABILITY } from '@/shared/lib/notify-timing-capability'
 import type { PermissionModalPayload } from '@/shared/components/permission-modal'
-import { handleError } from '@/shared/utils/error-handler'
 import { showNotificationResendRequestCompletedAlert, useCmsAlert } from '@/shared/ui'
 import { useUserDetailModals } from '@/features/user/detail/lib/use-user-detail-modals'
 import { UserDetailLayout } from '@/features/user/detail/ui/detail-info/user-detail-layout'
@@ -219,7 +219,7 @@ export function UserDetailFullPageModal({
           setPermissionNotificationResend(null)
           showNotificationResendRequestCompletedAlert()
         } catch (error) {
-          handleError(error, { defaultMessage: getResendNotificationError(error) })
+          showNotificationResendRequestFailedAlert(error, getResendNotificationError(error))
         }
         return
       }
@@ -238,7 +238,7 @@ export function UserDetailFullPageModal({
           setPermissionNotificationResend(null)
           showNotificationResendRequestCompletedAlert()
         } catch (error) {
-          handleError(error, { defaultMessage: getAdminResendNotificationError(error) })
+          showNotificationResendRequestFailedAlert(error, getAdminResendNotificationError(error))
         }
         return
       }

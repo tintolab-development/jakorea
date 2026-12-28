@@ -1,3 +1,4 @@
+import { showNotificationResendRequestFailedAlert } from '@/shared/ui/show-notification-resend-request-failed-alert'
 import { StatusBadge } from '@/shared/components/status-badge'
 import { getGeminiInstructorApprovalStatusPresentation } from '../../lib/application-status-presentation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -418,12 +419,12 @@ export function GeminiApprovedTrainingDetailInstructorApplicationTab({
       setResendConfirmTargetId(null)
       showNotificationResendRequestCompletedAlert()
     } catch (error) {
-      showAlert({
-        title: '알림 재발송 실패',
-        content: formatGeminiApiError(error, '알림을 재발송하지 못했습니다. 잠시 후 다시 시도해 주세요.'),
-      })
+      showNotificationResendRequestFailedAlert(
+        error,
+        formatGeminiApiError(error, '알림을 재발송하지 못했습니다. 잠시 후 다시 시도해 주세요.')
+      )
     }
-  }, [canWrite, resendNotificationMutation, selectedApplicationDetail, showAlert])
+  }, [canWrite, resendNotificationMutation, selectedApplicationDetail])
 
   const resendModal = (
     <ApplicantNotificationResendModal

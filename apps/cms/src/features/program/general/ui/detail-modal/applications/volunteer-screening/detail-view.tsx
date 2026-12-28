@@ -1,3 +1,4 @@
+import { showNotificationResendRequestFailedAlert } from '@/shared/ui/show-notification-resend-request-failed-alert'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type {
@@ -532,13 +533,13 @@ export function GeneralVolunteerApplicantDetailView(
                 showNotificationResendRequestCompletedAlert()
               })
               .catch(error => {
-                void showAlert({
-                  title: '알림 재발송 실패',
-                  content: getGeneralProgramApiErrorMessage(
+                showNotificationResendRequestFailedAlert(
+                  error,
+                  getGeneralProgramApiErrorMessage(
                     error,
                     '알림 재발송에 실패했습니다. 잠시 후 다시 시도해 주세요.'
-                  ),
-                })
+                  )
+                )
               })
           }}
         />
@@ -711,13 +712,13 @@ export function GeneralVolunteerApplicantDetailView(
               showNotificationResendRequestCompletedAlert()
             })
             .catch(error => {
-              void showAlert({
-                title: '알림 재발송 실패',
-                content: getGeneralProgramApiErrorMessage(
+              showNotificationResendRequestFailedAlert(
+                error,
+                getGeneralProgramApiErrorMessage(
                   error,
                   '알림 재발송에 실패했습니다. 잠시 후 다시 시도해 주세요.'
-                ),
-              })
+                )
+              )
             })
         }}
       />

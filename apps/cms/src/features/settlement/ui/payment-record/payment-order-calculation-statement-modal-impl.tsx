@@ -2,6 +2,7 @@
  * 산출 내역서 모달 — 지급 현황 상세(프로그램/강사) 공통 구현
  */
 
+import { showNotificationResendRequestFailedAlert } from '@/shared/ui/show-notification-resend-request-failed-alert'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Spin } from 'antd'
 import { ContentModal } from '@/shared/ui/content-modal'
@@ -774,12 +775,13 @@ export function PaymentOrderCalculationStatementModalImpl({
                 showNotificationResendRequestCompletedAlert()
               })
               .catch(error => {
-                showAlert({
-                  title: networkAwareAlertTitle(error, '알림 재발송 실패'),
-                  content: getSettlementApiErrorMessage(error,
+                showNotificationResendRequestFailedAlert(
+                  error,
+                  getSettlementApiErrorMessage(
+                    error,
                     '알림 재발송에 실패했습니다. 잠시 후 다시 시도해 주세요.'
-                  ),
-                })
+                  )
+                )
               })
           }}
         />

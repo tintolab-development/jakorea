@@ -1,3 +1,4 @@
+import { showNotificationResendRequestFailedAlert } from '@/shared/ui/show-notification-resend-request-failed-alert'
 import { getProgramAssignmentRowClass } from '@/features/program/general/lib/assignment-status-presentation'
 import { FullscreenSpinner } from '@/shared/ui/fullscreen-spinner'
 import { readApiErrorAlertMessage } from '@/shared/lib/extract-api-error-message'
@@ -3157,10 +3158,10 @@ function InstitutionDetailViewBody(props: SchoolDetailFullpageViewProps) {
         })
         showNotificationResendRequestCompletedAlert()
       } catch (error) {
-        void showAlert({
-          title: '알림 재발송 실패',
-          content: getGeneralProgramApiErrorMessage(error, '알림 재발송에 실패했습니다.'),
-        })
+        showNotificationResendRequestFailedAlert(
+          error,
+          getGeneralProgramApiErrorMessage(error, '알림 재발송에 실패했습니다.')
+        )
       } finally {
         setNotificationResendSubmitting(false)
       }

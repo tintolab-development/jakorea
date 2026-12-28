@@ -1,3 +1,4 @@
+import { showNotificationResendRequestFailedAlert } from '@/shared/ui/show-notification-resend-request-failed-alert'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { FullscreenSpinner } from '@/shared/ui/fullscreen-spinner'
 import { useQuery } from '@tanstack/react-query'
@@ -650,13 +651,13 @@ export function InstructorInvoiceModal({
                 onSettlementUpdated?.()
               })
               .catch(error => {
-                showAlert({
-                  title: networkAwareAlertTitle(error, '알림 재발송 실패'),
-                  content: getSettlementApiErrorMessage(
+                showNotificationResendRequestFailedAlert(
+                  error,
+                  getSettlementApiErrorMessage(
                     error,
                     '알림 재발송에 실패했습니다. 잠시 후 다시 시도해 주세요.'
-                  ),
-                })
+                  )
+                )
               })
           }}
         />
