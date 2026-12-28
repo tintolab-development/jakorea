@@ -313,6 +313,7 @@ export function InstructorDetailEditForm({
               })
             }}
             options={INSTRUCTOR_FEE_GRADE_OPTIONS}
+            withAllOption={false}
             placeholder="선택"
             inputSize="small"
             width={240}

@@ -203,6 +203,7 @@ export function InstructorPermissionApproveModal(
               value={feeGrade}
               onChange={v => setFeeGrade(v as string | undefined)}
               options={INSTRUCTOR_FEE_GRADE_OPTIONS}
+              withAllOption={false}
             />
           )}
         </div>
