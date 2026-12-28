@@ -8,6 +8,7 @@ import type { ReactNode } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import { extractApiErrorMessage } from '@/shared/lib/extract-api-error-message'
 import { useCmsAlert } from '@/shared/ui'
+import { showUpdateCompletedAlert } from '@/shared/ui/show-update-completed-alert'
 import { notifyProgramApiUnavailable } from '@/features/program/shared/lib/program-api-unavailable'
 import { isMembersRemoteEnabled } from '@/features/user/api/member-remote-capabilities'
 import { updateTeacherEmploymentStatusRemote } from '@/features/user/api/members-api-client'
@@ -127,6 +128,7 @@ export function AffiliationEmploymentStatusField({
         await updateTeacherEmploymentStatusRemote(organizationId, teacherMemberId, next)
         setEmploymentStatus(next)
         onEmploymentStatusSaved?.(next)
+        showUpdateCompletedAlert()
       } catch (error) {
         void showAlert({
           title: '재직 현황 저장 실패',

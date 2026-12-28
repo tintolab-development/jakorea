@@ -7,7 +7,7 @@ import { mapTeacherMemberDetailToUser } from '@/features/user/api/map-member-det
 import { coercePositiveInt } from '@/features/user/api/user-response-row-id'
 
 /**
- * 교사 회원(겸직 아님) 재직 현황 저장 후 교사 상세를 재조회한다.
+ * 교사 회원(교사 겸 강사 포함) 재직 현황 저장 후 교사 상세를 재조회한다.
  * `PATCH …/organizations/schools/{organizationId}/teachers/{teacherMemberId}/employment-status`
  * → `GET /api/admin/users/{memberId}/teacher`
  */

@@ -22,6 +22,7 @@ import type { GeminiApprovedTrainingDetail } from '../../model/approved/detail-t
 import { usePatchGeminiApprovedTeacherEmploymentMutation } from '../../api/visiting-training/hooks'
 import { coercePositiveInt } from '@/features/user/api/user-response-row-id'
 import { handleError } from '@/shared/utils/error-handler'
+import { showUpdateCompletedAlert } from '@/shared/ui/show-update-completed-alert'
 import type { SchoolTeacherEmploymentStatus } from '@/types/user'
 import { GeminiApprovedTeacherEmploymentStatusField } from './teacher-employment-status-field'
 import '@/shared/components/detail-info-form/detail-info-form.css'
@@ -207,6 +208,7 @@ export function GeminiApprovedTrainingDetailProgramInfoTab({
           teacherMemberId,
           employmentStatus: status,
         })
+        showUpdateCompletedAlert()
       } catch (error) {
         handleError(error, { defaultMessage: '재직 현황 변경에 실패했습니다.' })
       }

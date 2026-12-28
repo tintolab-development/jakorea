@@ -19,6 +19,7 @@ import {
 } from '@/features/user/shared/lib/user-to-applicant-instructor-row'
 import {
   resolveInstructorMemberProfile,
+  isInstructorDualProfile,
   isInstructorSchoolTeacherProfile,
 } from '@/entities/user/lib/resolve-instructor-member-profile'
 import {
@@ -112,6 +113,10 @@ import { useQueryClient } from '@tanstack/react-query'
 import { memberQueryKeys } from '@/features/user/api/member-query-keys'
 import { syncInstructorRequestFeeGrade } from '@/features/user/api/sync-instructor-request-fee-grade'
 import { EDIT_MODE_REVEAL } from '@/shared/lib/privacy-unmask-purpose'
+import {
+  applyEmploymentStatusToUser,
+  withProfileEmploymentStatus,
+} from '@/features/user/detail/lib/apply-employment-status-to-user'
 import { useRevealedMemberOverlay } from '@/features/user/detail/lib/use-revealed-member-overlay'
 import {
   MEMBER_DETAIL_SCREEN_CODE,
@@ -273,6 +278,7 @@ export function useUserDetailController({
   const {
     revealedUser: overlayRevealedUser,
     holdRevealedUser,
+    patchRevealedUser,
     clearRevealedUser,
   } = useRevealedMemberOverlay(displayUser)
 
@@ -1654,7 +1660,11 @@ export function useUserDetailController({
 
   const patchTeacherEmploymentStatus = useCallback(
     async (status: SchoolTeacherEmploymentStatus) => {
-      if (!displayUser || !isInstructorSchoolTeacherProfile(displayUser)) return
+      if (!displayUser) return
+      const isDual = isInstructorDualProfile(displayUser)
+      if (!isDual && !isInstructorSchoolTeacherProfile(displayUser)) return
+      // 강사 신청 상세의 값은 신청 당시 기록이다 — 회원의 현재 재직 현황 저장에 쓰지 않는다.
+      if (isDual && mode === 'permission') return
       if (!membersRemote) return
       if (displayUser.memberId == null) {
         handleError(new Error('교사 memberId가 없어 재직 현황을 저장할 수 없습니다.'), {
@@ -1668,18 +1678,25 @@ export function useUserDetailController({
           organizationId: displayUser.organizationId,
           employmentStatus: status,
         })
-        const merged = mergeListUserWithFetchedDetail(displayUser, refreshed)
+        // 겸직은 교사 상세 응답에 강사 정보가 없다 — 재직 현황만 반영한다.
+        const merged = isDual
+          ? applyEmploymentStatusToUser(displayUser, status)
+          : mergeListUserWithFetchedDetail(displayUser, refreshed)
+        // 수정 모드·열람 중에는 원문이 화면에 우선 표시된다 — 원문과 수정 초안에도 같은 값을 반영한다.
+        patchRevealedUser(displayUser, prev => applyEmploymentStatusToUser(prev, status))
+        setBasicInfoDraft(prev => (prev ? withProfileEmploymentStatus(prev, status) : prev))
         queryClient.setQueryData(memberQueryKeys.detail(displayUser.memberId), merged)
         queryClient.setQueryData(
           [...memberQueryKeys.detailByUuid(displayUser.id), displayUser.role],
           merged
         )
-        if (merged.organizationId != null) {
+        if (refreshed.organizationId != null) {
           void queryClient.invalidateQueries({
-            queryKey: memberQueryKeys.schoolTeachers(merged.organizationId),
+            queryKey: memberQueryKeys.schoolTeachers(refreshed.organizationId),
           })
         }
         onMemberBasicInfoSaved?.(merged, { skipListInvalidate: true })
+        showUpdateCompletedAlert()
       } catch (error) {
         handleError(error, {
           defaultMessage: getMemberApiErrorMessage(error, '재직 현황 변경에 실패했습니다.'),
@@ -1687,7 +1704,7 @@ export function useUserDetailController({
         throw error
       }
     },
-    [displayUser, membersRemote, queryClient, onMemberBasicInfoSaved]
+    [displayUser, mode, membersRemote, queryClient, onMemberBasicInfoSaved, patchRevealedUser]
   )
 
   const openInstructorPermissionRevoke = useCallback(() => {

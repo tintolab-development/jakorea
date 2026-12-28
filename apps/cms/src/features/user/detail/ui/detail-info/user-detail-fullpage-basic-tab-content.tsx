@@ -73,6 +73,7 @@ import { memberQueryKeys } from '@/features/user/api/member-query-keys'
 import { getMemberApiErrorMessage } from '@/features/user/api/get-member-api-error'
 import { MemberDetailMockDataBanner } from '@/features/user/detail/ui/member-detail-mock-data-banner'
 import { handleError } from '@/shared/utils/error-handler'
+import { showUpdateCompletedAlert } from '@/shared/ui/show-update-completed-alert'
 
 const INDIVIDUAL_CONSENT_CAPTION =
   '각 항목의 동의 현황과 해당 일시를 확인할 수 있으며, 미동의 항목은 일시가 표시되지 않습니다.'
@@ -374,6 +375,7 @@ export function UserDetailFullpageBasicTabContent({
           })
           return
         }
+        showUpdateCompletedAlert()
       } catch (error) {
         handleError(error, {
           defaultMessage: getMemberApiErrorMessage(error, '재직 현황 변경에 실패했습니다.'),

@@ -45,9 +45,23 @@ export function useRevealedMemberOverlay(displayUser: MemberUser | null | undefi
     []
   )
 
+  /** 원문을 보고 있을 때 저장된 값을 원문 위에도 반영한다. 원문이 없거나 다른 회원 것이면 아무것도 하지 않는다. */
+  const patchRevealedUser = useCallback(
+    (
+      owner: Pick<MemberUser, 'id' | 'memberId' | 'role'>,
+      update: (user: MemberUser) => MemberUser
+    ) => {
+      const ownerIdentity = memberRevealIdentity(owner)
+      setOverlay(prev =>
+        prev == null || prev.identity !== ownerIdentity ? prev : { ...prev, user: update(prev.user) }
+      )
+    },
+    []
+  )
+
   const clearRevealedUser = useCallback(() => setOverlay(null), [])
 
   const revealedUser = overlay != null && overlay.identity === identity ? overlay.user : null
 
-  return { revealedUser, holdRevealedUser, clearRevealedUser }
+  return { revealedUser, holdRevealedUser, patchRevealedUser, clearRevealedUser }
 }

@@ -71,4 +71,17 @@ describe('회원 상세 원문 일시 상태 (P1 수정 취소·목록 잔류)',
     act(() => result.current.holdRevealedUser(maskedA, rawA))
     expect(JSON.stringify(maskedA)).toBe(before)
   })
+  it('저장된 값은 보고 있는 원문에도 반영되고, 원문이 없거나 다른 회원이면 무시한다', () => {
+    const { result } = renderHook(() => useRevealedMemberOverlay(maskedA))
+    const rename = (user: MemberUser) => ({ ...user, name: '변경됨' })
+    act(() => result.current.patchRevealedUser(maskedA, rename))
+    expect(result.current.revealedUser).toBeNull()
+
+    act(() => result.current.holdRevealedUser(maskedA, rawA))
+    act(() => result.current.patchRevealedUser(maskedB, rename))
+    expect(result.current.revealedUser?.name).toBe('김회원')
+
+    act(() => result.current.patchRevealedUser(maskedA, rename))
+    expect(result.current.revealedUser).toMatchObject({ name: '변경됨', phone: '010-1234-5678' })
+  })
 })
