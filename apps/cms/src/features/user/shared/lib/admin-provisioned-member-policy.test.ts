@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  ADMIN_REGISTERED_MEMBER_DETAIL_CAPTION,
+  ADMIN_REGISTERED_SCHOOL_DETAIL_CAPTION,
   isCmsInstructorFeeJaRestrictedEditTarget,
+  resolveUserDetailBasicTabCaption,
   shouldShowAdminCommentForAdminPermissionApplicationDetail,
   shouldShowAdminRegisteredSchoolDetailCaption,
   shouldShowCmsBasicProfileFieldsEdit,
@@ -327,6 +330,36 @@ describe('shouldShowAdminRegisteredSchoolDetailCaption', () => {
         },
       })
     ).toBe(false)
+  })
+})
+
+describe('resolveUserDetailBasicTabCaption — 관리자 등록 안내', () => {
+  it('관리자 등록 학교는 학교 문구를 보여 준다', () => {
+    expect(
+      resolveUserDetailBasicTabCaption({ role: 'SCHOOL', registeredByAdmin: true }, undefined)
+    ).toBe(ADMIN_REGISTERED_SCHOOL_DETAIL_CAPTION)
+  })
+
+  it('관리자 등록이 아니거나 연동된 교사가 있는 학교는 문구가 없다', () => {
+    expect(
+      resolveUserDetailBasicTabCaption({ role: 'SCHOOL', registeredByAdmin: false }, undefined)
+    ).toBeUndefined()
+    expect(
+      resolveUserDetailBasicTabCaption(
+        {
+          role: 'SCHOOL',
+          registeredByAdmin: true,
+          schoolInfo: { affiliatedTeachers: [{ linkedUserId: 'teacher-uuid' }] },
+        } as unknown as Parameters<typeof resolveUserDetailBasicTabCaption>[0],
+        undefined
+      )
+    ).toBeUndefined()
+  })
+
+  it('관리자 등록 회원은 회원 문구를 그대로 쓴다', () => {
+    expect(
+      resolveUserDetailBasicTabCaption({ role: 'INDIVIDUAL', registeredByAdmin: true }, undefined)
+    ).toBe(ADMIN_REGISTERED_MEMBER_DETAIL_CAPTION)
   })
 })
 
