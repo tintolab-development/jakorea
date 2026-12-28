@@ -6,6 +6,8 @@
  * - Mapper: `map-instructor-cms-profile.ts`
  */
 
+import type { EducationDegree, EducationStatus } from '@jakorea/domain/instructor/education-options'
+
 /** CMS 「회원 유형」 — API `primaryActivityType` / pre-register `instructorType` */
 export type InstructorCmsMemberType = 'GENERAL' | 'SCHOOL_TEACHER'
 
@@ -14,11 +16,11 @@ export type InstructorCmsEmploymentStatus = 'ACTIVE' | 'LEAVE' | 'TRANSFER' | 'R
 
 export type InstructorCmsEducationSchoolType = 'high' | 'college23' | 'college4' | 'graduate'
 
-export type InstructorCmsEducationStatus = 'enrolled' | 'graduated' | 'completed'
+export type InstructorCmsEducationStatus = EducationStatus
 
 export type InstructorCmsCareerLevel = 'new' | 'experienced'
 
-export type InstructorCmsGraduateDegree = 'master' | 'doctor'
+export type InstructorCmsGraduateDegree = EducationDegree
 
 /** CMS 기본정보 — 소속 (일반: affiliationName / 교사: schoolName + employmentStatus) */
 export interface InstructorCmsAffiliation {
@@ -64,7 +66,7 @@ export interface InstructorCmsEducationGraduateRow extends InstructorCmsEducatio
 export interface InstructorCmsEducation {
   /** 최종 학력 — 학교 구분 (`eduSchoolType`) */
   highestSchoolType?: InstructorCmsEducationSchoolType
-  /** 최종 학력 — 재학/졸업/수료 (`eduStatus`) */
+  /** 최종 학력 — 졸업/재학/휴학/중퇴/수료 (`eduStatus`) */
   highestStatus?: InstructorCmsEducationStatus
   /** 학력 상세 체크 (`educationDetailKeys`) */
   detailKeys?: InstructorCmsEducationSchoolType[]

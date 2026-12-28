@@ -1,3 +1,4 @@
+import { isEducationDegree } from '@jakorea/domain/instructor/education-options'
 import type { InstructorSharedProfileFormValues } from '@jakorea/domain/instructor/profile-form-values'
 import { formatKoreanPhoneNumber } from '@jakorea/domain/shared/korean-phone'
 import type {
@@ -140,7 +141,7 @@ function mapGraduateRowToApi(
   const degree = row.degree?.trim()
   return {
     ...base,
-    ...(degree === 'master' || degree === 'doctor' ? { degree } : {}),
+    ...(isEducationDegree(degree) ? { degree } : {}),
   }
 }
 

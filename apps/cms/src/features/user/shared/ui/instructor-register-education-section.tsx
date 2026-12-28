@@ -3,7 +3,7 @@
  * - 초기: 최종 학력 행만 노출
  * - 최종 학력 선택 후 학력 상세·하위 행 노출
  * - 최종 학력에 해당하는 상세 체크는 고정(체크·비활성)
- * - 최종 학력 상태가 재학이면 해당 학력의 졸업년도 비활성
+ * - 최종 학력 상태가 재학·휴학·중퇴이면 해당 학력의 졸업년도 비활성
  */
 
 import { useEffect, useMemo } from 'react'
@@ -15,6 +15,7 @@ import {
   EDUCATION_SCHOOL_TYPE_OPTIONS,
   EDUCATION_STATUS_OPTIONS,
   isEducationDetailKey,
+  isEducationStatusWithoutGradYear,
   orderEducationDetailKeys,
   resolveAvailableEducationDetailKeys,
   syncEducationDetailKeysWithFinalEducation,
@@ -93,7 +94,7 @@ function YearRangeFields({
 }: {
   admitName: (string | number)[]
   gradName: (string | number)[]
-  /** 최종 학력 재학 중 — 졸업년도 비활성 */
+  /** 최종 학력 재학·휴학·중퇴 — 졸업년도 비활성 */
   gradDisabled?: boolean
 }) {
   const form = Form.useFormInstance()
@@ -196,7 +197,7 @@ export function InstructorRegisterEducationSection() {
   )
   const hasFinalEducation = availableDetailKeys.length > 0
   const lockedDetailKey = isEducationDetailKey(eduSchoolType) ? eduSchoolType : null
-  const finalEducationEnrolled = eduStatus === 'enrolled'
+  const finalWithoutGradYear = isEducationStatusWithoutGradYear(eduStatus)
 
   const showHigh = detailKeys.includes('high')
   const showCollege23 = detailKeys.includes('college23')
@@ -323,7 +324,7 @@ export function InstructorRegisterEducationSection() {
                 <YearRangeFields
                   admitName={['highSchool', 'admitYear']}
                   gradName={['highSchool', 'gradYear']}
-                  gradDisabled={finalEducationEnrolled && lockedDetailKey === 'high'}
+                  gradDisabled={finalWithoutGradYear && lockedDetailKey === 'high'}
                 />
                 <DetailInfoForm.InputsSeparator />
                 <div className="instructor-register-education__school-grow">
@@ -356,7 +357,7 @@ export function InstructorRegisterEducationSection() {
                             admitName={[field.name, 'admitYear']}
                             gradName={[field.name, 'gradYear']}
                             gradDisabled={
-                              finalEducationEnrolled && lockedDetailKey === 'college23'
+                              finalWithoutGradYear && lockedDetailKey === 'college23'
                             }
                           />
                           <DetailInfoForm.InputsSeparator />
@@ -409,7 +410,7 @@ export function InstructorRegisterEducationSection() {
                             admitName={[field.name, 'admitYear']}
                             gradName={[field.name, 'gradYear']}
                             gradDisabled={
-                              finalEducationEnrolled && lockedDetailKey === 'college4'
+                              finalWithoutGradYear && lockedDetailKey === 'college4'
                             }
                           />
                           <DetailInfoForm.InputsSeparator />
@@ -463,7 +464,7 @@ export function InstructorRegisterEducationSection() {
                               admitName={[field.name, 'admitYear']}
                               gradName={[field.name, 'gradYear']}
                               gradDisabled={
-                                finalEducationEnrolled && lockedDetailKey === 'graduate'
+                                finalWithoutGradYear && lockedDetailKey === 'graduate'
                               }
                             />
                             <Form.Item name={[field.name, 'degree']} noStyle>

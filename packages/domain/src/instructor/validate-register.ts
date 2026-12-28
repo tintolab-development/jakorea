@@ -2,7 +2,7 @@ import { isValidKoreanPhoneNumber } from '../shared/korean-phone.js'
 import { isRequiredAddressIncomplete } from '../shared/required-address.js'
 import { CAREER_LEVEL } from './career-level.js'
 import type { ConsentValue } from './consent.js'
-import { EDUCATION_STATUS } from './education-options.js'
+import { isEducationStatusWithoutGradYear } from './education-options.js'
 import type { EducationDetailKey } from './education-options.js'
 import type { InstructorMemberType } from './member-type.js'
 import type {
@@ -149,10 +149,9 @@ function collectEducationSectionMissingKeys(
   // 최종 학력이 비어 있으면 학력 상세는 따지지 않는다 (기존 판정과 동일)
   if (missing.length > 0) return missing
 
-  const enrolledFinal =
-    values.eduStatus === EDUCATION_STATUS.enrolled && Boolean(values.eduSchoolType)
+  const finalWithoutGradYear = isEducationStatusWithoutGradYear(values.eduStatus)
   const requireGradYearFor = (key: EducationDetailKey) =>
-    !(enrolledFinal && values.eduSchoolType === key)
+    !(finalWithoutGradYear && values.eduSchoolType === key)
 
   for (const key of values.educationDetailKeys) {
     switch (key) {

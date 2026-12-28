@@ -65,6 +65,27 @@ describe('map-instructor-cms-profile', () => {
     expect(back.awardRows?.[0]?.title).toBe('우수강사상')
   })
 
+  it.each([
+    ['master', '석사'],
+    ['doctor', '박사'],
+    ['integrated', '석박사통합'],
+  ])('대학원 학위 %s를 저장·수정 화면·이력서(%s)까지 유지한다', (degree, label) => {
+    const profile = instructorProfileFormValuesToCmsProfile({
+      ...INITIAL_VALUES,
+      eduSchoolType: 'graduate',
+      eduStatus: 'graduated',
+      educationDetailKeys: ['graduate'],
+      graduateRows: [
+        { admitYear: null, gradYear: null, schoolName: 'OO대학원', major: '경영학', degree },
+      ],
+    })
+    expect(toApiInstructorCmsProfile(profile).education?.graduate?.[0]).toMatchObject({ degree })
+    expect(instructorCmsProfileToFormValues(profile).graduateRows?.[0]?.degree).toBe(degree)
+    expect(
+      instructorCmsProfileToApplicantInstructorRowPartial(profile).educations?.[0]?.major
+    ).toBe(`경영학 · ${label}`)
+  })
+
   it('legacy flat 필드를 profile에서 생성한다', () => {
     const profile = instructorProfileFormValuesToCmsProfile({
       ...INITIAL_VALUES,

@@ -173,5 +173,19 @@ describe('collectCmsInstructorRegisterValidation', () => {
         highSchool: { ...base.highSchool, schoolName: '' },
       }).missingRequired
     ).toBe(true)
+
+    // 재학·휴학·중퇴는 최종 학력의 졸업년도가 없어도 된다
+    const withoutGradYear = { ...base, highSchool: { ...base.highSchool, gradYear: null } }
+    for (const [eduStatus, missing] of [
+      ['enrolled', false],
+      ['on_leave', false],
+      ['dropped_out', false],
+      ['graduated', true],
+      ['completed', true],
+    ] as const) {
+      expect(
+        collectCmsInstructorRegisterValidation({ ...withoutGradYear, eduStatus }).missingRequired
+      ).toBe(missing)
+    }
   })
 })

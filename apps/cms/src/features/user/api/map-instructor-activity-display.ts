@@ -1,3 +1,4 @@
+import { EDUCATION_STATUS_OPTIONS } from '@jakorea/domain/instructor/education-options'
 import { SCHOOL_TEACHER_EMPLOYMENT_BADGE_LABEL } from '@/shared/constants/editable-status-badge-tones'
 import {
   INSTRUCTOR_FEE_GRADE_LABELS,
@@ -103,11 +104,9 @@ const EDU_SCHOOL_TYPE_LABELS: Record<string, string> = {
   graduate: '대학원',
 }
 
-const EDU_STATUS_LABELS: Record<string, string> = {
-  enrolled: '재학',
-  graduated: '졸업',
-  completed: '수료',
-}
+const EDU_STATUS_LABELS: Record<string, string> = Object.fromEntries(
+  EDUCATION_STATUS_OPTIONS.map(option => [option.value, option.label])
+)
 
 /** `educationLevel` 요약(`college4 / graduated` 등) → 화면 표시용 */
 export function formatInstructorEducationLevelDisplay(

@@ -1,6 +1,7 @@
 import { BUSINESS_INCOME } from '@jakorea/domain/instructor/business-income'
 import { CONSENT_VALUE } from '@jakorea/domain/instructor/consent'
 import {
+  isEducationDegree,
   syncEducationDetailKeysWithFinalEducation,
   type EducationDetailKey,
 } from '@jakorea/domain/instructor/education-options'
@@ -86,7 +87,7 @@ function mapGraduateRowToForm(
   if (!base) return null
   return {
     ...base,
-    degree: row?.degree === 'master' || row?.degree === 'doctor' ? row.degree : '',
+    degree: isEducationDegree(row?.degree) ? row.degree : '',
   }
 }
 

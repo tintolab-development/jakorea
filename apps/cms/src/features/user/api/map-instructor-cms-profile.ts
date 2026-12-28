@@ -1,4 +1,9 @@
 import dayjs, { type Dayjs } from 'dayjs'
+import {
+  EDUCATION_DEGREE_OPTIONS,
+  EDUCATION_STATUS_OPTIONS,
+  isEducationDegree,
+} from '@jakorea/domain/instructor/education-options'
 import type {
   ApplicantInstructorRow,
   ApplicantInstructorAward,
@@ -187,7 +192,7 @@ function mapGraduateRowToApi(
   const degree = row.degree?.trim()
   return {
     ...base,
-    ...(degree === 'master' || degree === 'doctor' ? { degree: degree as InstructorCmsGraduateDegree } : {}),
+    ...(isEducationDegree(degree) ? { degree } : {}),
   }
 }
 
@@ -568,16 +573,8 @@ function mapEducationSchoolTypeLabel(type: InstructorCmsEducationSchoolType | st
 }
 
 function mapEducationStatusLabel(status: InstructorCmsEducationStatus | string | undefined): string {
-  switch (status) {
-    case 'enrolled':
-      return '재학'
-    case 'graduated':
-      return '졸업'
-    case 'completed':
-      return '수료'
-    default:
-      return status?.trim() ?? ''
-  }
+  const code = status?.trim() ?? ''
+  return EDUCATION_STATUS_OPTIONS.find(option => option.value === code)?.label ?? code
 }
 
 function educationRowsToApplicantItems(
@@ -621,7 +618,7 @@ function educationRowsToApplicantItems(
       mapEducationSchoolTypeLabel('graduate'),
       gradRow,
       mapEducationStatusLabel(education.highestStatus),
-      gradRow.degree === 'doctor' ? '박사' : gradRow.degree === 'master' ? '석사' : undefined
+      EDUCATION_DEGREE_OPTIONS.find(option => option.value === gradRow.degree)?.label
     )
   }
 

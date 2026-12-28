@@ -18,22 +18,38 @@ export const EDUCATION_SCHOOL_TYPE_OPTIONS: DomainSelectOption<EducationSchoolTy
 ]
 
 export const EDUCATION_STATUS = {
-  enrolled: 'enrolled',
   graduated: 'graduated',
+  enrolled: 'enrolled',
+  onLeave: 'on_leave',
+  droppedOut: 'dropped_out',
   completed: 'completed',
 } as const
 
 export type EducationStatus = (typeof EDUCATION_STATUS)[keyof typeof EDUCATION_STATUS]
 
 export const EDUCATION_STATUS_OPTIONS: DomainSelectOption<EducationStatus>[] = [
-  { value: EDUCATION_STATUS.enrolled, label: '재학' },
   { value: EDUCATION_STATUS.graduated, label: '졸업' },
+  { value: EDUCATION_STATUS.enrolled, label: '재학' },
+  { value: EDUCATION_STATUS.onLeave, label: '휴학' },
+  { value: EDUCATION_STATUS.droppedOut, label: '중퇴' },
   { value: EDUCATION_STATUS.completed, label: '수료' },
 ]
+
+const EDUCATION_STATUSES_WITHOUT_GRAD_YEAR: readonly string[] = [
+  EDUCATION_STATUS.enrolled,
+  EDUCATION_STATUS.onLeave,
+  EDUCATION_STATUS.droppedOut,
+]
+
+/** 재학·휴학·중퇴 — 최종 학력의 졸업년도가 없어 입력 칸을 비활성하고 필수에서 뺀다 */
+export function isEducationStatusWithoutGradYear(status: string | null | undefined): boolean {
+  return EDUCATION_STATUSES_WITHOUT_GRAD_YEAR.includes(status?.trim() ?? '')
+}
 
 export const EDUCATION_DEGREE = {
   master: 'master',
   doctor: 'doctor',
+  integrated: 'integrated',
 } as const
 
 export type EducationDegree = (typeof EDUCATION_DEGREE)[keyof typeof EDUCATION_DEGREE]
@@ -41,7 +57,12 @@ export type EducationDegree = (typeof EDUCATION_DEGREE)[keyof typeof EDUCATION_D
 export const EDUCATION_DEGREE_OPTIONS: DomainSelectOption<EducationDegree>[] = [
   { value: EDUCATION_DEGREE.master, label: '석사' },
   { value: EDUCATION_DEGREE.doctor, label: '박사' },
+  { value: EDUCATION_DEGREE.integrated, label: '석박사통합' },
 ]
+
+export function isEducationDegree(value: string | null | undefined): value is EducationDegree {
+  return EDUCATION_DEGREE_OPTIONS.some(option => option.value === value)
+}
 
 /** 학력 상세 체크 옵션 (= 최종 학력 유형과 동일 키) */
 export const EDUCATION_DETAIL_OPTIONS = EDUCATION_SCHOOL_TYPE_OPTIONS

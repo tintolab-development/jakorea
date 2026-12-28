@@ -1,3 +1,5 @@
+import type { EducationDegree, EducationStatus } from '@jakorea/domain/instructor/education-options'
+
 /** CMS `InstructorCmsProfile` 정렬 — Platform 국소 타입 (CMS generated import 없음) */
 /** PATCH /api/portal/me/profile — 강사가 포탈에서 직접 수정 가능한 프로필 */
 export type InstructorPortalEditableProfile = Omit<InstructorRoleRequestProfile, 'memberType'>
@@ -19,7 +21,7 @@ export type InstructorRoleRequestProfile = {
   }
   education: {
     highestSchoolType?: 'high' | 'college23' | 'college4' | 'graduate'
-    highestStatus?: 'enrolled' | 'graduated' | 'completed'
+    highestStatus?: EducationStatus
     detailKeys?: Array<'high' | 'college23' | 'college4' | 'graduate'>
     highSchool?: InstructorRoleRequestEducationSchoolRow
     college23?: InstructorRoleRequestEducationSchoolRow[]
@@ -55,7 +57,7 @@ export type InstructorRoleRequestEducationSchoolRow = {
 }
 
 export type InstructorRoleRequestEducationGraduateRow = InstructorRoleRequestEducationSchoolRow & {
-  degree?: 'master' | 'doctor'
+  degree?: EducationDegree
 }
 
 export type InstructorRoleRequestCareerRow = {

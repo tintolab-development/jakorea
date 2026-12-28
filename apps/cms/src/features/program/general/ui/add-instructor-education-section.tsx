@@ -4,6 +4,7 @@
  */
 
 import { Form, DatePicker } from 'antd'
+import { EDUCATION_STATUS_OPTIONS } from '@jakorea/domain/instructor/education-options'
 import { CmsInput } from '@/shared/ui'
 import { NativeSelect } from './add-instructor-native-select'
 
@@ -17,11 +18,6 @@ const EDUCATION_SCHOOL_TYPE_OPTIONS = [
 
 /** 중/고등학교 선택 시 전공 입력란 비노출 */
 const SCHOOL_TYPES_WITHOUT_MAJOR = ['고등학교', '중학교']
-
-const EDUCATION_STATUS_OPTIONS = [
-  { label: '재학', value: 'enrolled' },
-  { label: '졸업', value: 'graduated' },
-]
 
 export function EducationSection() {
   const form = Form.useFormInstance()

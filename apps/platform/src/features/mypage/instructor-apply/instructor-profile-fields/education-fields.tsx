@@ -6,6 +6,7 @@ import {
   EDUCATION_SCHOOL_TYPE_OPTIONS,
   EDUCATION_STATUS_OPTIONS,
   isEducationDetailKey,
+  isEducationStatusWithoutGradYear,
   orderEducationDetailKeys,
   resolveAvailableEducationDetailKeys,
   syncEducationDetailKeysWithFinalEducation,
@@ -29,6 +30,7 @@ import {
 } from '@/shared/ui'
 import { EducationSchoolNameField } from '../education-school-name-field'
 import styles from '../instructor-apply-form.module.css'
+import { clearFinalEducationGradYear } from '../lib/clear-final-education-grad-year'
 import { ListRowActions } from './list-row-actions'
 import {
   InstructorProfileFieldTable,
@@ -65,7 +67,7 @@ export function InstructorEducationProfileFields({
     [values.eduSchoolType],
   )
   const lockedEducationKey = isEducationDetailKey(values.eduSchoolType) ? values.eduSchoolType : null
-  const finalEducationEnrolled = values.eduStatus === 'enrolled'
+  const finalWithoutGradYear = isEducationStatusWithoutGradYear(values.eduStatus)
 
   const patch = <K extends keyof InstructorSharedProfileFormValues>(
     key: K,
@@ -75,14 +77,20 @@ export function InstructorEducationProfileFields({
   }
 
   const handleEduSchoolTypeChange = (eduSchoolType: string) => {
-    onValuesChange(prev => ({
-      ...prev,
-      eduSchoolType,
-      educationDetailKeys: syncEducationDetailKeysWithFinalEducation(
+    onValuesChange(prev =>
+      clearFinalEducationGradYear({
+        ...prev,
         eduSchoolType,
-        prev.educationDetailKeys,
-      ),
-    }))
+        educationDetailKeys: syncEducationDetailKeysWithFinalEducation(
+          eduSchoolType,
+          prev.educationDetailKeys,
+        ),
+      }),
+    )
+  }
+
+  const handleEduStatusChange = (eduStatus: string) => {
+    onValuesChange(prev => clearFinalEducationGradYear({ ...prev, eduStatus }))
   }
 
   useEffect(() => {
@@ -212,7 +220,7 @@ export function InstructorEducationProfileFields({
             key: `${detailKey}-${index}`,
             detailKey,
             row,
-            gradDisabled: finalEducationEnrolled && lockedEducationKey === detailKey,
+            gradDisabled: finalWithoutGradYear && lockedEducationKey === detailKey,
             onRowChange: updateRow,
             majorRow: renderMajorRow({
               major: row.major,
@@ -249,7 +257,7 @@ export function InstructorEducationProfileFields({
               placeholder={ph.eduStatus}
               options={toSelectOptions(EDUCATION_STATUS_OPTIONS)}
               value={values.eduStatus}
-              onValueChange={value => patch('eduStatus', value)}
+              onValueChange={handleEduStatusChange}
             />
           </SettingsStackedGrid2>
         </SettingsField>
@@ -280,7 +288,7 @@ export function InstructorEducationProfileFields({
                 key: 'high',
                 detailKey: 'high',
                 row: values.highSchool,
-                gradDisabled: finalEducationEnrolled && lockedEducationKey === 'high',
+                gradDisabled: finalWithoutGradYear && lockedEducationKey === 'high',
                 onRowChange: partial => patch('highSchool', { ...values.highSchool, ...partial }),
               })}
             </SettingsStackedEntryList>
@@ -312,7 +320,7 @@ export function InstructorEducationProfileFields({
                   key: `graduate-${index}`,
                   detailKey: 'graduate',
                   row,
-                  gradDisabled: finalEducationEnrolled && lockedEducationKey === 'graduate',
+                  gradDisabled: finalWithoutGradYear && lockedEducationKey === 'graduate',
                   onRowChange: updateRow,
                   degreeSlot: (
                     <PFSelect
@@ -369,7 +377,7 @@ export function InstructorEducationProfileFields({
                     placeholder={PH.eduStatus}
                     options={toSelectOptions(EDUCATION_STATUS_OPTIONS)}
                     value={values.eduStatus}
-                    onValueChange={value => patch('eduStatus', value)}
+                    onValueChange={handleEduStatusChange}
                   />
                 </PFFormInlineSeparatedFields>
               </PFFormField>
@@ -426,7 +434,7 @@ export function InstructorEducationProfileFields({
                         width={200}
                         picker="year"
                         placeholder={PH.gradYear}
-                        disabled={finalEducationEnrolled && lockedEducationKey === 'high'}
+                        disabled={finalWithoutGradYear && lockedEducationKey === 'high'}
                         value={values.highSchool.gradYear ?? ''}
                         onValueChange={value =>
                           patch('highSchool', {
@@ -476,7 +484,7 @@ export function InstructorEducationProfileFields({
                               width={200}
                               picker="year"
                               placeholder={PH.gradYear}
-                              disabled={finalEducationEnrolled && lockedEducationKey === 'college23'}
+                              disabled={finalWithoutGradYear && lockedEducationKey === 'college23'}
                               value={row.gradYear ?? ''}
                               onValueChange={value => {
                                 const next = [...values.college23Rows]
@@ -557,7 +565,7 @@ export function InstructorEducationProfileFields({
                               width={200}
                               picker="year"
                               placeholder={PH.gradYear}
-                              disabled={finalEducationEnrolled && lockedEducationKey === 'college4'}
+                              disabled={finalWithoutGradYear && lockedEducationKey === 'college4'}
                               value={row.gradYear ?? ''}
                               onValueChange={value => {
                                 const next = [...values.college4Rows]
@@ -638,7 +646,7 @@ export function InstructorEducationProfileFields({
                               width={200}
                               picker="year"
                               placeholder={PH.gradYear}
-                              disabled={finalEducationEnrolled && lockedEducationKey === 'graduate'}
+                              disabled={finalWithoutGradYear && lockedEducationKey === 'graduate'}
                               value={row.gradYear ?? ''}
                               onValueChange={value => {
                                 const next = [...values.graduateRows]
@@ -649,7 +657,7 @@ export function InstructorEducationProfileFields({
                             <PFSelect
                               variant="formPage"
                               size="large"
-                              width={120}
+                              width={140}
                               className={styles.degreeSelectMargin}
                               placeholder={PH.degree}
                               options={toSelectOptions(EDUCATION_DEGREE_OPTIONS)}

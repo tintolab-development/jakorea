@@ -102,5 +102,6 @@
   "src/features/talent-donation/lib/talent-attachment-fields.selfcheck.ts",
   "src/features/auth/password-expired/notice.selfcheck.ts",
   "src/shared/lib/public-post-adjacent.selfcheck.ts",
-  "src/features/careers/lib/adjacent.selfcheck.ts"
+  "src/features/careers/lib/adjacent.selfcheck.ts",
+  "src/features/mypage/instructor-apply/lib/clear-final-education-grad-year.selfcheck.ts"
 ]
