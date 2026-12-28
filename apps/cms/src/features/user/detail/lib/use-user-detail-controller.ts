@@ -110,6 +110,7 @@ import { handleError } from '@/shared/utils/error-handler'
 import { useAuthStore } from '@/features/auth/model/auth-store'
 import { useQueryClient } from '@tanstack/react-query'
 import { memberQueryKeys } from '@/features/user/api/member-query-keys'
+import { syncInstructorRequestFeeGrade } from '@/features/user/api/sync-instructor-request-fee-grade'
 import { EDIT_MODE_REVEAL } from '@/shared/lib/privacy-unmask-purpose'
 import { useRevealedMemberOverlay } from '@/features/user/detail/lib/use-revealed-member-overlay'
 import {
@@ -1132,7 +1133,7 @@ export function useUserDetailController({
 
       if (target.role === 'INSTRUCTOR' && bodyKey === 'instructor') {
         // 순수 교사: 수정 진입 없음.
-        // 강사·겸직: 미본인인증=기본정보 전체(profile), 본인인증 후=강사비·JA만.
+        // 강사·겸직: 관리자 등록·미본인인증=기본정보 전체(profile), 직접 가입·본인인증 후=강사비 등급만.
         if (resolveInstructorMemberProfile(target) === 'school_teacher') return
         setBasicInfoDraft(userToAdminProvisionedBasicDraft(target))
         setBasicInfoEditScope(
@@ -1165,7 +1166,7 @@ export function useUserDetailController({
 
   /** 관리자 등록 회원 — 마스킹 미해제 시 안내 모달 후 unmask, 이후 수정 진입.
    * 학교(기관) 상세는 마스킹 대상 없음 → 안내 모달 없이 바로 수정 진입.
-   * 강사·교사겸강사 **본인인증 후** 강사비 등급만 수정도 PII 없음 → 바로 수정 진입.
+   * 강사·교사겸강사 **직접 가입·본인인증 후** 강사비 등급만 수정도 PII 없음 → 바로 수정 진입.
    * 미본인인증 강사·겸직(전체 기본정보)은 개인회원과 같이 unmask 안내. */
   const requestStartBasicInfoEdit = useCallback(() => {
     if (!displayUser) return
@@ -1531,8 +1532,21 @@ export function useUserDetailController({
       if (display.refetchNeeded) {
         void queryClient.invalidateQueries({ queryKey: memberQueryKeys.listAll() })
       }
+      /** 강사 신청 상세의 등급 저장 — 화면 값은 신청 조회에서 오고, 회원 상세 캐시는 덮어쓰지 않는다 */
+      const savedFromInstructorRequest =
+        mode === 'permission' && basicInfoEditScope === 'instructor_fee_ja'
+      if (savedFromInstructorRequest) {
+        syncInstructorRequestFeeGrade(queryClient, {
+          requestId: displayUser.instructorRoleRequestId,
+          memberId: displayUser.memberId,
+          userId: displayUser.id,
+          feeGrade: patch.listMetrics?.instructorFeeGradeLabel,
+        })
+      }
       if (displayUser.memberId != null) {
-        queryClient.setQueryData(memberQueryKeys.detail(displayUser.memberId), merged)
+        if (!savedFromInstructorRequest) {
+          queryClient.setQueryData(memberQueryKeys.detail(displayUser.memberId), merged)
+        }
         if (basicInfoEditScope === 'profile' || basicInfoEditScope === 'instructor_fee_ja') {
           void queryClient.invalidateQueries({
             queryKey: memberQueryKeys.consentRecords(displayUser.memberId),
@@ -1553,10 +1567,12 @@ export function useUserDetailController({
           queryKey: generalProgramProgressQueryKeys.educationScopes(),
         })
       }
-      queryClient.setQueryData(
-        [...memberQueryKeys.detailByUuid(displayUser.id), displayUser.role],
-        merged
-      )
+      if (!savedFromInstructorRequest) {
+        queryClient.setQueryData(
+          [...memberQueryKeys.detailByUuid(displayUser.id), displayUser.role],
+          merged
+        )
+      }
       setBasicInfoEditing(false)
       setBasicInfoEditScope('none')
       setBasicInfoDraft(null)
@@ -1586,6 +1602,7 @@ export function useUserDetailController({
     }
   }, [
     displayUser,
+    mode,
     revealedUser,
     basicInfoDraft,
     basicInfoEditScope,

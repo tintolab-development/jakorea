@@ -15,6 +15,7 @@ import {
   type PersonalInfoToggleButtonConfig,
 } from '@/features/user/detail/lib/use-personal-info-toggle'
 import { PersonalInfoRevealButton } from '@/features/user/detail/ui/personal-info-reveal-button'
+import { BasicInfoEditControls } from './basic-info-edit-controls'
 import { PermissionHeaderActions } from './permission-header-actions'
 import { useUserDetailFullpageShell } from './user-detail-fullpage-shell-context'
 import {
@@ -142,29 +143,6 @@ export function UserDetailFullPageHeaderActions(props: UserDetailFullPageHeaderA
 
   const showInlineEditControls = isProfileEditing
 
-  const inlineEditCluster = showInlineEditControls ? (
-    <>
-      <CmsButton
-        key="basic-info-cancel"
-        size="large"
-        variant="secondary"
-        disabled={pageShell.basicInfoSaveLoading}
-        onClick={pageShell.onCancelBasicInfoEdit} >
-        취소
-      </CmsButton>
-      <CmsButton
-        key="basic-info-save"
-        size="large"
-        variant="primary"
-        loading={pageShell.basicInfoSaveLoading}
-        onClick={() => {
-          void pageShell.onSaveBasicInfoEdit()
-        }} >
-        저장
-      </CmsButton>
-    </>
-  ) : null
-
   const profileEditButton = showProfileEditStart ? (
     <CmsButton
       key="basic-info-edit"
@@ -216,7 +194,7 @@ export function UserDetailFullPageHeaderActions(props: UserDetailFullPageHeaderA
       {leadingSpaceNode}
       {actionButtons}
       {showInlineEditControls ? (
-        inlineEditCluster
+        <BasicInfoEditControls />
       ) : (
         <>
           {profileEditButton}

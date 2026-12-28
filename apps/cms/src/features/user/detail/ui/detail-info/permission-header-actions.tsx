@@ -8,12 +8,18 @@ import {
   canAccessAdminCommentInAdminDetail,
   shouldShowAdminCommentForAdminPermissionApplicationDetail,
   shouldShowAdminCommentSectionForViewer,
+  shouldShowCmsMemberInfoEditButtonOrInstructorRestricted,
 } from '@/features/user/shared/lib/admin-provisioned-member-policy'
+import {
+  isMemberBasicInfoPatchRemoteEnabled,
+  isMembersRemoteEnabled,
+} from '@/features/user/api/member-remote-capabilities'
 import {
   parseUserBasicInfoEntryQuery,
   resolveUserBasicInfoBodyKey,
   USER_BASIC_INFO_ENTRY_QUERY_KEY,
 } from '@/features/user/detail/ui/user-basic-info-section'
+import { BasicInfoEditControls } from './basic-info-edit-controls'
 import { useUserDetailFullpageShell } from './user-detail-fullpage-shell-context'
 import type { PermissionHeaderActionsProps } from './user-detail-fullpage-header-actions'
 import './user-detail-fullpage-header-actions.css'
@@ -81,6 +87,26 @@ export function PermissionHeaderActions({
     shouldShowAdminCommentForAdminPermissionApplicationDetail('permission', displayUser) &&
     canEditCommentBody
 
+  const isProfileEditing =
+    pageShell.basicInfoEditing &&
+    (pageShell.basicInfoEditScope === 'profile' ||
+      pageShell.basicInfoEditScope === 'instructor_fee_ja')
+
+  /** 강사비 등급은 승인할 때 정해지므로 승인 완료된 강사 신청에서만 수정한다 */
+  const showProfileEditStart =
+    permissionRole === 'instructor' &&
+    approvalStatus === 'APPROVED' &&
+    shouldShowCmsMemberInfoEditButtonOrInstructorRestricted(displayUser) &&
+    !(isMembersRemoteEnabled() && !isMemberBasicInfoPatchRemoteEnabled())
+
+  if (isProfileEditing) {
+    return (
+      <div className="info-section-buttons--wrapper">
+        <BasicInfoEditControls />
+      </div>
+    )
+  }
+
   return (
     <div className="info-section-buttons--wrapper">
       {approvalStatus === 'PENDING' ? (
@@ -127,6 +153,11 @@ export function PermissionHeaderActions({
             })
           }} >
           승인 취소
+        </CmsButton>
+      ) : null}
+      {showProfileEditStart ? (
+        <CmsButton size="large" variant="secondary" onClick={pageShell.onStartBasicInfoEdit}>
+          정보 수정
         </CmsButton>
       ) : null}
       {showCommentEditStart ? (
