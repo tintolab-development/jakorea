@@ -425,6 +425,8 @@ export function UserListPage() {
     }
     pendingOpenedUserIdRef.current = null
     openedDetailResourceRef.current = null
+    // 브레드크럼으로 목록에 나온 뒤 다른 회원을 열고 X를 누를 때 이전 학교 상세로 가지 않게 한다
+    schoolDetailReturnUserRef.current = null
     setDetailBridgeUser(null)
     setMemberDetailLoading(false)
     if (drawerOpen || drawerUser || selectedUser) {

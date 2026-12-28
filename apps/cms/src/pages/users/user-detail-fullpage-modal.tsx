@@ -60,6 +60,8 @@ import { USER_BASIC_INFO_ENTRY_QUERY_KEY } from '@/features/user/detail/ui/user-
 import {
   USER_DETAIL_AFFILIATED_SCHOOL_QUERY_KEY,
   USER_DETAIL_INSTRUCTOR_PROFILE_QUERY_KEY,
+  USER_DETAIL_MEMBER_ID_QUERY_KEY,
+  USER_DETAIL_MEMBER_ROLE_QUERY_KEY,
 } from '@/features/user/detail/lib/teacher-detail-url-context'
 import type { UserBasicInfoEntrySource } from '@/features/user/detail/ui/user-basic-info-section'
 import './user-detail-modal.css'
@@ -401,7 +403,8 @@ export function UserDetailFullPageModal({
     // 상세 URL 파라미터(`pr_detail_*`)는 권한 승인 페이지 소유 — 목록 복귀는 닫기(X)와 같은 onClose로 한다
     if (mode === 'permission') {
       return [
-        { label: '회원 권한 관리' },
+        // 메뉴 그룹이라 자체 화면이 없다 — 그룹의 첫 화면인 권한 승인 목록으로 돌아간다
+        { label: '회원 권한 관리', onClick: onClose },
         { label: '권한 승인', onClick: onClose },
         {
           label: permissionRole === 'admin' ? '관리자 권한 신청' : '강사 권한 신청',
@@ -418,6 +421,9 @@ export function UserDetailFullPageModal({
         USER_BASIC_INFO_ENTRY_QUERY_KEY,
         USER_DETAIL_AFFILIATED_SCHOOL_QUERY_KEY,
         USER_DETAIL_INSTRUCTOR_PROFILE_QUERY_KEY,
+        // 닫기(X)와 같은 키를 모두 지워야 지나온 목록 엔트리와 주소가 같아져 뒤로 이동한다
+        USER_DETAIL_MEMBER_ID_QUERY_KEY,
+        USER_DETAIL_MEMBER_ROLE_QUERY_KEY,
       ],
     })
     const items = [makeBreadcrumbItem('회원 목록', location.pathname, listParams)]
@@ -441,8 +447,8 @@ export function UserDetailFullPageModal({
                   USER_BASIC_INFO_ENTRY_QUERY_KEY,
                   USER_DETAIL_AFFILIATED_SCHOOL_QUERY_KEY,
                   USER_DETAIL_INSTRUCTOR_PROFILE_QUERY_KEY,
-                  'memberId',
-                  'memberRole',
+                  USER_DETAIL_MEMBER_ID_QUERY_KEY,
+                  USER_DETAIL_MEMBER_ROLE_QUERY_KEY,
                 ],
                 set: { id: schoolUserId, lnb: 'detail-info' },
               })
