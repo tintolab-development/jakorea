@@ -33,8 +33,6 @@ export function AddressSearchModal({ open, onClose, onSelect }: AddressSearchMod
   const [keyword, setKeyword] = useState('')
   const [hasSearched, setHasSearched] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
-  // 한글 조합 중(compositionstart~compositionend)에는 자동완성을 호출하지 않는다
-  const [isComposing, setIsComposing] = useState(false)
   const { addresses, totalCount, loading, error, search, reset } = useAddressSearch({
     confmKey: readJusoConfmKeyFromEnv(),
     countPerPage: RESULT_COUNT_PER_PAGE,
@@ -92,7 +90,8 @@ export function AddressSearchModal({ open, onClose, onSelect }: AddressSearchMod
   }
 
   useEffect(() => {
-    if (!open || hasSearched || isComposing) return
+    // 한글 조합 중에도 입력이 멈추면 호출한다 — 마지막 글자는 다음 입력 전까지 조합 상태로 남는다
+    if (!open || hasSearched) return
 
     const handle = window.setTimeout(() => {
       setCurrentPage(1)
@@ -107,7 +106,7 @@ export function AddressSearchModal({ open, onClose, onSelect }: AddressSearchMod
     }, LIVE_SEARCH_DEBOUNCE_MS)
 
     return () => window.clearTimeout(handle)
-  }, [hasSearched, isComposing, isSuggestKeywordEligible, keyword, open, search, trimmedKeyword])
+  }, [hasSearched, isSuggestKeywordEligible, keyword, open, search, trimmedKeyword])
 
   return (
     <PFModal
@@ -145,8 +144,6 @@ export function AddressSearchModal({ open, onClose, onSelect }: AddressSearchMod
                   handleSearch()
                 }
               }}
-              onCompositionStart={() => setIsComposing(true)}
-              onCompositionEnd={() => setIsComposing(false)}
             />
             <PFButton
               size="xlarge"
