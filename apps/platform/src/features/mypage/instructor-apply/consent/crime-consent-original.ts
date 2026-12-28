@@ -32,16 +32,16 @@ export const CRIME_CONSENT_MESSAGES = {
   scanning: '파일 보안 검사 중입니다. 검사가 끝나면 제출할 수 있어요.',
   scanTimeout:
     '파일 보안 검사가 아직 끝나지 않았어요. 잠시 후 「검사 상태 확인」을 눌러 다시 확인해 주세요.',
-  scanRejected: '보안 검사를 통과하지 못한 파일입니다. 다른 PDF 파일을 업로드해 주세요.',
+  scanRejected: '보안 검사를 통과하지 못한 파일입니다. 다른 파일(PDF, JPG, PNG)을 업로드해 주세요.',
   /** 시안 「네트워크 오류 안내」 설명 — 팝업에서는 `toCrimeConsentFailureAlert`가 제목까지 시안 문구로 바꾼다 */
   network: PLATFORM_ALERT_COPY.networkError.description,
   /** 시안 「공통 제한 안내 / 처리 제한」(429) 설명 */
   rateLimited: PLATFORM_ALERT_COPY.rateLimited.description,
   uploadFailed: '동의서 업로드에 실패했습니다. 잠시 후 다시 시도해 주세요.',
-  fileRequired: '작성한 동의서 PDF를 업로드해 주세요.',
-  fileNotReady: '업로드한 동의서 파일을 확인할 수 없어요. PDF 파일을 다시 업로드해 주세요.',
-  uploadIncomplete: '파일 업로드를 마치지 못했어요. PDF 파일을 다시 업로드해 주세요.',
-  fileAlreadyUsed: '이미 다른 동의서에 사용된 파일이에요. 동의서 PDF를 다시 업로드해 주세요.',
+  fileRequired: '작성한 동의서 파일(PDF, JPG, PNG)을 업로드해 주세요.',
+  fileNotReady: '업로드한 동의서 파일을 확인할 수 없어요. 파일을 다시 업로드해 주세요.',
+  uploadIncomplete: '파일 업로드를 마치지 못했어요. 파일을 다시 업로드해 주세요.',
+  fileAlreadyUsed: '이미 다른 동의서에 사용된 파일이에요. 동의서 파일을 다시 업로드해 주세요.',
   linkConflict: '동의서 제출 상태가 바뀌었어요. 잠시 후 다시 제출해 주세요.',
   versionChanged: '동의서 내용이 변경되었어요. 다시 제출해 주세요.',
   reconsentRequired: '동의서 유효기간이 지나 다시 동의가 필요해요. 다시 제출해 주세요.',
@@ -49,7 +49,7 @@ export const CRIME_CONSENT_MESSAGES = {
   documentNotFound: '동의서를 찾을 수 없어요. 화면을 새로고침한 뒤 다시 시도해 주세요.',
   submitFailed: '동의서를 제출하지 못했어요. 잠시 후 다시 시도해 주세요.',
   signedFileNotReady:
-    '제출된 동의서에 연결된 원본 파일이 없어요. 동의서 PDF를 다시 업로드해 제출해 주세요.',
+    '제출된 동의서에 연결된 원본 파일이 없어요. 동의서 파일을 다시 업로드해 제출해 주세요.',
   documentFileNotReady: '동의서 파일 준비가 아직 끝나지 않았어요. 잠시 후 다시 시도해 주세요.',
   retentionExpired: '보관 기간이 지나 동의서를 다운로드할 수 없어요.',
   downloadFailed: '업로드한 동의서를 다운로드하지 못했어요. 잠시 후 다시 시도해 주세요.',
