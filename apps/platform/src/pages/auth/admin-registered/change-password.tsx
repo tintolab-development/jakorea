@@ -18,7 +18,7 @@ import { isRemoteApiConfigured } from '@/shared/lib'
 import { PLATFORM_ALERT_COPY, type PlatformAlertCopy } from '@/shared/lib/platform-alert-copy'
 import { PFAlertModal, PFButton, PFText, PFTextInput } from '@/shared/ui'
 import sharedStyles from './shared.module.css'
-import { authPageCopyClass } from '@/widgets/layout/auth-page-shell'
+import { authPageCopy, authPageCopyClass } from '@/widgets/layout/auth-page-shell'
 
 const PASSWORD_HELP_TEXT = MEMBER_PASSWORD_HELP_TEXT
 
@@ -144,7 +144,7 @@ export function AdminRegisteredChangePasswordPage() {
   return (
     <section>
       <div className={sharedStyles.header}>
-        <PFText as="h1" typo="hd-sm" color="black" className={authPageCopyClass('title')}>
+        <PFText as="h1" typo="hd-sm" color="black" className={authPageCopyClass('title', authPageCopy.titleStep)}>
           비밀번호를 변경해 주세요.
         </PFText>
         <PFText

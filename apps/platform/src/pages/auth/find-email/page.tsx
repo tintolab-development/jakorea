@@ -11,7 +11,7 @@ import { isRemoteApiConfigured } from '@/shared/lib'
 import type { PlatformAlertCopy } from '@/shared/lib/platform-alert-copy'
 import { PFAlertModal, PFButton, PFText } from '@/shared/ui'
 import styles from './page.module.css'
-import { authPageCopyClass } from '@/widgets/layout/auth-page-shell'
+import { authPageCopy, authPageCopyClass } from '@/widgets/layout/auth-page-shell'
 
 const IDENTITY_ERROR_MESSAGE = '본인인증에 실패했어요. 다시 시도해 주세요.'
 
@@ -101,7 +101,7 @@ export function FindEmailPage() {
   return (
     <section>
       <div className={styles.header}>
-        <PFText as="h1" typo="hd-sm" color="black" className={authPageCopyClass('title')}>
+        <PFText as="h1" typo="hd-sm" color="black" className={authPageCopyClass('title', authPageCopy.titleStep)}>
           가입한 이메일을 찾아드릴게요.
         </PFText>
         <PFText as="p" typo="bd-lg-rg" color="primary-800" className={authPageCopyClass('description')}>

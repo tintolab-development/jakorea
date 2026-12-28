@@ -20,7 +20,7 @@ import { readLoginApiServerMessage, resolveLoginApiFailureAlert } from '@/featur
 import { isRemoteApiConfigured } from '@/shared/lib'
 import { PFAlertModal, PFButton, PFText, PFTextInput } from '@/shared/ui'
 import styles from './birth.module.css'
-import { authPageCopyClass } from '@/widgets/layout/auth-page-shell'
+import { authPageCopy, authPageCopyClass } from '@/widgets/layout/auth-page-shell'
 import { useNavigate } from 'react-router-dom'
 import { PLATFORM_ALERT_COPY, type PlatformAlertCopy } from '@/shared/lib/platform-alert-copy'
 
@@ -124,7 +124,7 @@ export function AdminRegisteredBirthPage() {
   return (
     <section>
         <div className={styles.header}>
-          <PFText as="h1" typo="hd-sm" color="black" className={authPageCopyClass('title')}>
+          <PFText as="h1" typo="hd-sm" color="black" className={authPageCopyClass('title', authPageCopy.titleStep)}>
             생년월일과 성별을 알려주세요
           </PFText>
           <PFText as="p" typo="bd-lg-rg" color="primary-800" className={authPageCopyClass('description')}>

@@ -29,7 +29,7 @@ import {
 } from '@/shared/lib/platform-error-alert'
 import { PFAlertModal, PFButton, PFText, PFTextInput } from '@/shared/ui'
 import styles from './page.module.css'
-import { authPageCopyClass } from '@/widgets/layout/auth-page-shell'
+import { authPageCopy, authPageCopyClass } from '@/widgets/layout/auth-page-shell'
 
 const EMAIL_NOT_FOUND_MESSAGE = '가입한 이메일을 찾지 못했어요. 입력한 정보를 다시 확인해 주세요.'
 const IDENTITY_MISMATCH_MESSAGE = '본인인증 정보가 회원 정보와 일치하지 않습니다.'
@@ -198,7 +198,7 @@ export function FindPasswordPage() {
   return (
     <section>
       <div className={styles.header}>
-        <PFText as="h1" typo="hd-sm" color="black" className={authPageCopyClass('title')}>
+        <PFText as="h1" typo="hd-sm" color="black" className={authPageCopyClass('title', authPageCopy.titleStep)}>
           비밀번호를 찾아드릴게요.
         </PFText>
         <PFText

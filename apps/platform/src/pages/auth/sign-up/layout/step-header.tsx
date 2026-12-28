@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { PFText } from '@/shared/ui'
-import { authPageCopyClass } from '@/widgets/layout/auth-page-shell'
+import { authPageCopy, authPageCopyClass } from '@/widgets/layout/auth-page-shell'
 import styles from './step-header.module.css'
 
 type StepHeaderProps = {
@@ -36,12 +36,12 @@ function renderWithLineBreaks(content: ReactNode) {
 
 export function StepHeader({ title, description }: StepHeaderProps) {
   return (
-    <>
+    <div className={styles.header}>
       <PFText
         as="div"
         typo="hd-sm"
         color="black"
-        className={authPageCopyClass('title', styles.title)}
+        className={authPageCopyClass('title', authPageCopy.titleStep)}
         style={hasLineBreak(title) ? lineBreakStyle : undefined}
       >
         {renderWithLineBreaks(title)}
@@ -51,7 +51,7 @@ export function StepHeader({ title, description }: StepHeaderProps) {
           as="p"
           typo="bd-lg-rg"
           color="primary-800"
-          className={authPageCopyClass('description', styles.description)}
+          className={authPageCopyClass('description')}
           style={hasLineBreak(description) ? lineBreakStyle : undefined}
         >
           {typeof description === 'string' && hasLineBreak(description)
@@ -59,6 +59,6 @@ export function StepHeader({ title, description }: StepHeaderProps) {
             : renderWithLineBreaks(description)}
         </PFText>
       ) : null}
-    </>
+    </div>
   )
 }

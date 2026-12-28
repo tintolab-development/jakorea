@@ -20,7 +20,7 @@ import {
   PFText,
 } from '@/shared/ui'
 import styles from './page.module.css'
-import { authPageCopyClass } from '@/widgets/layout/auth-page-shell'
+import { authPageCopy, authPageCopyClass } from '@/widgets/layout/auth-page-shell'
 
 type SocialConnectItem = {
   provider: SocialProvider
@@ -186,15 +186,15 @@ export function SignUpSocialConnectPage() {
   return (
     <section>
       <div className={styles.intro}>
-        <PFText as="div" typo="hd-sm" color="black" className={authPageCopyClass('title')}>
+        <PFText as="div" typo="hd-md" color="black" className={authPageCopyClass('title', authPageCopy.titleStep)}>
           소셜 계정을 연결하면
           <br />
-          더 쉽게 로그인 할 수 있어요.
+          더 쉽게 로그인할 수 있어요.
         </PFText>
 
         <PFText
           as="p"
-          typo="bd-md-rg"
+          typo="bd-lg-rg"
           color="primary-800"
           className={authPageCopyClass('description')}
         >

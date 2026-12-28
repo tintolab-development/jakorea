@@ -11,7 +11,7 @@ import {
 import { TermsViewModal, useTermsViewModal } from '@/features/auth'
 import { MYPAGE_INQUIRIES_PATH } from '@/features/mypage'
 import { PFAlertModal, PFButton, PFLoadingSpinner, PFText, PFToggle } from '@/shared/ui'
-import { authPageCopyClass } from '@/widgets/layout/auth-page-shell'
+import { authPageCopy, authPageCopyClass } from '@/widgets/layout/auth-page-shell'
 import type { MemberConversionAlertKind } from './lib/alert-copy'
 import type { PlatformAlertCopy } from '@/shared/lib/platform-alert-copy'
 import { resolvePlatformErrorAlert } from '@/shared/lib/platform-error-alert'
@@ -100,7 +100,7 @@ export function MemberConversionMarketingPage() {
   return (
     <section>
       <div className={styles.header}>
-        <PFText as="h1" typo="hd-sm" color="black" className={authPageCopyClass('title')}>
+        <PFText as="h1" typo="hd-sm" color="black" className={authPageCopyClass('title', authPageCopy.titleStep)}>
           마케팅 정보 수신 동의 여부를
           <br />
           다시 선택해 주세요.

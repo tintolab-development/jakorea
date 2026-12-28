@@ -14,7 +14,7 @@ import {
 import { useMemberConversionIdentityVerification } from '@/features/auth/identity-verification'
 import { MYPAGE_INQUIRIES_PATH } from '@/features/mypage'
 import { PFAlertModal, PFButton, PFText } from '@/shared/ui'
-import { authPageCopyClass } from '@/widgets/layout/auth-page-shell'
+import { authPageCopy, authPageCopyClass } from '@/widgets/layout/auth-page-shell'
 import type { MemberConversionAlertKind } from './lib/alert-copy'
 import type { PlatformAlertCopy } from '@/shared/lib/platform-alert-copy'
 import { resolvePlatformErrorAlert } from '@/shared/lib/platform-error-alert'
@@ -111,7 +111,7 @@ export function MemberConversionIdentityPage() {
   return (
     <section>
       <div className={styles.header}>
-        <PFText as="h1" typo="hd-sm" color="black" className={authPageCopyClass('title')}>
+        <PFText as="h1" typo="hd-sm" color="black" className={authPageCopyClass('title', authPageCopy.titleStep)}>
           본인인증을 진행해 주세요.
         </PFText>
         <PFText

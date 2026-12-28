@@ -27,6 +27,13 @@
     margin-bottom: var(--spacing-8);
   }
 
+  /** 왼쪽 정렬 단계형 화면(가입 단계·소셜 연결·이메일/비밀번호 찾기) — 시안 모바일 5253:35363 */
+  .pageTitleStep {
+    font-size: 26px;
+    line-height: 140%;
+    letter-spacing: -0.52px;
+  }
+
   .pageTitleAfterMedia {
     margin-top: 0;
   }

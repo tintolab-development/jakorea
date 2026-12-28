@@ -4,7 +4,7 @@ import { usePortalProfileQuery } from '@/features/auth/sign-in'
 import { MYPAGE_SETTINGS_PATH } from '@/features/mypage'
 import { getAccessToken, isRemoteApiConfigured } from '@/shared/lib'
 import { PFButton, PFInfoReview, PFLoadingSpinner, PFText } from '@/shared/ui'
-import { authPageCopyClass } from '@/widgets/layout/auth-page-shell'
+import { authPageCopy, authPageCopyClass } from '@/widgets/layout/auth-page-shell'
 import { buildMemberConversionConfirmRows } from './lib/confirm-rows'
 import {
   MEMBER_CONVERSION_IDENTITY_PATH,
@@ -51,7 +51,7 @@ export function MemberConversionConfirmPage() {
   return (
     <section>
       <div className={styles.header}>
-        <PFText as="h1" typo="hd-sm" color="black" className={authPageCopyClass('title')}>
+        <PFText as="h1" typo="hd-sm" color="black" className={authPageCopyClass('title', authPageCopy.titleStep)}>
           가입된 정보를 확인해 주세요.
         </PFText>
         <PFText

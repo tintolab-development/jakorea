@@ -17,7 +17,7 @@ import { isRemoteApiConfigured } from '@/shared/lib'
 import { PLATFORM_ALERT_COPY, type PlatformAlertCopy } from '@/shared/lib/platform-alert-copy'
 import { PFAlertModal, PFButton, PFText, PFTextInput } from '@/shared/ui'
 import styles from './page.module.css'
-import { authPageCopyClass } from '@/widgets/layout/auth-page-shell'
+import { authPageCopy, authPageCopyClass } from '@/widgets/layout/auth-page-shell'
 
 const PASSWORD_HELP_TEXT = MEMBER_PASSWORD_HELP_TEXT
 const PASSWORD_MISMATCH_MESSAGE = '비밀번호가 서로 달라요. 다시 한 번 확인해 주세요.'
@@ -123,7 +123,7 @@ export function FindPasswordResetPage() {
     <section>
       {/* 시안 2800-12957 */}
       <div className={styles.header}>
-        <PFText as="h1" typo="hd-sm" color="black" className={authPageCopyClass('title')}>
+        <PFText as="h1" typo="hd-sm" color="black" className={authPageCopyClass('title', authPageCopy.titleStep)}>
           새 비밀번호를 입력해 주세요.
         </PFText>
         <PFText

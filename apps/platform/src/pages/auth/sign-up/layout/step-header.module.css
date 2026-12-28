@@ -1,6 +1,14 @@
-@media (--bp-below-pc) {
-  .title {
-    font-size: 26px;
-    line-height: 140%;
+/* 타이틀·설명 왼쪽 여백 — 시안 모바일 5253:35362 4px · PC 2481:408 8px */
+.header {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: stretch;
+  padding-left: var(--spacing-4);
+}
+
+@media (--bp-pc-up) {
+  .header {
+    padding-left: var(--spacing-8);
   }
 }

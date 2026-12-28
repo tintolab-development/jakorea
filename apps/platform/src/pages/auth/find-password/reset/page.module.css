@@ -1,9 +1,16 @@
+/* 타이틀·설명 왼쪽 여백 — 시안 모바일 5253:36958 4px · PC 8px */
 .header {
   display: flex;
   width: 100%;
   flex-direction: column;
   align-items: flex-start;
-  padding-left: var(--spacing-8);
+  padding-left: var(--spacing-4);
+}
+
+@media (--bp-pc-up) {
+  .header {
+    padding-left: var(--spacing-8);
+  }
 }
 
 .content {

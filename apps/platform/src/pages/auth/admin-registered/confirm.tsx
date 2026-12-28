@@ -9,7 +9,7 @@ import {
 import { readLoginApiServerMessage, resolveLoginApiFailureAlert } from '@/features/auth/sign-in'
 import { isRemoteApiConfigured } from '@/shared/lib'
 import { PFAlertModal, PFButton, PFInfoReview, PFLoadingSpinner, PFText } from '@/shared/ui'
-import { authPageCopyClass } from '@/widgets/layout/auth-page-shell'
+import { authPageCopy, authPageCopyClass } from '@/widgets/layout/auth-page-shell'
 import sharedStyles from './shared.module.css'
 import type { PlatformAlertCopy } from '@/shared/lib/platform-alert-copy'
 
@@ -77,7 +77,7 @@ export function AdminRegisteredConfirmPage() {
   return (
     <section>
       <div className={sharedStyles.header}>
-        <PFText as="h1" typo="hd-sm" color="black" className={authPageCopyClass('title')}>
+        <PFText as="h1" typo="hd-sm" color="black" className={authPageCopyClass('title', authPageCopy.titleStep)}>
           가입된 정보를 확인해 주세요
         </PFText>
         <PFText as="p" typo="bd-lg-rg" color="primary-800" className={authPageCopyClass('description')}>
