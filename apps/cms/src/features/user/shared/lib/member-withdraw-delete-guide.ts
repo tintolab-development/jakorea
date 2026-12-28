@@ -1,4 +1,6 @@
 import type { MemberListKind } from '@/shared/config/member-list-kinds'
+import type { AdminActionKind } from '@/shared/lib/admin-role-policy'
+import type { User } from '@/types/user'
 
 /** 학교 삭제 안내 — 시안 2줄(질문 + 영구 삭제 경고) */
 export const SCHOOL_DELETE_IMPACT_LINE =
@@ -51,6 +53,16 @@ export function buildMemberSingleDeleteGuideLines(displayName: string): string[]
   const name = displayName.trim()
   if (!name) return []
   return [`**[${name}] 님**을 삭제하시겠습니까?`, MEMBER_BULK_DELETE_IMPACT_LINE]
+}
+
+/**
+ * 탈퇴·삭제에 필요한 권한. 안내 팝업을 열기 전에 확인한다.
+ * 「전체 회원」 목록에는 관리자 계정이 섞여 있어, 대상에 관리자가 하나라도 있으면 Master 전용이다(권한 설정 V1.2).
+ */
+export function resolveMemberWithdrawAdminAction(
+  targets: readonly Pick<User, 'role'>[]
+): AdminActionKind {
+  return targets.some(target => target.role === 'ADMIN') ? 'adminAccountManage' : 'delete'
 }
 
 /** 회원 목록 > 삭제 안내 본문 (단일·일괄·학교) */

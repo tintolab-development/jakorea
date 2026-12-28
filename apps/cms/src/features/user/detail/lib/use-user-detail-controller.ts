@@ -138,6 +138,7 @@ import {
   mergeListUserWithFetchedDetail,
 } from '@/features/user/api/merge-list-user-with-detail'
 import { institutionHasRegisteredTeachers } from '@/features/user/shared/lib/institution-delete-guard'
+import { resolveMemberWithdrawAdminAction } from '@/features/user/shared/lib/member-withdraw-delete-guide'
 import {
   upsertMember1365ExternalIdentifierRemote,
   upsertMemberAdminCommentRemote,
@@ -1067,12 +1068,21 @@ export function useUserDetailController({
   }, [displayUser, onMemberBasicInfoSaved, queryClient])
 
   const openWithdrawConfirm = useCallback(() => {
-    if (displayUser?.role === 'SCHOOL' && institutionHasRegisteredTeachers(displayUser)) {
+    if (!displayUser) return
+    if (
+      !guardAdminAction({
+        roleCode: resolveAdminRoleCodeFromUser(currentUser),
+        action: resolveMemberWithdrawAdminAction([displayUser]),
+      })
+    ) {
+      return
+    }
+    if (displayUser.role === 'SCHOOL' && institutionHasRegisteredTeachers(displayUser)) {
       setInstitutionDeleteBlockedOpen(true)
       return
     }
     setWithdrawConfirmOpen(true)
-  }, [displayUser])
+  }, [currentUser, displayUser])
 
   const closeWithdrawConfirm = useCallback(() => {
     setWithdrawConfirmOpen(false)

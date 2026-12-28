@@ -128,7 +128,11 @@ import {
 } from '@/features/user/api/map-instructor-cms-profile'
 import { SCHOOL_TEACHER_EMPLOYMENT_BADGE_LABEL } from '@/features/user/detail/lib/school-teacher-employment-status'
 import { registerFormGenderToApiLabel } from '@/features/user/detail/lib/profile-form-gender'
-import { buildMemberListDeleteGuideLines, isMemberWithdrawListKind } from '@/features/user/shared/lib/member-withdraw-delete-guide'
+import {
+  buildMemberListDeleteGuideLines,
+  isMemberWithdrawListKind,
+  resolveMemberWithdrawAdminAction,
+} from '@/features/user/shared/lib/member-withdraw-delete-guide'
 import { NO_SELECTION_ALERT } from '@/shared/constants/no-selection-alert'
 
 type UserListRow = Omit<User, 'password'>
@@ -333,7 +337,6 @@ export function UserListPage() {
   const resolvedMemberListKind = useMemo(() => normalizeMemberListKind(params.kind), [params.kind])
   /** 관리자 회원 탭: 관리자 등록·수정·삭제·탈퇴·목록 다운로드는 Master 전용(권한 설정 V1.2) */
   const isAdminMemberList = resolvedMemberListKind === 'admins'
-  const memberListDeleteAdminAction = isAdminMemberList ? 'adminAccountManage' : 'delete'
 
   const urlDetailRestoreHint = useMemo(() => {
     const targetId = params.id?.trim()
@@ -1127,7 +1130,7 @@ export function UserListPage() {
 
   // 회원 삭제
   const handleDeleteClick = (user: Omit<User, 'password'>) => {
-    if (!guardAdminAction({ roleCode, action: memberListDeleteAdminAction })) return
+    if (!guardAdminAction({ roleCode, action: resolveMemberWithdrawAdminAction([user]) })) return
     if (resolvedMemberListKind === 'institutions' && institutionHasRegisteredTeachers(user)) {
       setInstitutionDeleteBlockedCount(1)
       setInstitutionDeleteBlockedOpen(true)
@@ -1198,7 +1201,7 @@ export function UserListPage() {
       if (
         !guardAdminAction({
           roleCode,
-          action: u.role === 'ADMIN' ? 'adminAccountManage' : 'delete',
+          action: resolveMemberWithdrawAdminAction([u]),
         })
       ) {
         return
@@ -1382,6 +1385,12 @@ export function UserListPage() {
                 )
                 if (toDelete.length === 0) {
                   showAlert(NO_SELECTION_ALERT)
+                  return
+                }
+                // 탈퇴 안내 팝업을 띄우기 전에 권한부터 확인한다
+                if (
+                  !guardAdminAction({ roleCode, action: resolveMemberWithdrawAdminAction(toDelete) })
+                ) {
                   return
                 }
                 if (resolvedMemberListKind === 'institutions') {

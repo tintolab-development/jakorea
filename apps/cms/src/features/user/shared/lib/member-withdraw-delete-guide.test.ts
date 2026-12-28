@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { canAdminAction } from '@/shared/lib/admin-role-policy'
 import {
   buildMemberListDeleteGuideLines,
   MEMBER_LIST_WITHDRAW_IMPACT_LINES,
@@ -7,6 +8,7 @@ import {
   buildMemberWithdrawMessageLines,
   buildSchoolDeleteMessageLines,
   buildSelfWithdrawMessageLines,
+  resolveMemberWithdrawAdminAction,
 } from './member-withdraw-delete-guide'
 
 describe('member-withdraw-delete-guide', () => {
@@ -92,5 +94,28 @@ describe('member-withdraw-delete-guide', () => {
       '**[A초] 외 1개**를 삭제하시겠습니까?',
       '삭제 시 모든 정보가 삭제되며, 삭제된 정보는 되돌릴 수 없습니다.',
     ])
+  })
+})
+
+describe('resolveMemberWithdrawAdminAction — 탈퇴 안내 팝업 전 권한 확인', () => {
+  const canWithdraw = (
+    roleCode: 'MASTER' | 'ACCOUNTING_MANAGER' | 'PROGRAM_MANAGER' | 'PROGRAM_VIEWER',
+    targets: Parameters<typeof resolveMemberWithdrawAdminAction>[0]
+  ) => canAdminAction({ roleCode, action: resolveMemberWithdrawAdminAction(targets) })
+
+  it('일반 회원은 뷰어만 막는다', () => {
+    const targets = [{ role: 'INDIVIDUAL' }, { role: 'INSTRUCTOR' }] as const
+    expect(canWithdraw('MASTER', targets)).toBe(true)
+    expect(canWithdraw('ACCOUNTING_MANAGER', targets)).toBe(true)
+    expect(canWithdraw('PROGRAM_MANAGER', targets)).toBe(true)
+    expect(canWithdraw('PROGRAM_VIEWER', targets)).toBe(false)
+  })
+
+  it('관리자 계정이 하나라도 섞이면 마스터만 가능하다', () => {
+    const targets = [{ role: 'INDIVIDUAL' }, { role: 'ADMIN' }] as const
+    expect(canWithdraw('MASTER', targets)).toBe(true)
+    expect(canWithdraw('ACCOUNTING_MANAGER', targets)).toBe(false)
+    expect(canWithdraw('PROGRAM_MANAGER', targets)).toBe(false)
+    expect(canWithdraw('PROGRAM_VIEWER', targets)).toBe(false)
   })
 })
