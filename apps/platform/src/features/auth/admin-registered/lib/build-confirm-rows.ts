@@ -20,6 +20,7 @@ export function buildAdminRegisteredConfirmationRows(state: AdminRegisteredWizar
     phone: state.verifiedPhone,
     schoolName: profile.schoolName || state.schoolName,
     schoolAddress: state.schoolAddress,
+    grade: profile.grade,
     employmentStatus: state.employmentStatus ?? null,
   })
 }
