@@ -100,9 +100,9 @@ export function SocialErrorPage() {
 
       <div className={styles.guide}>
         <PFText as="p" typo="bd-sm-rg" color="black">
-          먼저 이메일로 로그인한 뒤, 마이페이지에서 소셜 계정을 연결해 주세요.
+          먼저 이메일로 로그인해서 [회원 정보 수정]에서 소셜 계정을 연결해 주세요.
           <br />
-          회원가입이 처음이라면 이메일로 가입한 뒤 소셜 계정을 연결할 수 있어요.
+          회원가입이 처음이라면 이메일로 가입한 후에 소셜 계정을 연결할 수 있어요.
         </PFText>
       </div>
 
