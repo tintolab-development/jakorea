@@ -16,6 +16,9 @@ export const queryClient = new QueryClient({
       retryDelay: queryRetryDelay,
     },
     mutations: {
+      // 기본값(`online`)은 오프라인에서 요청을 멈춰 두었다가 온라인이 되면 자동으로 보낸다.
+      // 저장·승인·발송은 바로 실패시키고, 다시 보낼지는 사용자가 정한다.
+      networkMode: 'always',
       retry: false,
     },
   },
