@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  formatCareerPeriod,
   formatJaKoreaActivityPeriod,
+  instructorCareerSectionDescription,
   instructorJaKoreaSectionDescription,
 } from './blocks'
 import {
@@ -28,6 +30,32 @@ describe('instructor JA Korea resume blocks', () => {
     } as ApplicantInstructorRow
 
     expect(instructorJaKoreaSectionDescription(row)).toBe('2개')
+  })
+})
+
+describe('경력 재직기간 합계', () => {
+  it.each([
+    ['2020-01', '2020-08', '2020.01 ~ 2020.08(7개월)'],
+    ['2020-01', '2021-12', '2020.01 ~ 2021.12(1년 11개월)'],
+    ['2020-03', '2023-03', '2020.03 ~ 2023.03(3년)'],
+    ['2020-03', '2023-10', '2020.03 ~ 2023.10(3년 7개월)'],
+    ['2020-03', '2020-03', '2020.03 ~ 2020.03'],
+  ])('%s ~ %s', (startDate, endDate, expected) => {
+    expect(formatCareerPeriod({ startDate, endDate })).toBe(expected)
+  })
+
+  it('재직 중이면 합계를 붙이지 않는다', () => {
+    expect(formatCareerPeriod({ startDate: '2020-03', isCurrent: true })).toBe('2020.03 ~ 재직중')
+  })
+
+  it('총 경력은 모든 경력을 더해 연·개월로 표시한다', () => {
+    const row = {
+      careerDetails: [
+        { startDate: '2020-01', endDate: '2020-08' },
+        { startDate: '2021-01', endDate: '2022-12' },
+      ],
+    } as ApplicantInstructorRow
+    expect(instructorCareerSectionDescription(row)).toBe('2년 6개월')
   })
 })
 

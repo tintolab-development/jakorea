@@ -185,8 +185,7 @@ export function formatCareerPeriod(item: ApplicantInstructorCareerDetail): strin
   const end = formatCareerYearMonth(rawEnd)
   const months = getMonthsBetweenCareerDates(rawStart, rawEnd)
   if (months == null) return `${start} ~ ${end}`
-  const durationLabel =
-    months >= 12 ? `(${Math.floor(months / 12)}년)` : months > 0 ? `(${months}개월)` : ''
+  const durationLabel = months > 0 ? `(${formatCareerDurationSummary(months)})` : ''
   return `${start} ~ ${end}${durationLabel}`
 }
 
@@ -206,9 +205,12 @@ export function getTotalCareerMonths(items: ApplicantInstructorCareerDetail[] | 
   return Math.max(0, totalMonths)
 }
 
+/** 기간 합계 — `7개월` · `3년` · `3년 7개월` */
 export function formatCareerDurationSummary(totalMonths: number): string {
   if (totalMonths < 12) return `${totalMonths}개월`
-  return `${Math.floor(totalMonths / 12)}년`
+  const years = Math.floor(totalMonths / 12)
+  const months = totalMonths % 12
+  return months > 0 ? `${years}년 ${months}개월` : `${years}년`
 }
 
 export function getTotalCareerYears(items: ApplicantInstructorCareerDetail[] | undefined): number {

@@ -129,6 +129,10 @@ import {
   type CertificateIssueReasonValue,
 } from '@/features/user/detail/ui/modal/certificate-bulk-issue-reason-modal'
 import { ACTIVITY_CERTIFICATE_DOCUMENT_TITLE } from '@/features/program/general/lib/build-activity-certificate-issuance-preview'
+import {
+  formatCareerDurationSummary,
+  getTotalCareerMonths,
+} from '@/features/user/detail/ui/instructor-resume/blocks'
 import { ParticipatingInstructorApplicationInfo } from './participating-instructor-application-info'
 import { useParticipatingInstructorDetailEdit } from '@/features/program/general/hooks/use-participating-instructor-detail-edit'
 import { getParticipatingInstructorActivityWithdrawScheduleOptions } from '@/features/program/general/lib/participating-instructor-activity-withdraw'
@@ -254,28 +258,6 @@ function formatCareerPeriod(item: ParticipatingInstructorCareerDetail): string {
   const end = item.endDate
   if (!end) return start
   return `${start} ~ ${end}`
-}
-
-function getTotalCareerYears(items: ParticipatingInstructorCareerDetail[] | undefined): number {
-  if (!items?.length) return 0
-  const today = new Date()
-  let totalMonths = 0
-  for (const item of items) {
-    const start = item.startDate
-    if (!start) continue
-    const [y1, m1] = start.split('.').map(Number)
-    const end = item.isCurrent
-      ? { year: today.getFullYear(), month: today.getMonth() + 1 }
-      : item.endDate
-        ? (() => {
-            const [y2, m2] = item.endDate!.split('.').map(Number)
-            return { year: y2, month: m2 }
-          })()
-        : null
-    if (!end) continue
-    totalMonths += (end.year - y1) * 12 + (end.month - m1)
-  }
-  return Math.floor(totalMonths / 12)
 }
 
 export interface ParticipatingInstructorFullpageViewProps {
@@ -1441,11 +1423,11 @@ export function ParticipatingInstructorFullpageView({
     mergedInstructor.educations?.[0]?.schoolType != null
       ? getEducationLevelBadge(undefined, mergedInstructor.educations[0].schoolType)
       : getEducationLevelBadge(mergedInstructor.educationLevel)
-  const careerYearsFromDetails = getTotalCareerYears(mergedInstructor.careerDetails)
-  const careerSummaryYears =
-    careerYearsFromDetails > 0
-      ? careerYearsFromDetails
-      : (mergedInstructor.lectureExperienceYears ?? 0)
+  const careerMonthsFromDetails = getTotalCareerMonths(mergedInstructor.careerDetails)
+  const careerSummary =
+    careerMonthsFromDetails > 0
+      ? formatCareerDurationSummary(careerMonthsFromDetails)
+      : `${mergedInstructor.lectureExperienceYears ?? 0}년`
   const qualificationCount = mergedInstructor.qualifications?.length ?? 0
 
   const handleActivityCertificateIssueClick = useCallback(() => {
@@ -1688,7 +1670,7 @@ export function ParticipatingInstructorFullpageView({
         <DetailInfoForm
           title="경력사항"
           description={
-            <span className="instructor-resume-section-count">{careerSummaryYears}년</span>
+            <span className="instructor-resume-section-count">{careerSummary}</span>
           }
           mode="view"
           className="participating-instructor-fullpage-view__resume-form"
