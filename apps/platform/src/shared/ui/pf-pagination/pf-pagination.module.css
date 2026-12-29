@@ -8,8 +8,9 @@
   gap: var(--spacing-4);
 }
 
+/* Figma Pagination size=small(11267:118943) — 칸을 간격 없이 붙인다 */
 .compact {
-  gap: var(--spacing-16);
+  gap: 0;
 }
 
 .pages {
@@ -124,24 +125,58 @@
   }
 }
 
+/*
+ * compact("1 / 11") — Figma Pagination size=small(11267:118943).
+ * 화살표 · 현재 쪽 · "/"(14px) · 전체 쪽 · 화살표를 간격 없이 붙이고, 숫자는 화살표와 같은 너비의 칸 가운데에 둔다.
+ * 숫자 칸 너비는 화면별 덮어쓰기가 가능하도록 낮은 우선순위(.large/.small 한 단계)로 둔다.
+ */
 .compactStatus {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-16);
+  gap: 0;
   min-width: 0;
+  font-size: 14px;
+}
+
+.currentPage,
+.totalPage,
+.divider {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.divider {
+  width: 14px;
+}
+
+.large .currentPage,
+.large .totalPage {
+  min-width: 36px;
+}
+
+/* 모바일 시안(6597:4895)은 칸 34px */
+.small .currentPage,
+.small .totalPage {
+  min-width: 34px;
 }
 
 .currentPage {
   color: var(--color-neutral-black);
 }
 
-.totalPage {
-  color: var(--color-neutral-black);
+.divider,
+.totalPage,
+.disabledText {
+  color: var(--color-neutral-cool-300);
 }
 
-.divider,
-.disabledText {
-  color: var(--color-neutral-cool-400);
+/* :where — 우선순위를 `.small .control`과 같게 두어 화면별 덮어쓰기(문서 미리보기 36px)를 막지 않는다 */
+@media (--bp-below-pc) {
+  .small:where(.compact) .control {
+    width: 34px;
+    height: 34px;
+  }
 }
 
 @media (--bp-pc-up) {
@@ -163,6 +198,16 @@
   .small .pageButton {
     width: 36px;
     height: 36px;
+  }
+
+  .large .currentPage,
+  .large .totalPage {
+    min-width: 48px;
+  }
+
+  .small .currentPage,
+  .small .totalPage {
+    min-width: 36px;
   }
 
   .pageButton,

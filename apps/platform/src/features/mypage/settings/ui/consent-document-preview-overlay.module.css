@@ -259,3 +259,9 @@
 .alertBackdrop.alertBackdrop {
   z-index: 1300;
 }
+
+/* 공용 compact 페이지네이션의 숫자 칸 너비를 쓰지 않고 글자 너비대로 둔다 */
+.bottomChrome .pagination > :global(div) > :global(span) {
+  width: auto;
+  min-width: 0;
+}
