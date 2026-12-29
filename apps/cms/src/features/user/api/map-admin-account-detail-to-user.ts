@@ -20,17 +20,6 @@ import {
 } from '@/features/user/api/lib/approval-notification-case'
 import type { User, UserListRowMetrics } from '@/types/user'
 
-/**
- * 승인 알림 구분 값 — 서버 반영 전이라 생성 타입에 아직 없다.
- * 타입 재생성 후 이 확장은 지운다.
- */
-export type AdminAccountApprovalDetailWithNotification = AdminAccountApprovalDetailResponse & {
-  approvalNotificationCase?: string | null
-  approvalNotificationState?: string | null
-  approvalNotificationScheduledAt?: string | null
-  approvalNotificationSentAt?: string | null
-}
-
 function buildAdminAccountDetailListMetrics(
   detail: AdminAccountApprovalDetailResponse
 ): UserListRowMetrics | undefined {
@@ -73,7 +62,7 @@ function fallbackUuid(memberId?: number): string {
 }
 
 export function mapAdminAccountDetailToUser(
-  detail: AdminAccountApprovalDetailWithNotification,
+  detail: AdminAccountApprovalDetailResponse,
   options?: { memberId?: number; fallbackId?: string }
 ): Omit<User, 'password'> {
   const adminAccountId = detail.adminAccountId

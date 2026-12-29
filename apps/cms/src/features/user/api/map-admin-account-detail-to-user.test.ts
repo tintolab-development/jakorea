@@ -22,7 +22,8 @@ describe('mapAdminAccountDetailToUser', () => {
     const unknown = mapAdminAccountDetailToUser({
       adminAccountId: 42,
       status: 'ACTIVE',
-      approvalNotificationCase: 'CASE_9',
+      // 서버가 계약에 없는 값을 보낸 경우
+      approvalNotificationCase: 'CASE_9' as never,
     })
     expect('approvalNotificationCase' in unknown).toBe(false)
   })

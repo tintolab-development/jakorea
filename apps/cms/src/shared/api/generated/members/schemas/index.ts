@@ -28,6 +28,8 @@ export * from './addressSearchItem';
 export * from './addressSearchResponse';
 export * from './adminAccountApprovalDecisionRequest';
 export * from './adminAccountApprovalDetailResponse';
+export * from './adminAccountApprovalDetailResponseApprovalNotificationCase';
+export * from './adminAccountApprovalDetailResponseApprovalNotificationState';
 export * from './adminAccountBasicInfoUpdateRequest';
 export * from './adminAccountCreateRequest';
 export * from './adminAccountListItemResponse';

@@ -18,10 +18,7 @@ import {
 } from '@/features/user/permission-management/members-permission-list'
 import { mapPermissionApplicationRowToDetailUser } from '@/features/user/permission-management/lib/map-permission-application-row-to-detail-user'
 import { mapInstructorRoleRequestDetailToUser } from '@/features/user/api/map-instructor-role-request-detail-to-user'
-import {
-  mapAdminAccountDetailToUser,
-  type AdminAccountApprovalDetailWithNotification,
-} from '@/features/user/api/map-admin-account-detail-to-user'
+import { mapAdminAccountDetailToUser } from '@/features/user/api/map-admin-account-detail-to-user'
 import { useInstructorRoleRequestDetailQuery } from '@/features/user/api/hooks/use-instructor-role-request-detail-query'
 import { useAdminApprovalRequestDetailQuery } from '@/features/user/api/hooks/use-admin-approval-request-detail-query'
 import {
@@ -894,8 +891,7 @@ export function PermissionRequestListPage() {
           if (adminRemote) {
             const refreshed = await refetchAdminDetail()
             if (refreshed.data) {
-              notificationCase = (refreshed.data as AdminAccountApprovalDetailWithNotification)
-                .approvalNotificationCase
+              notificationCase = refreshed.data.approvalNotificationCase
             }
           }
           setPermissionStatusResetConfirm({
