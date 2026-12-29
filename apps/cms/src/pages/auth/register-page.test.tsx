@@ -85,6 +85,8 @@ const rateLimited = () =>
   apiError(429, { code: 'PUBLIC_API_RATE_LIMITED', message: '요청이 너무 많습니다.' })
 
 const bodiesOf = (url: string) => post.mock.calls.filter(call => call[0] === url).map(call => call[1])
+const COMMON_NOTICE = '이미 가입된 관리자 계정이 있거나 승인 대기 중인 신청이 있습니다.'
+const alertContents = () => showAlert.mock.calls.map(call => call[0].content)
 const alertTitles = () => showAlert.mock.calls.map(call => call[0].title)
 
 async function verifyIdentity(result: IdentityResult = FIRST) {
@@ -198,7 +200,7 @@ describe('RegisterPage — profileToken 연동', () => {
     await enterEmail()
     replies[PRECHECK] = [{ data: { alreadyRegistered: true, maskedEmail: 'ho***@jakorea.org' } }]
     clickNext()
-    await waitFor(() => expect(alertTitles()).toEqual(['가입 신청 안내']))
+    await waitFor(() => expect(alertContents()).toEqual([COMMON_NOTICE]))
     expect(screen.queryByText('가입한 이메일을 찾았습니다.')).toBeNull()
     expect(screen.getByPlaceholderText('이메일 아이디')).toBeTruthy()
     expect(bodiesOf(PRECHECK)).toHaveLength(2)
@@ -215,9 +217,30 @@ describe('RegisterPage — profileToken 연동', () => {
     await goToReview()
     replies[COMPLETE] = [coded(409, 'ADMIN_IDENTITY_ALREADY_REGISTERED')]
     submit()
-    await waitFor(() => expect(alertTitles()).toEqual(['가입 신청 안내']))
+    await waitFor(() => expect(alertContents()).toEqual([COMMON_NOTICE]))
     expect(bodiesOf(COMPLETE)).toHaveLength(1)
   })
+
+  it.each(['1단계', '이메일 단계'])(
+    '%s에서 관리자가 등록한 계정이면 공통 문구 대신 전용 안내 화면을 보여 준다',
+    async step => {
+      const reply = { data: { alreadyRegistered: true, registeredByAdmin: true } }
+      if (step === '1단계') {
+        replies[PRECHECK] = [reply]
+        await verifyIdentity()
+      } else {
+        await verifyIdentity()
+        await agreeTerms()
+        await enterEmail()
+        replies[PRECHECK] = [reply]
+        clickNext()
+      }
+      await screen.findByText('관리자에 의해 가입된 회원입니다.')
+      expect(screen.getByRole('button', { name: '본인인증 후 비밀번호 변경하기' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: '이메일 찾기' })).toBeTruthy()
+      expect(showAlert).not.toHaveBeenCalled()
+    }
+  )
 
   it('이메일 사전확인 429는 「처리 제한 안내」만 띄우고 다시 부르지 않는다', async () => {
     await verifyIdentity()

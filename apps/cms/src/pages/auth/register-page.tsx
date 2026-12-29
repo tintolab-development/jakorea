@@ -199,6 +199,10 @@ export function RegisterPage() {
           restartIdentity('expired')
           return
         }
+        if (precheck.kind === 'registered_by_admin') {
+          setRegisteredNotice(precheck)
+          return
+        }
         if (precheck.kind !== 'continue') {
           // 다른 이메일로 승인 대기 중일 수 있어 「가입한 이메일 안내」 화면으로 보내지 않는다
           showSignupIdentityRegisteredAlert()
