@@ -14,7 +14,22 @@ import {
 import { toApiBirthDate, toDisplayGender } from '@/features/user/api/map-member-gender-birth'
 import { mapMemberStatusToIsActive } from '@/features/user/api/map-member-role'
 import { resolveCanonicalUserDetailId } from '@/features/user/api/user-response-row-id'
+import {
+  parseApprovalNotificationCase,
+  parseApprovalNotificationState,
+} from '@/features/user/api/lib/approval-notification-case'
 import type { User, UserListRowMetrics } from '@/types/user'
+
+/**
+ * 승인 알림 구분 값 — 서버 반영 전이라 생성 타입에 아직 없다.
+ * 타입 재생성 후 이 확장은 지운다.
+ */
+export type AdminAccountApprovalDetailWithNotification = AdminAccountApprovalDetailResponse & {
+  approvalNotificationCase?: string | null
+  approvalNotificationState?: string | null
+  approvalNotificationScheduledAt?: string | null
+  approvalNotificationSentAt?: string | null
+}
 
 function buildAdminAccountDetailListMetrics(
   detail: AdminAccountApprovalDetailResponse
@@ -58,7 +73,7 @@ function fallbackUuid(memberId?: number): string {
 }
 
 export function mapAdminAccountDetailToUser(
-  detail: AdminAccountApprovalDetailResponse,
+  detail: AdminAccountApprovalDetailWithNotification,
   options?: { memberId?: number; fallbackId?: string }
 ): Omit<User, 'password'> {
   const adminAccountId = detail.adminAccountId
@@ -84,6 +99,8 @@ export function mapAdminAccountDetailToUser(
 
   const permissionApprovalStatus = mapAdminAccountStatusToUserApprovalStatus(detail.status)
   const permissionApprovalHandledAt = detail.verifiedAt ?? detail.updatedAt ?? undefined
+  const approvalNotificationCase = parseApprovalNotificationCase(detail.approvalNotificationCase)
+  const approvalNotificationState = parseApprovalNotificationState(detail.approvalNotificationState)
 
   return {
     id: resolveCanonicalUserDetailId(
@@ -125,6 +142,14 @@ export function mapAdminAccountDetailToUser(
       }),
     permissionApprovalStatus,
     permissionApprovalHandledAt,
+    ...(approvalNotificationCase != null ? { approvalNotificationCase } : {}),
+    ...(approvalNotificationState != null ? { approvalNotificationState } : {}),
+    ...(detail.approvalNotificationScheduledAt !== undefined
+      ? { approvalNotificationScheduledAt: detail.approvalNotificationScheduledAt }
+      : {}),
+    ...(detail.approvalNotificationSentAt !== undefined
+      ? { approvalNotificationSentAt: detail.approvalNotificationSentAt }
+      : {}),
     listMetrics: buildAdminAccountDetailListMetrics(detail),
     ...(termsAgreements ? { termsAgreements } : {}),
   }

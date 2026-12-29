@@ -18,7 +18,10 @@ import {
 } from '@/features/user/permission-management/members-permission-list'
 import { mapPermissionApplicationRowToDetailUser } from '@/features/user/permission-management/lib/map-permission-application-row-to-detail-user'
 import { mapInstructorRoleRequestDetailToUser } from '@/features/user/api/map-instructor-role-request-detail-to-user'
-import { mapAdminAccountDetailToUser } from '@/features/user/api/map-admin-account-detail-to-user'
+import {
+  mapAdminAccountDetailToUser,
+  type AdminAccountApprovalDetailWithNotification,
+} from '@/features/user/api/map-admin-account-detail-to-user'
 import { useInstructorRoleRequestDetailQuery } from '@/features/user/api/hooks/use-instructor-role-request-detail-query'
 import { useAdminApprovalRequestDetailQuery } from '@/features/user/api/hooks/use-admin-approval-request-detail-query'
 import {
@@ -211,6 +214,8 @@ type PermissionStatusResetConfirmState = {
   displayName: string
   permissionRole: UserDetailPermissionRole
   fromStatus: 'APPROVED' | 'REJECTED'
+  /** 관리자 승인 취소 — 기존 승인 알림 발송 전 여부 */
+  adminApprovalNotificationPending?: boolean
 }
 
 type InstructorCancelApprovalModalState = {
@@ -407,6 +412,8 @@ export function PermissionRequestListPage() {
     detailAdminAccountId,
     detailOpen && permissionRole === 'admin'
   )
+  const refetchAdminDetail = adminDetailQuery.refetch
+  const adminCancelCaseLookupInFlightRef = useRef(false)
 
   const detailUser = useMemo((): Omit<User, 'password'> | null => {
     if (!detailOpen || !resolvedDetailTargetRow || !permissionRole) return null
@@ -858,7 +865,7 @@ export function PermissionRequestListPage() {
   )
 
   const handlePermissionResetToPending = useCallback(
-    (ctx: {
+    async (ctx: {
       userId: string
       permissionRole: UserDetailPermissionRole
       fromStatus: 'APPROVED' | 'REJECTED'
@@ -877,6 +884,33 @@ export function PermissionRequestListPage() {
         })
         return
       }
+      if (ctx.permissionRole === 'admin' && ctx.fromStatus === 'APPROVED') {
+        if (adminCancelCaseLookupInFlightRef.current) return
+        adminCancelCaseLookupInFlightRef.current = true
+        try {
+          // 예약 시각이 지나면 값이 바뀌므로 팝업을 열 때 상세를 다시 조회한다.
+          // 조회 실패·값 없음이면 발송 후 문구로 연다.
+          let notificationCase: string | null | undefined = detailUser?.approvalNotificationCase
+          if (adminRemote) {
+            const refreshed = await refetchAdminDetail()
+            if (refreshed.data) {
+              notificationCase = (refreshed.data as AdminAccountApprovalDetailWithNotification)
+                .approvalNotificationCase
+            }
+          }
+          setPermissionStatusResetConfirm({
+            userId: ctx.userId,
+            displayName: name,
+            permissionRole: ctx.permissionRole,
+            fromStatus: ctx.fromStatus,
+            adminApprovalNotificationPending:
+              resolveApprovalCancelModalCase(notificationCase) === 'CASE_1',
+          })
+        } finally {
+          adminCancelCaseLookupInFlightRef.current = false
+        }
+        return
+      }
       setPermissionStatusResetConfirm({
         userId: ctx.userId,
         displayName: name,
@@ -884,7 +918,7 @@ export function PermissionRequestListPage() {
         fromStatus: ctx.fromStatus,
       })
     },
-    [detailUser, showAlert]
+    [adminRemote, detailUser, refetchAdminDetail, showAlert]
   )
 
   const handleConfirmInstructorCancelApproval = useCallback(
@@ -1650,6 +1684,9 @@ export function PermissionRequestListPage() {
           userDisplayName={permissionStatusResetConfirm.displayName}
           permissionRole={permissionStatusResetConfirm.permissionRole}
           fromStatus={permissionStatusResetConfirm.fromStatus}
+          adminApprovalNotificationPending={
+            permissionStatusResetConfirm.adminApprovalNotificationPending
+          }
           onCancel={handleCancelPermissionResetToPending}
           onConfirm={handleConfirmPermissionResetToPending}
         />

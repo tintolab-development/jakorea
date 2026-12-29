@@ -2,6 +2,31 @@ import { describe, expect, it } from 'vitest'
 import { mapAdminAccountDetailToUser } from './map-admin-account-detail-to-user'
 
 describe('mapAdminAccountDetailToUser', () => {
+  it('승인 알림 구분 값을 매핑하고, 없거나 모르는 값은 넣지 않는다', () => {
+    const mapped = mapAdminAccountDetailToUser({
+      adminAccountId: 42,
+      status: 'ACTIVE',
+      approvalNotificationCase: 'CASE_1',
+      approvalNotificationState: 'SCHEDULED',
+      approvalNotificationScheduledAt: '2026-12-30T01:00:00Z',
+      approvalNotificationSentAt: null,
+    })
+    expect(mapped.approvalNotificationCase).toBe('CASE_1')
+    expect(mapped.approvalNotificationState).toBe('SCHEDULED')
+    expect(mapped.approvalNotificationScheduledAt).toBe('2026-12-30T01:00:00Z')
+    expect(mapped.approvalNotificationSentAt).toBeNull()
+
+    const legacy = mapAdminAccountDetailToUser({ adminAccountId: 42, status: 'ACTIVE' })
+    expect('approvalNotificationCase' in legacy).toBe(false)
+
+    const unknown = mapAdminAccountDetailToUser({
+      adminAccountId: 42,
+      status: 'ACTIVE',
+      approvalNotificationCase: 'CASE_9',
+    })
+    expect('approvalNotificationCase' in unknown).toBe(false)
+  })
+
   it('termsAgreements·birthDate를 정규화해 매핑한다', () => {
     const user = mapAdminAccountDetailToUser({
       adminAccountId: 11,

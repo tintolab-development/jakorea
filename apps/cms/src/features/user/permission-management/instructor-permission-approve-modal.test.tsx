@@ -258,7 +258,30 @@ describe('권한 반려·해제·재발송 팝업 — 알림 발송 기본 미�
     })
   })
 
-  it('관리자 권한 승인 취소 — 시안 안내 문구', () => {
+  it('관리자 권한 승인 취소 — 기존 알림 발송 전 안내 문구', () => {
+    render(
+      <InstructorPermissionStatusResetConfirmModal
+        open
+        userDisplayName="김제이"
+        permissionRole="admin"
+        fromStatus="APPROVED"
+        adminApprovalNotificationPending
+        onCancel={() => {}}
+        onConfirm={onConfirm}
+      />
+    )
+    expect(
+      screen.getByText(/취소 시 입력하신 사유가 회원에게 반려 사유로 안내되며, 알림이 발송됩니다\./)
+    ).toBeTruthy()
+    expect(
+      screen.getByText(
+        /발송 예정인 승인 알림이 있는 경우, 자동으로 취소되며 해당 건만 발송됩니다\./
+      )
+    ).toBeTruthy()
+    expect(screen.queryByText(/접근이 즉시 차단됩니다/)).toBeNull()
+  })
+
+  it('관리자 권한 승인 취소 — 값이 없으면 발송 후 안내 문구', () => {
     render(
       <InstructorPermissionStatusResetConfirmModal
         open
