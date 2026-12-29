@@ -105,6 +105,64 @@
   margin-bottom: 0;
 }
 
+/* PC 하단 페이지네이션 — Figma 11265:93911 (정산 신청서 미리보기와 같은 구성) */
+@media (--bp-pc-up) {
+  .bottomChrome {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    transform: none;
+    gap: 0;
+  }
+
+  .previewBadge {
+    font-size: 14px;
+    line-height: 160%;
+  }
+
+  .pagination {
+    box-sizing: border-box;
+    width: 100%;
+    height: 108px;
+    justify-content: center;
+    gap: var(--spacing-4);
+    background: linear-gradient(180deg, rgba(35, 35, 35, 0) 20%, rgba(35, 35, 35, 0.12) 100%);
+    pointer-events: none;
+  }
+
+  .bottomChrome .pagination :global(button) {
+    box-sizing: border-box;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-8);
+    background: var(--color-neutral-white);
+    pointer-events: auto;
+  }
+
+  .bottomChrome .pagination :global(button:disabled) {
+    border-color: var(--color-border-light);
+  }
+
+  .pagination > :global(div) {
+    gap: var(--spacing-4);
+    padding: 0 var(--spacing-16);
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 150%;
+    letter-spacing: -0.18px;
+  }
+
+  .pagination > :global(div) > :global(span:first-child) {
+    font-weight: 600;
+    color: var(--color-neutral-black);
+  }
+
+  .pagination > :global(div) > :global(span:not(:first-child)) {
+    color: var(--color-neutral-warm-500);
+  }
+}
+
 /* 모바일 문서 미리보기 — Figma 12770:3911 (PC 레이아웃 미변경) */
 @media (--bp-below-pc) {
   .topBar {
