@@ -215,6 +215,14 @@
   text-overflow: ellipsis;
 }
 
+/* 도로명·지번 두 줄 묶음 */
+.addressResultLines {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: var(--spacing-8);
+}
+
 .addressResultLine {
   display: flex;
   align-items: center;
@@ -276,18 +284,66 @@
     max-height: min(316px, 40vh);
   }
 
-  .addressModalResults {
-    gap: var(--spacing-12);
+  /* 모바일 검색 결과 — Figma 6597:4843 */
+  .addressModalSearchRow {
+    gap: var(--spacing-8);
+  }
+
+  .addressResultNotice {
+    margin-top: var(--spacing-8);
+  }
+
+  /* 안내 제목: Body/Small/semibold */
+  .addressResultNotice .addressResultNoticeTitle {
+    font-size: 14px;
+    line-height: 160%;
+    letter-spacing: 0;
   }
 
   .addressResultList {
-    margin-top: var(--spacing-16);
+    gap: var(--spacing-8);
+    margin-top: var(--spacing-20);
+    padding: var(--spacing-12);
     max-height: none;
     flex: 1 1 auto;
   }
 
+  .addressResultButton {
+    padding: 0 0 var(--spacing-12) var(--spacing-2);
+  }
+
+  .addressResultZip {
+    margin-bottom: 0;
+  }
+
+  .addressResultLines {
+    gap: var(--spacing-4);
+  }
+
+  .addressResultLine {
+    align-items: flex-start;
+    gap: var(--spacing-2);
+  }
+
+  /* 구분 글자: 배경 없는 Caption/semibold, 너비 40 */
+  .addressResultTag {
+    width: 40px;
+    flex: 0 0 auto;
+    justify-content: flex-start;
+    padding: var(--spacing-2) 0;
+    border-radius: 0;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .addressResultAddress {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+
   .addressPagination {
-    margin-top: var(--spacing-20);
+    margin-top: var(--spacing-4);
     margin-bottom: var(--spacing-8);
   }
 }

@@ -235,7 +235,12 @@ export function AddressSearchModal({ open, onClose, onSelect }: AddressSearchMod
               ) : null}
               {!error && totalPages > 1 ? (
                 <div className={styles.addressResultNotice}>
-                  <PFText as="p" typo="bd-md-sb" color="black">
+                  <PFText
+                    as="p"
+                    typo="bd-md-sb"
+                    color="black"
+                    className={styles.addressResultNoticeTitle}
+                  >
                     검색 결과가 많아요
                   </PFText>
                   <PFText as="p" typo="label-md" color="black">
@@ -248,7 +253,12 @@ export function AddressSearchModal({ open, onClose, onSelect }: AddressSearchMod
               ) : null}
               {isEmptySearchResult ? (
                 <div className={styles.addressResultNotice}>
-                  <PFText as="p" typo="bd-md-sb" color="black">
+                  <PFText
+                    as="p"
+                    typo="bd-md-sb"
+                    color="black"
+                    className={styles.addressResultNoticeTitle}
+                  >
                     검색 결과가 없어요
                   </PFText>
                   <PFText as="p" typo="label-md" color="black">
@@ -277,17 +287,29 @@ export function AddressSearchModal({ open, onClose, onSelect }: AddressSearchMod
                         >
                           {item.zipNo || '-'}
                         </PFText>
-                        <span className={styles.addressResultLine}>
-                          <span className={styles.addressResultTag}>도로명</span>
-                          <PFText as="span" typo="bd-sm-md" color="black">
-                            {item.roadAddr || '-'}
-                          </PFText>
-                        </span>
-                        <span className={styles.addressResultLine}>
-                          <span className={styles.addressResultTag}>지번</span>
-                          <PFText as="span" typo="bd-sm-md" color="black">
-                            {item.jibunAddr || '-'}
-                          </PFText>
+                        <span className={styles.addressResultLines}>
+                          <span className={styles.addressResultLine}>
+                            <span className={styles.addressResultTag}>도로명</span>
+                            <PFText
+                              as="span"
+                              typo="bd-sm-md"
+                              color="black"
+                              className={styles.addressResultAddress}
+                            >
+                              {item.roadAddr || '-'}
+                            </PFText>
+                          </span>
+                          <span className={styles.addressResultLine}>
+                            <span className={styles.addressResultTag}>지번</span>
+                            <PFText
+                              as="span"
+                              typo="bd-sm-md"
+                              color="black"
+                              className={styles.addressResultAddress}
+                            >
+                              {item.jibunAddr || '-'}
+                            </PFText>
+                          </span>
                         </span>
                       </button>
                     ))}
