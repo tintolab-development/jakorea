@@ -1,3 +1,4 @@
+import { PROGRAM_APPLICATION_FREE_TEXT_MAX_LENGTH } from '@/features/program/lib/portal-application-free-text'
 import {
   formatKoreanPhoneNumber,
   formatKoreanPhoneNumberPreservingMask,
@@ -411,6 +412,7 @@ export function ApplyInstitutionBasicInfo({
             rows={1}
             placeholder="신청 사유를 입력해 주세요."
             value={value.applicationReason}
+            maxLength={PROGRAM_APPLICATION_FREE_TEXT_MAX_LENGTH}
             onValueChange={next => patch({ applicationReason: next })}
           />
         </PFFormField>
@@ -425,6 +427,7 @@ export function ApplyInstitutionBasicInfo({
             rows={1}
             placeholder="기타 요청사항을 입력해 주세요."
             value={value.otherRequests}
+            maxLength={PROGRAM_APPLICATION_FREE_TEXT_MAX_LENGTH}
             onValueChange={next => patch({ otherRequests: next })}
           />
         </PFFormField>

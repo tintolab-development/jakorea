@@ -1,3 +1,4 @@
+import { PROGRAM_APPLICATION_FREE_TEXT_MAX_LENGTH } from '@/features/program/lib/portal-application-free-text'
 import {
   formatKoreanPhoneNumber,
   formatKoreanPhoneNumberPreservingMask,
@@ -319,6 +320,7 @@ export function ApplyUjatInstitutionBasicInfo({
                 disabled={value.otherRequestsNotApplicable}
                 placeholder="기타 요청사항을 입력해 주세요"
                 value={value.otherRequests}
+                maxLength={PROGRAM_APPLICATION_FREE_TEXT_MAX_LENGTH}
                 onValueChange={next => patch({ otherRequests: next })}
               />
             </PFFormInlineSegment>
