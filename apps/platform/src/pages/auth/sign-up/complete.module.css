@@ -18,3 +18,15 @@
   gap: var(--spacing-12);
   margin-bottom: var(--spacing-24);
 }
+
+/* 모바일 시안 5253:34688 — 그림과 제목 24, 제목과 설명 16, 버튼 사이 8 */
+@media (--bp-below-pc) {
+  .intro .title {
+    margin-top: var(--spacing-24);
+    margin-bottom: var(--spacing-16);
+  }
+
+  .actions {
+    gap: var(--spacing-8);
+  }
+}

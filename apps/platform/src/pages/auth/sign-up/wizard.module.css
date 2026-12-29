@@ -349,8 +349,8 @@ button.agreementCheckButton {
 
   .emailButtonControl .duplicateCheckButton {
     width: 100%;
-    height: 53px !important;
-    min-height: 53px !important;
+    height: 52px !important;
+    min-height: 52px !important;
     max-height: none !important;
   }
 }
@@ -450,3 +450,79 @@ button.agreementCheckButton {
   cursor: pointer;
 }
 
+
+/* 모바일 시안(회원가입 Mobile 375) — 02 유형선택 5253:35340 · 03 생년월일 5253:35751 · 05 약관동의 5253:35082 · 06 이메일 5253:34870 */
+@media (--bp-below-pc) {
+  /* 02 — 카드는 세로로 쌓고 일러스트는 두지 않는다 */
+  .memberTypeCards {
+    flex-direction: column;
+    gap: var(--spacing-12);
+  }
+
+  .memberTypeCard {
+    width: 100%;
+    min-height: 0;
+  }
+
+  .memberTypeImage {
+    display: none;
+  }
+
+  .memberTypeDescription p:first-child {
+    margin-bottom: var(--spacing-8);
+  }
+
+  /* 02 — [다음]과 로그인 안내 사이 24 */
+  .actions:has(+ .signInGuide) {
+    margin-bottom: var(--spacing-24);
+  }
+
+  .signInGuide {
+    gap: var(--spacing-8);
+  }
+
+  .signInGuide .signInLink > * {
+    font-size: 14px;
+    letter-spacing: 0;
+  }
+
+  /* 03 — 입력 묶음 사이 20, 라벨과 버튼 사이 4 */
+  .stepContent {
+    gap: var(--spacing-20);
+  }
+
+  .genderField,
+  .emailField {
+    gap: var(--spacing-4);
+  }
+
+  /* 05 — 약관 행 사이 16, 안내 문구는 목록 아래 40 · 버튼 위 8 */
+  .agreementList {
+    gap: var(--spacing-16);
+  }
+
+  .optionalGuide {
+    margin: var(--spacing-40) 0 var(--spacing-8);
+    padding: 0;
+  }
+
+  /* 06 — 입력 영역과 버튼 사이 40 */
+  .emailContent {
+    margin-bottom: var(--spacing-40);
+  }
+
+  /* 07 비밀번호 5253:35991 · 08 추가정보 6144:7099 — 항목 사이 20, 라벨과 칸 사이 4, [주소 검색]과 상세주소 사이 20 */
+  .passwordContent,
+  .profileContent {
+    gap: var(--spacing-20);
+  }
+
+  .schoolStatusField,
+  .addressField {
+    gap: var(--spacing-4);
+  }
+
+  .addressField > .addressSearchRow ~ :last-child {
+    margin-top: var(--spacing-16);
+  }
+}

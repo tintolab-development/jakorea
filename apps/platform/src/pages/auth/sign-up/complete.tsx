@@ -3,7 +3,7 @@ import { MYPAGE_PATH } from '@/features/mypage'
 import illustCheckUrl from '@/shared/assets/illustration/graphic-check-84.png'
 import { PFButton, PFText } from '@/shared/ui'
 import styles from './complete.module.css'
-import { authPageCopyClass } from '@/widgets/layout/auth-page-shell'
+import { authPageCopy, authPageCopyClass } from '@/widgets/layout/auth-page-shell'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 export function SignUpCompletePage() {
@@ -29,7 +29,8 @@ export function SignUpCompletePage() {
     <section>
       <div className={styles.intro}>
         <img className={styles.illustration} src={illustCheckUrl} alt="" aria-hidden="true" />
-        <PFText as="div" typo="hd-md" color="black" className={authPageCopyClass('title')}>
+        <PFText as="div" typo="hd-md" color="black" className={authPageCopyClass('title', authPageCopy.titleStep, styles.title)}
+        >
           {isTeacherSignup ? '교사 회원 가입이 완료되었어요!' : '가입이 완료되었어요!'}
         </PFText>
         <PFText

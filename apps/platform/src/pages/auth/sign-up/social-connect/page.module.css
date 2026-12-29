@@ -101,3 +101,28 @@
   align-items: center;
   gap: var(--spacing-24);
 }
+
+/* 모바일 시안 5253:36183 — 구분선 글자 양옆 8, 행 좌우 여백 없음·행 사이 4, 아이콘과 이름 10, 상태 점 4 */
+@media (--bp-below-pc) {
+  .socialConnectDivider {
+    gap: var(--spacing-8);
+  }
+
+  .socialConnectList {
+    gap: var(--spacing-4);
+  }
+
+  .socialConnectRow {
+    padding: var(--spacing-16) 0;
+  }
+
+  .socialConnectIcon {
+    margin-right: 10px;
+  }
+
+  .statusDot {
+    width: 4px;
+    height: 4px;
+    margin-right: 10px;
+  }
+}
