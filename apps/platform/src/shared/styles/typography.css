@@ -106,6 +106,16 @@
   letter-spacing: -0.18px;
 }
 
+/* Figma Body/Large/medium — 자간 0 */
+.typo-bd-lg-md {
+  font-family: var(--font-family-base);
+  font-size: 18px;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 150%;
+  letter-spacing: 0;
+}
+
 .typo-bd-lg-sb {
   font-family: var(--font-family-base);
   font-size: 18px;

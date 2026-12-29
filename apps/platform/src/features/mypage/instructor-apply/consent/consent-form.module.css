@@ -43,6 +43,21 @@
   }
 }
 
+/*
+ * 안내문 단락, 표 아래 동의 안내 문구·동의 라디오 — 좌우 8px 들여쓰기 (Figma 12127:73450).
+ * 작성 화면(paragraphStack)의 모든 동의서에 적용하고, A4 미리보기에는 적용하지 않는다.
+ * 세로형 표는 공유 렌더러(form-template-runtime)의 하단 영역을 쓴다.
+ */
+@media (--bp-pc-up) {
+  .paragraphStack .proseInset,
+  .paragraphStack .tableAfter,
+  .paragraphStack :global(.form-template-vertical-table__bottom),
+  .paragraphStack :global(.form-template-horizontal-table__bottom) {
+    box-sizing: border-box;
+    padding: 0 var(--spacing-8);
+  }
+}
+
 .bodyOnlyWrap {
   box-sizing: border-box;
   width: 100%;

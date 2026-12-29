@@ -217,6 +217,15 @@ const typographyTokenSpecs = [
     letterSpacing: '-0.18px',
   },
   {
+    token: 'typo-bd-lg-md',
+    pfText: 'bd-lg-md',
+    figma: 'Body/Large/medium',
+    size: '18px',
+    weight: '500',
+    lineHeight: '150%',
+    letterSpacing: '0',
+  },
+  {
     token: 'typo-bd-lg-sb',
     pfText: 'bd-lg-sb',
     figma: 'Body/Large/semibold',

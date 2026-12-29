@@ -12,6 +12,7 @@ export type PFTypography =
   | 'hl-lg-md'
   | 'hl-sm'
   | 'bd-lg-rg'
+  | 'bd-lg-md'
   | 'bd-lg-sb'
   | 'bd-md-rg'
   | 'bd-md-md'
@@ -74,6 +75,7 @@ const typographyClassMap: Record<PFTypography, string> = {
   'hl-lg-md': 'typo-hl-lg-md',
   'hl-sm': 'typo-hl-sm',
   'bd-lg-rg': 'typo-bd-lg-rg',
+  'bd-lg-md': 'typo-bd-lg-md',
   'bd-lg-sb': 'typo-bd-lg-sb',
   'bd-md-rg': 'typo-bd-md-rg',
   'bd-md-md': 'typo-bd-md-md',

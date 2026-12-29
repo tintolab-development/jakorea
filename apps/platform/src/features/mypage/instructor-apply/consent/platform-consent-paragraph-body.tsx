@@ -394,9 +394,15 @@ export function PlatformConsentParagraphBody({
     return (
       <PFText
         as="p"
-        typo={paragraph.id === PAYMENT_STATEMENT_PRE_CONSENT_IDS.intro ? 'bd-lg-rg' : 'bd-md-rg'}
+        typo={
+          paragraph.id === AGREEMENT_PORTRAIT_PARAGRAPH_IDS.intro
+            ? 'bd-lg-md' /* Figma 12127:73463 */
+            : paragraph.id === PAYMENT_STATEMENT_PRE_CONSENT_IDS.intro
+              ? 'bd-lg-rg'
+              : 'bd-md-rg'
+        }
         color="black"
-        className={styles.prose}
+        className={[styles.prose, styles.proseInset].join(' ')}
       >
         {paragraph.bodyText}
       </PFText>
