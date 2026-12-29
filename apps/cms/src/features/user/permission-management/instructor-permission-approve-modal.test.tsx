@@ -203,19 +203,6 @@ describe('권한 반려·해제·재발송 팝업 — 알림 발송 기본 미�
       />,
     ],
     [
-      '관리자 권한 일괄 반려',
-      '반려',
-      <InstructorPermissionRejectModal
-        open
-        variant="bulk"
-        permissionKind="admin"
-        userDisplayName="김제이"
-        memberCount={2}
-        onCancel={() => {}}
-        onConfirm={onConfirm}
-      />,
-    ],
-    [
       '강사 권한 해제',
       INSTRUCTOR_PERMISSION_REVOKE_CONFIRM_LABEL,
       <InstructorPermissionRevokeModal
@@ -236,6 +223,39 @@ describe('권한 반려·해제·재발송 팝업 — 알림 발송 기본 미�
     fireEvent.click(radio('즉시'))
     fireEvent.click(screen.getByRole('button', { name: label }))
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ notifyTiming: 'immediate' }))
+  })
+
+  it('관리자 권한 반려 — 알림 발송 항목이 없고 사유는 필수다', () => {
+    render(
+      <InstructorPermissionRejectModal
+        open
+        variant="bulk"
+        permissionKind="admin"
+        userDisplayName="김제이"
+        memberCount={2}
+        onCancel={() => {}}
+        onConfirm={onConfirm}
+      />
+    )
+    expect(screen.getByText('관리자 권한 일괄 승인 반려 안내')).toBeTruthy()
+    expect(
+      screen.getByText(
+        /반려 시 입력하신 사유는 기록만 되며, 회원에게 별도 알림은 발송되지 않습니다\./
+      )
+    ).toBeTruthy()
+    expect(screen.queryByRole('radio')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: '반려' }))
+    expect(showAlert).toHaveBeenCalledTimes(1)
+    expect(onConfirm).not.toHaveBeenCalled()
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '사유 입력' } })
+    fireEvent.click(screen.getByRole('button', { name: '반려' }))
+    expect(onConfirm).toHaveBeenCalledWith({
+      rejectionReason: '사유 입력',
+      notifyTiming: 'immediate',
+      scheduledAt: undefined,
+    })
   })
 
   it('알림 재발송 — 고르기 전에는 [재발송] 비활성', () => {

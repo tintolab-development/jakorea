@@ -33,7 +33,11 @@ export type InstructorPermissionRejectModalProps =
       memberCount: number
     })
 
-const REJECT_NOTICE = '반려 시 입력하신 사유가 회원에게 반려 사유로 안내되며, 알림이 발송됩니다.'
+const INSTRUCTOR_REJECT_NOTICE =
+  '반려 시 입력하신 사유가 회원에게 반려 사유로 안내되며, 알림이 발송됩니다.'
+/** 시안 8299:271522·8299:271932 — 관리자 권한 반려는 사유를 기록만 한다 */
+const ADMIN_REJECT_NOTICE =
+  '반려 시 입력하신 사유는 기록만 되며, 회원에게 별도 알림은 발송되지 않습니다.'
 
 export function InstructorPermissionRejectModal(props: InstructorPermissionRejectModalProps) {
   const { open, onCancel, onConfirm, zIndex, variant, permissionKind = 'instructor' } = props
@@ -50,7 +54,7 @@ export function InstructorPermissionRejectModal(props: InstructorPermissionRejec
         ? '관리자 권한 일괄 승인 반려 안내'
         : '강사 권한 일괄 승인 반려 안내'
       : isAdmin
-        ? '관리자 권한 승인 반려'
+        ? '관리자 권한 승인 반려 안내'
         : '강사 권한 승인 반려 안내'
 
   const lead =
@@ -78,8 +82,10 @@ export function InstructorPermissionRejectModal(props: InstructorPermissionRejec
       zIndex={zIndex}
       className="instructor-permission-reject-modal"
       confirmEnabledWithoutReason
+      // 관리자 권한 반려는 알림을 보내지 않으므로 발송 시점을 묻지 않는다
+      showNotifyTiming={!isAdmin}
       notifyTimingOptions="two"
-      message={`${lead}\n${REJECT_NOTICE}`}
+      message={`${lead}\n${isAdmin ? ADMIN_REJECT_NOTICE : INSTRUCTOR_REJECT_NOTICE}`}
     />
   )
 }
