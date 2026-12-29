@@ -213,7 +213,11 @@
 
 .category .tab.active {
   border-radius: 131px;
-  background: var(--color-element-default-gray, rgba(41, 96, 117, 0.1));
+  /* 사용처에서 --pf-tabs-category-active-background 로 선택 칩 배경을 바꿀 수 있다 */
+  background: var(
+    --pf-tabs-category-active-background,
+    var(--color-element-default-gray, rgba(41, 96, 117, 0.1))
+  );
   color: var(--color-primary-700, #285f74);
   box-shadow: none;
 }
@@ -263,6 +267,11 @@
   .category.stretch .tab {
     flex: 1 1 0;
     min-width: 0;
+  }
+  /* equal-width — 간격은 유지하고 탭 폭만 균등 분할, 긴 글자는 자르지 않음 (교육 소개) */
+  .category.equal-width .tab {
+    flex: 1 0 0;
+    min-width: max-content;
   }
   .category .tab {
     height: 60px;

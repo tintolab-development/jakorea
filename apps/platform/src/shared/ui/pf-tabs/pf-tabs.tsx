@@ -29,6 +29,11 @@ export type PFTabsProps = {
   dragScroll?: boolean
   /** category 전용 — PC에서 탭 영역 전체 폭을 탭 수만큼 균등 분할한다 */
   stretch?: boolean
+  /**
+   * category 전용 — PC에서 탭 사이 간격(20px)은 그대로 두고 탭 폭만 같게 나눈다.
+   * 글자가 긴 탭은 잘리지 않고 글자 길이만큼 넓어진다. (교육 소개 프로그램 탭)
+   */
+  equalWidth?: boolean
 }
 
 export function PFTabs({
@@ -42,6 +47,7 @@ export function PFTabs({
   ariaLabel = '탭',
   dragScroll = false,
   stretch = false,
+  equalWidth = false,
 }: PFTabsProps) {
   const { containerRef, dragScrollHandlers } = useDragScroll<HTMLElement>()
 
@@ -53,6 +59,7 @@ export function PFTabs({
     variant === 'underline' ? styles[underlineStyle] : undefined,
     variant === 'pill' || (variant === 'underline' && size === 'small') ? styles[size] : undefined,
     variant === 'category' && stretch ? styles.stretch : undefined,
+    variant === 'category' && equalWidth ? styles['equal-width'] : undefined,
     className,
   ]
     .filter(Boolean)

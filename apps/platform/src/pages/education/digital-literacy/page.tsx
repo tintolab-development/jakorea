@@ -6,9 +6,9 @@ import {
   type DigitalLiteracyProgramId,
 } from '@/features/education-digital-literacy'
 import { useEducationProgramIntroView } from '@/features/education-intro/api/hooks'
+import { ProgramStickyTabs } from '@/features/education-intro/ui/program-sticky-tabs'
 import {
   PFButton,
-  PFTabs,
   PFText,
   PublicContentPageLoading,
   PublicContentPageStatus,
@@ -90,16 +90,7 @@ export function EducationDigitalLiteracyPage() {
           </PublicContentPageStatus>
         ) : (
           <>
-        <div className={styles.tabs}>
-          <PFTabs
-            items={tabItems}
-            value={activeTab}
-            onChange={handleTabChange}
-            variant="category"
-            className={styles.programTabs}
-            ariaLabel="프로그램 유형"
-          />
-        </div>
+        <ProgramStickyTabs items={tabItems} value={activeTab} onChange={handleTabChange} />
 
         {programs.map((section, index) => (
           <ProgramSection key={section.id} section={section} isFirst={index === 0} />
