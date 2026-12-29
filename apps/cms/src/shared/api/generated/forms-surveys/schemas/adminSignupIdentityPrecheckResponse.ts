@@ -7,10 +7,10 @@
  */
 
 /**
- * 관리자 회원가입 본인인증 사전 검사 결과. 판정 기준은 POST /api/admin/auth/signup/complete의 ADMIN_IDENTITY_ALREADY_REGISTERED와 같다.
+ * 관리자 회원가입 본인인증 사전 검사 결과. 판정 기준은 POST /api/admin/auth/signup/complete의 ADMIN_IDENTITY_ALREADY_REGISTERED와 같다. 본인의 승인 대기 신청은 같은 이메일로 재신청할 수 있으므로 등록된 계정으로 보지 않는다.
  */
 export interface AdminSignupIdentityPrecheckResponse {
-  /** 같은 본인정보로 이미 등록된 관리자 계정이 있으면 true. true면 signup/complete는 409 ADMIN_IDENTITY_ALREADY_REGISTERED가 된다. */
+  /** 같은 본인정보로 이미 등록된 관리자 계정이 있으면 true. true면 signup/complete는 409 ADMIN_IDENTITY_ALREADY_REGISTERED가 된다. email 없이 호출하면 본인의 승인 대기 신청은 false이고, 승인 대기 신청과 다른 email을 보내면 true다. */
   alreadyRegistered?: boolean;
   /** 일치한 계정이 MASTER가 등록한 관리자 계정이면 true(관리자 등록 회원 안내 화면). alreadyRegistered=false면 false. */
   registeredByAdmin?: boolean;

@@ -17,4 +17,10 @@ export interface AdminSignupIdentityPrecheckRequest {
      * @minLength 1
      */
   profileToken: string;
+  /**
+     * 가입할 이메일(선택). 보내면 signup/complete와 같은 기준으로 이메일까지 판정한다. 승인 완료·정지·승인 취소 계정의 이메일이거나, 본인 것으로 확인되지 않는 승인 대기 신청의 이메일이면 409 ADMIN_EMAIL_ALREADY_EXISTS.
+     * @minLength 0
+     * @maxLength 255
+     */
+  email?: string | null;
 }

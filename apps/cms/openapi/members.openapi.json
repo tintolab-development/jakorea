@@ -22509,7 +22509,7 @@
         "properties": {
           "status": {
             "type": "string",
-            "description": "지급 상태 필터. 대량이체는 생략(대기·완료 함께), WAITING_PAYMENT, PAID 중 하나이고 세금신고는 PAID만 허용합니다.",
+            "description": "지급 상태 필터. 대량이체는 WAITING_PAYMENT만, 세금신고는 PAID만 허용하며 생략하면 각 유형의 그 상태로 처리합니다.",
             "example": "WAITING_PAYMENT",
             "maxLength": 80,
             "minLength": 0
@@ -33064,15 +33064,15 @@
             "description": "마지막으로 프로그램을 수정한 CMS 관리자 화면 표시명. 생성 직후는 createdByName과 같다. PATCH마다 저장 관리자로 갱신. 이력 없으면 null.",
             "nullable": true
           },
-          "businessStartDate": {
-            "type": "string"
-          },
           "businessEndDate": {
             "type": "string"
           },
           "businessYear": {
             "type": "integer",
             "format": "int32"
+          },
+          "businessStartDate": {
+            "type": "string"
           }
         }
       },
@@ -36043,6 +36043,15 @@
             "type": "string",
             "description": "본인인증 완료 시 발급된 profileToken",
             "minLength": 1
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "가입할 이메일(선택). 보내면 signup/complete와 같은 기준으로 이메일까지 판정한다. 승인 완료·정지·승인 취소 계정의 이메일이거나, 본인 것으로 확인되지 않는 승인 대기 신청의 이메일이면 409 ADMIN_EMAIL_ALREADY_EXISTS.",
+            "example": "admin1@jakorea.org",
+            "maxLength": 255,
+            "minLength": 0,
+            "nullable": true
           }
         },
         "required": [
@@ -36052,11 +36061,11 @@
       },
       "AdminSignupIdentityPrecheckResponse": {
         "type": "object",
-        "description": "관리자 회원가입 본인인증 사전 검사 결과. 판정 기준은 POST /api/admin/auth/signup/complete의 ADMIN_IDENTITY_ALREADY_REGISTERED와 같다.",
+        "description": "관리자 회원가입 본인인증 사전 검사 결과. 판정 기준은 POST /api/admin/auth/signup/complete의 ADMIN_IDENTITY_ALREADY_REGISTERED와 같다. 본인의 승인 대기 신청은 같은 이메일로 재신청할 수 있으므로 등록된 계정으로 보지 않는다.",
         "properties": {
           "alreadyRegistered": {
             "type": "boolean",
-            "description": "같은 본인정보로 이미 등록된 관리자 계정이 있으면 true. true면 signup/complete는 409 ADMIN_IDENTITY_ALREADY_REGISTERED가 된다."
+            "description": "같은 본인정보로 이미 등록된 관리자 계정이 있으면 true. true면 signup/complete는 409 ADMIN_IDENTITY_ALREADY_REGISTERED가 된다. email 없이 호출하면 본인의 승인 대기 신청은 false이고, 승인 대기 신청과 다른 email을 보내면 true다."
           },
           "registeredByAdmin": {
             "type": "boolean",
@@ -36134,6 +36143,12 @@
             "maxLength": 60,
             "minLength": 0
           },
+          "profileToken": {
+            "type": "string",
+            "description": "본인인증 완료 시 발급된 profileToken. identity-precheck에 보낸 값과 같다. 이 세션의 토큰이 아니거나 만료·사용된 세션이면 400 IDENTITY_VERIFICATION_REQUIRED이며 본인인증부터 다시 해야 한다.",
+            "maxLength": 512,
+            "minLength": 0
+          },
           "termsVersion": {
             "type": "string",
             "description": "약관 버전. 현재 seed 기준 2026-01이며 네 가지 약관 문서 버전과 맞춰 저장합니다.",
@@ -36169,6 +36184,7 @@
           "name",
           "password",
           "privacyAgreed",
+          "profileToken",
           "termsAgreed",
           "termsVersion"
         ]

@@ -58,6 +58,12 @@ export interface AdminSelfSignupRequest {
      */
   identityVerificationSessionUuid: string;
   /**
+     * 본인인증 완료 시 발급된 profileToken. identity-precheck에 보낸 값과 같다. 이 세션의 토큰이 아니거나 만료·사용된 세션이면 400 IDENTITY_VERIFICATION_REQUIRED이며 본인인증부터 다시 해야 한다.
+     * @minLength 0
+     * @maxLength 512
+     */
+  profileToken: string;
+  /**
      * 약관 버전. 현재 seed 기준 2026-01이며 네 가지 약관 문서 버전과 맞춰 저장합니다.
      * @minLength 0
      * @maxLength 60

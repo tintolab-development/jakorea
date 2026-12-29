@@ -111,7 +111,7 @@ export interface ProgramResponse {
   updatedAt?: string;
   /** 마지막으로 프로그램을 수정한 CMS 관리자 화면 표시명. 생성 직후는 createdByName과 같다. PATCH마다 저장 관리자로 갱신. 이력 없으면 null. */
   updatedByName?: string | null;
-  businessStartDate?: string;
   businessEndDate?: string;
   businessYear?: number;
+  businessStartDate?: string;
 }
