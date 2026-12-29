@@ -35,6 +35,20 @@ export function InstructorPermissionStatusResetConfirmModal({
   const actionLabel = fromStatus === 'APPROVED' ? '승인 취소' : '반려 취소'
   const normalizedName = userDisplayName.trim() || '회원'
 
+  // 시안 16011:87463 — 관리자 승인 취소. 발송 전·후 구분 값이 서버에 없어 발송 후 문구로 고정한다
+  const message =
+    permissionRole === 'admin' && fromStatus === 'APPROVED'
+      ? [
+          `**[${normalizedName}]** 님의 관리자 권한 승인을 취소하시겠습니까?`,
+          '취소 시 입력하신 사유가 회원에게 취소 사유로 안내되며, 알림이 발송됩니다.',
+          '해당 회원은 JA 관리자 화면에 대한 접근이 즉시 차단됩니다.',
+        ].join('\n')
+      : [
+          `**[${normalizedName}]** ${permissionLabel}님의 ${permissionLabel} 권한 ${actionLabel}하시겠습니까?`,
+          `취소 시 입력하신 취소 사유가 ${permissionLabel}님에게 전달되며, 알림이 발송됩니다.`,
+          `또한, 해당 ${permissionLabel}님은 자동으로 일반 회원(개인 또는 교사)로 처리됩니다.`,
+        ].join('\n')
+
   const handleConfirm = (payload: PermissionModalPayload) => {
     const notifyTiming: InstructorPermissionApproveNotifyTiming =
       payload.notifyTiming === 'on_announcement' ? 'immediate' : payload.notifyTiming
@@ -61,11 +75,7 @@ export function InstructorPermissionStatusResetConfirmModal({
       reasonMaxLength={500}
       confirmLabel={actionLabel}
       confirmVariant={fromStatus === 'APPROVED' ? 'delete' : 'primary'}
-      message={[
-        `**[${normalizedName}]** ${permissionLabel}님의 ${permissionLabel} 권한 ${actionLabel}하시겠습니까?`,
-        `취소 시 입력하신 취소 사유가 ${permissionLabel}님에게 전달되며, 알림이 발송됩니다.`,
-        `또한, 해당 ${permissionLabel}님은 자동으로 일반 회원(개인 또는 교사)로 처리됩니다.`,
-      ].join('\n')}
+      message={message}
     />
   )
 }
