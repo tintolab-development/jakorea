@@ -15,8 +15,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* 레이아웃(메인 콘텐츠) 기준 카드 영역 상단 오프셋 */
-  padding-top: 70px;
+  /* 시안 4465:143505 — GNB 아래 66(레이아웃 여백 32 + 34), 하단 70(32 + 38) */
+  padding-top: 34px;
+  padding-bottom: 38px;
 }
 
 .admin-faq-detail-page__inner {
@@ -97,7 +98,8 @@
 }
 
 .admin-faq-detail-page__badge--public {
-  background: var(--JA-mint-01, #01a1af);
+  /* 시안 #00A0AF */
+  background: #00a0af;
 }
 
 .admin-faq-detail-page__badge--private {
@@ -110,7 +112,8 @@
   align-items: center;
   max-width: 100%;
   word-break: break-word;
-  color: var(--JA-mint-01, #01a1af);
+  /* 시안 #00A0AF */
+  color: #00a0af;
   font-family: Pretendard, var(--font-family-primary, sans-serif);
   font-size: 16px;
   font-style: normal;
@@ -285,7 +288,23 @@
   font-size: 16px;
 }
 
-/* `< 목록으로` (admin-ui post-detail) — 카드와 간격 16 */
-.admin-faq-detail-page__inner > .admin-detail-back-link {
-  margin-bottom: -16px;
+/* 시안 16522:79698: `< 목록으로` + 안내 문구 한 줄(간격 16) — 카드와 간격 32(inner gap) */
+.admin-faq-detail-page__top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--Spacing-16, 16px);
+  flex-shrink: 0;
+}
+
+/* 시안 16522:79702: 수정일 노출 범위 안내 — Medium 14 / 150% */
+.admin-faq-detail-page__meta-guide {
+  margin: 0;
+  min-width: 0;
+  color: var(--Content-disabled, rgba(61, 61, 61, 0.5));
+  font-family: Pretendard, var(--font-family-primary, sans-serif);
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 150%;
 }

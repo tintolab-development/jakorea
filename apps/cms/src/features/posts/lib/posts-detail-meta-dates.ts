@@ -19,12 +19,12 @@ export function resolvePostsDetailMetaDates(post: {
   ]
 }
 
-/** 공지사항 상세 상단 안내 — 수정일은 어드민에서만 보인다 (시안 QA 2026-11) */
+/** 공지사항·FAQ 상세 상단 안내 — 수정일은 어드민에서만 보인다 (시안 QA 2026-11) */
 export const NOTICE_DETAIL_UPDATED_AT_GUIDE =
   '※ 수정일은 어드민 화면에서만 노출되며, 홈페이지에서는 작성일만 노출됩니다.'
 
 /**
- * 공지사항 상세 상단 — `작성일 : YYYY.MM.DD HH:mm` · `수정일 : YYYY.MM.DD HH:mm` (시안 QA 2026-11).
+ * 공지사항·FAQ 상세 상단 — `작성일 : YYYY.MM.DD HH:mm` · `수정일 : YYYY.MM.DD HH:mm` (시안 QA 2026-11).
  * 수정일은 서버 응답 `updatedAt`(수정 저장 응답으로 상세 캐시 갱신), 없으면 작성일과 같다.
  */
 export function resolveNoticeDetailMetaDates(post: {

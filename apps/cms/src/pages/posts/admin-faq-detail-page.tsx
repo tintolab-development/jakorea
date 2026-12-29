@@ -4,7 +4,10 @@
 
 import { Fragment, useCallback, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { resolvePostsDetailMetaDates } from '@/features/posts/lib/posts-detail-meta-dates'
+import {
+  NOTICE_DETAIL_UPDATED_AT_GUIDE,
+  resolveNoticeDetailMetaDates,
+} from '@/features/posts/lib/posts-detail-meta-dates'
 import { Spin } from 'antd'
 import { AdminDetailBackLink, AdminDetailMoreMenu } from '@jakorea/admin-ui/post-detail'
 import { getPostsApiErrorMessage } from '@/features/posts/api/get-posts-api-error'
@@ -96,7 +99,7 @@ export function AdminFaqDetailPage() {
     )
   }
 
-  const metaDates = resolvePostsDetailMetaDates(faq)
+  const metaDates = resolveNoticeDetailMetaDates(faq)
   const isPublic = faq.status === 'published'
 
   return (
@@ -125,7 +128,10 @@ export function AdminFaqDetailPage() {
         onClose={() => setActionResultOpen(false)}
       />
       <div className="admin-faq-detail-page__inner">
-        <AdminDetailBackLink onClick={goList} />
+        <div className="admin-faq-detail-page__top-bar">
+          <AdminDetailBackLink onClick={goList} />
+          <p className="admin-faq-detail-page__meta-guide">{NOTICE_DETAIL_UPDATED_AT_GUIDE}</p>
+        </div>
         <div className="admin-faq-detail-page__card">
           <div className="admin-faq-detail-page__header">
             <div className="admin-faq-detail-page__top-row">
