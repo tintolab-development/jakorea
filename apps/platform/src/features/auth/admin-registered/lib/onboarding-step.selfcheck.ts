@@ -7,6 +7,7 @@ import {
   resolveAdminProvisionedStepFromPathname,
   shouldContinueAdminProvisionedOnboarding,
   shouldRedirectAdminProvisionedOnboardingStep,
+  shouldShowAdminProvisionedNoticeFirst,
 } from './onboarding-step.ts'
 
 assert.equal(normalizeAdminProvisionedOnboardingStep('profile_review'), 'PROFILE_REVIEW')
@@ -59,7 +60,7 @@ assert.equal(
     registeredByAdmin: true,
     identitySelfSignupCompletedAfterAdminRegistration: false,
   }),
-  '/auth/admin-registered/birth',
+  '/auth/admin-registered/notice',
 )
 
 assert.equal(
@@ -120,5 +121,34 @@ assert.equal(
   }),
   null,
 )
+
+// 첫 단계(PROFILE)는 안내 화면을 먼저 보여 주고, 버튼은 그 단계 화면으로 간다.
+const profileStepFlags = {
+  registeredByAdmin: true,
+  adminProvisionedOnboardingRequired: true,
+  adminProvisionedOnboardingStep: 'PROFILE',
+  identitySelfSignupCompletedAfterAdminRegistration: false,
+  passwordChangeRequired: true,
+}
+assert.equal(shouldShowAdminProvisionedNoticeFirst(profileStepFlags), true)
+assert.equal(
+  resolveAdminProvisionedOnboardingEntryPath(profileStepFlags),
+  '/auth/admin-registered/notice',
+)
+assert.equal(
+  resolveAdminProvisionedNoticeCta(profileStepFlags)?.path,
+  '/auth/admin-registered/birth',
+)
+
+// 이미 진행 중인 단계는 안내 없이 하던 화면으로 간다.
+const identityStepFlags = { ...profileStepFlags, adminProvisionedOnboardingStep: 'IDENTITY' }
+assert.equal(shouldShowAdminProvisionedNoticeFirst(identityStepFlags), false)
+assert.equal(
+  resolveAdminProvisionedOnboardingEntryPath(identityStepFlags),
+  '/auth/admin-registered/identity',
+)
+
+// 온보딩 대상이 아니면 안내도 띄우지 않는다.
+assert.equal(shouldShowAdminProvisionedNoticeFirst({ registeredByAdmin: true }), false)
 
 console.log('onboarding-step.selfcheck: ok')

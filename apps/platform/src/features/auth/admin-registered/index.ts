@@ -30,6 +30,7 @@ export {
   resolveAdminProvisionedOnboardingEntryPath,
   resolveAdminProvisionedOnboardingPath,
   resolveAdminProvisionedNoticeCta,
+  shouldShowAdminProvisionedNoticeFirst,
   resolveAdminProvisionedStepFromPathname,
   shouldContinueAdminProvisionedOnboarding,
 } from './lib/onboarding-step'
