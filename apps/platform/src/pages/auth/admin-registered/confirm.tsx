@@ -78,10 +78,11 @@ export function AdminRegisteredConfirmPage() {
     <section>
       <div className={sharedStyles.header}>
         <PFText as="h1" typo="hd-sm" color="black" className={authPageCopyClass('title', authPageCopy.titleStep)}>
-          가입된 정보를 확인해 주세요
+          가입된 정보를 확인해 주세요.
         </PFText>
         <PFText as="p" typo="bd-lg-rg" color="primary-800" className={authPageCopyClass('description')}>
-          변경된 내용이 있다면 정보를 수정해 주세요
+          변경된 내용이 있다면 정보를 수정해 주세요. 휴대폰 번호는 마이페이지에서 본인인증 후
+          변경할 수 있어요.
         </PFText>
       </div>
 

@@ -127,11 +127,9 @@ function AdminRegisteredFirstLoginNotice() {
       <div className={styles.intro}>
         <img className={styles.illustration} src={illustExclamationUrl} alt="" aria-hidden="true" />
         <PFText as="h1" typo="hd-md" color="black" className={authPageCopyClass('title')}>
-          관리자에 의해 가입된 회원입니다.
+          관리자에 의해 가입된 회원이에요.
         </PFText>
         <PFText as="p" typo="bd-lg-rg" color="primary-800" className={authPageCopyClass('description')}>
-          현재 비밀번호는 가입된 이메일 주소와 동일합니다.
-          <br />
           {description}
         </PFText>
       </div>
