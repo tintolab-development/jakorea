@@ -40,7 +40,7 @@ export function buildMemberConversionConfirmRows(
     { label: '소속/학교명', value: formatSettingsText(profile.schoolName) },
     { label: '학년', value: formatSettingsGrade(profile.grade) },
     { label: '소속 기관명', value: formatSettingsText(profile.affiliationName) },
-    { label: '지역 주소', value: regionAddress(profile) },
+    { label: '자택 주소', value: regionAddress(profile) },
     { label: '이메일 ID', value: formatSettingsText(profile.email) },
     { label: '1365 ID', value: formatSettingsText(profile.external1365Id) },
   ]
