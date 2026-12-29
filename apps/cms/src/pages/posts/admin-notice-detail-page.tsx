@@ -141,7 +141,10 @@ export function AdminNoticeDetailPage() {
         onClose={() => setActionResultOpen(false)}
       />
       <div className="admin-notice-detail-page__inner">
-        <AdminDetailBackLink onClick={goList} />
+        <div className="admin-notice-detail-page__top-bar">
+          <AdminDetailBackLink onClick={goList} />
+          <p className="admin-notice-detail-page__meta-guide">{NOTICE_DETAIL_UPDATED_AT_GUIDE}</p>
+        </div>
         <div className="admin-notice-detail-page__card">
           <div className="admin-notice-detail-page__header">
             <div className="admin-notice-detail-page__top-row">
@@ -188,7 +191,6 @@ export function AdminNoticeDetailPage() {
                 </>
               ) : null}
             </div>
-            <p className="admin-notice-detail-page__meta-guide">{NOTICE_DETAIL_UPDATED_AT_GUIDE}</p>
           </div>
           {attachmentItems.length > 0 ? null : (
             <hr className="admin-notice-detail-page__section-divider" />
@@ -207,8 +209,8 @@ export function AdminNoticeDetailPage() {
                       className="admin-notice-detail-page__file"
                       onClick={() => handleAttachmentClick(item)}
                     >
-                      <span className="admin-notice-detail-page__file-name">{item.name}</span>
                       <AttachmentDownloadIcon className="admin-notice-detail-page__file-icon" />
+                      <span className="admin-notice-detail-page__file-name">{item.name}</span>
                     </button>
                   </li>
                 ))}
