@@ -72,19 +72,24 @@ describe('detailAddressView', () => {
     expect(detailAddressView(baseUser(), false)).toBe('-')
   })
 
-  it('시·군·구 + 상세가 있으면 상세는 항상 블러 꼬리로 노출한다', () => {
+  it('BE가 가린 주소는 동까지 보이고 번지·상세 주소만 블러한다', () => {
     const view = detailAddressView(
-      baseUser({
-        detailAddress: '서울특별시 금천구',
-        detailAddressDetail: '독산로 123 101호',
-      }),
+      baseUser({ detailAddress: '서울특별시 강서구 화곡동 *****', detailAddressDetail: '***호' }),
       false
     )
-    expect(collectClearText(view).trim()).toBe('서울특별시 금천구')
-    expect(collectBlurText(view).trim()).toBe('독산로 123 101호')
+    expect(collectClearText(view).trim()).toBe('서울특별시 강서구 화곡동')
+    expect(collectBlurText(view).trim()).not.toBe('')
   })
 
-  it('도로명 본문이 길면 앞 2토큰만 노출하고 나머지·상세를 블러한다', () => {
+  it('BE가 가린 주소는 도로명까지 보인다', () => {
+    const view = detailAddressView(
+      baseUser({ detailAddress: '경기도 수원시 영통구 광교로 *****', detailAddressDetail: '***동 ***호' }),
+      false
+    )
+    expect(collectClearText(view).trim()).toBe('경기도 수원시 영통구 광교로')
+  })
+
+  it('원문이 와도 도로명까지만 보이고 건물번호·상세 주소는 화면에 넣지 않는다', () => {
     const view = detailAddressView(
       baseUser({
         detailAddress: '서울특별시 관악구 관악로 1',
@@ -92,8 +97,41 @@ describe('detailAddressView', () => {
       }),
       false
     )
+    expect(collectClearText(view).trim()).toBe('서울특별시 관악구 관악로')
+    expect(collectBlurText(view)).not.toContain('202호')
+    expect(collectText(view)).not.toContain('관악로 1')
+  })
+
+  it('지번 주소 원문은 동까지만 보인다', () => {
+    const view = detailAddressView(
+      baseUser({ detailAddress: '서울특별시 강서구 화곡동 123-45', detailAddressDetail: '201호' }),
+      false
+    )
+    expect(collectClearText(view).trim()).toBe('서울특별시 강서구 화곡동')
+    expect(collectText(view)).not.toContain('123-45')
+    expect(collectText(view)).not.toContain('201호')
+  })
+
+  it('본문 없이 상세 주소만 있으면 상세 주소를 보이는 쪽에 두지 않는다', () => {
+    const view = detailAddressView(baseUser({ detailAddressDetail: '독산로 123 101호' }), false)
+    expect(collectClearText(view).trim()).toBe('')
+    expect(collectText(view)).not.toContain('101호')
+  })
+
+  it('판단할 수 없는 주소는 비공개로 표시한다', () => {
+    expect(detailAddressView(baseUser({ detailAddress: 'abc 101' }), false)).toBe('비공개')
+  })
+
+  it('학교(기관) 소재지는 기존 표시를 유지한다', () => {
+    const view = detailAddressView(
+      baseUser({
+        role: 'SCHOOL',
+        schoolInfo: { schoolName: '테스트학교', address: '서울특별시 관악구 관악로 1', addressDetail: '2층' },
+      } as Partial<Omit<User, 'password'>>),
+      false
+    )
     expect(collectClearText(view).trim()).toBe('서울특별시 관악구')
-    expect(collectBlurText(view).trim()).toBe('관악로 1 202호')
+    expect(collectBlurText(view).trim()).toBe('관악로 1 2층')
   })
 
   it('상세보기 후에는 원문 전체를 노출한다', () => {

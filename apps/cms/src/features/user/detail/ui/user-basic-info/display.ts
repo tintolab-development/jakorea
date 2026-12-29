@@ -3,6 +3,11 @@ import { createElement, type ReactNode } from 'react'
 import dayjs from 'dayjs'
 import type { User } from '@/types/user'
 import type { DateValue } from '@/types'
+import {
+  HOME_ADDRESS_UNDISCLOSED,
+  isMaskedHomeAddressLine,
+  maskHomeAddressLine,
+} from '@jakorea/ui/privacy'
 import { MASKING_POLICY } from '@/shared/constants/download-policy'
 import { getMemberPermissionInstructorApplicationTypeLabel } from '@/features/user/permission-management/lib/member-permission-instructor-application-type'
 import {
@@ -400,26 +405,39 @@ export function detailEmailDisplay(user: Omit<User, 'password'>, revealed: boole
 }
 
 /**
- * 자택 주소 표시.
- * - 개인정보 상세보기 전:
- *   - `detailAddress` + `detailAddressDetail`이 나뉘어 있으면 본문은 그대로(또는 본문 토큰 3+면 앞 2만),
- *     상세·나머지 토큰은 항상 CSS blur — 시·군·구(≤2토큰)만 있어도 상세가 있으면 블러 꼬리 유지.
- *   - 한 줄로만 오면 토큰 3+일 때 앞 2 / 이후 블러. 토큰 2개 이하는 BE 시·군·구 마스킹으로 보고
- *     원문 뒤에 고정 더미 블러 꼬리를 붙인다.
- * - 상세보기 후: 원문 전체.
+ * 주소 표시.
+ * - 개인정보 상세보기 후: 원문 전체.
+ * - 상세보기 전 · 자택 주소(강사·개인 등): 정책 §4-1 — 동·읍·면·리·도로명까지 보이고
+ *   그 뒤(번지·건물번호·상세 주소)는 블러. 경계는 BE `maskAddress`와 같은 규칙(`maskHomeAddressLine`)으로 정한다.
+ *   블러 구간에는 원문을 넣지 않고 고정 더미만 넣는다.
+ * - 상세보기 전 · 학교(기관) 소재지: 자택 주소 정책 대상이 아니므로 기존 표시(앞 2토큰 뒤 블러) 유지.
  */
 export function detailAddressView(user: Omit<User, 'password'>, revealed: boolean): ReactNode {
   const raw = addressLine(user)
   if (raw === '-' || revealed) return raw
+  if (user.role === 'SCHOOL') return schoolAddressPrivacyView(user, raw)
 
-  const main =
-    user.role === 'SCHOOL'
-      ? user.schoolInfo?.address?.trim() ?? ''
-      : user.detailAddress?.trim() ?? ''
-  const detail =
-    user.role === 'SCHOOL'
-      ? user.schoolInfo?.addressDetail?.trim() ?? ''
-      : user.detailAddressDetail?.trim() ?? ''
+  const main = user.detailAddress?.trim() ?? ''
+  // 본문 없이 상세만 있으면 상세를 보이는 쪽에 두지 않는다
+  if (!main || isInstructorMaskedPlaceholder(main)) {
+    return createAddressPrivacyView(main, MASKED_ADDRESS_DETAIL_PLACEHOLDER)
+  }
+
+  const head = homeAddressVisibleHead(main)
+  // 판단할 수 없는 주소 — 원문·블러 없이 「비공개」만
+  if (head === HOME_ADDRESS_UNDISCLOSED) return head
+  return createAddressPrivacyView(head, MASKED_ADDRESS_DETAIL_PLACEHOLDER)
+}
+
+/** 자택 주소에서 가리지 않는 앞부분(동·도로명까지). BE가 이미 가린 값은 `*` 앞까지만 쓴다. */
+function homeAddressVisibleHead(main: string): string {
+  const masked = isMaskedHomeAddressLine(main) ? main : maskHomeAddressLine(main)
+  return masked.replace(/\s*\*.*$/, '').trim() || HOME_ADDRESS_UNDISCLOSED
+}
+
+function schoolAddressPrivacyView(user: Omit<User, 'password'>, raw: string): ReactNode {
+  const main = user.schoolInfo?.address?.trim() ?? ''
+  const detail = user.schoolInfo?.addressDetail?.trim() ?? ''
   const detailOk =
     detail.length > 0 && !isInstructorMaskedPlaceholder(detail) ? detail : ''
 
@@ -437,7 +455,6 @@ export function detailAddressView(user: Omit<User, 'password'>, revealed: boolea
 
   const parts = raw.trim().split(/\s+/).filter(Boolean)
   if (parts.length === 0) return '-'
-  // BE 마스킹 응답(시 / 시군구)은 상세가 잘려 오므로 고정 더미를 블러해 마스킹 상태임을 표시
   if (parts.length <= 2) return createAddressPrivacyView(raw, MASKED_ADDRESS_DETAIL_PLACEHOLDER)
 
   const head = parts.slice(0, 2).join(' ')
