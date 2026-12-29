@@ -47,11 +47,19 @@ alwaysApply: false
 
 | Prop | Notes |
 |------|--------|
-| `width` | 고정 레이아웃. 56–220px 흔한 값 · 앱 상수 우선 |
+| `width` | 고정 레이아웃. 56–220px 흔한 값 · 앱 상수 우선 · 내용이 더 길면 공통 표가 그 열만 자동으로 넓힘 |
 | `align` | 목록 기본 center |
 | `ellipsis` | 긴 텍스트 `true` |
 | `render` | optional → `value ?? '-'` |
 | Actions | `render` only, `key` 있음, `dataIndex` 없음 |
+
+## 내용이 열보다 길 때 (공통 처리)
+
+셀은 `nowrap`이다. `AdminDataTable`이 렌더된 내용 폭을 재서 넘친 열만 내용 폭까지 넓히고(상한 480px, 초과분은 말줄임), 자리가 모자라면 가로 스크롤한다. 글자 겹침·잘림을 고치려고 화면마다 `width`를 늘리거나 CSS를 추가하지 않는다.
+
+- 넓히지 않는 열: `ellipsis: true`, No. 열, 셀에 `overflow: hidden`을 준 열
+- 직접 만든 `<Table>`은 적용되지 않는다 — `CmsDataTable`을 쓴다
+- 화면 CSS가 `col` 폭을 `!important`로 고정한 열도 넓어지지 않는다(종전 동작 유지) — 열 폭은 CSS가 아니라 `columns[].width`로 지정한다
 
 ## Disable / hover (해당 시)
 
@@ -72,4 +80,4 @@ alwaysApply: false
 | Admin | [table-implementation](../../../apps/admin/.cursor/rules/tables/table-implementation.mdc) |
 | CMS | [table-implementation](../../../apps/cms/.cursor/rules/tables/table-implementation.md) · [table-management](../../../apps/cms/.cursor/rules/tables/table-management.md) |
 
-**Last updated:** 2026-12-23
+**Last updated:** 2026-12-29
