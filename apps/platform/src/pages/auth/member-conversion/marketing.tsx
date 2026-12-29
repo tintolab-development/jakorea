@@ -130,7 +130,7 @@ export function MemberConversionMarketingPage() {
             <PFText typo="bd-sm-md" color="inherit" className={marketingStyles.optional}>
               선택
             </PFText>
-            <PFText typo="bd-md-md" color="black">
+            <PFText typo="bd-md-md" color="inherit" className={marketingStyles.label}>
               마케팅 정보 수신 동의
             </PFText>
           </span>

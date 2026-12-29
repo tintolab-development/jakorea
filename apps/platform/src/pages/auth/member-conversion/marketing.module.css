@@ -4,8 +4,20 @@
   align-items: center;
   margin-bottom: var(--spacing-40);
   padding: var(--spacing-16) var(--spacing-20);
-  border-radius: var(--radius-999);
-  background: var(--color-neutral-white-60);
+  border-radius: var(--radius-16);
+  background: var(--color-neutral-cool-50);
+}
+
+/* PC 시안: 바깥 여백 24 + 안쪽 좌우 16, 체크 표시와 글자 사이 24 */
+@media (--bp-pc-up) {
+  .termRow {
+    padding: var(--spacing-24) calc(var(--spacing-24) + var(--spacing-16));
+  }
+
+  /* 체크 토글 기본 간격 16에 8을 더해 시안의 24를 맞춘다 */
+  .termText {
+    margin-inline-start: var(--spacing-8);
+  }
 }
 
 .checkButton {
@@ -25,7 +37,11 @@
 }
 
 .optional {
-  color: var(--color-primary-500);
+  color: var(--color-neutral-cool-400);
+}
+
+.label {
+  color: var(--color-neutral-warm-700);
 }
 
 .viewButton {
