@@ -27,10 +27,35 @@ import { isRemoteApiConfigured } from '@/shared/lib'
 import { PFAlertModal, PFButton, PFLoadingSpinner, PFText, PFTextInput } from '@/shared/ui'
 import chevronRightGrayUrl from '@/shared/assets/icons/chevron-right-gray.svg'
 import { authPageCopy, authPageCopyClass } from '@/widgets/layout/auth-page-shell'
+import { AdminRegisteredTeacherEditForm } from './edit-teacher'
 import sharedStyles from './shared.module.css'
 import type { PlatformAlertCopy } from '@/shared/lib/platform-alert-copy'
 
+/** 회원 유형에 따라 수정 화면을 나눈다 — 교사는 시안 8614-79362 */
 export function AdminRegisteredEditPage() {
+  const initialWizardState = requireAdminRegisteredWizardState()
+  const { wizardState, isHydrating } = useAdminRegisteredProfileHydration(initialWizardState)
+
+  if (!initialWizardState) {
+    return null
+  }
+
+  if (isHydrating) {
+    return (
+      <section>
+        <PFLoadingSpinner centered label="가입 정보를 불러오는 중" />
+      </section>
+    )
+  }
+
+  if (wizardState?.memberType === 'teacher' && wizardState.birthDate && wizardState.gender) {
+    return <AdminRegisteredTeacherEditForm wizardState={wizardState} />
+  }
+
+  return <AdminRegisteredGeneralEditForm />
+}
+
+function AdminRegisteredGeneralEditForm() {
   const navigate = useNavigate()
   const initialWizardState = requireAdminRegisteredWizardState()
   const { wizardState, isHydrating } = useAdminRegisteredProfileHydration(initialWizardState)
