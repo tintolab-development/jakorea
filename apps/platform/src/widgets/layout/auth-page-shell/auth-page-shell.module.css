@@ -34,3 +34,15 @@
     padding-block: var(--spacing-100);
   }
 }
+
+/* 모바일 시안(5253:35340 등 인증 화면 공통) — 본문 위 40 · 아래 56 */
+@media (--bp-below-pc) {
+  /* 내용이 짧아도 가운데로 내려오지 않고 위 40에서 시작한다 */
+  .page:not(.pageFill) {
+    align-items: flex-start;
+  }
+
+  .container {
+    padding: var(--spacing-40) 0 var(--spacing-56);
+  }
+}

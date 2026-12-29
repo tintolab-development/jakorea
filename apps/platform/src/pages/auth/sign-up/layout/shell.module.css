@@ -1,0 +1,6 @@
+/* 모바일 시안 5253:35340 — 단계 표시와 제목 사이 40 (PC는 제목의 위 여백이 맡는다) */
+@media (--bp-below-pc) {
+  .progress {
+    margin-bottom: var(--spacing-40);
+  }
+}
