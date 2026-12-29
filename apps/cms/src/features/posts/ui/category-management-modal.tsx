@@ -191,7 +191,12 @@ export function CategoryManagementModal({
           <div className="notice-category-management-modal__table-scroll">
             <CmsDataTable<PostsCategoryRow>
               rowKey="id"
-              className="cms-data-table cms-data-table--skip-auto-no-col notice-category-management-modal__table"
+              className={[
+                'cms-data-table cms-data-table--skip-auto-no-col notice-category-management-modal__table',
+                ctrl.composeOpen ? 'notice-category-management-modal__table--composing' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
               tableLayout="fixed"
               pagination={false}
               columns={columns}
@@ -199,7 +204,13 @@ export function CategoryManagementModal({
               rowClassName={row =>
                 row.id === editingId ? 'notice-category-management-modal__row--editing' : ''
               }
-              locale={{ emptyText: '등록된 카테고리가 없습니다.' }}
+              locale={{
+                emptyText: (
+                  <div className="notice-category-management-modal__empty" role="status">
+                    등록된 카테고리가 없습니다.
+                  </div>
+                ),
+              }}
               summary={
                 ctrl.composeOpen
                   ? () => (
@@ -264,8 +275,8 @@ export function CategoryManagementModal({
 
       <ActionResultModal
         open={ctrl.settingsCompleteOpen}
-        title="설정 완료"
-        body="설정 완료되었습니다."
+        title="카테고리 설정 완료"
+        body="카테고리 설정이 완료되었습니다."
         onClose={ctrl.closeSettingsComplete}
         zIndex={CATEGORY_SUB_MODAL_Z}
       />
