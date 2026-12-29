@@ -917,6 +917,11 @@ export function PermissionRequestListPage() {
     [adminRemote, detailUser, refetchAdminDetail, showAlert]
   )
 
+  /** 시안 8333:30782(강사)·8333:30463(관리자) — 권한 승인 취소 완료 팝업 */
+  const showApprovalCancelCompletedAlert = useCallback(() => {
+    showAlert({ title: '취소 완료', content: '취소되었습니다.' })
+  }, [showAlert])
+
   const handleConfirmInstructorCancelApproval = useCallback(
     async (payload: InstructorPermissionCancelApprovalPayload) => {
       if (!instructorCancelApproval) return
@@ -992,6 +997,7 @@ export function PermissionRequestListPage() {
           })
         }
         setInstructorCancelApproval(null)
+        showApprovalCancelCompletedAlert()
       } catch (error) {
         const blockedAlert = resolveInstructorCancelApprovalBlockedAlert(error)
         if (blockedAlert) {
@@ -1013,6 +1019,7 @@ export function PermissionRequestListPage() {
       instructorRemote,
       revokeMutation,
       showAlert,
+      showApprovalCancelCompletedAlert,
     ]
   )
 
@@ -1096,6 +1103,9 @@ export function PermissionRequestListPage() {
       }
 
       setPermissionStatusResetConfirm(null)
+      if (permissionRole === 'admin' && fromStatus === 'APPROVED') {
+        showApprovalCancelCompletedAlert()
+      }
     },
     [
       adminCancelApprovalMutation,
@@ -1109,6 +1119,7 @@ export function PermissionRequestListPage() {
       instructorRemote,
       permissionStatusResetConfirm,
       resetPendingMutation,
+      showApprovalCancelCompletedAlert,
     ]
   )
 
