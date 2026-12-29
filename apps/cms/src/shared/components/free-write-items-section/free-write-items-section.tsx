@@ -18,6 +18,8 @@ export type FreeWriteItemsSectionProps = {
   items: readonly FreeWriteItemConfig[]
   placeholder?: string
   rows?: number
+  /** 문항별 최대 글자 수. 넘는 글자는 입력·붙여넣기에서 잘린다. */
+  maxLength?: number
   className?: string
 }
 
@@ -28,6 +30,7 @@ export function FreeWriteItemsSection({
   items,
   placeholder = '자유롭게 작성해주세요',
   rows = 5,
+  maxLength,
   className,
 }: FreeWriteItemsSectionProps) {
   const titleId = useId()
@@ -58,6 +61,7 @@ export function FreeWriteItemsSection({
                   inputSize="medium"
                   width="100%"
                   rows={rows}
+                  maxLength={maxLength}
                   placeholder={placeholder}
                 />
               </Form.Item>

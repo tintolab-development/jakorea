@@ -1202,6 +1202,7 @@ export function InstructorProfileFormBody({
               description={INSTRUCTOR_FORM_SECTION_DESCRIPTIONS.freeWrite}
               items={INSTRUCTOR_FREE_WRITE_ITEMS}
               rows={3}
+              maxLength={1000}
               placeholder={INSTRUCTOR_FORM_PLACEHOLDERS.freeWrite}
               className={isDetailEdit || isResumeEdit ? 'detail-info-form--gap-bottom' : undefined}
             />
