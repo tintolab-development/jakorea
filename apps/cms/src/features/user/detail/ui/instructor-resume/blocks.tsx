@@ -119,7 +119,11 @@ export function resolveFinalEducationDisplay(
 
   return {
     ...(periodDisplay ? { period: periodDisplay } : {}),
-    schoolName,
+    schoolName:
+      formatEducationSchoolNameDisplay(
+        schoolName,
+        final?.schoolType ?? getEducationSchoolTypeLabel(d.educationLevel)
+      ) ?? schoolName,
     ...(major ? { major } : {}),
   }
 }
@@ -139,6 +143,24 @@ export function getEducationLevelBadge(educationLevel?: string, schoolType?: str
     중학교: '중학교',
   }
   return map[raw] || raw || '-'
+}
+
+/**
+ * 학력 행의 학교명 — 마스킹된 이름(`**대학교`)은 어느 과정인지 알 수 없어 학교 구분을 괄호로 붙인다.
+ * 시안 표기: `**대학교(대학교4년제)` (괄호 앞·안 공백 없음). 고등학교는 이름에 구분이 드러나 붙이지 않는다.
+ */
+export function formatEducationSchoolNameDisplay(
+  schoolName: string | undefined,
+  schoolType: string | undefined
+): string | undefined {
+  const name = schoolName?.trim()
+  if (!name) return undefined
+  if (!name.includes('*')) return name
+  const rawType = schoolType?.trim()
+  if (!rawType) return name
+  const typeLabel = getEducationLevelBadge(undefined, rawType)
+  if (typeLabel === '-' || typeLabel === '고등학교' || typeLabel === '중학교') return name
+  return `${name}(${typeLabel.replace(/\s+/g, '')})`
 }
 
 export function formatEducationPeriod(item: ApplicantInstructorEducationItem): string {
@@ -291,7 +313,7 @@ export function InstructorResumeEducationCardBody({ d }: { d: ApplicantInstructo
               key={idx}
               dateLabel={period !== '-' ? period : '-'}
               dateLayout="range"
-              primary={row.schoolName?.trim()}
+              primary={formatEducationSchoolNameDisplay(row.schoolName, row.schoolType)}
               secondary={row.major?.trim()}
               fallbackLabel={row.schoolType}
             />

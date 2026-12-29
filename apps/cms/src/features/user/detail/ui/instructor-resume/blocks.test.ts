@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   formatCareerPeriod,
+  formatEducationSchoolNameDisplay,
   formatJaKoreaActivityPeriod,
   instructorCareerSectionDescription,
   instructorJaKoreaSectionDescription,
@@ -100,5 +101,26 @@ describe('instructorCmsProfileToApplicantInstructorRowPartial issuer mapping', (
       year: '2023',
       issuer: 'JA Korea',
     })
+  })
+})
+
+describe('학력 행 학교명 — 마스킹 상태의 학교 구분 표기', () => {
+  it('마스킹된 대학교 이름 뒤에 학교 구분을 공백 없이 괄호로 붙인다', () => {
+    expect(formatEducationSchoolNameDisplay('**대학교', '대학교 4년제')).toBe(
+      '**대학교(대학교4년제)'
+    )
+    expect(formatEducationSchoolNameDisplay('**대학교', '대학교 2, 3년제')).toBe(
+      '**대학교(대학교2,3년제)'
+    )
+    expect(formatEducationSchoolNameDisplay('**대학교', '대학원')).toBe('**대학교(대학원)')
+  })
+
+  it('고등학교와 구분을 모르는 행은 이름만 보여 준다', () => {
+    expect(formatEducationSchoolNameDisplay('**고등학교', '고등학교')).toBe('**고등학교')
+    expect(formatEducationSchoolNameDisplay('**대학교', undefined)).toBe('**대학교')
+  })
+
+  it('마스킹이 풀린 이름에는 붙이지 않는다', () => {
+    expect(formatEducationSchoolNameDisplay('한국대학교', '대학교 4년제')).toBe('한국대학교')
   })
 })
