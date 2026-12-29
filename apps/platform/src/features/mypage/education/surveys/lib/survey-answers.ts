@@ -122,27 +122,28 @@ function extractSurveyParagraphAnswer(
   return undefined
 }
 
+/** 글자 수 상한 검사에 쓰는 길이. 입력 칸을 합치지 않고 가장 긴 칸 하나의 길이를 돌려준다. */
 function surveyFreeTextLength(value: unknown): number {
   if (typeof value === 'string') return value.length
   if (!value || typeof value !== 'object' || Array.isArray(value)) return 0
   const record = value as Record<string, unknown>
-  let total = typeof record.bodyText === 'string' ? record.bodyText.length : 0
+  const lengthOf = (text: unknown) => (typeof text === 'string' ? text.length : 0)
+  let longest = lengthOf(record.bodyText)
   if (Array.isArray(record.items)) {
     for (const item of record.items) {
-      if (item && typeof item === 'object' && typeof (item as { bodyText?: unknown }).bodyText === 'string') {
-        total += (item as { bodyText: string }).bodyText.length
-      }
+      longest = Math.max(longest, lengthOf((item as { bodyText?: unknown } | null)?.bodyText))
     }
   }
   if (Array.isArray(record.fieldDataRows)) {
     for (const row of record.fieldDataRows) {
       if (!row || typeof row !== 'object') continue
       for (const cell of Object.values(row as Record<string, unknown>)) {
-        if (typeof cell === 'string') total += cell.length
+        const text = cell && typeof cell === 'object' ? (cell as { value?: unknown }).value : cell
+        longest = Math.max(longest, lengthOf(text))
       }
     }
   }
-  return total
+  return longest
 }
 
 function isEmptyAnswer(value: unknown): boolean {
