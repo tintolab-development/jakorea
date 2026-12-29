@@ -4,7 +4,7 @@
 
 import { showNotificationResendRequestFailedAlert } from '@/shared/ui/show-notification-resend-request-failed-alert'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useNavigateToAncestor } from '@/shared/hooks/use-history-ancestor-navigation'
 import { CmsTextTabs } from '@/shared/ui/cms-text-tabs'
 import { showApplicationRejectionCompletedAlert } from '@/shared/ui/show-application-rejection-completed-alert'
@@ -74,7 +74,12 @@ import { useAdminApprovalRequestMutations } from '@/features/user/api/hooks/use-
 import { showActionFailedAlertUnlessShown } from '@/shared/lib/show-action-failed-alert'
 import { handleError } from '@/shared/utils/error-handler'
 import { showNotificationResendRequestCompletedAlert, useCmsAlert } from '@/shared/ui'
-import { canAdminAction, guardAdminAction } from '@/shared/lib/admin-role-policy'
+import {
+  canAdminAction,
+  canNavigateBackInAppHistory,
+  guardAdminAction,
+  showAdminAccessDeniedAlert,
+} from '@/shared/lib/admin-role-policy'
 import { useSessionAdminRoleCode } from '@/shared/lib/use-session-admin-role-code'
 import './permission-request-page.css'
 
@@ -290,6 +295,33 @@ export function PermissionRequestListPage() {
     if (r === 'admin') return canViewAdminPermissionRequests ? r : null
     return r === 'instructor' ? r : null
   }, [searchParams, canViewAdminPermissionRequests])
+
+  /**
+   * 관리자 탭(Master 전용) 주소로 직접 들어온 경우 — 강사 탭으로 조용히 바꾸지 않고
+   * 접근 불가 안내 뒤 이전 화면(없으면 홈)으로 돌려보낸다. 레이아웃의 화면 단위 가드와 같은 동작.
+   */
+  const adminDetailUrlBlocked =
+    !canViewAdminPermissionRequests && searchParams.get(PR_DETAIL_ROLE) === 'admin'
+  const navigate = useNavigate()
+  const adminDetailUrlDeniedNotifiedRef = useRef(false)
+
+  useEffect(() => {
+    if (!adminDetailUrlBlocked) {
+      adminDetailUrlDeniedNotifiedRef.current = false
+      return
+    }
+    if (adminDetailUrlDeniedNotifiedRef.current) return
+    adminDetailUrlDeniedNotifiedRef.current = true
+    const leaveBlockedScreen = () => {
+      if (typeof window !== 'undefined' && canNavigateBackInAppHistory(window.history.state)) {
+        navigate(-1)
+        return
+      }
+      navigate('/', { replace: true })
+    }
+    const shown = showAdminAccessDeniedAlert({ onConfirm: leaveBlockedScreen })
+    if (!shown) leaveBlockedScreen()
+  }, [adminDetailUrlBlocked, navigate])
 
   const detailUserId = useMemo(() => {
     const id = searchParams.get(PR_DETAIL_USER)?.trim()
@@ -1324,6 +1356,10 @@ export function PermissionRequestListPage() {
   const detailPermissionRole = permissionRole ?? undefined
   const visibleListTab: PermissionListTabKey =
     activeListTab === 'admin' && !canViewAdminPermissionRequests ? 'instructor' : activeListTab
+
+  if (adminDetailUrlBlocked) {
+    return null
+  }
 
   return (
     <div>
