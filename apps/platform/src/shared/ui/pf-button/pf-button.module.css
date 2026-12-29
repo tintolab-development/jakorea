@@ -166,8 +166,9 @@
 }
 
 @media (--bp-below-pc) {
+  /* 디자인 가이드 Button size=small (11267:123988) — 모바일 전용 크기 없이 13px 유지 */
   .button.small {
-    font-size: 11px;
+    font-size: 13px;
   }
 
   .button.medium {
@@ -182,12 +183,20 @@
     font-size: 14px;
   }
 
+  /* 디자인 가이드 Mobile / Button (4806:2) — 높이 52 · radius 16 · 좌우 28 · 16 SemiBold */
   .button.xlarge {
+    height: 52px;
+    padding: var(--spacing-12) var(--spacing-28);
+    border-radius: var(--radius-16);
     font-size: 16px;
+    letter-spacing: -0.16px;
   }
 
+  /* 디자인 가이드 Mobile / Button type=text — 높이 52 · 14 SemiBold 160% */
   .button.textAction {
-    height: 42px;
+    height: 52px;
     font-size: 14px;
+    line-height: 160%;
+    letter-spacing: 0;
   }
 }

@@ -15,7 +15,15 @@
   border-radius: var(--radius-12);
 }
 
+/* 디자인 가이드 Input size=mobile (11267:123338) — 높이 52 · radius 12 */
 .mobile {
   height: 52px;
-  border-radius: var(--radius-16);
+  border-radius: var(--radius-12);
+}
+
+/* 모바일 화면에서는 xlarge도 가이드의 mobile 높이(52)를 쓴다 */
+@media (--bp-below-pc) {
+  .xlarge {
+    height: 52px;
+  }
 }
