@@ -7,6 +7,7 @@ import {
   isAdminRegisteredSignUpEntry,
   requiresAdminRegisteredOnboarding,
   resolveAdminProvisionedNoticeCta,
+  shouldShowAdminProvisionedNoticeFirst,
   syncAdminRegisteredOnboardingSession,
 } from '@/features/auth/admin-registered'
 import { usePortalMeQuery } from '@/features/auth/sign-in'
@@ -53,6 +54,9 @@ function AdminRegisteredFirstLoginNotice() {
       if (me.email?.trim()) {
         syncAdminRegisteredOnboardingSession(me.email, me, 'first-login')
       }
+
+      // 첫 단계는 이 안내를 보여 주고 버튼으로 넘어간다. 이미 진행 중인 단계는 하던 화면으로 보낸다.
+      if (shouldShowAdminProvisionedNoticeFirst(me)) return
 
       const next = resolveAdminProvisionedNoticeCta(me)
       if (next) {

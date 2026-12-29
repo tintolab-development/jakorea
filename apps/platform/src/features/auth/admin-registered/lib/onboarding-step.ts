@@ -106,8 +106,18 @@ export function resolveEffectiveAdminProvisionedOnboardingStep(
   return normalizeAdminProvisionedOnboardingStep(flags.adminProvisionedOnboardingStep)
 }
 
-/** 로그인·마이페이지 진입 시 온보딩 첫 화면 (notice 생략, step 직행) */
-export function resolveAdminProvisionedOnboardingEntryPath(
+/**
+ * 안내 화면(시안 「최초 로그인 시 / 02」)을 먼저 보여 줄 단계인지.
+ * 온보딩을 아직 시작하지 않은 첫 단계(PROFILE)만 해당하고, 이후 단계는 하던 화면으로 바로 간다.
+ */
+export function shouldShowAdminProvisionedNoticeFirst(
+  flags: AdminProvisionedOnboardingFlags,
+): boolean {
+  return resolveEffectiveAdminProvisionedOnboardingStep(flags) === 'PROFILE'
+}
+
+/** 안내 화면 버튼·이어 하기에서 갈 현재 단계 화면 */
+function resolveAdminProvisionedOnboardingStepPath(
   flags: AdminProvisionedOnboardingFlags,
 ): string | null {
   if (!shouldContinueAdminProvisionedOnboarding(flags)) {
@@ -116,6 +126,16 @@ export function resolveAdminProvisionedOnboardingEntryPath(
 
   const step = resolveEffectiveAdminProvisionedOnboardingStep(flags)
   return resolveAdminProvisionedOnboardingPath(step) ?? ADMIN_REGISTERED_NOTICE_PATH
+}
+
+/** 로그인·마이페이지 진입 시 온보딩 첫 화면 — 첫 단계는 안내 화면, 이후 단계는 해당 화면 직행 */
+export function resolveAdminProvisionedOnboardingEntryPath(
+  flags: AdminProvisionedOnboardingFlags,
+): string | null {
+  if (shouldShowAdminProvisionedNoticeFirst(flags)) {
+    return ADMIN_REGISTERED_NOTICE_PATH
+  }
+  return resolveAdminProvisionedOnboardingStepPath(flags)
 }
 
 export type AdminProvisionedNoticeCta = {
@@ -128,7 +148,7 @@ export type AdminProvisionedNoticeCta = {
 export function resolveAdminProvisionedNoticeCta(
   flags: AdminProvisionedOnboardingFlags,
 ): AdminProvisionedNoticeCta | null {
-  const path = resolveAdminProvisionedOnboardingEntryPath(flags)
+  const path = resolveAdminProvisionedOnboardingStepPath(flags)
   if (!path) return null
 
   const step = resolveEffectiveAdminProvisionedOnboardingStep(flags)
