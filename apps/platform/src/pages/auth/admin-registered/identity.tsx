@@ -172,11 +172,11 @@ export function AdminRegisteredIdentityPage() {
     <section>
       <div className={sharedStyles.header}>
         <PFText as="h1" typo="hd-sm" color="black" className={authPageCopyClass('title', authPageCopy.titleStep)}>
-          본인인증을 진행해 주세요
+          본인인증을 진행해 주세요.
         </PFText>
         <PFText as="p" typo="bd-lg-rg" color="primary-800" className={authPageCopyClass('description')}>
           안전하게 가입하기 위해 휴대폰 본인인증이 필요해요. 인증 결과는 생년월일과 함께 확인하며,
-          회원가입 절차에만 사용돼요.
+          본인확인 절차에만 사용돼요.
         </PFText>
       </div>
 

@@ -7,6 +7,7 @@ import {
   isAdminRegisteredSignUpEntry,
   requiresAdminRegisteredOnboarding,
   resolveAdminProvisionedNoticeCta,
+  shouldShowAdminProvisionedNoticeFirst,
   syncAdminRegisteredOnboardingSession,
 } from '@/features/auth/admin-registered'
 import { usePortalMeQuery } from '@/features/auth/sign-in'
@@ -53,6 +54,9 @@ function AdminRegisteredFirstLoginNotice() {
       if (me.email?.trim()) {
         syncAdminRegisteredOnboardingSession(me.email, me, 'first-login')
       }
+
+      // 첫 단계는 이 안내를 보여 주고 버튼으로 넘어간다. 이미 진행 중인 단계는 하던 화면으로 보낸다.
+      if (shouldShowAdminProvisionedNoticeFirst(me)) return
 
       const next = resolveAdminProvisionedNoticeCta(me)
       if (next) {
@@ -123,11 +127,9 @@ function AdminRegisteredFirstLoginNotice() {
       <div className={styles.intro}>
         <img className={styles.illustration} src={illustExclamationUrl} alt="" aria-hidden="true" />
         <PFText as="h1" typo="hd-md" color="black" className={authPageCopyClass('title')}>
-          관리자에 의해 가입된 회원입니다.
+          관리자에 의해 가입된 회원이에요.
         </PFText>
         <PFText as="p" typo="bd-lg-rg" color="primary-800" className={authPageCopyClass('description')}>
-          현재 비밀번호는 가입된 이메일 주소와 동일합니다.
-          <br />
           {description}
         </PFText>
       </div>
