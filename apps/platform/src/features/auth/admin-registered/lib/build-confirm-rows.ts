@@ -7,7 +7,7 @@ export function buildAdminRegisteredConfirmationRows(state: AdminRegisteredWizar
   const profile = getAdminRegisteredProfileFields(state)
   const memberType = state.memberType ?? 'general'
 
-  return buildConfirmationRows({
+  const rows = buildConfirmationRows({
     selectedType: memberType,
     birthDate: state.birthDate ?? '',
     gender: state.gender ?? null,
@@ -23,6 +23,17 @@ export function buildAdminRegisteredConfirmationRows(state: AdminRegisteredWizar
     grade: profile.grade,
     employmentStatus: state.employmentStatus ?? null,
   })
+
+  if (memberType !== 'teacher') return rows
+
+  // 교사 — 시안(8614-79340): 첫 줄 「회원 유형」, 이메일 ID는 회원 유형 바로 다음
+  const [memberTypeRow, ...restRows] = rows
+  const emailRow = restRows.find(row => row.label === '이메일 ID')
+  return [
+    { ...memberTypeRow, label: '회원 유형' },
+    ...(emailRow ? [emailRow] : []),
+    ...restRows.filter(row => row !== emailRow),
+  ]
 }
 
 export function isAdminRegisteredEditValid(state: {
