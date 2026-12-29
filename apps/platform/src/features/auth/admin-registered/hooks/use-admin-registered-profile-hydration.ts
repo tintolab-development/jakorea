@@ -50,7 +50,11 @@ export function useAdminRegisteredProfileHydration(initial: AdminRegisteredWizar
     }
   }, [profileQuery.data])
 
-  const isHydrating = shouldFetch && (profileQuery.isLoading || profileQuery.isFetching)
+  // 응답을 받은 뒤 wizard에 반영되기 전 한 번의 렌더도 불러오는 중으로 본다.
+  // 그렇지 않으면 화면이 「생년월일 없음」으로 잘못 판단해 입력 단계로 돌려보낸다.
+  const isApplyingProfile = profileQuery.data != null
+  const isHydrating =
+    shouldFetch && (profileQuery.isLoading || profileQuery.isFetching || isApplyingProfile)
 
   return {
     wizardState: wizardState ?? initial,
