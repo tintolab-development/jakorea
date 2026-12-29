@@ -249,7 +249,8 @@
 
   .layoutHeadingFirst .contentInner {
     order: 3;
-    padding-bottom: var(--spacing-48);
+    /* 시안: 본문 아래 56 */
+    padding-bottom: var(--spacing-56);
   }
 
   .shellSubpage .layoutHeadingFirst .content {

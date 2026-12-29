@@ -94,6 +94,15 @@
 }
 
 @media (--bp-below-pc) {
+  /* 시안 모바일: 섹션·버튼 묶음 간격 32, 섹션 제목은 왼쪽 여백 없음 */
+  .page {
+    gap: var(--spacing-32);
+  }
+
+  .sectionHeader {
+    padding-left: 0;
+  }
+
   .sectionHeader .sectionTitle {
     font-size: 20px;
     line-height: 30px;
@@ -106,14 +115,21 @@
     font-size: 13px;
   }
 
-  /* 기본 정보 표: 라벨 96 고정, 값은 왼쪽 정렬 */
-  .basicInfoList > * > :first-child {
+  /* 기본 정보·보호자 정보 표: 라벨 96 고정, 값은 오른쪽 정렬(PFInfoReview 모바일 기본) */
+  .basicInfoList > * > :first-child,
+  .guardianInfoList > * > :first-child {
     width: 96px;
     flex: none;
   }
 
-  .basicInfoList > * > :last-child {
-    justify-content: flex-start;
-    text-align: left;
+  /* 1365 ID: 값은 남는 폭에서 오른쪽 정렬, 바로가기 버튼과 16 간격 */
+  .volunteerRow {
+    gap: var(--spacing-16);
+  }
+
+  .volunteerRow > :first-child {
+    min-width: 0;
+    flex: 1;
+    text-align: right;
   }
 }

@@ -56,18 +56,20 @@
     line-height: 1.2;
   }
 
+  /* 시안 모바일: 안내문은 강제 줄바꿈 없이 화면 폭에 맞춰 이어 쓴다 */
   .pageHeading .instructorSettlementAccountGuide {
     font-size: 14px;
     line-height: 22px;
+    white-space: normal;
   }
 
   .backLink {
     margin-bottom: 0;
   }
 
-  /* 마이페이지로: PC는 ProgramBackButton large(40·18/600·gap 16), 모바일만 30·14/600·gap 8 — 공용 컴포넌트는 그대로 */
+  /* 마이페이지로: PC는 ProgramBackButton large(40·18/600·gap 16), 모바일만 30·14/600·gap 12 — 공용 컴포넌트는 그대로 */
   .backLink > button {
-    gap: var(--spacing-8);
+    gap: var(--spacing-12);
   }
 
   .backLink > button > span:first-child {

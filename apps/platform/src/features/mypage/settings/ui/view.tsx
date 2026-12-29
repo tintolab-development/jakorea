@@ -209,6 +209,7 @@ export function SettingsView({
             <EditButton onClick={onEditGuardian} />
           </div>
           <PFInfoReview
+            className={styles.guardianInfoList}
             rows={[
               { label: '이름', value: guardian.name },
               { label: '휴대폰 번호', value: guardian.phone },
