@@ -13,6 +13,7 @@
   }
 }
 
+/* 목록과 하단 버튼 간격 — 시안 모바일 40 · PC 56 */
 .socialConnectSection {
   display: flex;
   width: 100%;
@@ -20,11 +21,17 @@
   margin-bottom: var(--spacing-40);
 }
 
+@media (--bp-pc-up) {
+  .socialConnectSection {
+    margin-bottom: var(--spacing-56);
+  }
+}
+
 .socialConnectDivider {
   display: flex;
   width: 100%;
   align-items: center;
-  gap: var(--spacing-16);
+  gap: var(--spacing-8);
   margin-bottom: var(--spacing-24);
 }
 
@@ -38,6 +45,7 @@
   display: flex;
   width: 100%;
   flex-direction: column;
+  gap: var(--spacing-4);
 }
 
 .socialConnectRow {
@@ -94,24 +102,22 @@
   margin-right: var(--spacing-8);
 }
 
-.actions {
-  display: flex;
-  width: 100%;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--spacing-24);
+.actionDesktop {
+  display: none;
 }
 
-/* 모바일 시안 5253:36183 — 구분선 글자 양옆 8, 행 좌우 여백 없음·행 사이 4, 아이콘과 이름 10, 상태 점 4 */
+@media (--bp-pc-up) {
+  .actionDesktop {
+    display: block;
+  }
+
+  .actionMobile {
+    display: none;
+  }
+}
+
+/* 모바일 시안 5253:36183 — 행 좌우 여백 없음, 아이콘과 이름 10, 상태 점 4 */
 @media (--bp-below-pc) {
-  .socialConnectDivider {
-    gap: var(--spacing-8);
-  }
-
-  .socialConnectList {
-    gap: var(--spacing-4);
-  }
-
   .socialConnectRow {
     padding: var(--spacing-16) 0;
   }

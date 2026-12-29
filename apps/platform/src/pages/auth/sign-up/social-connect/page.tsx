@@ -175,10 +175,6 @@ export function SignUpSocialConnectPage() {
     void requestConnect(provider)
   }
 
-  const handleComplete = () => {
-    navigate('/')
-  }
-
   const handleSkip = () => {
     navigate('/auth/sign-up/complete')
   }
@@ -186,7 +182,13 @@ export function SignUpSocialConnectPage() {
   return (
     <section>
       <div className={styles.intro}>
-        <PFText as="div" typo="hd-md" color="black" className={authPageCopyClass('title', authPageCopy.titleStep)}>
+        {/* 시안 PC 2516:9147 — 제목이 맨 위에 와서 위 여백은 셸의 100만 둔다 */}
+        <PFText
+          as="div"
+          typo="hd-md"
+          color="black"
+          className={authPageCopyClass('title', authPageCopy.titleStep, authPageCopy.titleAfterMedia)}
+        >
           소셜 계정을 연결하면
           <br />
           더 쉽게 로그인할 수 있어요.
@@ -254,11 +256,14 @@ export function SignUpSocialConnectPage() {
         </div>
       </div>
 
-      <div className={styles.actions}>
-        <PFButton size="xlarge" width="100%" onClick={handleComplete}>
-          완료
+      {/* 시안: PC 2516:9147 테두리 버튼 · 모바일 5253:36133 글자 버튼 */}
+      <div className={styles.actionDesktop}>
+        <PFButton variant="tertiary" size="xlarge" width="100%" onClick={handleSkip}>
+          나중에 할게요
         </PFButton>
-        <PFButton variant="text" size="medium" onClick={handleSkip}>
+      </div>
+      <div className={styles.actionMobile}>
+        <PFButton variant="text" size="textAction" width="100%" onClick={handleSkip}>
           나중에 할게요
         </PFButton>
       </div>
