@@ -101,7 +101,10 @@
     gap: var(--spacing-8);
   }
 
+  /* 높이 52 고정: 위아래 여백 대신 높이로 맞춘다 */
   .actions .reportButton {
+    height: 52px;
+    padding-block: 0;
     min-height: 52px;
     border-radius: var(--radius-12);
     font-size: 18px;

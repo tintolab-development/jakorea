@@ -54,6 +54,23 @@
   .audit {
     width: 467px;
   }
+
+  /* 시안 11001-159540 — 표지 ↔ 제목 12 */
+  .annual {
+    gap: var(--spacing-12);
+  }
+
+  /* 시안 11001-159546 · 11001-159671 — 카드 제목 왼쪽 16 들여쓰기 */
+  .annual .meta {
+    box-sizing: border-box;
+    max-width: none;
+    padding-inline: var(--spacing-16);
+  }
+
+  .audit .meta {
+    box-sizing: border-box;
+    padding-inline: var(--spacing-16);
+  }
 }
 
 .panel {

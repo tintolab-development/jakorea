@@ -34,10 +34,11 @@
 }
 
 @media (--bp-below-pc) {
+  /* 모바일 시안 6252:10639 — 도넛 220 */
   .chartArea {
-    width: min(100%, 320px);
-    height: min(calc(100vw - 2 * var(--spacing-20)), 320px);
-    max-width: 320px;
+    width: min(100%, 220px);
+    height: 220px;
+    max-width: 220px;
   }
 }
 

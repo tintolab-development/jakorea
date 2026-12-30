@@ -104,7 +104,8 @@
   padding: 0 var(--spacing-20);
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--spacing-24);
+  /* 모바일 시안 6252:10826 — 검색 ↔ 카드 20 */
+  gap: var(--spacing-20);
   align-self: stretch;
 }
 
@@ -115,7 +116,8 @@
   flex-direction: column;
   align-items: stretch;
   justify-content: space-between;
-  gap: var(--spacing-16);
+  /* 모바일 시안 6252:10819 — 「총 n건」 ↔ 검색 8 */
+  gap: var(--spacing-8);
 }
 
 .count {
@@ -216,8 +218,9 @@
     padding-inline: 80px;
   }
 
+  /* 시안 11001-159528 — 제목이 헤더 아래 116(셸 위 여백 100 + 16)에서 시작 */
   .top {
-    padding: 0;
+    padding: var(--spacing-16) 0 0;
     margin-top: 0;
     gap: var(--spacing-40);
     margin-bottom: var(--spacing-100);
@@ -232,7 +235,8 @@
     flex-direction: row;
     align-items: center;
     gap: var(--spacing-24);
-    margin-bottom: 45.5px;
+    /* 시안 11001-159538 — 검색 줄 ↔ 카드: 연차 40, 회계감사 48(아래 .gridAudit에서 8 추가) */
+    margin-bottom: var(--spacing-40);
   }
 
   .heroTitle {
@@ -292,6 +296,8 @@
     grid-template-columns: repeat(3, minmax(0, 467px));
     column-gap: 28px;
     row-gap: var(--spacing-40);
+    /* 시안 11001-159620 — 검색 줄 ↔ 카드 48 */
+    margin-top: var(--spacing-8);
   }
 
   .grid,

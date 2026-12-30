@@ -18,8 +18,9 @@
 
 .icon {
   display: inline-flex;
-  width: 56px;
-  height: 56px;
+  /* 모바일 시안 6702:54886 — 아이콘 52 */
+  width: 52px;
+  height: 52px;
   flex-shrink: 0;
   aspect-ratio: 1 / 1;
   align-items: center;
@@ -77,5 +78,10 @@
 
   .item {
     gap: var(--spacing-16);
+  }
+
+  /* 시안 11001-159224 — 아이콘 ↔ 제목 20 (항목 gap 16 + 4) */
+  .icon {
+    margin-bottom: var(--spacing-4);
   }
 }

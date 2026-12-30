@@ -121,8 +121,9 @@
     margin-bottom: var(--spacing-32);
   }
   /* 좌우 20 — 히어로와 같은 모바일 여백 */
+  /* 모바일 시안 6252:10616 — 원칙 목록 끝 ↔ 재무 영역 80 (아래 여백은 margin-bottom 80만) */
   .principles {
-    padding: 0 var(--spacing-20) var(--spacing-32);
+    padding: 0 var(--spacing-20);
   }
   /*
    * 모바일 시안 6702:54897 — 재정 영역 위아래 32, 마지막 버튼 ↔ 푸터 32.
@@ -188,24 +189,27 @@
     width: 100%;
     flex-direction: column;
     align-items: flex-start;
-    gap: var(--spacing-12);
+    /* 시안 11001-159220 — 소제목 ↔ 큰 제목 20 */
+    gap: var(--spacing-20);
     /* 셸 상단 74px → 헤더 아래 시안 40px */
     margin-top: calc(var(--spacing-40) - var(--content-padding-block-start));
     margin-bottom: 170px;
     padding-top: 126px;
   }
 
+  /* 시안 11001-159210 — 원칙 목록 끝 ↔ 회색 영역 150, 영역 위 ↔ 「수익총계」 150 (합 300) */
   .principles {
-    margin-bottom: var(--spacing-120);
+    margin-bottom: var(--spacing-150);
   }
 
   .financeSection {
     gap: var(--spacing-40);
   }
 
+  /* 시안 11001-159254 — 수익 표 ↔ 「지출총계」 200 */
   .financeArea {
-    gap: var(--spacing-120);
-    padding-block: var(--spacing-100) var(--spacing-120);
+    gap: var(--spacing-200);
+    padding-block: var(--spacing-150) var(--spacing-120);
   }
 
   .financeArea::before {
@@ -216,8 +220,9 @@
     background-size: contain;
   }
 
+  /* 시안 11001-159254 — 지출 표 ↔ 버튼 150 (영역 gap 200에서 50 줄임) */
   .financeArea > :last-child {
-    margin-top: calc(var(--spacing-32) - var(--spacing-64));
+    margin-top: calc(var(--spacing-150) - var(--spacing-200));
   }
 
   .financeTitle {

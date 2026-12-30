@@ -48,7 +48,8 @@ const SEGMENT_STROKE = 'none'
 const CALLOUT_STROKE_WIDTH = 1
 /** 콜아웃 여백을 포함한 기본 SVG 높이 */
 const DEFAULT_CHART_HEIGHT = 700
-const MOBILE_CHART_HEIGHT = 320
+/** 모바일 시안 6252:10639 — 도넛 지름 220 */
+const MOBILE_CHART_HEIGHT = 220
 
 /**
  * SVG 텍스트는 렌더 전 측정이 어려워 문자 클래스 기반으로 폭을 추정한다.
@@ -87,8 +88,8 @@ export function FinanceDonutChart({
   ariaLabel,
 }: FinanceDonutChartProps) {
   const isBelowPc = useMediaQuery(platformMediaQueries.belowPc)
-  const pieOuterRadius = isBelowPc ? '88%' : OUTER_RADIUS
-  const pieInnerRadius = isBelowPc ? '70%' : INNER_RADIUS
+  const pieOuterRadius = isBelowPc ? '100%' : OUTER_RADIUS
+  const pieInnerRadius = isBelowPc ? '80%' : INNER_RADIUS
   const layoutRadius = isBelowPc ? MOBILE_OUTER_RADIUS : OUTER_RADIUS
   const chartHeight = isBelowPc ? MOBILE_CHART_HEIGHT : height
 

@@ -455,8 +455,18 @@
     gap: var(--spacing-12);
   }
 
+  /* 모바일 시안 6252:10710 — 행 높이 62, 묶음 제목 행 42, 지출총계 행 66 */
   .table :global(tbody) tr {
+    min-height: 62px;
     border-bottom: 1px solid var(--color-neutral-black-10);
+  }
+
+  .table :global(tbody) tr.groupHeadingRow {
+    min-height: 42px;
+  }
+
+  .table :global(tbody) tr.totalRow {
+    min-height: 66px;
   }
 
   .headRow,
