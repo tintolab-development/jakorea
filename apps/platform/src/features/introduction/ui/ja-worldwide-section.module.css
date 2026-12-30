@@ -260,9 +260,10 @@
     letter-spacing: -0.56px;
   }
 
-  /* 시안 14414-102135 — 66px / 140% / -3% */
+  /* 시안 14414-102135 — ExtraBold 66px / 140% / -3% */
   .stat {
     font-size: 66px;
+    font-weight: 800;
     line-height: 140%;
     letter-spacing: -1.98px;
   }
