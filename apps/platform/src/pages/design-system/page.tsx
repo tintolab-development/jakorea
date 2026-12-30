@@ -85,6 +85,10 @@ import {
 } from '@/shared/lib/filter-options'
 import { DATE_INPUT_MIN_YEAR, getDateInputMaxYear } from '@/shared/ui/pf-date-input/date-utils'
 import styles from './page.module.css'
+import { ContentListSections, ContentNavigationSections } from './content-sections'
+import { ActionButtonSections, EmploymentBadgeSection, PickerSections } from './control-sections'
+import { FeedbackSections } from './feedback-sections'
+import { FormComposeSections } from './form-compose-sections'
 import { FormTemplateSmokeDemo } from '@/features/form-template/form-template-smoke-demo'
 
 const tabItems: { key: string; label: string; badge: string }[] = [
@@ -522,8 +526,10 @@ const designSystemNav = [
   { id: 'buttons', label: 'Buttons' },
   { id: 'badges', label: 'Badges' },
   { id: 'forms', label: 'Forms' },
+  { id: 'form-compose', label: 'Form Compose' },
   { id: 'navigation', label: 'Navigation' },
   { id: 'layout', label: 'Layout' },
+  { id: 'feedback', label: 'Feedback' },
   { id: 'modals', label: 'Modals' },
   { id: 'electronic-signature', label: '전자서명' },
   { id: 'address-search-modal', label: '주소 검색' },
@@ -1538,6 +1544,8 @@ platformMediaQueries.belowPc | pcUp | pcCompact | pcFullUp`}
         </div>
       </div>
 
+      <ActionButtonSections />
+
       <div className={styles.section} id="badges">
         <PFText as="div" typo="hl-sm" color="black">
           PFCategoryBadge
@@ -1626,6 +1634,8 @@ platformMediaQueries.belowPc | pcUp | pcCompact | pcFullUp`}
           />
         </div>
       </div>
+
+      <EmploymentBadgeSection />
 
       <div className={styles.section} id="forms">
         <PFText as="div" typo="hl-sm" color="black">
@@ -2058,6 +2068,10 @@ platformMediaQueries.belowPc | pcUp | pcCompact | pcFullUp`}
         </div>
       </div>
 
+      <PickerSections />
+
+      <FormComposeSections />
+
       <div className={styles.section} id="navigation">
         <PFText as="div" typo="hl-sm" color="black">
           PFStepProgress
@@ -2238,6 +2252,8 @@ platformMediaQueries.belowPc | pcUp | pcCompact | pcFullUp`}
         </div>
       </div>
 
+      <ContentNavigationSections />
+
       <div className={styles.section} id="layout">
         <PFText as="div" typo="hl-sm" color="black">
           SearchListLayout
@@ -2286,6 +2302,10 @@ platformMediaQueries.belowPc | pcUp | pcCompact | pcFullUp`}
           <div className={styles.listSlotPlaceholder} />
         </SearchListLayout>
       </div>
+
+      <ContentListSections />
+
+      <FeedbackSections />
 
       <div className={styles.section} id="terms-modals">
         <PFText as="div" typo="hl-sm" color="black">
