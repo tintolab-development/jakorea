@@ -338,6 +338,17 @@
     letter-spacing: -0.52px;
   }
 
+  /* 시안 8909-10551 — 연도 줄: 바탕 radius 8, 연도마다 여백 8·16, 간격 4 */
+  .yearListMobile {
+    gap: var(--spacing-4);
+    padding: 0;
+    border-radius: var(--radius-8);
+  }
+
+  .yearButton {
+    padding: var(--spacing-8) var(--spacing-16);
+  }
+
   .recordsCount {
     margin: 0;
     font-size: 16px;
@@ -410,6 +421,8 @@
     padding: var(--spacing-12) var(--spacing-16);
     font-size: 20px;
     font-weight: 600;
+    /* 시안 11001-146976 — 줄높이 150%(30), 버튼 높이 54 */
+    line-height: 150%;
     letter-spacing: -0.2px;
     white-space: normal;
   }
@@ -486,19 +499,27 @@
     gap: var(--spacing-40);
   }
 
+  /* 시안 11001-147240 — 「총 n건」 왼쪽 12 */
+  .recordsCount {
+    padding-left: var(--spacing-12);
+  }
+
+  /* 시안 11001-147244·147252 — 열 100 / 788 / 360, 열 간격 48 */
   .listHeader,
   .listItem {
     display: grid;
-    grid-template-columns: 10% minmax(0, 1fr) 20%;
+    grid-template-columns: 100px minmax(0, 1fr) 360px;
     align-items: center;
-    column-gap: var(--spacing-24);
+    column-gap: var(--spacing-48);
     width: 100%;
     min-width: 0;
     box-sizing: border-box;
   }
 
   .listHeader {
-    padding: var(--spacing-24);
+    /* 좌우 48, 머리글과 첫 행 사이 8 */
+    margin-bottom: var(--spacing-8);
+    padding: var(--spacing-24) var(--spacing-48);
     border-radius: var(--radius-24);
     background-color: var(--color-neutral-cool-50);
     color: var(--color-neutral-black);
@@ -518,7 +539,10 @@
     flex-direction: row;
     align-items: center;
     gap: var(--spacing-48);
-    padding: var(--spacing-32) var(--spacing-24);
+    /* 행은 좌우 16 들여쓴 뒤 안쪽 32 — 머리글과 열 위치가 같아진다 */
+    width: auto;
+    margin-inline: var(--spacing-16);
+    padding: var(--spacing-32);
     border-top: 1px solid var(--color-border-default);
   }
 
@@ -560,7 +584,8 @@
     text-align: center;
   }
 
+  /* 시안 11001-147238 — 목록과 페이지 번호 사이 100 (묶음 간격 40 + 60) */
   .paginationWrap {
-    padding-top: var(--spacing-24);
+    padding-top: var(--spacing-60);
   }
 }

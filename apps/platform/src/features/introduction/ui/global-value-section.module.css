@@ -146,6 +146,13 @@
   white-space: pre-line;
 }
 
+@media (--bp-below-pc) {
+  /* 시안 6793-10641 — 번호 14px / 줄높이 normal(높이 17) */
+  .number {
+    line-height: normal;
+  }
+}
+
 @media (--bp-pc-up) {
   /*
    * Desktop accordion: list 상단 고정.
@@ -205,9 +212,11 @@
     letter-spacing: -1.98px;
   }
 
+  /* 시안 11001-136623·136627 — 왼쪽 열 100 시작·폭 960, 오른쪽 열 1140 시작·폭 680 (목록 자체 좌우 여백 없음) */
   .list {
     flex: 1 1 auto;
     min-height: 0;
+    padding-inline: 0;
     padding-bottom: 0;
   }
 
@@ -305,8 +314,9 @@
     transition: gap var(--value-motion);
   }
 
+  /* 시안 11001-136626 — 번호와 영문 문구 사이 48 */
   .isExpanded .contentLeft {
-    gap: var(--spacing-32);
+    gap: var(--spacing-48);
   }
 
   .isCollapsed .contentLeft {
@@ -316,6 +326,14 @@
   /* 국문 `\n` = 시안 PC 강제 줄바꿈 (Mobile은 자연 줄바꿈) */
   .korean {
     white-space: pre-line;
+    transition: font-size var(--value-motion);
+  }
+
+  /* 시안 11001-136630 — 펼친 항목의 한글 문구 34px / 144% / -2% (접힌 항목은 30px 그대로) */
+  .isExpanded .korean {
+    font-size: 34px;
+    line-height: 144%;
+    letter-spacing: -0.68px;
   }
 
   .contentRight {
@@ -434,11 +452,26 @@
   }
 }
 
+/*
+ * 시안 11001-136618·136620 (1920×1080) — 제목 위 100, 제목과 목록 사이 60.
+ * 화면이 낮으면 목록 영역이 줄어 마지막 펼친 항목의 번호가 잘리므로, 높이가 충분할 때만 적용한다.
+ */
+@media (--bp-pc-up) and (min-height: 1000px) {
+  .isAccordion .inner {
+    padding-top: var(--spacing-100);
+  }
+
+  .title {
+    margin-bottom: var(--spacing-60);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .item,
   .contentLeft,
   .contentRight,
   .english,
+  .korean,
   .icon {
     transition: none;
   }

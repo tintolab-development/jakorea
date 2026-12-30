@@ -86,6 +86,11 @@
 }
 
 @media (--bp-below-pc) {
+  /* 시안 6793-14143 — 제목과 설명 사이 28 */
+  .header {
+    gap: var(--spacing-28);
+  }
+
   .header .title {
     font-size: 26px;
     font-weight: 700;
@@ -96,7 +101,8 @@
   .description .descriptionLead {
     font-size: 16px;
     font-weight: 600;
-    line-height: 150%;
+    /* 시안 6793-14144 — 16px / 135% / -2% */
+    line-height: 135%;
     letter-spacing: -0.32px;
   }
 
@@ -133,14 +139,19 @@
     gap: var(--spacing-16);
   }
 
+  /* 시안 — 소제목·본문 모두 줄높이 160%, 자간 -2% */
   .description .descriptionLead {
     text-align: center;
     color: var(--color-neutral-black);
+    line-height: 160%;
+    letter-spacing: -0.4px;
   }
 
   .description .descriptionText {
     text-align: center;
     color: var(--color-neutral-cool-600);
+    line-height: 160%;
+    letter-spacing: -0.32px;
   }
 
   .symbolList {

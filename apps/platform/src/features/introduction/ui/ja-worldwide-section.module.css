@@ -286,12 +286,20 @@
     padding: 0;
   }
 
+  /* 시안 14414-105499 — 16px / 160% / -2% */
+  .guide.guide {
+    font-size: 16px;
+    line-height: 160%;
+    letter-spacing: -0.32px;
+  }
+
+  /* 시안 14414-105500 — 위아래 20(2줄일 때 높이 104), 글은 띠 전체 폭 */
   .description {
-    padding: var(--spacing-40) var(--page-padding-x);
+    padding: var(--spacing-20) var(--page-padding-x);
   }
 
   .descriptionText {
-    max-width: 900px;
+    max-width: none;
     margin: 0 auto;
     font-size: 20px;
     line-height: 160%;
@@ -306,15 +314,13 @@
    * 50% + 50vw = .inner 왼쪽에서 본 화면 오른쪽 끝(.inner는 가운데 정렬).
    */
   .awardsWrap {
-    --awards-wrap-width: calc(67px * 2 + var(--spacing-20));
+    /* 시안 14414-105506 — 로고 간격 22, 화면 오른쪽 끝에서 64 */
+    --awards-wrap-width: calc(67px * 2 + 22px);
 
-    gap: var(--spacing-20);
+    gap: 22px;
     position: absolute;
     bottom: 44px;
-    left: min(
-      calc(100% - 64px),
-      calc(50% + 50vw - var(--awards-wrap-width) - var(--page-padding-x))
-    );
+    left: calc(50% + 50vw - var(--awards-wrap-width) - var(--spacing-64));
   }
 
   .awardsItem {
@@ -346,6 +352,23 @@
   .mapWrap {
     max-width: 840px;
     margin-top: var(--spacing-16);
+  }
+
+  /* 시안 6793-10671 — 라벨 16px·숫자 40px 모두 줄높이 normal(높이 20·49) */
+  .eyebrow,
+  .stat {
+    line-height: normal;
+  }
+
+  /* 시안 6806-40116 — 버튼 높이 52 */
+  .globalLink {
+    padding-block: 14px;
+  }
+
+  /* 시안 6796-33145 — 12px / 줄높이 normal */
+  .guide.guide {
+    font-size: 12px;
+    line-height: normal;
   }
 
   .mapScroll {

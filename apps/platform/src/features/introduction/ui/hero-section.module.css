@@ -281,6 +281,13 @@
 }
 
 @media (--bp-below-pc) {
+  /* 시안 6793-10607 — SemiBold 14px / 160% */
+  .intro {
+    font-size: 14px;
+    line-height: 160%;
+    letter-spacing: 0;
+  }
+
   .infoTitle {
     font-size: 20px;
     line-height: 140%;
@@ -335,7 +342,8 @@
     color: var(--color-neutral-black);
     font-size: 60px;
     font-weight: 700;
-    line-height: 140%;
+    /* 시안 11001-136451 — 줄높이 140%인 두 줄 사이에 12 간격 */
+    line-height: calc(1.4em + 12px);
     letter-spacing: -0.6px;
   }
 
@@ -397,17 +405,18 @@
   }
 
   /* h1 상자(두 문장 중 큰 쪽 높이)는 클릭을 받지 않고, 보이는 문장 span만 받는다 */
+  /* 시안 11001-136450 — 헤더 아래~화살표 위 영역(100~972)의 중앙 = 화면 중앙보다 4 위 */
   .isHeadline .intro {
     opacity: 1;
-    transform: none;
+    transform: translateY(-4px);
   }
 
   .message {
     position: absolute;
     left: 0;
     right: 0;
-    /* 공개 상태(작은 소개 2줄 + 메시지 2줄) 묶음이 화면 정중앙에 오도록 24px 올린다 */
-    top: calc(50% - 24px);
+    /* 시안 11001-136471 — 1080 높이에서 메시지 시작 475(화면 중앙보다 65 위) */
+    top: calc(50% - 65px);
     z-index: 0;
     margin-top: 0;
     font-size: 60px;
@@ -422,9 +431,10 @@
     pointer-events: none;
   }
 
+  /* 메시지와 같은 양(41)만큼 함께 올려 소개 문장과 메시지 사이 48을 유지 */
   .isRevealed .intro {
     opacity: 1;
-    transform: translateY(-96px);
+    transform: translateY(-137px);
   }
 
   .isRevealed .message {
@@ -538,14 +548,18 @@
     animation: inspiringSlideUp 700ms ease-in-out 280ms both;
   }
 
+  /* 시안 11001-136528 — ExtraBold 66px / 140% / -3% */
   .inspiringTitle {
-    font-size: 60px;
-    line-height: 120%;
-    letter-spacing: -0.48px;
+    font-size: 66px;
+    line-height: 140%;
+    letter-spacing: -1.98px;
   }
 
+  /* 시안 11001-136529 — Medium 26px / 152% */
   .inspiringDescription {
-    font-weight: 400;
+    font-size: 26px;
+    font-weight: 500;
+    line-height: 152%;
   }
   
   .statement:first-child {
@@ -582,7 +596,8 @@
     justify-content: center;
     align-items: flex-start;
     gap: var(--spacing-8);
-    padding: 0 var(--spacing-100);
+    /* 시안 11001-136558 — 좌우 100, 아래 10 */
+    padding: 0 var(--spacing-100) 10px;
     box-sizing: border-box;
     background: transparent;
     color: var(--color-neutral-black);
@@ -595,6 +610,18 @@
 
   .phaseLabel:last-child {
     padding-top: 0;
+  }
+
+  /* 시안 11001-136559 — Montserrat Bold 30px / 140% / -3%, 높이 48, 좌우 4 */
+  .phaseLabel .phaseIndex {
+    display: flex;
+    height: 48px;
+    align-items: center;
+    padding-inline: var(--spacing-4);
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 140%;
+    letter-spacing: -0.9px;
   }
 
   /* dim 배경은 항상 깔아두고 opacity만 전환 — 깜빡임 방지 */
@@ -698,7 +725,14 @@
     flex-direction: column;
     justify-content: center;
     gap: var(--spacing-56);
-    padding-inline: 7.2916vw 3.6458vw
+    /* 시안 11001-136530 — 좌우 140, 두 블록을 가운데로 모으고 구분선 위아래 130(1080 높이 기준) */
+    flex: 0 0 auto;
+    padding-inline: 7.2916vw;
+    padding-block: 0 min(130px, 12vh);
+  }
+
+  .infoBlock:last-child {
+    padding-block: min(130px, 12vh) 0;
   }
 
   .statementStack {
@@ -718,7 +752,8 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding: var(--spacing-16) 7.2916vw 0;
+    /* 시안 11001-136567 — 좌우 140, 위 여백 없이 세로 중앙 */
+    padding: 0 7.2916vw;
     gap: var(--spacing-56);
     background-color: transparent;
     opacity: 1;
@@ -754,6 +789,13 @@
   .statementDimmed .statementBody {
     opacity: 0.3;
     color: var(--color-neutral-black);
+  }
+
+  /* 시안 11001-136571 — Bold 46px / 140% / -1% */
+  .statement .statementBody {
+    font-size: 46px;
+    line-height: 140%;
+    letter-spacing: -0.46px;
   }
 }
 
