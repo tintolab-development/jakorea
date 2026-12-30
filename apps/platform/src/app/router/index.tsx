@@ -101,9 +101,8 @@ import { TALENT_DONATION_APPLY_PATH, TALENT_DONATION_PATH } from '@/features/tal
 import { ABOUT_HISTORY_PATH } from '@/shared/config/gnb-temporary-paths'
 import { AppLayoutRoute } from './app-layout-route'
 
-const DesignSystemPage = import.meta.env.DEV
-  ? lazy(() => import('@/pages/design-system/page'))
-  : null
+/** 운영 포함 모든 빌드에서 연다. 첫 화면 번들에 넣지 않으려고 따로 불러온다. */
+const DesignSystemPage = lazy(() => import('@/pages/design-system/page'))
 
 export const router = createBrowserRouter([
   {
@@ -249,18 +248,14 @@ export const router = createBrowserRouter([
   {
     element: <AppLayoutRoute layout="full" />,
     children: [
-      ...(import.meta.env.DEV && DesignSystemPage
-        ? [
-            {
-              path: '/design-system',
-              element: (
-                <Suspense fallback={null}>
-                  <DesignSystemPage />
-                </Suspense>
-              ),
-            },
-          ]
-        : []),
+      {
+        path: '/design-system',
+        element: (
+          <Suspense fallback={null}>
+            <DesignSystemPage />
+          </Suspense>
+        ),
+      },
       { path: '/auth/member-conversion', element: <MemberConversionPage /> },
       { path: '/auth/sign-up/identity/callback', element: <SignUpIdentityCallbackPage /> },
       {
