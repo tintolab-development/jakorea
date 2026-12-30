@@ -95,8 +95,8 @@
   width: 100%;
   max-width: 1440px;
   min-width: 0;
-  margin-top: 3.6458vw;
-  /* margin-top: var(--spacing-50); */
+  /* 시안 14669-24693 — 'JA Worldwide 바로가기' 버튼 아래 19px(1920 기준)에서 지도 시작 */
+  margin-top: calc(19 / 1920 * 100vw);
 }
 
 .mapScroll {
@@ -260,10 +260,11 @@
     letter-spacing: -0.56px;
   }
 
+  /* 시안 14414-102135 — 66px / 140% / -3% */
   .stat {
-    font-size: 80px;
+    font-size: 66px;
     line-height: 140%;
-    letter-spacing: -1.6px;
+    letter-spacing: -1.98px;
   }
 
   .globalLink {
