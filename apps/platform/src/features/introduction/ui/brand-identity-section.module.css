@@ -168,3 +168,10 @@
     object-fit: none;
   }
 }
+
+/* 1080~1599: 본문이 화면 끝에 붙지 않도록 다른 화면과 같은 좌우 80 (1600 이상은 시안대로 1440 가운데) */
+@media (--bp-pc-compact) {
+  .inner {
+    padding-inline: 80px;
+  }
+}

@@ -177,3 +177,11 @@
     letter-spacing: 0;
   }
 }
+
+/* 1080~1599: 도넛 차트는 항목 이름이 좌우로 뻗어 폭이 필요하므로 좌우 80 여백 밖까지 쓴다(투명경영 화면의 좌우 여백 적용 전과 같은 폭) */
+@media (--bp-pc-compact) {
+  .chart {
+    width: calc(100% + 160px);
+    margin-inline: -80px;
+  }
+}
