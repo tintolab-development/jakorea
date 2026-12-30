@@ -373,3 +373,11 @@
 .closingRemote {
   white-space: pre-line;
 }
+
+/* 1080~1599: 숫자 줄이 좌우 80 안쪽에 들어오도록 좁은 폭(약 1200 미만)에서만 사이 간격을 줄인다 */
+@media (--bp-pc-compact) {
+  .statGrid {
+    gap: min(72.5px, 6vw);
+  }
+}
+

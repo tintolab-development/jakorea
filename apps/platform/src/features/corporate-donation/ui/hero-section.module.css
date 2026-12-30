@@ -180,3 +180,10 @@
     padding: 0 var(--spacing-88) 0 var(--spacing-64);
   }
 }
+
+/* 1080~1599: 다른 화면과 같게 본문 좌우를 화면 끝에서 80 이상 띄운다 (1600 이상은 시안 배치 그대로) */
+@media (--bp-pc-compact) {
+  .textArea {
+    padding: 0 80px 0 var(--spacing-48);
+  }
+}

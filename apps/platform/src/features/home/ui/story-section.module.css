@@ -25,7 +25,8 @@
 
 @media (--bp-pc-up) {
   .inner {
-    width: min(var(--content-shell-max-width), calc(100vw - var(--spacing-80)));
+    /* 좌우 80씩 — 1600 이상에서는 1440으로 고정돼 기존과 같다 */
+    width: min(var(--content-shell-max-width), calc(100vw - 160px));
     padding-inline: 0;
     gap: 0;
   }

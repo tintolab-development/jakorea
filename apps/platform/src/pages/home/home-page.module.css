@@ -52,8 +52,9 @@
     /* block이면 gap 무시 — flex column 유지 */
     display: flex;
     flex-direction: column;
-    --reveal-mask-width: min(1440px, calc(100vw - 80px));
-    --reveal-mask-height: min(360px, calc((100vw - 80px) / 4));
+    /* 좌우 80씩 — 1600 이상에서는 1440으로 고정돼 기존과 같다 */
+    --reveal-mask-width: min(1440px, calc(100vw - 160px));
+    --reveal-mask-height: min(360px, calc((100vw - 160px) / 4));
     gap: 40px;
   }
 

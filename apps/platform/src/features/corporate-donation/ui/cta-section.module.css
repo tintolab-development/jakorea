@@ -228,3 +228,16 @@
     padding-inline: 0;
   }
 }
+
+/* 1080~1599: 다른 화면과 같게 본문 좌우를 화면 끝에서 80 이상 띄운다 (1600 이상은 시안 배치 그대로) */
+@media (--bp-pc-compact) {
+  .content {
+    box-sizing: border-box;
+    padding-inline: 80px;
+  }
+  /* 좌우 80을 들인 만큼 글 영역이 좁아져 버튼(최소 312)이 사진과 겹치지 않게, 글 영역 폭은 들이기 전과 같게 둔다 */
+  .textArea {
+    width: min(32vw, 460px);
+    flex-shrink: 0;
+  }
+}
