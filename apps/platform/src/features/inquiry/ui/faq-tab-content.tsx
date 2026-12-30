@@ -89,7 +89,6 @@ export function FaqTabContent({ params, onParamsChange }: FaqTabContentProps) {
         onExpandedChange={setExpandedId}
         loading={remoteFaqs.isLoading}
         emptyMessage="선택한 카테고리에 등록된 FAQ가 없습니다."
-        hideCategoryBadge
       />
 
       {filteredFaqs.length > 0 ? (

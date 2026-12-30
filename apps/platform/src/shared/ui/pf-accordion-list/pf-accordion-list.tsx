@@ -19,7 +19,7 @@ export type PFAccordionListProps = {
   emptyMessage?: string
   loading?: boolean
   className?: string
-  /** FAQ 시안은 질문 제목만. 1:1 문의 목록은 카테고리 칩을 둔다. */
+  /** 제목 앞 카테고리 칩을 숨긴다. FAQ 시안(11005:335222)은 칩을 보여 주므로 FAQ에서는 쓰지 않는다. */
   hideCategoryBadge?: boolean
 }
 
