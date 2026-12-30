@@ -66,8 +66,8 @@
   box-sizing: border-box;
   align-items: center;
   justify-content: center;
-  /* 시안 11001:162047 — 카드 1440×826, 조직도 1210×630이 바깥에서 위 98·왼쪽 113 (테두리 2 제외) */
-  padding: 96px 113px;
+  /* 시안 11001:162047 — 카드 1440×826, 조직도 1210×630이 바깥에서 위 100·아래 96·좌우 115 (테두리 2 포함) */
+  padding: 98px 113px 94px;
   border: 2px solid var(--color-neutral-white);
   border-radius: 80px;
   background: linear-gradient(
@@ -171,6 +171,11 @@
   /* 시안: PC 본문 좌우 패딩 없음 (셸 폭 기준) */
   .content {
     padding-inline: 0;
+  }
+
+  /* 시안 11001:161929 → 11001:162047 — 제목 ↔ 조직도 100 */
+  .hero {
+    margin-bottom: var(--spacing-100);
   }
 
   .pageBackground:after {

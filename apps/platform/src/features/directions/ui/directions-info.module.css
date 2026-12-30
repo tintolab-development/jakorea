@@ -82,6 +82,24 @@
 
 /* 시안(PC): 연락처 라벨 Telephone·Fax·Email 16 Medium */
 @media (--bp-pc-up) {
+  /* 시안 11001:164725 — 주소·연락처 왼쪽 12 들여쓰기(오른쪽도 12, 안쪽 폭 1416) */
+  .identity,
+  .contacts {
+    box-sizing: border-box;
+    padding-inline: var(--spacing-12);
+  }
+
+  /* 시안 11001:164731 — 연락처 칸 사이 40 */
+  .contacts {
+    gap: var(--spacing-40);
+  }
+
+  /* 시안 11001:164732 — 칸 위 여백 24, 라벨 ↔ 값 12 */
+  .contactItem {
+    gap: var(--spacing-12);
+    padding-top: var(--spacing-24);
+  }
+
   .contactLabel {
     font-size: 16px;
     font-weight: 500;
