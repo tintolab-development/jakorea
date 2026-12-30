@@ -109,3 +109,10 @@
     font-size: 20px;
   }
 }
+
+@media (--bp-below-pc) {
+  /* 모바일 시안 9197:82104 — 다음 구역(배움에서 실천으로)까지 80 (다음 구역 위 56 + 24) */
+  .section {
+    padding-bottom: var(--spacing-24);
+  }
+}

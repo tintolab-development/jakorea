@@ -106,3 +106,10 @@
     align-self: stretch;
   }
 }
+
+@media (--bp-below-pc) {
+  /* 모바일 시안 9197:82136 — 연도 패널 아래 56 */
+  .section {
+    padding-bottom: var(--spacing-56);
+  }
+}

@@ -118,7 +118,8 @@
 
 @media (--bp-pc-up) {
   .section {
-    padding-block: var(--spacing-80) var(--spacing-56);
+    /* 시안 11001-176648 — 앞 영역 글 끝에서 104 (앞 영역 아래 80 + 24) */
+    padding-block: var(--spacing-24) var(--spacing-56);
   }
 
   .patternLeft,
@@ -274,5 +275,12 @@
 
   .y1980 .caption {
     max-width: calc(516 / 849 * 100%);
+  }
+}
+
+@media (--bp-below-pc) {
+  /* 모바일 시안 9197:82136 — 다음 구역(세상이 바뀔 때마다)까지 80 (다음 구역 위 56 + 24) */
+  .section {
+    padding-bottom: var(--spacing-24);
   }
 }

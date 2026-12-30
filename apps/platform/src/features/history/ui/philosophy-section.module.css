@@ -141,7 +141,8 @@
     gap: var(--spacing-80);
     /* 시안: PC 좌우 패딩 없음 (셸 폭 기준) */
     padding-inline: 0;
-    padding-block: var(--spacing-120);
+    /* 시안 11001-176710 — 위아래 172 */
+    padding-block: 172px;
   }
 
   .header {

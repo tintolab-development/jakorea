@@ -192,3 +192,10 @@
     gap: var(--spacing-40);
   }
 }
+
+/* 시안 11001-176628 — 본문 시작 240, 폭 1440 (좌우 여백 없음) */
+@media (--bp-pc-full-up) {
+  .inner {
+    padding-inline: 0;
+  }
+}

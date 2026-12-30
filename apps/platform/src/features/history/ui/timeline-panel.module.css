@@ -124,8 +124,14 @@
 
 @media (--bp-pc-up) {
   .panel {
-    gap: 14px;
+    /* 시안 11001-176742 — 탭 줄과 내용 사이 40 */
+    gap: var(--spacing-40);
     padding: var(--spacing-60);
+  }
+
+  /* 시안 11001-176751 — 제목과 목록 사이 28 */
+  .tabpanel {
+    gap: var(--spacing-28);
   }
 
   .tab {

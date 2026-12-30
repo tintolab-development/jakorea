@@ -130,5 +130,7 @@
 @media (--bp-pc-full-up) {
   .hero {
     min-height: 1200px;
+    /* 시안 11001-176612 — 문구는 영역(1200) 중 위 1080의 중앙 */
+    padding-bottom: 120px;
   }
 }
