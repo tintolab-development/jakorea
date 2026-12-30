@@ -345,6 +345,8 @@
     flex-direction: row;
     align-items: center;
     gap: var(--spacing-80);
+    /* 시안 11001-171370 — 이미지가 헤더 아래 95에서 시작(셸 위 여백 100보다 5 위) */
+    margin-top: -5px;
     margin-bottom: var(--spacing-100);
   }
 
