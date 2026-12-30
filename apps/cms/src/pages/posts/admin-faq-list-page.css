@@ -15,7 +15,10 @@
   padding: 32px 0;
 }
 
-.admin-faq-list-page__table.cms-data-table .ant-table-thead > tr > th:not(.ant-table-cell-scrollbar),
+.admin-faq-list-page__table.cms-data-table
+  .ant-table-thead
+  > tr
+  > th:not(.ant-table-cell-scrollbar),
 .admin-faq-list-page__table.cms-data-table
   .ant-table-tbody
   > tr:not(.ant-table-placeholder):not(.ant-table-measure-row)
@@ -59,22 +62,19 @@
   text-align: center;
 }
 
-.admin-faq-list-page__table.cms-data-table .ant-table-thead > tr > th.admin-faq-list-page__col-title,
-.admin-faq-list-page__table.cms-data-table .ant-table-tbody > tr > td.admin-faq-list-page__col-title {
+.admin-faq-list-page__table.cms-data-table
+  .ant-table-thead
+  > tr
+  > th.admin-faq-list-page__col-title,
+.admin-faq-list-page__table.cms-data-table
+  .ant-table-tbody
+  > tr
+  > td.admin-faq-list-page__col-title {
   text-align: center !important;
 }
 
 .admin-faq-list-page__status-private {
-  display: inline-block;
-  width: 100%;
-  box-sizing: border-box;
   color: var(--color-red, #c32f4a);
-  text-align: center;
-  font-family: Pretendard, var(--font-family-primary, sans-serif);
-  font-size: 16px;
-  font-style: normal;
-  font-weight: 500;
-  line-height: 150%;
 }
 
 /* 시안: 작성일 날짜 입력 각 180×40 — 범위 칸 세그먼트 폭은 CSS 변수로만 정해지므로 이 화면 필터만 덮어쓴다 */
