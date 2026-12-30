@@ -147,9 +147,10 @@
     box-sizing: border-box;
     flex-direction: column;
     align-items: stretch;
-    gap: var(--spacing-12);
+    /* 시안 6786-85874 — 좌우 20, 건수와 검색 사이 8 */
+    gap: var(--spacing-8);
     margin-bottom: var(--spacing-20);
-    padding-inline: var(--spacing-28);
+    padding-inline: var(--spacing-20);
   }
 
   .count {
@@ -166,12 +167,13 @@
   .divider {
     box-sizing: border-box;
     width: 100%;
-    padding-inline: var(--spacing-28);
+    padding-inline: var(--spacing-20);
   }
 
+  /* 시안 6706-57241 — 목록 좌우 20 */
   .list {
     box-sizing: border-box;
-    padding-inline: var(--spacing-28);
+    padding-inline: var(--spacing-20);
   }
 
   .empty {
@@ -181,13 +183,30 @@
   .pagination {
     box-sizing: border-box;
     margin-top: var(--spacing-32);
-    padding-inline: var(--spacing-28);
+    padding-inline: var(--spacing-20);
   }
 }
 
 @media (--bp-pc-up) {
   .content {
     padding-inline: 80px;
+  }
+
+  /* 시안 11001-163619 — 제목 아래 100, 「총 n건」 왼쪽 12, 검색 줄 아래 40, 목록 아래 100 */
+  .hero {
+    margin-bottom: var(--spacing-100);
+  }
+
+  .toolbar {
+    margin-bottom: var(--spacing-40);
+  }
+
+  .count {
+    padding-left: var(--spacing-12);
+  }
+
+  .pagination {
+    margin-top: var(--spacing-100);
   }
 
   .searchField {

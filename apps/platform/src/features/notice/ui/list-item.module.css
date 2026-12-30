@@ -133,3 +133,14 @@
     line-height: normal;
   }
 }
+
+@media (--bp-pc-up) {
+  /* 시안 11001-163644 — 높이 32, 좌우 12, 14px / 160% */
+  .badge,
+  .badge:global(.typo-bd-sm-sb) {
+    height: 32px;
+    padding: 0 var(--spacing-12);
+    font-size: 14px;
+    line-height: 160%;
+  }
+}
