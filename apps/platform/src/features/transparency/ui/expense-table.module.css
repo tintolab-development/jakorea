@@ -256,8 +256,9 @@
     min-width: 0;
   }
 
+  /* 비율 칸은 고정 폭(100) — 비율로 두면 좁은 화면에서 값이 말줄임된다 */
   .colRatio {
-    width: 6.94%;
+    width: 100px;
     min-width: 0;
   }
 
