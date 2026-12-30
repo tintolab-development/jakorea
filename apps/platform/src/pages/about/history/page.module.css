@@ -30,3 +30,14 @@
   background-color: var(--color-neutral-white);
   color: var(--color-neutral-black);
 }
+
+/*
+ * 1080~1599: 다른 화면과 같은 좌우 80.
+ * 구역들이 좌우 여백으로 쓰는 --page-padding-x(PC 기본 32)를 이 화면 안에서만 80으로 바꾼다.
+ * 1600 이상은 시안(본문 1440 가운데) 그대로라 건드리지 않는다.
+ */
+@media (--bp-pc-compact) {
+  .page {
+    --page-padding-x: 80px;
+  }
+}

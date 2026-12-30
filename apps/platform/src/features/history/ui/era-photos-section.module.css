@@ -284,3 +284,14 @@
     padding-bottom: var(--spacing-24);
   }
 }
+
+/*
+ * 1080~1599: 사진들이 목록 안에서 절대 위치라 좌우 여백(padding)을 무시하고 화면 끝에 붙는다.
+ * 여백 대신 목록 폭 자체를 좌우 80씩 줄여 다른 구역과 같은 선에 맞춘다.
+ */
+@media (--bp-pc-compact) {
+  .list {
+    width: calc(min(100%, var(--content-shell-max-width)) - 2 * var(--page-padding-x));
+    padding-inline: 0;
+  }
+}

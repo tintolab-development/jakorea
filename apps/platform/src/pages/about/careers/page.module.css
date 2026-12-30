@@ -325,9 +325,9 @@
 }
 
 @media (--bp-pc-up) {
-  /* 시안: PC 본문 좌우 패딩 없음 (셸 폭 기준) */
+  /* 1080~1599: 다른 화면과 같은 좌우 80. 시안(1920)처럼 좌우 여백이 없는 것은 1600 이상에서만 */
   .content {
-    padding-inline: 0;
+    padding-inline: 80px;
   }
 
   .pageBackground:after {
@@ -395,5 +395,35 @@
     font-size: 26px;
     line-height: 1.6;
     letter-spacing: -0.26px;
+  }
+}
+
+@media (--bp-pc-compact) {
+  /* 좌우 80을 준 만큼 본문이 좁아져, 이미지와 글이 나란히 들어가도록 이미지 폭·간격을 비율로 줄인다 */
+  .hero {
+    gap: clamp(64px, 7.5vw, 120px);
+  }
+
+  .heroMedia {
+    width: min(46%, 740px);
+    flex-shrink: 1;
+  }
+
+  .heroCopy {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  /* Impact 캐러셀도 본문과 같은 선(셸 안쪽 80)에 맞춘다 */
+  .featuredInner {
+    max-width: var(--content-shell-max-width);
+    padding-inline: 80px;
+  }
+}
+
+@media (--bp-pc-full-up) {
+  /* 시안: PC 본문 좌우 패딩 없음 (셸 폭 기준) */
+  .content {
+    padding-inline: 0;
   }
 }

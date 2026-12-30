@@ -237,3 +237,31 @@
     font-size: 18px;
   }
 }
+
+/* 1080~1599: 좌우 80(화면 틀에서 --page-padding-x를 80으로 준다). 1600 이상만 시안대로 좌우 여백 없음 */
+@media (--bp-pc-compact) {
+  .section {
+    padding-inline: var(--page-padding-x);
+  }
+
+  /*
+   * 좌우 80만큼 카드가 좁아져 설명 글이 카드 안에서 잘린다.
+   * 글 묶음을 아래 기준으로 붙여 필요한 만큼 위로 늘어나게 하고, 안쪽 여백·글자를 한 단계 줄인다.
+   */
+  .cardCopy {
+    top: auto;
+    right: var(--spacing-24);
+    bottom: var(--spacing-24);
+    left: var(--spacing-24);
+    gap: var(--spacing-12);
+    max-height: calc(100% - 2 * var(--spacing-24));
+  }
+
+  .cardTitle {
+    font-size: 22px;
+  }
+
+  .cardBody {
+    font-size: 16px;
+  }
+}

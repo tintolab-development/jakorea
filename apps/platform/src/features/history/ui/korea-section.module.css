@@ -105,3 +105,10 @@
     align-self: stretch;
   }
 }
+
+/* 1080~1599: 왼쪽 시작선을 다른 구역(가운데 1440 틀 안쪽 80)과 같게 맞춘다. 오른쪽 패널은 그대로 화면 끝까지 */
+@media (--bp-pc-compact) {
+  .section {
+    padding-left: calc(max(0px, (100vw - var(--content-shell-max-width)) / 2) + var(--page-padding-x));
+  }
+}
