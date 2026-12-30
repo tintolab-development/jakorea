@@ -13,7 +13,7 @@
  */
 .pageBackground {
   position: absolute;
-  top: calc(-1 * (var(--app-header-height) + var(--content-padding-block)));
+  top: calc(-1 * (var(--app-header-height) + var(--content-padding-block-start)));
   left: 50%;
   z-index: 0;
   width: 100vw;

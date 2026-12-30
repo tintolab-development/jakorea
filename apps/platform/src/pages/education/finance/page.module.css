@@ -14,7 +14,7 @@
  */
 .pageBackground {
   position: absolute;
-  top: calc(-1 * (var(--app-header-height) + var(--content-padding-block)));
+  top: calc(-1 * (var(--app-header-height) + var(--content-padding-block-start)));
   left: 50%;
   z-index: 0;
   width: 100vw;
@@ -116,6 +116,8 @@
   }
 
   .content {
+    /* 셸 위 여백이 74→100으로 바뀐 만큼 되돌려 시안 위치(헤더 아래 200)를 유지 */
+    margin-top: calc(var(--content-padding-block) - var(--content-padding-block-start));
     padding-top: 6.5625vw;
     padding-inline: 80px;
   }

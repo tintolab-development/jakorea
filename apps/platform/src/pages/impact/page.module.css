@@ -13,7 +13,7 @@
  */
 .pageBackground {
   position: absolute;
-  top: calc(-1 * (var(--app-header-height) + var(--content-padding-block)));
+  top: calc(-1 * (var(--app-header-height) + var(--content-padding-block-start)));
   left: 50%;
   z-index: 0;
   width: 100vw;
@@ -181,8 +181,9 @@
     padding-inline: 80px;
   }
 
+  /* 헤더 아래 100은 셸 위 여백(--content-padding-block-start)이 만든다 */
   .hero {
-    margin-top: 26px;
+    margin-top: 0;
     margin-bottom: var(--spacing-60);
   }
 

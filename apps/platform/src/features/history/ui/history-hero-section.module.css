@@ -101,7 +101,7 @@
 @media (--bp-pc-up) {
   .hero {
     min-height: 100vh;
-    margin-top: calc(-1 * (var(--app-header-height) + var(--content-padding-block)));
+    margin-top: calc(-1 * (var(--app-header-height) + var(--content-padding-block-start)));
   }
 
   .gradient {

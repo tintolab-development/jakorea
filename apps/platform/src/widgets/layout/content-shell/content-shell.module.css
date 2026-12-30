@@ -21,6 +21,6 @@
 
 @media (--bp-pc-up) {
   .shell {
-    padding-block: var(--content-padding-block);
+    padding-block: var(--content-padding-block-start) var(--content-padding-block);
   }
 }

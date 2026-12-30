@@ -8,7 +8,7 @@
   flex-direction: column;
   gap: var(--spacing-40);
   margin-inline: auto;
-  margin-top: calc(-1 * var(--content-padding-block));
+  margin-top: calc(-1 * var(--content-padding-block-start));
   margin-bottom: calc(-1 * var(--content-padding-block));
   padding-block: var(--spacing-40) var(--spacing-80);
   padding-inline: var(--page-padding-x);

@@ -59,6 +59,8 @@
   --content-shell-max-width: 1440px;
   --content-outer-max-width: var(--content-shell-max-width);
   --content-padding-block: var(--spacing-74);
+  /* 셸 위 여백 보정용 값. PC는 시안(헤더 아래 100)에 맞춰 아래에서 100으로 바꾼다. 모바일은 기존 계산 그대로 */
+  --content-padding-block-start: var(--content-padding-block);
   /* 모바일(~1079) 좌우 거터 — Platform 전역 20 고정 */
   --page-padding-x: var(--spacing-20);
   --page-padding-y: 24px;
@@ -84,6 +86,7 @@
 @media (--bp-pc-up) {
   :root {
     --app-header-height: var(--spacing-100);
+    --content-padding-block-start: var(--spacing-100);
     --page-padding-x: 32px;
     --page-padding-y: 48px;
     --section-gap: 24px;
