@@ -168,9 +168,9 @@
 }
 
 @media (--bp-pc-up){
-  /* 시안: PC 본문 좌우 패딩 없음 (셸 폭 기준) */
+  /* 1080~1599: 다른 화면과 같은 좌우 80. 시안(1920)처럼 좌우 여백이 없는 것은 1600 이상에서만 */
   .content {
-    padding-inline: 0;
+    padding-inline: 80px;
   }
 
   /* 시안 11001:161929 → 11001:162047 — 제목 ↔ 조직도 100 */
@@ -187,5 +187,12 @@
     width: 100%;
     height: 100%;
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.20) 51.7%, #FFF 89.16%);
+  }
+}
+
+@media (--bp-pc-full-up) {
+  /* 시안: PC 본문 좌우 패딩 없음 (셸 폭 기준) */
+  .content {
+    padding-inline: 0;
   }
 }

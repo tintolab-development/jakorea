@@ -56,3 +56,16 @@
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 342px), 342px));
   }
 }
+
+/* 1080~1599: 본문 폭이 4칸(1440)보다 좁으므로 들어가는 만큼만 칸을 채운다 (1600 이상은 시안 칸 수 그대로) */
+@media (--bp-pc-compact) {
+  .grid {
+    width: 100%;
+  }
+
+  .columns2,
+  .columns3,
+  .columns4 {
+    grid-template-columns: repeat(auto-fill, 342px);
+  }
+}
