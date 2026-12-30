@@ -193,8 +193,9 @@
     gap: var(--spacing-20);
     /* 셸 상단 74px → 헤더 아래 시안 40px */
     margin-top: calc(var(--spacing-40) - var(--content-padding-block-start));
-    margin-bottom: 170px;
-    padding-top: 126px;
+    /* 시안 11001-159220·159223 — 소제목은 화면 위에서 300, 큰 제목 끝 ↔ 원칙 목록 200 (아래 40 + 128 + 목록 위 32) */
+    margin-bottom: 128px;
+    padding-top: 160px;
   }
 
   /* 시안 11001-159210 — 원칙 목록 끝 ↔ 회색 영역 150, 영역 위 ↔ 「수익총계」 150 (합 300) */
