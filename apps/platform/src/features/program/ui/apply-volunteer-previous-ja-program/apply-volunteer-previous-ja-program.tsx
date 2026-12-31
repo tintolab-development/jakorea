@@ -75,15 +75,17 @@ export function ApplyVolunteerPreviousJaProgram({
   return (
     <PFFormFieldTable className={[styles.root, hostStyles.root].join(' ')}>
       <PFFormFieldRow type="single">
-        <PFFormField label="참여 JA 봉사 프로그램" fullWidth labelWidth="wider">
-          <PFFormInlineRow>
+        <PFFormField label="참여 JA 봉사 프로그램" fullWidth>
+          {/* 입력 칸 라벨은 모바일 시안(12767:66143)에만 있어 PC에서는 숨긴다 */}
+          <PFFormInlineRow className={styles.inputs}>
             <PFFormInlineSegment>
               <PFTextInput
                 variant="formPage"
                 size="large"
-                width={200}
+                width={240}
                 inputMode="numeric"
                 maxLength={4}
+                label="진행년도"
                 placeholder="진행년도"
                 value={value.applicationYear}
                 onValueChange={next =>
@@ -97,6 +99,7 @@ export function ApplyVolunteerPreviousJaProgram({
                 variant="formPage"
                 size="large"
                 width="100%"
+                label="프로그램명"
                 placeholder="프로그램명"
                 value={value.programName}
                 onValueChange={next => onChange({ ...value, programName: next })}
@@ -106,7 +109,7 @@ export function ApplyVolunteerPreviousJaProgram({
         </PFFormField>
       </PFFormFieldRow>
       <PFFormFieldRow type="single">
-        <PFFormField label="증빙서류 첨부" fullWidth labelWidth="wider">
+        <PFFormField label="증빙서류 첨부" fullWidth>
           <ApplyVolunteerEvidenceAttach
             questionKey={PROGRAM_APPLICATION_FORM_VOLUNTEER_IDS.previousJaProgram}
             files={evidenceFiles}

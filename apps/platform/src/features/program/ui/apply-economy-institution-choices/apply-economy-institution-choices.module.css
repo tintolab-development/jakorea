@@ -5,13 +5,25 @@
   flex-direction: column;
 }
 
-/* 기타 라디오 + 입력 — CMS `multiple-choice-row` 와 같이 한 줄 */
+/* 기타 라디오 + 입력 — PC는 한 줄 (11265:97058), 라디오 오른쪽 여백 20이 입력과의 간격 */
 .customRow {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-8);
 }
 
 .customRow :global(.ant-radio-wrapper) {
   margin-inline-end: 0;
+}
+
+/* 모바일 (12767:66462) — 라디오는 줄 간격 12로 줄바꿈, 입력은 라디오 아래 전체 폭(간격 16) */
+@media (--bp-below-pc) {
+  .customRow {
+    display: contents;
+  }
+
+  .root .companyRadios .customInput {
+    flex: 0 0 100%;
+    width: 100% !important;
+    margin-top: var(--spacing-4);
+  }
 }

@@ -3,7 +3,8 @@
   width: 100%;
   min-width: 0;
   flex-direction: column;
-  gap: var(--spacing-24);
+  /* 시안 달력 묶음 → 선택 결과 16 (14297:7873, 모바일 12767:66179) */
+  gap: var(--spacing-16);
 }
 
 .scheduleTop {
@@ -14,10 +15,9 @@
   gap: var(--spacing-16);
 }
 
+/* 폭·높이는 공용 달력의 applySchedule 변형이 정한다(PC 360×372, 모바일 303×348) */
 .calendar {
-  width: 100%;
   min-width: 0;
-  min-height: 0;
   align-self: center;
 }
 
@@ -29,9 +29,11 @@
   flex: 1 0 0;
   align-self: stretch;
   align-content: start;
-  padding: var(--spacing-16);
-  border-radius: var(--radius-16);
-  background: var(--color-neutral-cool-50, #f5f7f7);
+  /* 모바일 시안(12767:66251): 테두리 #e0e0e0(폭 안쪽) · 모서리 12 · 안쪽 16 */
+  padding: calc(var(--spacing-16) - 1px);
+  border: 1px solid #e0e0e0;
+  border-radius: var(--radius-12);
+  background: var(--color-neutral-white);
   row-gap: var(--spacing-12);
   column-gap: var(--spacing-12);
   grid-template-columns: 1fr;
@@ -111,20 +113,25 @@
 .slotGridInterview {
   align-content: start;
   justify-items: stretch;
+  /* 모바일 시안(12767:66251) 2열 129.5 — 폭이 모자라면 1열 */
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
 }
 
 .slotCardInterview {
   display: flex;
-  height: 54px;
-  min-width: 160px;
+  /* 시안 Button 53 = 안쪽 13 + 글 27 + 13 (테두리는 폭 안쪽) */
+  height: 53px;
+  min-width: 0;
   box-sizing: border-box;
   flex-direction: column;
   flex-wrap: wrap;
-  align-content: flex-start;
+  /* 시안 Button — 글은 버튼 가운데 */
+  align-content: center;
   align-items: center;
   justify-content: flex-start;
   gap: var(--spacing-4);
-  padding: 13px var(--spacing-28);
+  /* 모바일은 2열 폭(129.5)에 시간 글(약 116)이 들어가도록 좌우 여백을 두지 않는다 */
+  padding: 12px 0;
   text-align: center;
   color: var(--color-neutral-black, #3d3d3d);
 }
@@ -181,18 +188,53 @@
   }
 
   .calendar {
-    width: auto;
     flex: 0 0 auto;
-    align-self: stretch;
+    align-self: flex-start;
   }
 
+  /*
+   * PC 시안 버튼 상자(14297:7876·14302:9376·14302:9861): 회색 바탕 · 모서리 24 · 안쪽 16 · 간격 12.
+   * 열 수는 상자 폭에 맞춘다 — 달력 옆(1024): 일정 카드 3열(322.7)·시간 버튼 4열(239),
+   * 달력 없음(1400): 일정 카드 5열(264). 좁은 폭에서는 열이 줄어든다.
+   */
   .slotGrid {
-    grid-template-rows: repeat(2, fit-content(100%));
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: var(--spacing-16);
+    border: 0;
+    border-radius: var(--radius-24);
+    background: var(--color-neutral-cool-50, #f5f7f7);
+    grid-template-columns: repeat(auto-fill, minmax(256px, 1fr));
   }
 
   .slotGridInterview {
-    grid-template-columns: repeat(3, minmax(160px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(224px, 1fr));
+  }
+
+  .slotGridEmpty {
+    grid-template-columns: 1fr;
+  }
+
+  /* 일정 카드(14302:9862): 84 = 13 + 27 + 4 + 27 + 13, 좌우 28, 모서리 16, Body/Large/semibold */
+  .slotCard:not(.slotCardInterview) {
+    gap: var(--spacing-4);
+    padding: 12px 27px;
+    border-radius: var(--radius-16);
+  }
+
+  .slotCard:not(.slotCardInterview) .slotCardTitle,
+  .slotCard:not(.slotCardInterview) .slotCardDetail {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 150%;
+    letter-spacing: -0.18px;
+  }
+
+  .slotCard:not(.slotCardInterview) .slotCardDetail {
+    color: rgba(61, 61, 61, 0.5);
+  }
+
+  .slotCardInterview {
+    min-width: 160px;
+    padding: 12px 27px;
   }
 }
 
@@ -208,6 +250,27 @@
   font-weight: 700;
   line-height: 140%;
   letter-spacing: 0;
+}
+
+/* 모바일 시안 선택 결과 상자(12767:66262): 라벨 13/140%/500 cool-600 · 왼쪽, 선택한 일정 14/150%/400 · 줄 사이 4 */
+@media (--bp-below-pc) {
+  .summary .selected {
+    gap: var(--spacing-4);
+  }
+
+  .summary .selectedText {
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 150%;
+  }
+
+  :global(.form-template-host) .summary :global(.typo-form-field-label) {
+    color: var(--color-neutral-cool-600, #667278);
+    text-align: left;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 140%;
+  }
 }
 
 :global(.form-template-host) .root :global(.typo-bd-md-md) {

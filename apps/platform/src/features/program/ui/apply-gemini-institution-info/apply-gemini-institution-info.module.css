@@ -10,3 +10,92 @@
   width: 100%;
   min-width: 0;
 }
+
+/*
+ * 시안 12767:66660 · 12767:66672 — 회색 상자(안쪽 16 · 모서리 12) 안에 라벨·입력을 쌓는다.
+ * 공용 표의 모바일 쌓기 규칙은 767 이하에서만 걸리므로 1079 이하 전체에 같은 모양을 준다.
+ */
+@media (--bp-below-pc) {
+  :global(.form-template-host[data-surface='platformUser']) .form.form.form :global(.detail-info-form__body) {
+    padding: var(--spacing-16);
+    border: 0;
+    border-radius: var(--radius-12);
+    background: var(--color-neutral-cool-50);
+  }
+
+  :global(.form-template-host[data-surface='platformUser']) .form.form.form :global(.detail-info-form__row) {
+    border-bottom: 0;
+  }
+
+  :global(.form-template-host[data-surface='platformUser']) .form.form.form :global(.detail-info-form__row--double) {
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: var(--spacing-16);
+  }
+
+  :global(.form-template-host[data-surface='platformUser']) .form.form.form :global(.detail-info-form__field) {
+    display: flex;
+    width: 100%;
+    min-height: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: stretch;
+    border-right: 0;
+    border-bottom: 0;
+  }
+
+  :global(.form-template-host[data-surface='platformUser']) .form.form.form :global(.detail-info-form__field-label) {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    justify-content: flex-start;
+    padding: 0 0 var(--spacing-16);
+    border-right: 0;
+    background: transparent;
+    color: var(--color-neutral-cool-600);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 140%;
+    text-align: left;
+  }
+
+  /* 담당자 정보 — 입력 라벨 모양(높이 20 · 좌우 8 · 입력과 4) */
+  :global(.form-template-host[data-surface='platformUser']) .contact.form.form :global(.detail-info-form__field-label) {
+    min-height: 20px;
+    margin-bottom: var(--spacing-4);
+    padding: 0 var(--spacing-8);
+    color: var(--color-neutral-warm-600);
+  }
+
+  :global(.form-template-host[data-surface='platformUser']) .form.form.form :global(.detail-info-form__field-content) {
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    align-items: stretch;
+    padding: 0;
+    background: transparent;
+  }
+
+  /* 「총」 + 입력(남은 폭) + 「명」 한 줄 */
+  .headcount {
+    flex-wrap: nowrap;
+  }
+
+  .headcount > span[data-field] {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+
+  .headcount > span[data-field] > :global(.pf-text-input) {
+    width: 100% !important;
+  }
+
+  :global(.form-template-host[data-surface='platformUser']) .form.form .headcount .unit {
+    flex-shrink: 0;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 160%;
+    letter-spacing: 0;
+  }
+}

@@ -76,7 +76,7 @@ export function ApplyUjatVolunteerPreviousTerm({
   return (
     <PFFormFieldTable className={[styles.root, hostStyles.root].join(' ')}>
       <PFFormFieldRow type="single">
-        <PFFormField label="이전 활동 기수 및 년도" fullWidth labelWidth="wide">
+        <PFFormField label="이전 활동 기수 및 년도" fullWidth>
           <PFFormInlineRow>
             <PFFormInlineSegment>
               <PFFormControlCluster>
@@ -116,7 +116,7 @@ export function ApplyUjatVolunteerPreviousTerm({
         </PFFormField>
       </PFFormFieldRow>
       <PFFormFieldRow type="single">
-        <PFFormField label="수료증 첨부" fullWidth labelWidth="wide">
+        <PFFormField label="수료증 첨부" fullWidth>
           <ApplyVolunteerEvidenceAttach
             questionKey={UJAT_PROGRAM_APPLICATION_FORM_VOLUNTEER_IDS.previousTerm}
             files={evidenceFiles}

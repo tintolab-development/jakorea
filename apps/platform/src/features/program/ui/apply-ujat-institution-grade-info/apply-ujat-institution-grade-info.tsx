@@ -195,13 +195,13 @@ export function ApplyUjatInstitutionGradeInfo({
         return (
           <div key={block.id} className={blockStyles.blockRow}>
             <div className={blockStyles.blockBody}>
-              <p className={blockStyles.blockTitle}>{rankTitle}</p>
+              <p className={`${blockStyles.blockTitle} ${styles.blockTitle}`}>{rankTitle}</p>
               <PFFormFieldTable
                 radius="rounded"
                 className={[styles.table, hostStyles.root].join(' ')}
               >
                 <PFFormFieldRow type="single">
-                  <PFFormField label="신청 학년 및 학급 수" labelWidth="wider" fullWidth>
+                  <PFFormField label="신청 학년 및 학급 수" fullWidth>
                     <PFFormInlineRow>
                       <PFFormInlineSegment>
                         <PFSelect
@@ -237,7 +237,7 @@ export function ApplyUjatInstitutionGradeInfo({
                   </PFFormField>
                 </PFFormFieldRow>
                 <PFFormFieldRow type="single">
-                  <PFFormField label="학급 별 학생 수" labelWidth="wider" fullWidth>
+                  <PFFormField label="학급 별 학생 수" fullWidth>
                     {classCount < 1 ? (
                       <PFText as="span" typo="bd-md-md" color="neutral-cool-600">
                         총 학급 수를 먼저 입력해 주세요.

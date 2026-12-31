@@ -273,12 +273,17 @@
   color: var(--color-neutral-warm-500);
 }
 
+/* 가이드 Radio Pattern large(11267:124451) — 원 24 · 18/150%/600 · 왼쪽 4 · 오른쪽 20, 항목은 붙여 놓는다 */
 .form :global(.form-template-host .app-radio-group--large.ant-radio-group) {
-  gap: var(--spacing-8) var(--spacing-24);
+  gap: var(--spacing-8) 0;
 }
 
 .form :global(.form-template-host .app-radio-group--large .ant-radio-wrapper) {
-  font-size: 16px;
+  padding: 0 var(--spacing-20) 0 var(--spacing-4);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 150%;
+  letter-spacing: -0.18px;
 }
 
 .form
@@ -313,4 +318,306 @@
   width: 14px !important;
   height: 14px !important;
   background-color: var(--color-primary-500);
+}
+
+/*
+ * 가이드 Radio Pattern small(11267:124451) — 원 20(선택 2px 링 + 10px 점) · 16/150%/600 · 왼쪽 4 · 오른쪽 16
+ * - 표 안 라디오·제출 요청·제출 확인: `apply-form-radio--small` (ApplyFormRadioGroup 기본)
+ * - UJAT 기관 신청 지역(14297:8530): 양식 공통 선택형 문단이라 문단 id로 구분
+ * - 모바일(12767:65761)은 모든 라디오가 small
+ */
+.form :global(.form-template-host .apply-form-radio--small.ant-radio-group),
+.form
+  :global(
+    .form-template-host
+      [data-paragraph-id$='application-region']
+      .app-radio-group--large.ant-radio-group
+  ) {
+  gap: var(--spacing-8) 0;
+}
+
+.form :global(.form-template-host .apply-form-radio--small.ant-radio-group) {
+  padding: 0;
+}
+
+.form :global(.form-template-host .apply-form-radio--small .ant-radio-wrapper),
+.form
+  :global(
+    .form-template-host
+      [data-paragraph-id$='application-region']
+      .app-radio-group--large
+      .ant-radio-wrapper
+  ) {
+  padding: 0 var(--spacing-16) 0 var(--spacing-4);
+  font-size: 16px;
+  letter-spacing: -0.16px;
+}
+
+.form
+  :global(.form-template-host .apply-form-radio--small .ant-radio-wrapper .ant-radio .ant-radio-inner),
+.form
+  :global(
+    .form-template-host
+      [data-paragraph-id$='application-region']
+      .app-radio-group--large
+      .ant-radio-wrapper
+      .ant-radio
+      .ant-radio-inner
+  ) {
+  width: 20px;
+  height: 20px;
+}
+
+.form
+  :global(
+    .form-template-host
+      .apply-form-radio--small
+      .ant-radio-wrapper
+      .ant-radio-checked
+      .ant-radio-inner::after
+  ),
+.form
+  :global(
+    .form-template-host
+      [data-paragraph-id$='application-region']
+      .app-radio-group--large
+      .ant-radio-wrapper
+      .ant-radio-checked
+      .ant-radio-inner::after
+  ) {
+  width: 10px !important;
+  height: 10px !important;
+}
+
+/* ── 시안 맞춤 — PC (11265:97504 외 신청폼 12유형) ── */
+@media (--bp-pc-up) {
+  /* 카드 안쪽 20 = 테두리 1 + 19 → 본문 폭 1400 */
+  .form :global(.form-template-host .paragraph-card) {
+    padding: 19px;
+  }
+
+  /* 구역 제목·설명은 왼쪽 8 안쪽, 제목↔설명 2 */
+  .form :global(.form-template-host .paragraph-card__header) {
+    padding-left: var(--spacing-8);
+  }
+
+  .form :global(.form-template-host .paragraph-card__description-block) {
+    margin-top: 2px;
+  }
+
+  /* 필수 별표 — 18/150%/600, 제목 줄 세로 가운데 */
+  .form :global(.form-template-host .paragraph-card .paragraph-input__required) {
+    align-self: center;
+    font-weight: 600;
+    line-height: 150%;
+  }
+
+  /* 가로 표 — 머리 54 · 본문 한 줄 54(두 줄 72), 바깥 선 포함 126 */
+  .form :global(.form-template-host .form-template-horizontal-table__row) {
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
+  }
+
+  .form :global(.form-template-host .form-template-horizontal-table__row:first-child) {
+    border-top: 0;
+  }
+
+  .form :global(.form-template-host .form-template-horizontal-table__th) {
+    min-height: 52px;
+    padding-block: 11px;
+  }
+
+  .form :global(.form-template-host .form-template-horizontal-table__td) {
+    min-height: 53px;
+    padding-block: 12px 11px;
+  }
+
+  /* 표 아래 안내 글·동의 라디오 — 간격 16, 왼쪽 8 안쪽, 라디오 줄 40 */
+  .form :global(.form-template-host .form-template-horizontal-table__bottom) {
+    gap: var(--spacing-16);
+  }
+
+  .form :global(.form-template-host .form-template-horizontal-table__bottom-static) {
+    padding: 0 var(--spacing-8);
+  }
+
+  .form :global(.form-template-host .form-template-table-bottom-consent.app-radio-group) {
+    width: auto;
+    min-width: 0;
+    padding: 0 var(--spacing-8);
+    gap: 0 !important;
+  }
+
+  /* 선택형 문단 라디오 줄 40 (14989:62934) — 작은 라디오를 쓰는 신청 지역(14297:8530)은 24 */
+  .form
+    :global(.form-template-host .form-template-fill-multiple-choice > .app-radio-group--large) {
+    min-height: 40px;
+  }
+
+  .form
+    :global(
+      .form-template-host
+        [data-paragraph-id$='application-region']
+        .form-template-fill-multiple-choice
+        > .app-radio-group--large
+    ) {
+    min-height: 0;
+  }
+
+  /* 희망 일정 체크 목록 간격 16 (11265:97594) */
+  .multipleChoice {
+    gap: var(--spacing-16);
+  }
+}
+
+/* ── 시안 맞춤 — 모바일 (12767:65761 외 신청폼 5종) ── */
+@media (--bp-below-pc) {
+  .back {
+    margin-bottom: var(--spacing-16);
+  }
+
+  .titleRow {
+    margin-bottom: var(--spacing-20);
+  }
+
+  .pageTitle {
+    font-size: 24px;
+    line-height: normal;
+    letter-spacing: -0.48px;
+  }
+
+  .summary {
+    margin-bottom: var(--spacing-16);
+    padding: var(--spacing-16);
+    border-radius: var(--radius-16);
+  }
+
+  .summary > h2 {
+    font-size: 16px;
+    line-height: normal;
+    letter-spacing: 0;
+  }
+
+  .summary > p {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: normal;
+    letter-spacing: 0;
+  }
+
+  .form {
+    gap: var(--spacing-16);
+  }
+
+  .form :global(.form-template-host .form-template-renderer) {
+    gap: var(--spacing-16);
+  }
+
+  /* 카드 — 안쪽 16(테두리 1 + 15) · 모서리 16 · 옅은 테두리 */
+  .form :global(.form-template-host .paragraph-card) {
+    padding: 15px;
+    border-color: var(--color-neutral-black-10, rgba(61, 61, 61, 0.1));
+    border-radius: var(--radius-16);
+    box-shadow:
+      0 2px 10px 0 rgba(19, 59, 75, 0.03),
+      0 4px 27px 0 rgba(13, 35, 44, 0.05);
+  }
+
+  .form :global(.form-template-host .paragraph-card .paragraph-input--title) {
+    font-size: 18px;
+    letter-spacing: -0.18px;
+  }
+
+  /* 필수 별표 — 16 bold, 제목과 2 */
+  .form :global(.form-template-host .paragraph-card .paragraph-input__required) {
+    margin-left: 2px;
+    font-size: 16px;
+    line-height: normal;
+  }
+
+  /* 구역 설명 — 제목과 4, 14/160%/500 */
+  .form :global(.form-template-host .paragraph-card__description-block) {
+    margin-top: var(--spacing-4);
+  }
+
+  .form
+    :global(
+      .form-template-host
+        .paragraph-card__description-block
+        :is(.paragraph-input__view-text, .form-paragraph-section-description)
+    ) {
+    font-size: 14px;
+    line-height: 160%;
+  }
+
+  /* 표 아래 안내 글 → 라디오 16, 라디오 줄 24 */
+  .form :global(.form-template-host .form-template-horizontal-table__bottom) {
+    gap: var(--spacing-16);
+  }
+
+  .form :global(.form-template-host .form-template-table-bottom-consent.app-radio-group) {
+    width: auto;
+    min-width: 0;
+    height: auto;
+    min-height: 0;
+    gap: 0 !important;
+  }
+
+  /* 모바일 라디오는 모두 small, 줄이 바뀌면 줄 간격 12 (12767:66462) */
+  .form :global(.form-template-host .app-radio-group--large.ant-radio-group) {
+    padding: 0;
+    gap: var(--spacing-12) 0;
+  }
+
+  .form :global(.form-template-host .app-radio-group--large .ant-radio-wrapper) {
+    padding: 0 var(--spacing-16) 0 var(--spacing-4);
+    font-size: 16px;
+    letter-spacing: -0.16px;
+  }
+
+  .form
+    :global(
+      .form-template-host .app-radio-group--large .ant-radio-wrapper .ant-radio .ant-radio-inner
+    ) {
+    width: 20px;
+    height: 20px;
+  }
+
+  .form
+    :global(
+      .form-template-host
+        .app-radio-group--large
+        .ant-radio-wrapper
+        .ant-radio-checked
+        .ant-radio-inner::after
+    ) {
+    width: 10px !important;
+    height: 10px !important;
+  }
+
+  /* 체크 목록 — 왼쪽 여백 없음, 글 14/160%/500 */
+  .multipleChoice {
+    padding: 0;
+  }
+
+  .form :global(.form-template-host) .multipleChoiceItem :global(.typo-bd-md-md) {
+    font-size: 14px;
+    line-height: 160%;
+    letter-spacing: 0;
+  }
+
+  /* 입력·선택·날짜 칸 모서리 12 (12767:65949) — 신청폼 한정. 시간 칸은 시안이 16이라 그대로 둔다 (12767:66519) */
+  .form
+    :global(
+      .form-template-host[data-surface='platformUser']
+        :is(.pf-text-input__field, .pf-select__field, .pf-date-input__field)
+    ) {
+    border-radius: var(--radius-12);
+  }
+
+  /* 신청 버튼 — 전체 폭 */
+  .actions > button {
+    width: 100% !important;
+  }
 }

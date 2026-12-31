@@ -40,7 +40,7 @@ export function ApplyGeminiInstructorOfficialDocument({
     <div className={styles.root}>
       <PFFormFieldTable className={[styles.table, hostStyles.root].join(' ')}>
         <PFFormFieldRow type="single">
-          <PFFormField label="공문 필요 여부" fullWidth>
+          <PFFormField label="공문 필요 여부" labelWidth="wider" fullWidth>
             <ApplyFormRadioGroup
               name="apply-gemini-instructor-official-need"
               value={value.officialNeed}
@@ -55,7 +55,7 @@ export function ApplyGeminiInstructorOfficialDocument({
           </PFFormField>
         </PFFormFieldRow>
         <PFFormFieldRow type="single">
-          <PFFormField label="공문 필요 정보" fullWidth>
+          <PFFormField label="공문 필요 정보" labelWidth="wider" fullWidth>
             <PFTextInput
               variant="formPage"
               size="large"

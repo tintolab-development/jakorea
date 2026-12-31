@@ -18,7 +18,7 @@ import blockStyles from '../apply-preferred-schedule/apply-preferred-schedule.mo
 import styles from './apply-ujat-institution-class-time.module.css'
 
 const PERIOD_IDS = ['period1', 'period2', 'period3', 'period4'] as const
-const TIME_INPUT_WIDTH = 120
+const TIME_INPUT_WIDTH = 140
 
 export type ApplyUjatClassTimePeriod = { start: string; end: string }
 
@@ -301,13 +301,13 @@ export function ApplyUjatInstitutionClassTime({
         return (
           <div key={block.id} className={blockStyles.blockRow}>
             <div className={blockStyles.blockBody}>
-              <p className={blockStyles.blockTitle}>{rankTitle}</p>
+              <p className={`${blockStyles.blockTitle} ${styles.blockTitle}`}>{rankTitle}</p>
               <PFFormFieldTable
                 radius="rounded"
                 className={[styles.table, hostStyles.root].join(' ')}
               >
                 <PFFormFieldRow type="single">
-                  <PFFormField label="해당 학년" labelWidth="wider" fullWidth>
+                  <PFFormField label="해당 학년" fullWidth>
                     <div className={styles.gradeRow}>
                       <PFCheckbox
                         checked={allChecked}
@@ -346,7 +346,6 @@ export function ApplyUjatInstitutionClassTime({
                     <PFFormField
                       key={periodId}
                       label={`${periodId.replace('period', '')}교시`}
-                      labelWidth="wider"
                     >
                       <PeriodTimePair
                         start={block.periods[periodId]?.start ?? ''}
@@ -361,7 +360,6 @@ export function ApplyUjatInstitutionClassTime({
                     <PFFormField
                       key={periodId}
                       label={`${periodId.replace('period', '')}교시`}
-                      labelWidth="wider"
                     >
                       <PeriodTimePair
                         start={block.periods[periodId]?.start ?? ''}

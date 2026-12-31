@@ -4,27 +4,39 @@
   width: 100%;
 }
 
+/* 가이드 Radio Pattern small(11267:124451) — 원 20 · 16/150%/600 · 왼쪽 4 · 오른쪽 16, 항목은 붙여 놓는다 */
 .radioGroup {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--spacing-16);
+  gap: var(--spacing-8) 0;
   align-items: center;
 }
 
 .radioOption {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-6);
+  gap: var(--spacing-8);
+  padding: 0 var(--spacing-16) 0 var(--spacing-4);
   cursor: pointer;
   color: var(--color-neutral-black);
 }
 
 .radioOption input {
-  /* 시안 11265-96723 라디오 24px */
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   margin: 0;
   accent-color: var(--color-primary-500);
+}
+
+/* 신청 기관명 입력 — 칸 폭을 채운다 (12070:27627 Input 468) */
+.root span[data-field='schoolName'] {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+/* 선택 칸 120 — 화살표 22 · 간격 8 · 오른쪽 12 (11476:8957) */
+.root :global(.pf-select__trigger) {
+  padding-right: 42px;
 }
 
 /*
@@ -54,16 +66,82 @@
   color: var(--color-neutral-black);
 }
 
+:global(.form-template-host) .root.root .radioOption :global(.typo-bd-md-rg) {
+  font-weight: 600;
+}
+
 :global(.form-template-host) .radioOption:has(input:checked) :global(.typo-bd-md-rg) {
   color: var(--color-primary-500);
 }
 
-@media (max-width: 767px) {
-  .teacherContactRow {
+/* ── PC (11265:96448) — 단위·항목명 글 500, 항목명↔입력 6, 입력↔단위 4 ── */
+@media (--bp-pc-up) {
+  :global(.form-template-host) .root.root .unitSuffix,
+  :global(.form-template-host) .root.root .teacherContactLabel {
+    font-weight: 500;
+  }
+
+  .root .unitCluster {
+    gap: var(--spacing-4);
+  }
+
+  .root .teacherContactCluster {
+    gap: 6px;
+  }
+}
+
+/* ── 모바일 (12767:65925) ── */
+@media (--bp-below-pc) {
+  /* 표 라벨 — 13/140%/500 cool-600, 왼쪽 정렬 */
+  :global(.form-template-host) .root :global(.typo-form-field-label) {
+    color: var(--color-neutral-cool-600, #667278);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 140%;
+    text-align: left;
+  }
+
+  /* 학급 수·총 인원 — 입력이 남은 폭을 채우고 단위는 12 띄운다, 두 줄 간격 16 */
+  .root .unitRow {
+    gap: var(--spacing-16);
+  }
+
+  .root .unitCluster {
+    flex-wrap: nowrap;
+    gap: var(--spacing-12);
+  }
+
+  .root .unitCluster > span[data-field] {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+
+  .root .unitCluster > span[data-field] > * {
+    width: 100% !important;
+  }
+
+  :global(.form-template-host) .root.root .unitSuffix {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 160%;
+    letter-spacing: 0;
+  }
+
+  /* 희망 교육 형태·교육 장소 라디오 — 항목 사이 16 */
+  .radioGroup {
+    gap: var(--spacing-8) var(--spacing-16);
+  }
+
+  .radioOption {
+    padding-right: 0;
+  }
+
+  /* 담당 교사 정보 — 항목명 13/140%/500(줄 20, 좌우 8) · 입력과 4 · 묶음 사이 16 */
+  .root .teacherContactRow {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 12px;
+    gap: var(--spacing-16);
     width: 100%;
   }
 
@@ -71,21 +149,31 @@
     width: 100%;
   }
 
-  .teacherContactCluster {
+  .root .teacherContactCluster {
     display: flex;
     width: 100%;
     flex-direction: column;
     align-items: stretch;
-    gap: 8px;
+    gap: var(--spacing-4);
   }
 
-  .teacherContactLabel {
-    font-size: 13px !important;
-    line-height: 150% !important;
-    color: var(--color-neutral-cool-600, #85969d) !important;
+  :global(.form-template-host) .root.root .teacherContactLabel {
+    box-sizing: border-box;
+    min-height: 20px;
+    padding: 0 var(--spacing-8);
+    color: var(--color-neutral-warm-600, #7a7a7a);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 140%;
+    letter-spacing: 0;
   }
 
   .teacherContactSeparator {
     display: none;
+  }
+
+  /* 신청 사유·기타 요청사항 — 한 줄 입력 높이 52 (12767:65955) */
+  .root .singleLineTextarea > div {
+    min-height: 52px;
   }
 }

@@ -99,7 +99,7 @@ export function ApplyEconomyLessonReply({ value, onChange, sponsorDisplayName }:
   return (
     <div className={[styles.root, hostStyles.root].join(' ')}>
       <Radio.Group
-        className="form-template-fill-multiple-choice__radios app-radio-group app-radio-group--large"
+        className={`form-template-fill-multiple-choice__radios app-radio-group app-radio-group--large ${styles.companyRadios}`}
         size="large"
         name="apply-economy-lesson-reply"
         aria-label="결연 금융 회사명"
@@ -111,8 +111,9 @@ export function ApplyEconomyLessonReply({ value, onChange, sponsorDisplayName }:
         <Radio value="partner">{partnerLabel}</Radio>
         <Radio value="none">미결연</Radio>
         <span className={styles.customRow}>
-          <Radio value="custom" aria-label="기타" />
+          <Radio value="custom">기타</Radio>
           <PFTextInput
+            className={styles.customInput}
             variant="formPage"
             size="large"
             width={200}
@@ -157,6 +158,7 @@ export function ApplyEconomyEducationExperience({ value, onChange }: EducationEx
     <div className={[styles.root, hostStyles.root].join(' ')}>
       <ApplyFormRadioGroup
         name="apply-economy-education-experience"
+        size="large"
         value={value}
         options={EDUCATION_EXPERIENCE_OPTIONS}
         onChange={next => onChange(next === 'yes' || next === 'no' ? next : '')}

@@ -6,3 +6,26 @@
   min-width: 0;
   flex: 1 1 0;
 }
+
+/* PC 시안(14297:7855)은 입력 칸에 라벨이 없다 — 받침 글만 보인다 */
+@media (--bp-pc-up) {
+  .root .inputs :global(.pf-text-input) > label {
+    display: none;
+  }
+}
+
+/* 모바일 시안(12767:66143): 라벨 달린 입력 2개(각 76) · 간격 16 */
+@media (--bp-below-pc) {
+  .root .inputs {
+    gap: var(--spacing-16);
+  }
+
+  /* 신청 양식 host가 typo-*를 unset 하므로 입력 라벨 글자(Label/Medium 13/140%)를 되돌린다 */
+  :global(.form-template-host) .root .inputs :global(.pf-text-input) > label :global(.typo-label-md) {
+    font-family: var(--font-family-base);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 140%;
+    letter-spacing: 0;
+  }
+}

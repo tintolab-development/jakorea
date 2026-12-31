@@ -6,6 +6,7 @@ import {
   PFSelect,
   PFTextInput,
 } from '@/shared/ui'
+import hostStyles from '../apply-form-field-host.module.css'
 import { ApplyFormRadioGroup } from '../apply-form-radio'
 import styles from './apply-individual-team-info.module.css'
 
@@ -87,13 +88,14 @@ export function ApplyIndividualTeamInfo({ value, onChange }: ApplyIndividualTeam
   }
 
   return (
-    <PFFormFieldTable className={styles.root}>
+    <PFFormFieldTable className={[styles.root, hostStyles.root].join(' ')}>
       <PFFormFieldRow type="single">
         <PFFormField label="팀 명" fullWidth>
+          {/* 시안 팀 정보(12070:27489) — 팀 명 입력 폭 240 */}
           <PFTextInput
             variant="formPage"
             size="large"
-            width="100%"
+            width={240}
             placeholder="팀 명을 입력해 주세요"
             value={value.teamName}
             onValueChange={next => patch({ teamName: next })}

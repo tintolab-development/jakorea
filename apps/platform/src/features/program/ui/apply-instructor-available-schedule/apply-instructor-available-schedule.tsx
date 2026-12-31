@@ -1038,12 +1038,12 @@ export function ApplyInstructorAvailableSchedule({
             {selected.length === 0 ? (
               <PFFormFieldHintText as="p">{summaryEmptyHint}</PFFormFieldHintText>
             ) : (
-              <PFFormInlineRow>
+              <PFFormInlineRow className={styles.selected}>
                 {selected.map((slot, index) => (
                   <Fragment key={slot.id}>
                     {index > 0 ? <PFFormInlineSeparator /> : null}
                     <PFFormInlineSegment>
-                      <PFFormFieldValueText>
+                      <PFFormFieldValueText className={styles.selectedText}>
                         {formatApplyScheduleSummarySegment(slot)}
                       </PFFormFieldValueText>
                     </PFFormInlineSegment>

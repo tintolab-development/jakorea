@@ -181,7 +181,7 @@ export function ApplyInstitutionBasicInfo({
           <PFSelect
             variant="formPage"
             size="large"
-            width={130}
+            width={120}
             placeholder="학년 선택"
             options={APPLICATION_GRADE_OPTIONS}
             value={value.applicationGrade || undefined}
@@ -216,26 +216,26 @@ export function ApplyInstitutionBasicInfo({
 
       <PFFormFieldRow type={showPreferredEducationForm ? 'double' : 'single'}>
         <PFFormField label="신청 학급 수 및 총 인원" fullWidth={!showPreferredEducationForm}>
-          <PFFormInlineRow>
+          <PFFormInlineRow className={styles.unitRow}>
             <PFFormInlineSegment>
-              <PFFormControlCluster>
+              <PFFormControlCluster className={styles.unitCluster}>
                 <span data-field="classCount">
                   <PFSelect
                     variant="formPage"
                     size="large"
-                    width={130}
+                    width={120}
                     placeholder="신청 학급"
                     options={classCountOptions}
                     value={value.classCount || undefined}
                     onValueChange={next => patch({ classCount: next })}
                   />
                 </span>
-                <PFFormControlSuffix>개 학급</PFFormControlSuffix>
+                <PFFormControlSuffix className={styles.unitSuffix}>개 학급</PFFormControlSuffix>
               </PFFormControlCluster>
             </PFFormInlineSegment>
             <PFFormInlineSeparator />
             <PFFormInlineSegment>
-              <PFFormControlCluster>
+              <PFFormControlCluster className={styles.unitCluster}>
                 <span data-field="studentCount">
                   <PFTextInput
                     variant="formPage"
@@ -247,7 +247,7 @@ export function ApplyInstitutionBasicInfo({
                     onValueChange={next => patch({ studentCount: next.replace(/[^\d]/g, '') })}
                   />
                 </span>
-                <PFFormControlSuffix>명</PFFormControlSuffix>
+                <PFFormControlSuffix className={styles.unitSuffix}>명</PFFormControlSuffix>
               </PFFormControlCluster>
             </PFFormInlineSegment>
           </PFFormInlineRow>
@@ -406,6 +406,7 @@ export function ApplyInstitutionBasicInfo({
       <PFFormFieldRow type="single">
         <PFFormField label="신청 사유">
           <PFTextarea
+            className={styles.singleLineTextarea}
             variant="formPage"
             size="large"
             width="100%"
@@ -421,6 +422,7 @@ export function ApplyInstitutionBasicInfo({
       <PFFormFieldRow type="single">
         <PFFormField label="기타 요청사항">
           <PFTextarea
+            className={styles.singleLineTextarea}
             variant="formPage"
             size="large"
             width="100%"

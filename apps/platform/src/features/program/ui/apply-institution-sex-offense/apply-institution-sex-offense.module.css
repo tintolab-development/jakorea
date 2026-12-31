@@ -64,8 +64,9 @@
   margin: 0;
 }
 
+/* 안내 글은 줄 사이를 띄우지 않는다 (13798:106770, 13798:107182) */
 .noteList > li + li {
-  margin-top: 4px;
+  margin-top: 0;
 }
 
 .noteList > li::before {
@@ -88,4 +89,38 @@
   font-weight: 500;
   line-height: 150%;
   letter-spacing: -0.16px;
+}
+
+/* ── PC — 제출 요청 라디오(13798:106883): 왼쪽 8 · 항목 사이 16 · 항목 좌우 여백 없음 ── */
+@media (--bp-pc-up) {
+  :global(.form-template-host)
+    .submission.submission
+    :global(.apply-form-radio--small.ant-radio-group) {
+    gap: var(--spacing-8) var(--spacing-16);
+    padding: 0 var(--spacing-8);
+  }
+
+  :global(.form-template-host)
+    .submission.submission
+    :global(.apply-form-radio--small .ant-radio-wrapper) {
+    padding: 0;
+  }
+}
+
+/* ── 모바일 (12767:66005, 13798:107182) — 조회 방식 라디오는 세로 12, 안내 글 14/160% ── */
+@media (--bp-below-pc) {
+  :global(.form-template-host)
+    .inquiry-method.inquiry-method
+    :global(.apply-form-radio--small.ant-radio-group) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-12);
+  }
+
+  :global(.form-template-host) .notes.notes .noteItem {
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 160%;
+    letter-spacing: 0;
+  }
 }

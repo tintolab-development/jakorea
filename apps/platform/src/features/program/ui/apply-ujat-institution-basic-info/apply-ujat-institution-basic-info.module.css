@@ -22,6 +22,13 @@
   min-width: 0;
 }
 
+/* 시안 14298:9753 — 기타 요청사항 입력 높이 44 */
+@media (--bp-pc-up) {
+  .otherRequestsTextarea > div {
+    min-height: 44px;
+  }
+}
+
 @media (--bp-below-pc) {
   .otherRequestsRow {
     flex-direction: column;

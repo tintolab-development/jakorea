@@ -2,8 +2,8 @@
   --detail-info-label-w: 120px;
   display: flex;
   flex-direction: column;
-  /* Figma 블록 스택 간격 spacing/5 = 20 */
-  gap: var(--spacing-20, 20px);
+  /* 시안 11265:97381 — 지망 블록 간격 16 */
+  gap: var(--spacing-16, 16px);
   width: 100%;
   min-width: 0;
 }
@@ -21,22 +21,22 @@
 }
 
 /*
- * Figma 테이블 상단 블록 라벨 — Body/Large/semibold
+ * 시안 11265:97390 테이블 상단 블록 라벨 — Body/Medium/bold(16/150%/700)
  * FormTemplateHost 가 typo-* 를 unset 하므로 typo 클래스 없이 이 규칙만 쓴다.
- * padding-left 8 · 표까지 gap 8
+ * padding-left 8 · 표까지 gap 4
  */
 .blockTitle,
 :global(.form-template-host) .blockTitle {
   display: block;
-  margin: 0 0 var(--spacing-8, 8px);
+  margin: 0 0 var(--spacing-4, 4px);
   padding-left: var(--spacing-8, 8px);
   color: var(--color-neutral-black, #3d3d3d);
   font-family: var(--font-family-base), Pretendard, sans-serif;
-  font-size: 18px;
+  font-size: 16px;
   font-style: normal;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 150%;
-  letter-spacing: -0.18px;
+  letter-spacing: -0.16px;
   -webkit-text-fill-color: var(--color-neutral-black, #3d3d3d);
 }
 
@@ -225,6 +225,28 @@
   mask-repeat: no-repeat;
   mask-position: center;
   mask-size: contain;
+}
+
+/* 시안 14298:9104 — 작은 추가 버튼(PC): 높이 32 · 좌우 20 · 모서리 8 · 13/140%/500, 아이콘 칸 20 + 간격 4 */
+@media (--bp-pc-up) {
+  :global(.form-template-host) .headerAddButton.headerAddButtonSmall {
+    min-width: 0;
+    height: 32px;
+    padding: 6px var(--spacing-20);
+    border-radius: var(--radius-8);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .headerAddButtonSmall .addButtonLabel {
+    gap: var(--spacing-4);
+  }
+
+  .headerAddButtonSmall .addButtonIcon {
+    width: 20px;
+    height: 20px;
+    mask-size: 11px 11px;
+  }
 }
 
 /* ≤1079 — 신청 페이지 480 단일 컬럼(program-page-shell)과 같은 기준으로 세로 카드형 */
@@ -420,5 +442,66 @@
 
   .deleteCell {
     margin-top: 8px;
+  }
+
+  /*
+   * 고정 지망(제미나이, 시안 12767:66687) — 회색 상자 하나에 지망을 모두 넣고
+   * 지망 사이는 16 · 선 · 16, 「■ 1지망」은 상자 안 라벨 글자(13/140%/500).
+   */
+  .root.fixedRanks {
+    gap: 0;
+    padding: var(--spacing-16);
+    border-radius: var(--radius-12);
+    background: var(--color-neutral-cool-50);
+  }
+
+  .fixedRanks .blockRow + .blockRow {
+    margin-top: var(--spacing-16);
+    padding-top: 15px;
+    border-top: 1px solid var(--color-neutral-black-10);
+  }
+
+  :global(.form-template-host) .fixedRanks .blockTitle {
+    margin-bottom: var(--spacing-16);
+    padding-left: 0;
+    color: var(--color-neutral-cool-600);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 140%;
+    letter-spacing: 0;
+    -webkit-text-fill-color: var(--color-neutral-cool-600);
+  }
+
+  .root.fixedRanks .scheduleForm.scheduleForm :global(.detail-info-form__body) {
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .root.fixedRanks .scheduleForm.scheduleForm :global(.detail-info-form__row--double) {
+    gap: var(--spacing-16);
+  }
+
+  :global(.form-template-host[data-surface='platformUser']) .root.fixedRanks .scheduleForm :global(.detail-info-form__row--double) > :global(.detail-info-form__field) {
+    border-bottom: 0;
+  }
+
+  /* 입력 라벨 모양 — 높이 20 · 좌우 8 · 입력과 4 */
+  :global(.form-template-host[data-surface='platformUser']) .root.fixedRanks .scheduleForm :global(.detail-info-form__field-label) {
+    min-height: 20px;
+    margin-bottom: var(--spacing-4);
+    padding: 0 var(--spacing-8);
+    color: var(--color-neutral-warm-600);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 140%;
+  }
+
+  .root.fixedRanks .timeInputs {
+    gap: var(--spacing-16);
+  }
+
+  .root.fixedRanks .timeRange {
+    gap: 2px;
   }
 }

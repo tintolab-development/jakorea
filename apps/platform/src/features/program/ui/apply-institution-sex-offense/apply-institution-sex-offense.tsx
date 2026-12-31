@@ -67,7 +67,7 @@ type SubmissionProps = {
 
 export function ApplyInstitutionSexOffenseSubmission({ value, onChange }: SubmissionProps) {
   return (
-    <div className={[styles.root, hostStyles.root].join(' ')}>
+    <div className={[styles.root, styles.submission, hostStyles.root].join(' ')}>
       <ApplyFormRadioGroup
         name="apply-sex-offense-submission"
         value={value.submissionRequest}
@@ -134,7 +134,7 @@ export function ApplyInstitutionSexOffenseInquiry({ value, onChange }: Submissio
     <div className={[styles.root, hostStyles.root].join(' ')}>
       <PFFormFieldTable radius="rounded" className={[styles.table, hostStyles.root].join(' ')}>
         <PFFormFieldRow type="single">
-          <PFFormField label="조회 방식" fullWidth>
+          <PFFormField label="조회 방식" fullWidth className={styles['inquiry-method']}>
             <ApplyFormRadioGroup
               name="apply-sex-offense-inquiry"
               value={value.inquiryMethod}

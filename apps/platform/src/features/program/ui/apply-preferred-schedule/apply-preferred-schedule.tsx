@@ -69,6 +69,8 @@ type ApplyPreferredScheduleAddButtonProps = {
   onClick: () => void
   disabled?: boolean
   children?: string
+  /** small — PC 높이 32 (UJAT 기관 「신청 학년 추가」·「수업 진행 시간 추가」, 시안 14298:9104) */
+  size?: 'medium' | 'small'
 }
 
 /** 단락 카드 제목 우측 — CMS `InstitutionPreferredScheduleCardTitleTrailing` 대응 */
@@ -76,13 +78,16 @@ export function ApplyPreferredScheduleAddButton({
   onClick,
   disabled = false,
   children = '희망 교육 일정 추가',
+  size = 'medium',
 }: ApplyPreferredScheduleAddButtonProps) {
   return (
     <PFButton
       type="button"
       variant="secondary"
       size="medium"
-      className={styles.headerAddButton}
+      className={[styles.headerAddButton, size === 'small' ? styles.headerAddButtonSmall : '']
+        .filter(Boolean)
+        .join(' ')}
       disabled={disabled}
       onClick={(event: MouseEvent<HTMLButtonElement>) => {
         event.stopPropagation()
@@ -539,7 +544,11 @@ export function ApplyPreferredSchedule({
 
   return (
     <div
-      className={[styles.root, !showSessionUnit ? styles.compactTime : '']
+      className={[
+        styles.root,
+        !showSessionUnit ? styles.compactTime : '',
+        !allowRemove ? styles.fixedRanks : '',
+      ]
         .filter(Boolean)
         .join(' ')}
     >

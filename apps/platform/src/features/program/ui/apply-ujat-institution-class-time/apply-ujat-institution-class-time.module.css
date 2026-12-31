@@ -15,9 +15,36 @@
   min-width: 0;
 }
 
-/* Figma: 교시 셀 — 120px 시작/종료 인풋 + ~ (가로 고정, 늘리지 않음) */
+/*
+ * 시안 14298:9290 교시 셀 — 140 시작/종료 인풋 + ~(16/150%, 좌우 8).
+ * 칸이 좁으면(1080 폭) 잘리지 않게 종료 인풋이 다음 줄로 내려간다.
+ */
 .periodPair {
   width: auto;
+  max-width: 100%;
   min-width: 0;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  row-gap: var(--spacing-8);
+}
+
+:global(.form-template-host) .periodPair > [class*='periodTilde'] {
+  padding: 0 var(--spacing-8);
+  font-size: 16px;
+  line-height: 150%;
+}
+
+/* 시안 14298:9113 — 블록 제목은 왼쪽 여백 없이, 표와 8 */
+@media (--bp-pc-up) {
+  :global(.form-template-host) p.blockTitle {
+    margin-bottom: var(--spacing-8);
+    padding-left: 0;
+  }
+}
+
+/* 시안 14298:9163 — 해당 학년 체크는 붙여 놓는다(항목 오른쪽 여백 16이 간격) */
+@media (--bp-pc-up) {
+  .gradeRow {
+    gap: var(--spacing-12) 0;
+  }
 }

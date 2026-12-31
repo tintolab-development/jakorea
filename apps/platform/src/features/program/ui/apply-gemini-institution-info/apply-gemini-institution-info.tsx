@@ -101,7 +101,12 @@ export function ApplyGeminiInstitutionTrainingInfo({
   onChange,
 }: ApplyGeminiInstitutionTrainingInfoProps) {
   return (
-    <DetailInfoForm title="연수 정보" hideHeader mode="edit" className={styles.form}>
+    <DetailInfoForm
+      title="연수 정보"
+      hideHeader
+      mode="edit"
+      className={`${styles.form} ${styles.training}`}
+    >
       <DetailInfoForm.Row type="single">
         <DetailInfoForm.Field
           label="수강 인원"
@@ -109,7 +114,7 @@ export function ApplyGeminiInstitutionTrainingInfo({
           view="-"
           edit={
             <div className={`detail-info-form-inputs-wrapper-no-gap ${styles.headcount}`}>
-              <PFText as="span" typo="bd-md-md" color="black">
+              <PFText as="span" typo="bd-md-md" color="black" className={styles.unit}>
                 총
               </PFText>
               <span data-field="studentCount">
@@ -123,7 +128,7 @@ export function ApplyGeminiInstitutionTrainingInfo({
                   onValueChange={next => onChange({ studentCount: next.replace(/\D/g, '') })}
                 />
               </span>
-              <PFText as="span" typo="bd-md-md" color="black">
+              <PFText as="span" typo="bd-md-md" color="black" className={styles.unit}>
                 명
               </PFText>
             </div>
@@ -145,7 +150,12 @@ export function ApplyGeminiInstitutionContact({
   onChange,
 }: ApplyGeminiInstitutionContactProps) {
   return (
-    <DetailInfoForm title="담당 교사 정보" hideHeader mode="edit" className={styles.form}>
+    <DetailInfoForm
+      title="담당 교사 정보"
+      hideHeader
+      mode="edit"
+      className={`${styles.form} ${styles.contact}`}
+    >
       <DetailInfoForm.Row type="double">
         <DetailInfoForm.Field
           label="직급"

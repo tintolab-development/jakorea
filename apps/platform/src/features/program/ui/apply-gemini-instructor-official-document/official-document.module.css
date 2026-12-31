@@ -10,12 +10,21 @@
   width: 100%;
 }
 
+/* 시안 13820:111715 — 안내 글은 왼쪽 8 안쪽, 줄 사이 간격 없음 */
 .notes {
   display: flex;
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
   flex-direction: column;
-  gap: 4px;
+  padding: 0 var(--spacing-8);
+}
+
+/* 시안 13820:111714 — 라디오 행 54(아래 선 포함) */
+@media (--bp-pc-up) {
+  .table > div:first-child {
+    --pf-form-field-min-height: 53px;
+  }
 }
 
 :global(.form-template-host) .table :global(.typo-bd-md-md),

@@ -162,7 +162,7 @@ export function ApplyUjatInstitutionBasicInfo({
       className={[styles.root, hostStyles.root, teacherStyles.root].join(' ')}
     >
       <PFFormFieldRow type="single">
-        <PFFormField label="신청 기관명" labelWidth="wider">
+        <PFFormField label="신청 기관명">
           <PFTextInput
             variant="formPage"
             size="large"
@@ -175,7 +175,7 @@ export function ApplyUjatInstitutionBasicInfo({
         </PFFormField>
       </PFFormFieldRow>
       <PFFormFieldRow type="double">
-        <PFFormField label="기관 소재지" labelWidth="wider">
+        <PFFormField label="기관 소재지">
           <PFTextInput
             variant="formPage"
             size="large"
@@ -186,7 +186,7 @@ export function ApplyUjatInstitutionBasicInfo({
             onValueChange={() => {}}
           />
         </PFFormField>
-        <PFFormField label="상세 주소" labelWidth="wider">
+        <PFFormField label="상세 주소">
           <PFTextInput
             variant="formPage"
             size="large"
@@ -198,7 +198,7 @@ export function ApplyUjatInstitutionBasicInfo({
         </PFFormField>
       </PFFormFieldRow>
       <PFFormFieldRow type="single">
-        <PFFormField label="담당 교사 정보" labelWidth="wider">
+        <PFFormField label="담당 교사 정보">
           <PFFormInlineRow className={teacherStyles.teacherContactRow}>
             <PFFormInlineSegment className={teacherStyles.teacherContactSegment}>
               <PFFormControlCluster className={teacherStyles.teacherContactCluster}>
@@ -296,7 +296,7 @@ export function ApplyUjatInstitutionBasicInfo({
         </PFFormField>
       </PFFormFieldRow>
       <PFFormFieldRow type="single">
-        <PFFormField label="기타 요청사항" labelWidth="wider">
+        <PFFormField label="기타 요청사항">
           <PFFormInlineRow className={styles.otherRequestsRow}>
             <PFFormInlineSegment className={styles.otherRequestsCheck}>
               <PFCheckbox
@@ -314,6 +314,7 @@ export function ApplyUjatInstitutionBasicInfo({
             <PFFormInlineSeparator />
             <PFFormInlineSegment className={styles.otherRequestsInput}>
               <PFTextarea
+                className={styles.otherRequestsTextarea}
                 variant="formPage"
                 width="100%"
                 rows={1}

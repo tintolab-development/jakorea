@@ -10,3 +10,11 @@
   width: 100%;
   min-width: 0;
 }
+
+/* 시안 14298:9113 — 블록 제목은 왼쪽 여백 없이, 표와 8 */
+@media (--bp-pc-up) {
+  :global(.form-template-host) p.blockTitle {
+    margin-bottom: var(--spacing-8);
+    padding-left: 0;
+  }
+}

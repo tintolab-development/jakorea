@@ -5,3 +5,81 @@
   width: 100%;
   min-width: 0;
 }
+
+/*
+ * 질문 표 — PFFormField 세로형(공용)을 이 구역에서만 시안 값으로 덮어쓴다.
+ * 구조: .root > 표 > 줄 > 칸 > [머리(라벨), 본문]
+ */
+
+/* ── PC (12070:106811) — 머리 54 · 좌우 20 · 설명은 제목 옆 8 ── */
+@media (--bp-pc-up) {
+  .root :global([class*='fieldLabelVertical']) {
+    box-sizing: border-box;
+    min-height: 54px;
+    padding: var(--spacing-12) var(--spacing-20);
+  }
+
+  .root :global([class*='fieldLabelRowVertical']) {
+    align-items: center;
+    gap: var(--spacing-8);
+  }
+
+  .root
+    :global([class*='fieldLabelRowVertical'])
+    > :global([class*='fieldLabelTitleRowVertical']) {
+    flex: 0 1 auto;
+  }
+
+  .root
+    :global([class*='fieldLabelRowVertical'])
+    > :global([class*='fieldLabelDescriptionVertical']) {
+    margin-left: 0;
+    line-height: 160%;
+    text-align: left;
+  }
+}
+
+/* ── 모바일 (12767:65966) — 회색 상자 없이 질문·설명·입력을 세로로, 블록 사이 20 ── */
+@media (--bp-below-pc) {
+  .root {
+    gap: var(--spacing-20);
+  }
+
+  .root.root.root > div {
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .root.root.root > div > div > div {
+    gap: var(--spacing-12);
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .root :global([class*='fieldLabelRowVertical']) {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: var(--spacing-8);
+  }
+
+  :global(.form-template-host) .root.root :global(.typo-form-field-label) {
+    color: var(--color-neutral-black);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: normal;
+  }
+
+  .root
+    :global([class*='fieldLabelRowVertical'])
+    > :global([class*='fieldLabelDescriptionVertical']) {
+    flex: none;
+    margin-left: 0;
+    color: var(--color-neutral-cool-500, #85969d);
+    font-size: 13px;
+    line-height: 140%;
+    text-align: left;
+    opacity: 1;
+  }
+}

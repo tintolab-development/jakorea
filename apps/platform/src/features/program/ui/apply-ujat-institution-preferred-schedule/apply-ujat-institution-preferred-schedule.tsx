@@ -132,7 +132,7 @@ export function ApplyUjatInstitutionPreferredSchedule({
       </div>
       <PFFormFieldTable radius="rounded" className={hostStyles.root}>
         <PFFormFieldRow type="single">
-          <PFFormField label="교육 진행 희망일" labelWidth="wider" fullWidth>
+          <PFFormField label="교육 진행 희망일" fullWidth>
             {selected.length === 0 ? (
               <PFText as="span" typo="bd-md-md" color="black">
                 -
