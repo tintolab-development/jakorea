@@ -351,6 +351,17 @@
   gap: var(--spacing-32);
 }
 
+/* 시안(14064:40254): 모집 기간 카드와 일정 카드는 한 묶음 — 사이 12 (블록 간격 32에서 20을 뺀다) */
+.participate .recruitmentCard + .schedules,
+.participate .schedules + .schedules {
+  margin-top: calc(var(--spacing-12) - var(--spacing-32));
+}
+
+/* 시안(14064:40839): UJAT 일정 카드의 날짜 줄은 줄 간격 없이 이어진다 */
+.participate .ujatScheduleLines {
+  gap: 0;
+}
+
 .participate .extraSections,
 .participate .contact,
 .participate .schedules {
@@ -416,28 +427,30 @@
     margin-top: var(--spacing-32);
   }
 
-  /* 모바일 Figma 6772-30462: 문의처는 쉼표 구분 */
+  /* 모바일 시안(14125:68971): 문의처는 이름 · Tel · E-mail 세로 3줄, 줄 사이 4 */
   .participate .contactParts {
-    display: block;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: var(--spacing-4);
   }
 
   .participate .contactDivider {
-    display: inline;
-    width: auto;
-    height: auto;
-    margin-inline: 0;
-    background: none;
-    font-size: inherit;
-    opacity: 1;
+    display: none;
   }
 
-  /* 지원방법 (Figma 6772-30465): 세로 배치, 16px 패딩, radius 12, 문의처 아래 20px */
+  /* 문의처 라벨(6772:30461): 14 Regular, 줄 높이 17 */
+  .participate .contact > :first-child {
+    line-height: normal;
+  }
+
+  /* 지원방법 (Figma 6772-30465): 세로 배치, 16px 패딩, radius 12 — 블록 간격 20은 detailContentBody gap */
   .participate .applicationMethod {
     flex-direction: column;
     flex-wrap: nowrap;
     align-items: flex-start;
     gap: var(--spacing-8);
-    margin-top: var(--spacing-20);
+    margin-top: 0;
     padding: var(--spacing-16);
     border-radius: var(--radius-12);
   }
@@ -506,6 +519,22 @@
     gap: var(--spacing-20);
   }
 
+  /* 「세부내용」 제목(6772:30402): 20/24 */
+  .participate .detailContent > h2 {
+    line-height: 24px;
+  }
+
+  /* 블록 사이 20 — 블록마다 따로 주던 위 여백은 없앤다 */
+  .participate .detailContentBody {
+    gap: var(--spacing-20);
+  }
+
+  /* 모집 기간 카드와 일정 카드 사이 12 (6765:72336) */
+  .participate .recruitmentCard + .schedules,
+  .participate .schedules + .schedules {
+    margin-top: calc(var(--spacing-12) - var(--spacing-20));
+  }
+
   .participate .recruitmentCard,
   .participate .scheduleCard {
     padding: var(--spacing-16);
@@ -513,10 +542,10 @@
 
   .participate .extraSections {
     gap: var(--spacing-20);
-    margin-top: var(--spacing-20);
+    margin-top: 0;
   }
 
   .participate .contact {
-    margin-top: var(--spacing-20);
+    margin-top: 0;
   }
 }

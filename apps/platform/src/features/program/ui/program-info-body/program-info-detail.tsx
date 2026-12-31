@@ -106,7 +106,14 @@ function resolveBasicInfoFields(program: ProgramDetail) {
   return fields.filter(field => field.value.trim().length > 0)
 }
 
-function EventScheduleList({ events }: { events: readonly ProgramEventSchedule[] }) {
+function EventScheduleList({
+  events,
+  isParticipate,
+}: {
+  events: readonly ProgramEventSchedule[]
+  /** 참여하기 상세 — 시안의 일정 날짜 줄은 Medium(500) */
+  isParticipate: boolean
+}) {
   if (events.length === 0) return null
   return (
     <div className={styles.curriculumBlock}>
@@ -126,7 +133,12 @@ function EventScheduleList({ events }: { events: readonly ProgramEventSchedule[]
               {event.name ? <span>{` ${event.name}`}</span> : null}
             </PFText>
             {event.dateLabel && event.dateLabel !== '-' ? (
-              <PFText as="p" typo="bd-md-rg" color="black" className={styles.fieldValue}>
+              <PFText
+                as="p"
+                typo={isParticipate ? 'bd-md-md' : 'bd-md-rg'}
+                color="black"
+                className={styles.fieldValue}
+              >
                 {event.dateLabel}
               </PFText>
             ) : null}
@@ -245,7 +257,7 @@ export function ProgramInfoDetail({
           ) : null}
 
           {!showUjatTermSchedulesInDetail ? (
-            <EventScheduleList events={program.eventSchedules} />
+            <EventScheduleList events={program.eventSchedules} isParticipate={isParticipate} />
           ) : null}
         </section>
       ) : null}
@@ -288,7 +300,13 @@ export function ProgramInfoDetail({
                         </PFText>
                         <div className={styles.ujatScheduleLines}>
                           {card.lines.map(line => (
-                            <PFText key={line} as="span" typo="bd-md-rg" color="black" className={styles.fieldValue}>
+                            <PFText
+                              key={line}
+                              as="span"
+                              typo={isParticipate ? 'bd-md-md' : 'bd-md-rg'}
+                              color="black"
+                              className={styles.fieldValue}
+                            >
                               {line}
                             </PFText>
                           ))}
@@ -298,7 +316,7 @@ export function ProgramInfoDetail({
                   </div>
                 ) : null
               ) : (
-                <EventScheduleList events={program.eventSchedules} />
+                <EventScheduleList events={program.eventSchedules} isParticipate={isParticipate} />
               )
             ) : null}
 

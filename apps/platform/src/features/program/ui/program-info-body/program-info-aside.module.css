@@ -79,7 +79,8 @@
   min-width: 0;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--spacing-4);
+  /* 시안(PC 14064:40311 · 모바일 6772:30481): 「신청하기」 27 + 기간 22 = 49, 두 줄 사이 간격 없음 */
+  gap: 0;
 }
 
 .applyArrow {
