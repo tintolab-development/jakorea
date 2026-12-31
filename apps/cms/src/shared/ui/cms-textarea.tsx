@@ -4,7 +4,7 @@
  * - 상단 라벨 / 하단 메세지(선택) · error · 폭 지정 옵션 동일
  */
 
-import { forwardRef, useId } from 'react'
+import { forwardRef, useCallback, useId, useRef } from 'react'
 import type { CSSProperties } from 'react'
 import { Input } from 'antd'
 import type { TextAreaProps, TextAreaRef } from 'antd/es/input/TextArea'
@@ -17,6 +17,7 @@ import {
   useCmsFieldStatus,
 } from './cms-field'
 import type { CmsFieldProps } from './cms-field'
+import { useMaxLengthGuard } from './use-max-length-guard'
 import './cms-textarea.css'
 
 export type CmsTextAreaSize = CmsControlSize
@@ -31,6 +32,10 @@ export interface CmsTextAreaProps extends Omit<TextAreaProps, 'variant' | 'size'
    * 한 줄 높이로 시작하고 세로로 늘리는 입력(연수 공문 등). 세로 중앙은 `rows={1}` 공통 스타일.
    */
   expandableFromSingleRow?: boolean
+}
+
+function textAreaElementOf(handle: TextAreaRef | null) {
+  return handle?.resizableTextArea?.textArea
 }
 
 export const CmsTextArea = forwardRef<TextAreaRef, CmsTextAreaProps>((props, ref) => {
@@ -52,6 +57,15 @@ export const CmsTextArea = forwardRef<TextAreaRef, CmsTextAreaProps>((props, ref
   } = props
   const generatedId = useId()
   const textareaId = id ?? generatedId
+  const textAreaRef = useRef<TextAreaRef | null>(null)
+  const setTextAreaRef = useCallback(
+    (node: TextAreaRef | null) => {
+      textAreaRef.current = node
+      if (typeof ref === 'function') ref(node)
+      else if (ref) ref.current = node
+    },
+    [ref]
+  )
   const messageId = `${textareaId}-message`
   const framed = shouldRenderCmsFieldFrame(props, label)
 
@@ -67,7 +81,24 @@ export const CmsTextArea = forwardRef<TextAreaRef, CmsTextAreaProps>((props, ref
     width != null ? { width: typeof width === 'number' ? `${width}px` : width } : undefined
 
   // CMS 전역: 글자 수(0/2000) UI 미표시 — maxLength 검증은 유지 (Platform은 별도 컴포넌트)
-  const { rows, showCount: _showCount, ...textareaRest } = rest
+  const {
+    rows,
+    showCount: _showCount,
+    count,
+    onChange,
+    onCompositionStart,
+    onCompositionEnd,
+    ...textareaRest
+  } = rest
+  const maxLengthGuard = useMaxLengthGuard({
+    handleRef: textAreaRef,
+    elementOf: textAreaElementOf,
+    maxLength: textareaRest.maxLength,
+    count,
+    onChange,
+    onCompositionStart,
+    onCompositionEnd,
+  })
   const isRows1 = rows === 1
   const rows1SingleLine = isRows1 && !expandableFromSingleRow
 
@@ -96,7 +127,7 @@ export const CmsTextArea = forwardRef<TextAreaRef, CmsTextAreaProps>((props, ref
       <span className={controlCn}>
         <span className="cms-textarea__inner">
           <Input.TextArea
-            ref={ref}
+            ref={setTextAreaRef}
             id={textareaId}
             disabled={disabled}
             rootClassName={rootClassName}
@@ -105,6 +136,7 @@ export const CmsTextArea = forwardRef<TextAreaRef, CmsTextAreaProps>((props, ref
             aria-invalid={isError || undefined}
             aria-describedby={hasMessage ? messageId : undefined}
             {...textareaRest}
+            {...maxLengthGuard}
           />
         </span>
       </span>
