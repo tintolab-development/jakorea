@@ -198,12 +198,19 @@
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.20) 51.7%, #FFF 89.16%);
   }
 
+  /* 시안: 글이 없어 대표 글 영역이 비면 제목 아래 100에서 탭 줄 시작(제목 아래 60 + 40) */
+  .featured:empty {
+    margin-bottom: var(--spacing-40);
+  }
+
   .toolbar {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
     gap: var(--spacing-40);
     min-height: 54px;
+    /* 시안: 탭 줄과 카드 목록 사이 48 */
+    margin-bottom: var(--spacing-48);
   }
 
   .tabs {
@@ -216,6 +223,11 @@
     width: 360px;
     flex-shrink: 0;
     margin-left: auto;
+  }
+
+  /* 시안: 검색창 모서리 12 */
+  .search .searchField {
+    border-radius: var(--radius-12);
   }
 
   .grid {

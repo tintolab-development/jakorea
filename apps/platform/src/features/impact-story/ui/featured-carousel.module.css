@@ -204,4 +204,9 @@
     flex: 1 1 0;
     min-width: 0;
   }
+
+  /* 시안: 이전·다음 버튼 사이 8 */
+  .controls {
+    gap: var(--spacing-8);
+  }
 }

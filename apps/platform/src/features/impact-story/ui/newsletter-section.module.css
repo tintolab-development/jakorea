@@ -291,6 +291,13 @@
 }
 
 @media (--bp-pc-up) {
+  /* 시안: 체크 표시 영역 20×20 (표시 자체는 15×11 그대로) */
+  .consentCheck {
+    width: 20px;
+    height: 20px;
+    aspect-ratio: auto;
+  }
+
   .inner {
     flex-direction: row;
     align-items: center;

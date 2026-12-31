@@ -218,6 +218,16 @@
     gap: var(--spacing-40);
   }
 
+  /* 시안: 구분선 위에서 48 아래에 본문 시작 — 구분선 2와 본문 뷰어 안쪽 여백 20을 뺀 26만 띄운다 */
+  .body {
+    margin-top: -14px;
+  }
+
+  /* 시안: 본문 끝에서 이전글·다음글 구분선까지 108 — 뷰어 안쪽 20 + 간격 40 + 48 */
+  .footerNav {
+    margin-top: var(--spacing-48);
+  }
+
   .title {
     font-size: 40px;
     line-height: 140%;
