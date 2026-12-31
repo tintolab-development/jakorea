@@ -13,19 +13,10 @@ type ProgramBackButtonProps = {
 }
 
 export function ProgramBackButton({ label, onClick, to, size = 'large' }: ProgramBackButtonProps) {
-  const isSmall = size === 'small'
-  const className = [styles.button, isSmall ? styles.buttonSmall : undefined]
-    .filter(Boolean)
-    .join(' ')
   const content = (
     <>
-      <PFChevronButton size={size} direction="left" decorative />
-      <PFText
-        as="span"
-        typo={isSmall ? 'bd-sm-sb' : 'bd-lg-sb'}
-        color="neutral-cool-500"
-        className={isSmall ? styles.labelSmall : undefined}
-      >
+      <PFChevronButton size={size} direction="left" decorative className={styles.chevron} />
+      <PFText as="span" typo="bd-lg-sb" color="neutral-cool-500" className={styles.label}>
         {label}
       </PFText>
     </>
@@ -33,14 +24,14 @@ export function ProgramBackButton({ label, onClick, to, size = 'large' }: Progra
 
   if (to) {
     return (
-      <Link className={className} to={to} onClick={onClick}>
+      <Link className={styles.button} to={to} onClick={onClick}>
         {content}
       </Link>
     )
   }
 
   return (
-    <button type="button" className={className} onClick={onClick}>
+    <button type="button" className={styles.button} onClick={onClick}>
       {content}
     </button>
   )
