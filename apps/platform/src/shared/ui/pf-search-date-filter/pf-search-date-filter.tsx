@@ -22,7 +22,8 @@ export type PFSearchDateFilterProps = {
   emptyLabel?: string
 }
 
-const POPOVER_GAP_PX = 8
+/** 시안 프로그램 목록 운영기간 팝업(14064:39900) — 버튼 아래 10 */
+const POPOVER_GAP_PX = 10
 const POPOVER_FALLBACK_WIDTH_PX = 384
 const POPOVER_FALLBACK_HEIGHT_PX = 320
 

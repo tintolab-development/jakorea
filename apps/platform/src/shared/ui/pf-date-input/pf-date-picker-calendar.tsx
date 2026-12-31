@@ -21,7 +21,8 @@ import monthRightDefaultUrl from './icons/month-right-default.svg'
 import monthRightDisabledUrl from './icons/month-right-disabled.svg'
 import styles from './pf-date-input.module.css'
 
-const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'] as const
+/** 시안 달력(목록 팝업 14064:39900 · 신청 양식 11265:103547) 요일은 한글 표기 */
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'] as const
 
 export type PFDatePickerCalendarProps = {
   selectionMode?: 'single' | 'range'

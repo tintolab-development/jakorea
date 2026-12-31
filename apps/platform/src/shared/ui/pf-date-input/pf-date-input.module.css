@@ -299,7 +299,8 @@
 .weekday {
   display: flex;
   width: 32px;
-  height: 12px;
+  /* 시안 요일 칸 높이 20 · 한글 표기(Pretendard) */
+  height: 20px;
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
@@ -309,7 +310,7 @@
   font-feature-settings:
     'liga' off,
     'clig' off;
-  font-family: var(--font-family-number);
+  font-family: var(--font-family-base);
   font-size: 14px;
   font-style: normal;
   font-weight: 500;
@@ -332,7 +333,8 @@
   aspect-ratio: 1 / 1;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-8);
+  /* 시안 날짜 칸 — Body/Medium/medium 16/150% 자간 -1%, 모서리 12 */
+  border-radius: var(--radius-12);
   background: transparent;
   color: var(--color-neutral-black);
   text-align: center;
@@ -340,7 +342,8 @@
   font-size: 16px;
   font-style: normal;
   font-weight: 500;
-  line-height: 130%;
+  line-height: 150%;
+  letter-spacing: -0.01em;
   cursor: pointer;
 }
 
@@ -547,22 +550,35 @@
 
 /* —— 신청 양식 일정 선택 (강의/면접/봉사 진행 가능 일정) —— */
 
+/*
+ * 시안 Calendar / Miniview (11265:103547) — PC 360×372(14297:7875), 모바일 303×348(12767:66185).
+ * 테두리 #e0e0e0(color/border/line), 그림자 없음, 머리~요일 16, 제목 16/18.
+ * 시안은 테두리를 폭 안에 그리므로 안쪽 여백에서 테두리 1px을 뺀다.
+ */
+.popoverApplySchedule {
+  gap: var(--spacing-16);
+  border-color: #e0e0e0;
+}
+
+.popoverApplySchedule .yearMonth {
+  font-size: 16px;
+}
+
+.popoverApplySchedule .weekday {
+  font-size: 12px;
+}
+
 .popoverApplySchedule .dayMarked::after {
   display: none;
 }
 
+/* 선택 가능한 날 — 시안 color/element/hover-strong */
 .popoverApplySchedule .dayMarked:not(.daySelected):not(.dayRangeStart):not(.dayRangeEnd):not(.dayInRange) {
-  border-radius: var(--radius-12);
-  background: var(
-    --color-primary-100,
-    linear-gradient(0deg, rgba(1, 161, 175, 0.1) 0%, rgba(1, 161, 175, 0.1) 100%),
-    #fff
-  );
-  color: var(--main-BK, #3d3d3d);
+  background: var(--color-element-hover-strong);
+  color: var(--color-neutral-black);
 }
 
 .popoverApplySchedule .daySelected {
-  border-radius: var(--radius-12);
   background: var(--color-primary-500, #00a0af);
   color: var(--color-neutral-white);
 }
@@ -573,59 +589,55 @@
 }
 
 @media (--bp-pc-up) {
-  .popoverApplySchedule .day {
-    width: 40px;
-    height: 40px;
-    border-radius: var(--radius-12);
-    font-size: 15px;
-    line-height: 1;
-    gap: 0;
+  .popoverApplySchedule {
+    width: 360px;
+    min-height: 372px;
+    padding: calc(var(--spacing-20) - 1px);
+  }
+
+  /* 요일 줄과 주 5줄을 같은 간격(시안 15.2)으로 나눈다. 6주인 달은 간격 15로 아래로 늘어난다 */
+  .popoverApplySchedule .body {
+    flex: 1 0 auto;
+    justify-content: space-between;
+    gap: 15px;
+    overflow-x: visible;
+  }
+
+  .popoverApplySchedule .weeks {
+    display: contents;
   }
 
   .popoverApplySchedule .weekdayRow,
   .popoverApplySchedule .week {
     --day-cell-size: 40px;
-    --day-cell-gap: var(--spacing-12);
+    width: 100%;
+    justify-content: space-between;
+    gap: 0;
   }
 
   .popoverApplySchedule .weekday {
     width: 40px;
-    height: auto;
-    opacity: 1;
-    color: var(--color-neutral-cool-600);
-    font-family: var(--font-family-base);
-    font-size: 12px;
-    line-height: 12px;
+  }
+
+  .popoverApplySchedule .day {
+    width: 40px;
+    height: 40px;
+    gap: 0;
   }
 }
 
 @media not (--bp-pc-up) {
   .popoverApplySchedule {
-    box-sizing: border-box;
     width: 100%;
-    max-width: 300px;
-    min-height: 332px;
+    max-width: 303px;
+    min-height: 0;
     align-self: center;
-    gap: var(--spacing-16);
-    padding: var(--spacing-20);
-    border-radius: var(--radius-16);
+    padding: calc(var(--spacing-16) - 1px);
+    border-radius: var(--radius-12);
   }
 
   .popoverApplySchedule .header {
     gap: var(--spacing-8);
-  }
-
-  .popoverApplySchedule .yearMonth {
-    color: var(--main-BK, #3d3d3d);
-    text-align: center;
-    font-feature-settings:
-      'liga' off,
-      'clig' off;
-    font-family: var(--font-family-number);
-    font-size: 16px;
-    font-style: normal;
-    font-weight: 500;
-    line-height: 18px;
   }
 
   .popoverApplySchedule .body {
@@ -636,43 +648,43 @@
 
   .popoverApplySchedule .weekdayRow,
   .popoverApplySchedule .week {
-    --day-cell-size: 30px;
+    --day-cell-size: 36px;
     display: grid;
     width: 100%;
     box-sizing: border-box;
     align-items: center;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    justify-items: center;
-    gap: 0;
+    gap: 0 var(--spacing-4);
   }
 
   .popoverApplySchedule .weeks {
     width: 100%;
-    gap: var(--spacing-12);
+    gap: var(--spacing-16);
     overflow-x: visible;
   }
 
   .popoverApplySchedule .weekday {
     width: 100%;
-    max-width: var(--day-cell-size);
-    height: auto;
     flex: none;
-    opacity: 1;
-    color: var(--color-neutral-cool-600);
-    font-family: var(--font-family-base);
-    font-size: 12px;
-    line-height: 12px;
   }
 
   .popoverApplySchedule .day {
     width: 100%;
-    max-width: var(--day-cell-size);
-    height: auto;
+    height: var(--day-cell-size);
     flex: none;
-    aspect-ratio: 1 / 1;
-    border-radius: var(--radius-12);
-    font-size: 15px;
-    line-height: 1;
+    aspect-ratio: auto;
     gap: 0;
+  }
+}
+
+/*
+ * 좁은 화면(402px 미만): 기본 달력(폭 386)이 화면 밖으로 나가지 않게 날짜 칸 사이 간격만 줄인다.
+ * 폭 = 화면 - 좌우 8 → 칸 7×32 + 간격 6개 + 안쪽 여백 40 + 테두리 2.
+ */
+@media (max-width: 401px) {
+  .popover:not(.popoverApplySchedule) .weekdayRow,
+  .popover:not(.popoverApplySchedule) .week {
+    --day-cell-gap: calc((100vw - 16px - 42px - 224px) / 6);
+    gap: var(--day-cell-gap);
   }
 }
