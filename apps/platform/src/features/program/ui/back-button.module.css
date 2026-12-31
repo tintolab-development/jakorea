@@ -19,3 +19,10 @@
   line-height: normal;
   letter-spacing: 0;
 }
+
+/* 시안: 「이전으로」 줄 높이 40 — 버튼 기본 위아래 여백(1px)이 남아 42가 되지 않게 한다 */
+@media (--bp-pc-up) {
+  .button:not(.buttonSmall) {
+    padding-block: 0;
+  }
+}
