@@ -74,3 +74,10 @@
     column-gap: var(--spacing-16);
   }
 }
+
+/* 시안: 교재 이름은 줄 왼쪽 끝에서 32에 시작 — 색 띠 6이 그 안에 포함된다 */
+@media (--bp-pc-up) {
+  .item {
+    padding-left: 26px;
+  }
+}

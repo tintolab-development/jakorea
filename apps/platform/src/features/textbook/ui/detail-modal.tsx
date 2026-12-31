@@ -373,8 +373,8 @@ export function DetailModal({ open, content, loading = false, onClose }: DetailM
                   </PFText>
                   <PFText
                     as="p"
-                    typo="bd-md-rg"
-                    color="neutral-cool-600"
+                    typo="bd-md-md"
+                    color="neutral-warm-600"
                     className={styles.contentDescription}
                   >
                     {content.description}
@@ -387,7 +387,7 @@ export function DetailModal({ open, content, loading = false, onClose }: DetailM
                         <PFCategoryBadge
                           className={styles.targetBadge}
                           size="small"
-                          iconVariant="primary"
+                          iconVariant="secondary"
                           icon={
                             tag.icon ? (
                               <img

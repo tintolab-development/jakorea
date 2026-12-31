@@ -55,8 +55,15 @@
 }
 
 @media (--bp-pc-up) {
+  /* 시안: 주제 제목은 목록 첫 줄과 같은 높이에서 시작 */
   .intro {
     width: 280px;
+    padding-top: 0;
+  }
+
+  /* 시안: 줄과 줄 사이 20 */
+  .list {
+    gap: var(--spacing-20);
   }
 
   /* Figma: Category title — 34px / Bold / 144% (약 49px) */

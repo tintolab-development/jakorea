@@ -394,3 +394,21 @@
     text-align: left;
   }
 }
+
+@media (--bp-pc-up) {
+  /* 시안: 요약 상자 모서리 24 */
+  .summary {
+    border-radius: var(--radius-24);
+  }
+
+  /* 시안: 요약 상자 안 배지 높이 30, 아이콘과 글자 사이 4 */
+  .tagSlot > .targetBadge {
+    min-height: 30px;
+    gap: var(--spacing-4);
+  }
+
+  /* 시안: 「교육 차시」「단원 소개」 이름 칸은 글자 폭(52) */
+  .detailLabel {
+    width: 52px;
+  }
+}

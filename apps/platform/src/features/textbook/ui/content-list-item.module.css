@@ -207,3 +207,16 @@
     padding-top: var(--spacing-16);
   }
 }
+
+@media (--bp-pc-up) {
+  /* 시안: 글 영역과 교육 차시 구분선 사이 60(줄 간격 40 + 20), 교육 차시 글과 돋보기 버튼 사이 60 */
+  .aside {
+    gap: var(--spacing-60);
+    margin-left: var(--spacing-20);
+  }
+
+  /* 시안: 「총 n단원」과 옆 괄호 글은 세로 가운데 맞춤 */
+  .sessionBody {
+    align-items: center;
+  }
+}
