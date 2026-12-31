@@ -67,6 +67,7 @@ function renderProgressHook(client: QueryClient) {
       useVolunteerAssignmentProgress({
         programId: '42',
         half: 'h1',
+        applicationId: '101',
         memberId: '70',
         regionKey: 'seoul',
       }),

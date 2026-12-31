@@ -21,16 +21,6 @@ export async function fetchUjat1365RegistrationFormRemote(input: {
   )
 }
 
-export function resolveParticipantIdForMember(
-  volunteers: ReadonlyArray<{ memberId?: number | null; participantId?: number | null }>,
-  memberId: string
-): number | null {
-  const wanted = memberId.trim()
-  if (!wanted) return null
-  const match = volunteers.find(row => String(row.memberId ?? '') === wanted)
-  return typeof match?.participantId === 'number' ? match.participantId : null
-}
-
 export function downloadUjat1365RegistrationJson(payload: Ujat1365RegistrationFormResponse): void {
   const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' })
   const url = URL.createObjectURL(blob)

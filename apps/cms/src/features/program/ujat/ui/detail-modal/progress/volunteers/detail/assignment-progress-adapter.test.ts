@@ -141,7 +141,6 @@ describe('buildVolunteerAssignmentProgressView', () => {
   it('배정·파트너·출결·과제·불참 사유를 봉사자 행으로 매핑한다', () => {
     const view = buildVolunteerAssignmentProgressView({
       participantId: 7,
-      memberId: '70',
       matrix,
       submissions,
       partnerAssignmentsByScheduleId: partnerAssignments,
@@ -184,8 +183,9 @@ describe('buildVolunteerAssignmentProgressView', () => {
       canAssignAttendanceManager: false,
     })
 
+    // 서버 수료 판정이 없으면 배정 교육이 모두 진행 완료여도 수료 완료로 보이지 않는다
     expect(view.bundle.attendanceSummary).toEqual({
-      completionStatus: '수료 완료',
+      completionStatus: '교육 진행 중',
       lateCountLabel: '1회',
     })
     expect(view.bundle.absenceReasons).toEqual([
@@ -248,7 +248,6 @@ describe('buildVolunteerAssignmentProgressView', () => {
   it('org temporary slots 중 미배정 학급만 교육 배정 옵션으로 둔다', () => {
     const view = buildVolunteerAssignmentProgressView({
       participantId: 7,
-      memberId: '70',
       matrix,
       submissions,
       partnerAssignmentsByScheduleId: partnerAssignments,
@@ -284,10 +283,96 @@ describe('buildVolunteerAssignmentProgressView', () => {
     ])
   })
 
+  it.each([
+    ['COMPLETED', '수료 완료'],
+    ['NOT_COMPLETED', '수료 불가'],
+    ['NOT_STARTED', '교육 진행 중'],
+    ['IN_PROGRESS', '교육 진행 중'],
+    [null, '교육 진행 중'],
+  ])('수료 여부는 서버 completionStatus(%s)를 따른다 → %s', (serverCompletionStatus, expected) => {
+    const view = buildVolunteerAssignmentProgressView({
+      participantId: 7,
+      serverCompletionStatus,
+      matrix,
+      submissions,
+      partnerAssignmentsByScheduleId: partnerAssignments,
+      attendancesByScheduleId: attendances,
+      absenceReasons: [],
+    })
+
+    expect(view.bundle.attendanceSummary.completionStatus).toBe(expected)
+  })
+
+  it('교육일지만 제출하고 출결 기록이 없으면 수료 완료로 표시하지 않는다', () => {
+    const view = buildVolunteerAssignmentProgressView({
+      participantId: 7,
+      serverCompletionStatus: 'NOT_STARTED',
+      matrix,
+      submissions: {
+        sessions: [
+          {
+            scheduleId: 10,
+            educationDate: '2026-05-08',
+            volunteers: [
+              {
+                participantId: 7,
+                plan: { status: 'SUBMITTED' },
+                log: { status: 'SUBMITTED' },
+              },
+            ],
+          },
+        ],
+      },
+      partnerAssignmentsByScheduleId: partnerAssignments,
+      attendancesByScheduleId: {},
+      absenceReasons: [],
+    })
+
+    expect(view.bundle.rows[0]?.educationProgress).toBe('completed')
+    expect(view.bundle.attendanceSummary.completionStatus).toBe('교육 진행 중')
+  })
+
+  it('활동 포기는 서버가 수료 완료를 주어도 수료 불가(활동 포기)로 표시한다', () => {
+    const view = buildVolunteerAssignmentProgressView({
+      participantId: 7,
+      serverCompletionStatus: 'COMPLETED',
+      matrix: {
+        ...matrix,
+        volunteers: matrix.volunteers?.map(volunteer =>
+          volunteer.participantId === 7 ? { ...volunteer, giveUp: true } : volunteer
+        ),
+      },
+      submissions,
+      partnerAssignmentsByScheduleId: partnerAssignments,
+      attendancesByScheduleId: attendances,
+      absenceReasons: [],
+    })
+
+    expect(view.bundle.attendanceSummary.completionStatus).toBe('수료 불가(활동 포기)')
+  })
+
+  it('불참 사유는 이 참여 기록의 것만 보여 주고, 회원이 같아도 참여 기록이 다르거나 없으면 제외한다', () => {
+    const view = buildVolunteerAssignmentProgressView({
+      participantId: 7,
+      matrix,
+      submissions,
+      partnerAssignmentsByScheduleId: partnerAssignments,
+      attendancesByScheduleId: attendances,
+      absenceReasons: [
+        { submissionId: 5, participantId: 7, memberId: 70, scheduleId: 10, reason: '이번 반기' },
+        // 같은 회원의 다른 반기 참여 기록
+        { submissionId: 6, participantId: 702, memberId: 70, scheduleId: 10, reason: '다른 반기' },
+        // 참여 기록 번호가 없는 옛 기록
+        { submissionId: 7, memberId: 70, scheduleId: 10, reason: '옛 기록' },
+      ],
+    })
+
+    expect(view.bundle.absenceReasons.map(item => item.reason)).toEqual(['이번 반기'])
+  })
+
   it('활동 포기 봉사자는 학급·출결을 활동 포기로 두고 수료 불가를 표시한다', () => {
     const view = buildVolunteerAssignmentProgressView({
       participantId: 7,
-      memberId: '70',
       matrix: {
         ...matrix,
         volunteers: matrix.volunteers?.map(volunteer =>
@@ -308,7 +393,6 @@ describe('buildVolunteerAssignmentProgressView', () => {
   it('ASSIGNED인데 matrix classLabel이 비면 partner-assignment로 백필하지 않고 —만 둔다', () => {
     const view = buildVolunteerAssignmentProgressView({
       participantId: 7,
-      memberId: '70',
       matrix: {
         ...matrix,
         volunteers: [
@@ -356,7 +440,6 @@ describe('buildVolunteerAssignmentProgressView', () => {
   it('allocation-matrix에 없는 일정은 submissions로 행을 만들지 않는다', () => {
     const view = buildVolunteerAssignmentProgressView({
       participantId: 7,
-      memberId: '70',
       matrix,
       submissions: {
         sessions: [
@@ -385,7 +468,6 @@ describe('buildVolunteerAssignmentProgressView', () => {
   it('프로그램 등록만 된 미배정 봉사자는 출결 담당 지정을 막는다', () => {
     const view = buildVolunteerAssignmentProgressView({
       participantId: 1695064,
-      memberId: '190070',
       matrix: {
         columns: [
           {

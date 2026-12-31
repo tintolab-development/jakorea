@@ -121,6 +121,7 @@ export function UjatEducationProgressVolunteerDetailView({
   const assignmentProgress = useVolunteerAssignmentProgress({
     programId: program.id,
     half: detail.half,
+    applicationId: detail.volunteerId,
     memberId: detail.applicant.memberId ?? detail.row.memberId,
     regionKey: detail.row.regionKey,
   })

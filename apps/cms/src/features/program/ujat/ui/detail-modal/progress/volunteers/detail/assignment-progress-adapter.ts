@@ -39,7 +39,8 @@ export type VolunteerAssignmentAssignOptions = {
 
 export type VolunteerAssignmentProgressSources = {
   participantId: number
-  memberId?: string
+  /** GET participants의 completionStatus — 수료 여부 정본. 없으면 수료 완료·불가를 표시하지 않는다 */
+  serverCompletionStatus?: string | null
   matrix: UjatAllocationMatrixResponse
   submissions: UjatAssignmentSubmissionsResponse
   partnerAssignmentsByScheduleId: Record<string, UjatPartnerAssignmentResponse[]>
@@ -339,37 +340,46 @@ function buildPartnerOptions(
   }))
 }
 
+/**
+ * 수료 완료·수료 불가는 서버 판정(completionStatus)만 따른다.
+ * 교육일지 제출이나 본교육 출결만으로 화면이 수료를 계산하면 사전교육·결격 여부가 빠진다.
+ * 서버가 아직 판정하지 않은 값(NOT_STARTED 등)이면 기존 진행 전·진행 중 표기를 쓴다.
+ */
 function buildSummary(
   rows: UjatVolunteerAssignmentProgressRow[],
-  giveUp: boolean
+  giveUp: boolean,
+  serverCompletionStatus: string | null | undefined
 ): UjatVolunteerAssignmentAttendanceSummary {
   const lateCount = rows.filter(row => row.attendance.kind === 'late').length
   const lateCountLabel = `${lateCount}회`
   if (giveUp || rows.some(row => row.classDisplay.kind === 'withdrawn')) {
     return { completionStatus: '수료 불가(활동 포기)', lateCountLabel }
   }
+  const serverStatus = serverCompletionStatus?.trim().toUpperCase()
+  if (serverStatus === 'COMPLETED') {
+    return { completionStatus: '수료 완료', lateCountLabel }
+  }
+  if (serverStatus === 'NOT_COMPLETED') {
+    return { completionStatus: '수료 불가', lateCountLabel }
+  }
   const assigned = rows.filter(row => row.classDisplay.kind === 'class')
   if (assigned.length === 0) {
     return { completionStatus: '교육 진행 전', lateCountLabel }
   }
-  if (assigned.every(row => row.educationProgress === 'completed')) {
-    return { completionStatus: '수료 완료', lateCountLabel }
-  }
   return { completionStatus: '교육 진행 중', lateCountLabel }
 }
 
+/**
+ * 이 참여 기록의 불참 사유만 보여 준다.
+ * 회원 번호가 같아도 참여 기록이 다르거나 없으면 제외한다 — 다른 반기의 사유·증빙이 섞이지 않게 한다.
+ */
 function buildAbsenceReasons(
   items: readonly ProgramAbsenceReasonItem[],
   participantId: number,
-  memberId: string | undefined,
   scheduleLabelById: ReadonlyMap<number, string>
 ): UjatVolunteerAssignmentAbsenceReason[] {
   return items
-    .filter(item => {
-      if (item.participantId != null && item.participantId === participantId) return true
-      if (memberId && item.memberId != null && String(item.memberId) === memberId) return true
-      return false
-    })
+    .filter(item => item.participantId === participantId)
     .map(item => {
       const scheduleLabel =
         item.scheduleId != null ? scheduleLabelById.get(item.scheduleId) : undefined
@@ -565,13 +575,12 @@ export function buildVolunteerAssignmentProgressView(
   return {
     bundle: {
       rows: sorted,
-      attendanceSummary: buildSummary(sorted, volunteer?.giveUp === true),
-      absenceReasons: buildAbsenceReasons(
-        sources.absenceReasons,
-        participantId,
-        sources.memberId,
-        scheduleLabelById
+      attendanceSummary: buildSummary(
+        sorted,
+        volunteer?.giveUp === true,
+        sources.serverCompletionStatus
       ),
+      absenceReasons: buildAbsenceReasons(sources.absenceReasons, participantId, scheduleLabelById),
     },
     assignOptionsByRowId,
   }

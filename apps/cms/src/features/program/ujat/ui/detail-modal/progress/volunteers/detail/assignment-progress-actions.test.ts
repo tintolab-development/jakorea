@@ -241,13 +241,14 @@ describe('volunteer assignment mutations', () => {
     })
 
     expect(keys.map(key => key[0])).toEqual(Array(keys.length).fill('cms'))
-    expect(queryKeys.volunteerAssignmentProgress('42', '70', 'FIRST_HALF', 'SEOUL')).toEqual([
+    expect(queryKeys.volunteerAssignmentProgress('42', '101', '70', 'FIRST_HALF', 'SEOUL')).toEqual([
       'cms',
       'programs',
       'ujat',
       'execution',
       'volunteer-assignment-progress',
       '42',
+      '101',
       '70',
       'FIRST_HALF',
       'SEOUL',

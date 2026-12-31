@@ -39,6 +39,7 @@ import {
 } from './activity-certificate'
 import { loadVolunteerAssignmentProgress } from './detail/assignment-progress-load'
 import { toUjatRecruitHalfApi } from '@/features/program/ujat/api/ujat-recruit-half'
+import { parseVolunteerApplicationNumericId } from '@/features/program/ujat/lib/volunteer-application-id'
 import { toUjatEducationRegionCode } from '@/features/program/ujat/api/ujat-education-region-code'
 import type { UjatVolunteerAssignmentProgressBundle } from './detail/assignment-types'
 import { buildUjatEducationProgressVolunteerFilterFields } from './filter-fields'
@@ -192,6 +193,7 @@ export function UjatEducationProgressVolunteersSection({
     try {
       const progress = await loadVolunteerAssignmentProgress({
         programId: program.id,
+        applicationId: parseVolunteerApplicationNumericId(detail.volunteerId),
         memberId,
         semesterType: toUjatRecruitHalfApi(half),
         educationRegionCode: regionKey ? toUjatEducationRegionCode(regionKey) : undefined,

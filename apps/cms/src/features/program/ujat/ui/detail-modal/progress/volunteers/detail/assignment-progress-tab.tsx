@@ -162,7 +162,13 @@ export function UjatEducationProgressVolunteerAssignmentProgressTab({
   volunteerName: string
 }) {
   const { showAlert } = useCmsAlert()
-  const progress = useVolunteerAssignmentProgress({ programId, half, memberId, regionKey })
+  const progress = useVolunteerAssignmentProgress({
+    programId,
+    half,
+    applicationId: volunteerId,
+    memberId,
+    regionKey,
+  })
   const bundle = progress.bundle
   const rows = useMemo(() => sortVolunteerAssignmentRows(bundle.rows), [bundle.rows])
   const absenceReasons = bundle.absenceReasons

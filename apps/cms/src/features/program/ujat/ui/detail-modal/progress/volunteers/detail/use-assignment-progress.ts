@@ -17,6 +17,7 @@ import { shouldUseUjatApplicationsRemoteApi } from '@/features/program/ujat/api/
 import { queryKeys as ujatQueryKeys } from '@/features/program/ujat/api/query-keys'
 import { toUjatEducationRegionCode } from '@/features/program/ujat/api/ujat-education-region-code'
 import { toUjatRecruitHalfApi } from '@/features/program/ujat/api/ujat-recruit-half'
+import { parseVolunteerApplicationNumericId } from '@/features/program/ujat/lib/volunteer-application-id'
 import { useNotifyProgramApiUnavailableOnce } from '@/features/program/shared/lib/program-api-unavailable'
 import type { EducationProgressHalfKey } from '../../tabs'
 import { resolveAssignmentCancelErrorAlert } from './assignment-cancel-errors'
@@ -43,12 +44,16 @@ function finiteId(value: string): number | null {
 export function useVolunteerAssignmentProgress(input: {
   programId: string
   half: EducationProgressHalfKey
+  /** 봉사자 신청 번호(상세의 volunteerId). 같은 회원의 다른 반기 참여 기록과 섞이지 않게 한다 */
+  applicationId?: string | null
   memberId?: string | null
   regionKey?: string | null
 }) {
   const { showAlert } = useCmsAlert()
   const queryClient = useQueryClient()
   const memberId = input.memberId?.trim() ?? ''
+  const applicationKey = input.applicationId?.trim() ?? ''
+  const applicationId = parseVolunteerApplicationNumericId(applicationKey)
   const remoteEnabled = shouldUseUjatApplicationsRemoteApi() && Boolean(input.programId)
   const semesterType = toUjatRecruitHalfApi(input.half)
   const regionKey = input.regionKey?.trim() ?? ''
@@ -66,6 +71,7 @@ export function useVolunteerAssignmentProgress(input: {
   const progressQuery = useQuery({
     queryKey: ujatQueryKeys.volunteerAssignmentProgress(
       input.programId,
+      applicationKey,
       memberId,
       semesterType,
       regionCacheKey
@@ -78,6 +84,7 @@ export function useVolunteerAssignmentProgress(input: {
     queryFn: () =>
       loadVolunteerAssignmentProgress({
         programId: input.programId,
+        applicationId,
         memberId,
         semesterType,
         educationRegionCode,

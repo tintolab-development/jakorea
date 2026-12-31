@@ -86,17 +86,19 @@ export const queryKeys = {
       educationRegionCode,
       semesterType,
     ] as const,
-  /** 봉사자 상세 · 배정/출결 묶음. memberId로 조회하고 queryFn 안에서 participantId를 해석한다. */
+  /** 봉사자 상세 · 배정/출결 묶음. 신청 번호로 참여 기록을 찾으므로 신청 번호가 키에 들어간다. */
   volunteerAssignmentProgressRoot: (programId: string) =>
     [...queryKeys.execution(), 'volunteer-assignment-progress', programId] as const,
   volunteerAssignmentProgress: (
     programId: string,
+    applicationId: string,
     memberId: string,
     semesterType: 'FIRST_HALF' | 'SECOND_HALF',
     educationRegionCode: string
   ) =>
     [
       ...queryKeys.volunteerAssignmentProgressRoot(programId),
+      applicationId,
       memberId,
       semesterType,
       educationRegionCode,

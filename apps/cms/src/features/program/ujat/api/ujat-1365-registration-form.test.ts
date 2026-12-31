@@ -9,10 +9,7 @@ vi.mock('@/shared/api/orval-mutator', () => ({
   customInstance: customInstanceMock,
 }))
 
-import {
-  fetchUjat1365RegistrationFormRemote,
-  resolveParticipantIdForMember,
-} from './ujat-1365-registration-form'
+import { fetchUjat1365RegistrationFormRemote } from './ujat-1365-registration-form'
 
 describe('fetchUjat1365RegistrationFormRemote', () => {
   beforeEach(() => {
@@ -47,18 +44,5 @@ describe('fetchUjat1365RegistrationFormRemote', () => {
       mode: 'DOWNLOAD',
     })
     expect(customInstanceMock.mock.calls[0][0].params.mode).toBe('DOWNLOAD')
-  })
-
-  it('maps memberId to participantId and does not treat application id as participantId', () => {
-    expect(
-      resolveParticipantIdForMember(
-        [
-          { memberId: 44, participantId: 9 },
-          { memberId: 55, participantId: 12 },
-        ],
-        '44'
-      )
-    ).toBe(9)
-    expect(resolveParticipantIdForMember([{ memberId: 44, participantId: 9 }], '99')).toBeNull()
   })
 })
