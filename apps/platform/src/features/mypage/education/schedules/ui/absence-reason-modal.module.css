@@ -51,6 +51,7 @@
 .fileLabel {
   display: inline-flex;
   max-width: 100%;
+  height: 20px;
   align-items: center;
   gap: var(--spacing-4);
   overflow: hidden;
@@ -68,7 +69,7 @@
 .requiredMark {
   overflow: hidden;
   flex: 0 0 auto;
-  color: var(--color-status-error-default); /* 시안 필수 * #c31d20 */
+  color: var(--color-red); /* 시안 필수 * #c32f4a */
   text-overflow: ellipsis;
   font-family: var(--font-family-base);
   font-size: 14px;
