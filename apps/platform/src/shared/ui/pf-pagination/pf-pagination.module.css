@@ -85,8 +85,10 @@
   text-align: center;
 }
 
+/* Figma Atomic Pagination 말줄임 — 모바일 폭 24·#667278 */
 .ellipsis {
-  color: var(--color-neutral-black);
+  min-width: 24px;
+  color: var(--color-neutral-cool-600);
   user-select: none;
 }
 
@@ -214,5 +216,12 @@
   .ellipsis,
   .compactStatus {
     font-size: 14px;
+  }
+
+  /* Figma Atomic Pagination 말줄임 large(11267:118894) — 16/24, 좌우 8 */
+  .large .ellipsis {
+    padding-inline: var(--spacing-8);
+    font-size: 16px;
+    line-height: 24px;
   }
 }
