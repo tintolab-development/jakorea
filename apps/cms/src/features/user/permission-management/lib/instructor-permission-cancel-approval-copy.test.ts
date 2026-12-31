@@ -17,19 +17,18 @@ describe('buildInstructorPermissionCancelApprovalMessage', () => {
     )
   })
 
-  it('CASE 2는 발송 보류·권한 회수 문구를 쓰고 CASE 1과 섞지 않는다', () => {
+  it('CASE 2는 시안의 발송 후 문구를 쓰고 CASE 1과 섞지 않는다', () => {
     const message = buildInstructorPermissionCancelApprovalMessage('CASE_2', '이회원')
     expect(message).toBe(
       [
         '**[이회원]** 님의 강사 권한 승인을 취소하시겠습니까?',
-        '취소 시 입력하신 사유는 취소 사유로 기록되며, 승인 취소 알림은 현재 발송 보류 중입니다.',
-        '해당 회원의 강사 권한이 회수되며, 기존 개인 또는 교사 역할은 유지됩니다.',
+        '취소 시 입력하신 사유가 회원에게 취소 사유로 안내되며, 알림이 발송됩니다.',
+        '해당 회원은 일반 회원(개인 또는 교사)으로 변경됩니다.',
       ].join('\n')
     )
     expect(message).not.toContain('반려 사유')
-    expect(message).not.toContain('일반 회원')
-    expect(message).not.toContain('알림톡')
-    expect(message).not.toContain('발송 완료')
+    expect(message).not.toContain('발송 예정인 승인 알림')
+    expect(message).not.toContain('발송 보류')
   })
 
   it('빈 이름은 회원으로 대체한다', () => {

@@ -20,14 +20,16 @@ export const INSTRUCTOR_PERMISSION_CANCEL_APPROVAL_BLOCKED_ALERT = {
   confirmLabel: '확인',
 } as const
 
+/** 시안 4427:121459 — 기존 승인 알림 발송 전 */
 const CASE_1_BODY_LINES = [
   '취소 시 입력하신 사유가 회원에게 반려 사유로 안내되며, 알림이 발송됩니다.',
   '발송 예정인 승인 알림이 있는 경우, 자동으로 취소되며 해당 건만 발송됩니다.',
 ] as const
 
+/** 시안 16011:86746 — 기존 승인 알림 발송 후 */
 const CASE_2_BODY_LINES = [
-  '취소 시 입력하신 사유는 취소 사유로 기록되며, 승인 취소 알림은 현재 발송 보류 중입니다.',
-  '해당 회원의 강사 권한이 회수되며, 기존 개인 또는 교사 역할은 유지됩니다.',
+  '취소 시 입력하신 사유가 회원에게 취소 사유로 안내되며, 알림이 발송됩니다.',
+  '해당 회원은 일반 회원(개인 또는 교사)으로 변경됩니다.',
 ] as const
 
 export function buildInstructorPermissionCancelApprovalMessage(
