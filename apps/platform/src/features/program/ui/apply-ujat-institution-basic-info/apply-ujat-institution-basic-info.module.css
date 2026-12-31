@@ -24,7 +24,7 @@
 
 /* 시안 14298:9753 — 기타 요청사항 입력 높이 44 */
 @media (--bp-pc-up) {
-  .otherRequestsTextarea > div {
+  .otherRequestsInput .otherRequestsTextarea > div {
     min-height: 44px;
   }
 }

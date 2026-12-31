@@ -28,10 +28,12 @@
   row-gap: var(--spacing-8);
 }
 
-:global(.form-template-host) .periodPair > [class*='periodTilde'] {
-  padding: 0 var(--spacing-8);
-  font-size: 16px;
-  line-height: 150%;
+@media (--bp-pc-up) {
+  :global(.form-template-host) .periodPair > [class*='periodTilde'] {
+    padding: 0 var(--spacing-8);
+    font-size: 16px;
+    line-height: 150%;
+  }
 }
 
 /* 시안 14298:9113 — 블록 제목은 왼쪽 여백 없이, 표와 8 */

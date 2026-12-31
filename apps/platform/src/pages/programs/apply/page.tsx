@@ -2371,6 +2371,7 @@ export function ProgramApplyPage() {
       if (isUjatInstitutionGradeInfoParagraphId(paragraph.id)) {
         return (
           <ApplyPreferredScheduleAddButton
+            size="small"
             onClick={() => setUjatInstitutionGradeBlocks(appendUjatInstitutionGradeBlock)}
           >
             신청 학년 추가
@@ -2381,6 +2382,7 @@ export function ProgramApplyPage() {
       if (isUjatInstitutionClassTimeParagraphId(paragraph.id)) {
         return (
           <ApplyPreferredScheduleAddButton
+            size="small"
             onClick={() => setUjatInstitutionClassTimeBlocks(appendUjatInstitutionClassTimeBlock)}
           >
             수업 진행 시간 추가

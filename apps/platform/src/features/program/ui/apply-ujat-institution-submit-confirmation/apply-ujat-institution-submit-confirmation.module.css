@@ -36,3 +36,10 @@
 :global(.form-template-host) .radioOption:has(input:checked) :global(.typo-bd-lg-sb) {
   color: var(--color-primary-500);
 }
+
+/* 모바일 라디오는 왼쪽 안쪽 여백 없이 (신청폼 공통) */
+@media (--bp-below-pc) {
+  .radioGroup {
+    padding: 0;
+  }
+}
