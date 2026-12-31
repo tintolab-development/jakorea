@@ -23,7 +23,7 @@ import { isUjatVolunteerInterview2SelectableForResult } from './display'
 import { GeneralVolunteerInterview2FailModal } from '@/features/program/general/ui/detail-modal/applications/volunteer-screening/general-volunteer-interview2-fail-modal'
 import { GeneralVolunteerInterview2BulkFailModal } from '@/features/program/general/ui/detail-modal/applications/volunteer-screening/general-volunteer-interview2-bulk-fail-modal'
 import { GeneralVolunteerInterview2CancelPassModal } from '@/features/program/general/ui/detail-modal/applications/volunteer-screening/general-volunteer-interview2-cancel-pass-modal'
-import { GeneralVolunteerInterview2CancelFailModal } from '@/features/program/general/ui/detail-modal/applications/volunteer-screening/general-volunteer-interview2-cancel-fail-modal'
+import { CancelFailModal } from './cancel-fail-modal'
 import { UjatInterview2ResultCompleteModal } from './result-complete-modal'
 import { UjatVolunteerInterview2CalendarView } from './calendar-view'
 import { CMS_DATA_TABLE_ROW_DISABLED_CLASS } from '@/shared/constants/table'
@@ -255,12 +255,12 @@ export function Interview2Section({
           void confirmCancelInterview2Pass(payload)
         }}
       />
-      <GeneralVolunteerInterview2CancelFailModal
+      <CancelFailModal
         open={cancelFailTarget != null}
         volunteer={cancelFailTarget}
         onCancel={closeCancelFailModal}
-        onConfirm={payload => {
-          void confirmCancelInterview2Fail(payload)
+        onConfirm={() => {
+          void confirmCancelInterview2Fail()
         }}
       />
     </>

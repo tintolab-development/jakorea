@@ -50,7 +50,6 @@ import type {
   PermissionModalNotifyTiming,
   PermissionModalPayload,
 } from '@/shared/components/permission-modal'
-import type { VolunteerInterview2CancelFailConfirmPayload } from '@/features/program/general/lib/volunteer-interview2-cancel-fail'
 import {
   APPLICATION_ACTION_CANCEL_FINAL_FAIL,
   APPLICATION_ACTION_CANCEL_FINAL_PASS,
@@ -64,10 +63,7 @@ import {
   guardUjatVolunteerWithdrawActivity,
 } from '../applicant/guard-actions'
 import type { ActivityWithdrawScheduleModalPayload } from '@/features/program/shared/ui/activity-withdraw-schedule-modal'
-import {
-  toNestedDecisionNotification,
-  toScreeningNotifyFields,
-} from '@/features/program/general/lib/application-decision-notify-timing'
+import { toScreeningNotifyFields } from '@/features/program/general/lib/application-decision-notify-timing'
 import {
   computeUjatInterviewTotalScore,
   matchesUjatInterview2ScoreFilter,
@@ -130,6 +126,9 @@ function filterInterview2Applicants(
 }
 
 export type UjatVolunteerInterview2ViewMode = 'list' | 'calendar'
+
+/** 불합격 취소 팝업은 사유를 받지 않는다 — 서버 이력에 남길 고정 문구(기존 발송 전 변형과 같은 값) */
+const CANCEL_FAIL_RECORD_REASON = '불합격 취소'
 
 export function useUjatVolunteerInterview2({
   programId,
@@ -494,21 +493,19 @@ export function useUjatVolunteerInterview2({
     setCancelFailTarget(null)
   }, [])
 
-  /** 불합격 취소 → 심사 대기. 일반 프로그램과 같은 `cancel-rejection` 계약 */
+  /**
+   * 불합격 취소 → 심사 대기. 일반 프로그램과 같은 `cancel-rejection` 계약.
+   * 시안 9782:14151 — 팝업에서 사유·알림 발송 시점을 받지 않으므로 알림 값은 보내지 않고,
+   * 사유는 기록용 고정 문구를 보낸다.
+   */
   const confirmCancelInterview2Fail = useCallback(
-    async (payload: VolunteerInterview2CancelFailConfirmPayload) => {
+    async () => {
       if (!cancelFailTarget) return
       if (finalResultInFlightRef.current) return
       finalResultInFlightRef.current = true
       const { id } = cancelFailTarget
-      const reason =
-        payload.variant === 'alreadySent' ? payload.reason : payload.reason.trim() || '불합격 취소'
-      const notification =
-        payload.variant === 'alreadySent'
-          ? toNestedDecisionNotification(payload.notifyTiming, payload.manualNotifyAt)?.notification
-          : undefined
       try {
-        await cancelUjatVolunteerFinalFailRemote(id, reason, notification)
+        await cancelUjatVolunteerFinalFailRemote(id, CANCEL_FAIL_RECORD_REASON)
       } catch (error: unknown) {
         if (!shouldSkipLocalApiErrorAlert(error)) {
           showAlert({
