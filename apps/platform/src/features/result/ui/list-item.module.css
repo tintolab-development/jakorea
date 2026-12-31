@@ -68,3 +68,15 @@
     padding-left: 0;
   }
 }
+
+@media (--bp-pc-up) {
+  /* 시안(11001:186339): 줄 구분선 #d9d9d9 */
+  .row {
+    border-top-color: var(--color-border-default);
+  }
+
+  /* 시안: 제목이 남은 폭을 채워 날짜가 줄 오른쪽 32 지점에 붙는다 */
+  .title {
+    max-width: none;
+  }
+}

@@ -55,6 +55,13 @@
   word-break: keep-all;
 }
 
+/* 분류 배지 — PC는 시안(11001:186405) 16/24·높이 36(large). 모바일은 시안이 없어 바꾸기 전 자간을 유지한다 */
+@media (--bp-below-pc) {
+  .headerLead .categoryBadge {
+    letter-spacing: 0.14px;
+  }
+}
+
 @media (--bp-pc-up) {
   .title {
     font-size: 48px;
@@ -131,6 +138,16 @@
 
   .layout {
     gap: var(--spacing-40);
+  }
+
+  /* 시안(11001:186407): 날짜~조회 16 */
+  .meta {
+    gap: var(--spacing-16);
+  }
+
+  /* 시안: 본문 끝에서 이전글·다음글 구분선까지 108 — 뷰어 안쪽 여백 + 간격 40 + 60 */
+  .footerNav {
+    margin-top: var(--spacing-60);
   }
 }
 

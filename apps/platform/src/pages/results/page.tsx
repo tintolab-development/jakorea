@@ -108,6 +108,7 @@ export function ResultsPage() {
             onChange={category => updateParams({ category, page: 1 })}
             variant="category"
             stretch
+            className={styles.tabList}
             ariaLabel="결과 카테고리"
           />
         </div>
@@ -124,7 +125,7 @@ export function ResultsPage() {
           </div>
         </div>
 
-        <PFDivider variant="focus" />
+        <PFDivider variant="focus" className={styles.topLine} />
 
         <div className={styles.list}>
           {remoteList.isPending ? (

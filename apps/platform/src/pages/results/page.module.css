@@ -127,6 +127,26 @@
   .content {
     padding-inline: 80px;
   }
+
+  /* 시안(11001:186308): 탭 사이 20 — 공용 stretch 탭은 간격 0이라 이 화면에서만 띄운다 */
+  .tabs .tabList.tabList {
+    gap: var(--spacing-20);
+  }
+
+  /* 시안(11001:186327): 검색 줄~목록 첫 선 40 */
+  .toolbar {
+    margin-bottom: var(--spacing-40);
+  }
+
+  /* 시안(11001:186332): 목록 맨 위 선 2px rgba(61,61,61,.5) */
+  .topLine.topLine {
+    border-top-color: var(--color-neutral-black-50);
+  }
+
+  /* 시안: 목록~페이지 번호 60 */
+  .pagination {
+    margin-top: var(--spacing-60);
+  }
 }
 
 @media (--bp-pc-full-up) {

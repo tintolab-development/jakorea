@@ -86,7 +86,7 @@ export function ResultDetailPage() {
       <div className={styles.layout}>
         <header className={styles.header}>
           <div className={styles.headerLead}>
-            <PFCategoryBadge size="small" variant="secondary">
+            <PFCategoryBadge size="large" variant="secondary" className={styles.categoryBadge}>
               {detail.categoryName}
             </PFCategoryBadge>
 
