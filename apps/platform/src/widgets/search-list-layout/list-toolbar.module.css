@@ -27,10 +27,10 @@
 }
 
 @media (--bp-below-pc) {
+  /* 시안(모바일 6757:68305): 건수 왼쪽 · 정렬 오른쪽 한 줄. 좁으면 정렬이 아래 줄로 내려간다 */
   .toolbar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--spacing-12);
+    flex-wrap: wrap;
+    gap: var(--spacing-8) var(--spacing-12);
   }
 
   .title {
@@ -44,6 +44,8 @@
   }
 
   .sort {
-    display: none;
+    flex-wrap: nowrap;
+    gap: var(--spacing-12);
+    margin-left: auto;
   }
 }

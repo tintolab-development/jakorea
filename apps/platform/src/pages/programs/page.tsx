@@ -142,6 +142,7 @@ export function ProgramsPage() {
             value={draftQ}
             onValueChange={setDraftQ}
             placeholder="프로그램 검색 (예: 기업가정신, 금융 문해력)"
+            className={styles.search}
           />
         }
         filters={
@@ -180,7 +181,7 @@ export function ProgramsPage() {
             `총 ${totalCount}개 프로그램`
           )
         }
-        sort={<ProgramSort {...bindSort('sort')} />}
+        sort={<ProgramSort {...bindSort('sort')} className={styles.sort} />}
         pagination={
           isPending ? null : (
             <PFPagination

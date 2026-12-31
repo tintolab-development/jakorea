@@ -35,11 +35,19 @@
     margin-bottom: 0;
   }
 
+  /* 시안(모바일 6757:68233): 건수~목록 16 · 목록~페이지 번호 28 */
   .toolbar {
-    margin-bottom: var(--spacing-20);
+    margin-bottom: var(--spacing-16);
   }
 
   .pagination {
-    margin-top: var(--spacing-32);
+    margin-top: var(--spacing-28);
+  }
+}
+
+@media (--bp-pc-up) {
+  /* 시안(PC 14064:39631): 목록~페이지 번호 60 */
+  .pagination {
+    margin-top: var(--spacing-60);
   }
 }

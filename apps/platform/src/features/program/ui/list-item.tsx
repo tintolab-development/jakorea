@@ -102,6 +102,7 @@ export function ProgramListItemRow({ program, activeTab, onClick }: ProgramListI
               showParticipantRole
               stateBadgeClassName={isClosed ? styles.closedStateBadge : undefined}
               size="regular"
+              className={styles.badges}
             />
             <p className={styles.recruitmentPeriod}>
               <PFText as="span" typo="bd-sm-md" color="neutral-cool-600" className={styles.recruitmentPeriodText}>

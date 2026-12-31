@@ -101,7 +101,8 @@
 .recruitmentDate {
   min-width: 0;
   max-width: 100%;
-  line-height: 1.4;
+  /* 시안(14064:39680): 18/27 → 모집 기간 칸 높이 53 */
+  line-height: 1.5;
   overflow-wrap: anywhere;
   word-break: keep-all;
 }
@@ -177,17 +178,32 @@
     letter-spacing: 0;
   }
 
+  /* 시안(모바일 6757:68308): 운영기간 줄은 글자 높이(12/normal)만 차지한다 */
+  .operatingPeriod {
+    display: flex;
+  }
+
+  /* 시안: 배지 가로 간격 4 · 줄 간격 8 */
+  .bottomBlock .badges.badges {
+    gap: var(--spacing-8) var(--spacing-4);
+  }
+
+  /* 시안(6757:68323): 모집 기간 줄 왼쪽 4 · 12/1.4 */
   .recruitmentPeriod {
-    display: block;
+    display: flex;
+    box-sizing: border-box;
+    padding-left: var(--spacing-4);
   }
 
   .recruitmentPeriodText {
+    min-width: 0;
+    flex: 1 1 0;
     font-family: var(--font-family-base);
     font-size: 12px;
     font-style: normal;
     font-weight: 500;
-    line-height: normal;
-    letter-spacing: -0.12px;
+    line-height: 1.4;
+    letter-spacing: 0;
   }
 
   .asideDesktop {
@@ -212,7 +228,8 @@
     grid-column: 2;
     min-width: min(100%, 16rem);
     margin-left: var(--spacing-40);
-    margin-right: var(--spacing-60);
+    /* 시안(14064:39677): 글 영역~세로 구분선 40 */
+    margin-right: var(--spacing-40);
   }
 
   .contentColumn {

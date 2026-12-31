@@ -57,8 +57,9 @@
 }
 
 @media (--bp-below-pc) {
+  /* 시안(모바일 6757:68233): 머리말~탭 20 */
   .hero {
-    margin-bottom: var(--spacing-32);
+    margin-bottom: var(--spacing-20);
   }
 
   .heroTitle {
@@ -82,18 +83,64 @@
 
   .categories {
     margin-inline: calc(-1 * var(--page-padding-x));
-    margin-bottom: var(--spacing-40);
+    /* 시안: 탭~검색 32 */
+    margin-bottom: var(--spacing-32);
     padding-inline: var(--page-padding-x);
   }
 
   .list {
     gap: var(--spacing-24);
   }
+
+  /* 시안 검색창: 높이 42 · 안쪽 여백 없음 · 아이콘 칸 32(아이콘 26) · 간격 4 · 안내 글 cool-600 */
+  .search.search {
+    height: 42px;
+    gap: var(--spacing-4);
+    padding: 0;
+  }
+
+  .search.search > span {
+    width: 32px;
+    height: 32px;
+    margin-right: 0;
+  }
+
+  .search.search > input::placeholder {
+    color: var(--color-neutral-cool-600);
+  }
+
+  /* 시안 정렬: 12/1.4 SemiBold · 간격 12 */
+  .sort.sort {
+    flex-wrap: nowrap;
+    gap: var(--spacing-12);
+  }
+
+  .sort.sort > button {
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
 }
 
 @media (--bp-pc-up) {
   .page {
     padding-inline: 80px;
+  }
+
+  /* 시안(PC 14064:39631): 머리말~탭 48 */
+  .hero {
+    margin-bottom: var(--spacing-48);
+  }
+
+  /* 시안 검색창: 아이콘 칸 40(아이콘 32) */
+  .search.search > span {
+    width: 40px;
+    height: 40px;
+  }
+
+  /* 시안 정렬: 글자 간격 24 */
+  .sort.sort {
+    gap: var(--spacing-24);
   }
 
   .list {
