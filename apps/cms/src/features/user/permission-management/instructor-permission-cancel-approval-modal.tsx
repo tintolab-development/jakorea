@@ -54,6 +54,7 @@ export function InstructorPermissionCancelApprovalModal({
       zIndex={zIndex}
       className="instructor-permission-cancel-approval-modal"
       width={600}
+      confirmEnabledWithoutReason
       notifyTimingOptions="two"
       reasonLabel="취소 사유"
       reasonPlaceholder={INSTRUCTOR_PERMISSION_CANCEL_APPROVAL_REASON_PLACEHOLDER}

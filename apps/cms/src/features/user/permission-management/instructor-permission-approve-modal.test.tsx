@@ -113,7 +113,7 @@ describe('권한 승인 취소 팝업 — 알림 발송 기본 미선택', () =>
   const confirmButton = () =>
     screen.getByRole('button', { name: '승인 취소' }) as HTMLButtonElement
 
-  it('강사 — 사유를 입력해도 고르기 전에는 [승인 취소] 비활성', () => {
+  it('강사 — [승인 취소]는 처음부터 활성이고 미입력으로 누르면 필수 항목 안내', () => {
     render(
       <InstructorPermissionCancelApprovalModal
         open
@@ -124,8 +124,16 @@ describe('권한 승인 취소 팝업 — 알림 발송 기본 미선택', () =>
       />
     )
     expect(isUnselected()).toBe(true)
+    // 아무것도 입력하지 않아도 [승인 취소]는 활성 — 누르면 필수 항목 안내
+    expect(confirmButton().disabled).toBe(false)
+    fireEvent.click(confirmButton())
+    expect(showAlert).toHaveBeenCalledTimes(1)
+    expect(onConfirm).not.toHaveBeenCalled()
+
     typeReason()
-    expect(confirmButton().disabled).toBe(true)
+    fireEvent.click(confirmButton())
+    expect(showAlert).toHaveBeenCalledTimes(2)
+    expect(onConfirm).not.toHaveBeenCalled()
 
     fireEvent.click(radio('즉시'))
     fireEvent.click(confirmButton())
