@@ -10,7 +10,7 @@ import type { CertificateSerialAllocateRequestIssuanceSource } from './certifica
 import type { CertificateSerialAllocateRequestIssueReason } from './certificateSerialAllocateRequestIssueReason';
 
 /**
- * 인증서 고유번호(YY-JA-NNNNN) 발급 요청. 호출마다 새 번호를 할당합니다.
+ * 인증서 고유번호(YY-JA-XNNNNNN) 발급 요청. 이미 발급된 대상이면 기존 번호를 돌려줍니다.
  */
 export interface CertificateSerialAllocateRequest {
   /** 프로그램 ID. PROGRAM(실발급)일 때 필수. FORM_TEMPLATE면 생략 */
@@ -24,6 +24,12 @@ export interface CertificateSerialAllocateRequest {
   certificateType: CertificateSerialAllocateRequestCertificateType;
   /** 발급 출처. 생략/PROGRAM=실발급, FORM_TEMPLATE=양식 관리 샘플 */
   issuanceSource?: CertificateSerialAllocateRequestIssuanceSource;
-  /** 발급 사유 코드. 회원 포털 CertificateIssueRequest.issueReason과 같은 코드 체계(한글 별칭 기관 제출용·교육 이수 증빙용·개인 보관용도 허용). 생략하면 기존과 동일하게 사유 없이 발급합니다. 허용 외 값은 400 CERTIFICATE_ISSUE_REASON_INVALID. 이미 발급번호가 있는 재사용(reused=true)이면 기존 사유를 바꾸지 않습니다. */
+  /** 발급 사유 코드. 회원 포털 CertificateIssueRequest.issueReason과 같은 코드 체계(한글 별칭 기관 제출용·교육 이수 증빙용·개인 보관용도 허용). 번호를 처음 발급할 때 필수이며 없으면 400 CERTIFICATE_ISSUE_REASON_REQUIRED(FORM_TEMPLATE 견본은 제외). 허용 외 값은 400 CERTIFICATE_ISSUE_REASON_INVALID. 이미 발급번호가 있는 재사용(reused=true)이면 기존 사유를 바꾸지 않습니다. */
   issueReason?: CertificateSerialAllocateRequestIssueReason;
+  /**
+     * 발급 창에서 확인을 누를 때마다 새로 만드는 값(UUID 권장). 이미 번호가 있는 증명서면 새 번호·발급일로 재발급합니다. 같은 값으로 다시 보내면 처음 결과를 돌려줍니다. 생략하면 이미 발급된 번호를 그대로 돌려줍니다.
+     * @minLength 0
+     * @maxLength 128
+     */
+  idempotencyKey?: string | null;
 }

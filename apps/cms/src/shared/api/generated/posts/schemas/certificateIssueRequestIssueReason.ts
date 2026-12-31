@@ -7,7 +7,7 @@
  */
 
 /**
- * 발급 사유 코드
+ * 발급 사유 코드. 필수이며 없으면 400 CERTIFICATE_ISSUE_REASON_REQUIRED
  */
 export type CertificateIssueRequestIssueReason = typeof CertificateIssueRequestIssueReason[keyof typeof CertificateIssueRequestIssueReason];
 

@@ -11,14 +11,16 @@
  */
 export interface CertificateSerialAllocateResponse {
   /**
-     * YY-JA-NNNNN. 00000 금지. 형식이 틀리면 PDF를 만들지 말 것
-     * @pattern ^\d{2}-JA-\d{5}$
+     * 신규 발급은 YY-JA-XNNNNNN(X: C 수료증, P 참가인증서, I 강사 활동인증서, V 봉사 활동인증서). 이전에 발급된 YY-JA-NNNNN은 그대로 돌려줍니다. FORM_TEMPLATE 견본은 번호 대신 견본(SAMPLE)입니다.
+     * @pattern ^(\d{2}-JA-(\d{5}|[CPIV]\d{6})|견본\(SAMPLE\))$
      */
   serialNumber: string;
   /** certificate_issue 장부 PK */
   issueId: number;
   /** 같은 발급 키에 이미 발급된 번호를 다시 내려주면 true. true여도 PDF 진행은 정상 */
   reused: boolean;
-  /** certificate_issue 발급 일시. 기존 발급 건을 다시 받으면 최초 발급 일시입니다. PDF 발급일과 다운로드 파일명 날짜(YYMMDD, Asia/Seoul)에 사용합니다. */
+  /** certificate_issue 발급 일시. 기존 발급 건을 다시 받으면 최초 발급 일시, 재발급이면 재발급 일시입니다. PDF 발급일과 다운로드 파일명 날짜(YYMMDD, Asia/Seoul)에 사용합니다. */
   issuedAt?: string | null;
+  /** idempotencyKey를 보내 재발급된 경우의 재발급 ID. 최초 발급이거나 기존 번호를 돌려준 경우 null입니다. */
+  revisionId?: number | null;
 }

@@ -5,11 +5,15 @@
  * Filtered for CMS form template / survey Orval codegen.
  * OpenAPI spec version: v9
  */
+import type { PerformanceRebuildHeldTarget } from './performanceRebuildHeldTarget';
 
 export interface PerformanceRebuildResponse {
   rebuildHistoryId?: number;
   targetProgramId?: number;
+  /** COMPLETED: 대상을 모두 처리함. PARTIAL: 일부를 보류하고 나머지만 처리함(heldTargets 참고) */
   rebuildStatus?: string;
   createdCount?: number;
   skippedCount?: number;
+  /** 자료가 확정되지 않아 이번에 만들지 않은 UJAT 실적 대상. 기존 실적은 그대로 두며, 없으면 빈 배열 */
+  heldTargets?: PerformanceRebuildHeldTarget[];
 }

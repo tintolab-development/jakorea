@@ -6,6 +6,7 @@
  * OpenAPI spec version: v9
  */
 import type { CertificateRosterSerialAllocateRequestCertificateType } from './certificateRosterSerialAllocateRequestCertificateType';
+import type { CertificateRosterSerialAllocateRequestIssueReason } from './certificateRosterSerialAllocateRequestIssueReason';
 
 /**
  * 기관 학생 명단 행을 지정하는 증서 번호 발급 요청
@@ -22,4 +23,12 @@ export interface CertificateRosterSerialAllocateRequest {
      * @minLength 1
      */
   certificateType: CertificateRosterSerialAllocateRequestCertificateType;
+  /** 발급 사유 코드. 번호를 처음 발급할 때 필수입니다(없으면 400 CERTIFICATE_ISSUE_REASON_REQUIRED). 이미 발급된 번호를 다시 받을 때는 생략할 수 있습니다. */
+  issueReason?: CertificateRosterSerialAllocateRequestIssueReason;
+  /**
+     * 발급 창에서 확인을 누를 때마다 새로 만드는 값(UUID 권장). 이미 번호가 있는 증명서면 새 번호·발급일로 재발급합니다. 같은 값으로 다시 보내면 처음 결과를 돌려줍니다. 생략하면 이미 발급된 번호를 그대로 돌려줍니다.
+     * @minLength 0
+     * @maxLength 128
+     */
+  idempotencyKey?: string | null;
 }

@@ -7,9 +7,10 @@
  */
 
 export interface Ujat1365SemesterRegistrationFormColumn {
-  scheduleId?: number;
+  /** 발대식이 여러 개인 openingCeremony만 null */
+  scheduleId?: number | null;
   /** 일정 시작일(Asia/Seoul) */
-  date?: string;
+  date?: string | null;
   /** 일정 종료 시각이 지났으면 true */
   completed?: boolean;
 }

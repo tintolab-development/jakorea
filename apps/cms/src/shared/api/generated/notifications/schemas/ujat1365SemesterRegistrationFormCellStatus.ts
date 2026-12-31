@@ -7,7 +7,7 @@
  */
 
 /**
- * COMPLETED=종료+출석(PRESENT/LATE), ABSENT=종료+결석/공결(ABSENT/EXCUSED), NOT_COMPLETED=종료 전이거나 출결 미기록(FE는 -)
+ * COMPLETED=종료+출석(PRESENT/LATE), ABSENT=종료+결석/공결(ABSENT/EXCUSED) 또는 활동 포기 이후 일정, NOT_COMPLETED=종료 전이거나 출결 미기록(FE는 -)
  */
 export type Ujat1365SemesterRegistrationFormCellStatus = typeof Ujat1365SemesterRegistrationFormCellStatus[keyof typeof Ujat1365SemesterRegistrationFormCellStatus];
 

@@ -21,4 +21,10 @@ export interface CertificateRosterBulkIssueRequest {
      * @maxLength 120
      */
   issueReason: string;
+  /**
+     * 발급 창에서 확인을 누를 때마다 새로 만드는 값(UUID 권장). 이미 번호가 있는 증명서면 새 번호·발급일로 재발급합니다. 같은 값으로 다시 보내면 처음 결과를 돌려줍니다. 생략하면 이미 발급된 번호를 그대로 돌려줍니다.
+     * @minLength 0
+     * @maxLength 128
+     */
+  idempotencyKey?: string | null;
 }

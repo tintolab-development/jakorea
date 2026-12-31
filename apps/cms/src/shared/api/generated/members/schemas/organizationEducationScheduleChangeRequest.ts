@@ -9,12 +9,12 @@ import type { OrganizationEducationScheduleChangeItem } from './organizationEduc
 
 export interface OrganizationEducationScheduleChangeRequest {
   /**
-     * @minItems 1
+     * @minItems 0
      * @maxItems 50
      */
   changes: OrganizationEducationScheduleChangeItem[];
   /**
-     * @minLength 1
+     * @minLength 0
      * @maxLength 500
      */
   reason: string;

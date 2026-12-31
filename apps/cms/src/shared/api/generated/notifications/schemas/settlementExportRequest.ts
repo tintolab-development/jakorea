@@ -11,7 +11,7 @@
  */
 export interface SettlementExportRequest {
   /**
-     * 지급 상태 필터. 대량이체는 WAITING_PAYMENT만, 세금신고는 PAID만 허용하며 생략하면 각 유형의 그 상태로 처리합니다.
+     * 지급 상태 필터. 대량이체는 생략(대기·완료 함께), WAITING_PAYMENT, PAID 중 하나이고 세금신고는 PAID만 허용합니다.
      * @minLength 0
      * @maxLength 80
      */
@@ -70,6 +70,6 @@ export interface SettlementExportRequest {
      * @items.minimum 1
      */
   accountPaymentIds?: number[];
-  rawPrivacyApprovalValid?: boolean;
   dateRangeValid?: boolean;
+  rawPrivacyApprovalValid?: boolean;
 }

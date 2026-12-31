@@ -17,9 +17,9 @@ export interface Ujat1365SemesterRegistrationFormVolunteer {
   external1365Id?: string | null;
   educationRegionCode?: string | null;
   educationRegionName?: string | null;
-  /** 활동 포기 여부. 포기 이후 교육일은 출결이 없으므로 NOT_COMPLETED입니다. */
+  /** 활동 포기 여부. 포기 이후 종료된 본인 참여 대상 일정은 출결과 관계없이 ABSENT(0분)입니다. */
   givenUp?: boolean;
-  /** columns.openingCeremony가 null이면 null. */
+  /** 이 봉사자의 발대식(배정, 활동 지역, 단일 출석 순으로 판정). columns.openingCeremony가 null이거나 본인 발대식을 하나로 확정할 수 없으면 null. */
   openingCeremony?: Ujat1365SemesterRegistrationFormCell | null;
   /** columns.sessions와 같은 순서·개수 */
   sessions?: Ujat1365SemesterRegistrationFormCell[];

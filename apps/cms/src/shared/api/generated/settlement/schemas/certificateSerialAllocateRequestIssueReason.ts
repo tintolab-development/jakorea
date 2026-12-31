@@ -7,7 +7,7 @@
  */
 
 /**
- * 발급 사유 코드. 회원 포털 CertificateIssueRequest.issueReason과 같은 코드 체계(한글 별칭 기관 제출용·교육 이수 증빙용·개인 보관용도 허용). 생략하면 기존과 동일하게 사유 없이 발급합니다. 허용 외 값은 400 CERTIFICATE_ISSUE_REASON_INVALID. 이미 발급번호가 있는 재사용(reused=true)이면 기존 사유를 바꾸지 않습니다.
+ * 발급 사유 코드. 회원 포털 CertificateIssueRequest.issueReason과 같은 코드 체계(한글 별칭 기관 제출용·교육 이수 증빙용·개인 보관용도 허용). 번호를 처음 발급할 때 필수이며 없으면 400 CERTIFICATE_ISSUE_REASON_REQUIRED(FORM_TEMPLATE 견본은 제외). 허용 외 값은 400 CERTIFICATE_ISSUE_REASON_INVALID. 이미 발급번호가 있는 재사용(reused=true)이면 기존 사유를 바꾸지 않습니다.
  */
 export type CertificateSerialAllocateRequestIssueReason = typeof CertificateSerialAllocateRequestIssueReason[keyof typeof CertificateSerialAllocateRequestIssueReason] | null;
 

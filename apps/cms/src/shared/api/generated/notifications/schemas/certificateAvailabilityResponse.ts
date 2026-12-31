@@ -23,4 +23,10 @@ export interface CertificateAvailabilityResponse {
   certificatePeriodLabel?: string;
   /** 기존 발급 건(existingIssueId)의 발급 일시. PDF 발급일과 다운로드 파일명 날짜(YYMMDD, Asia/Seoul)에 사용합니다. 발급 이력이 없으면 null입니다. */
   issuedAt?: string | null;
+  /** 본인이 새 번호로 재발급할 수 있는지 여부. true면 발급 요청에 새 idempotencyKey와 발급 사유를 보냅니다. */
+  canReissue?: boolean;
+  /** 가장 최근 재발급 ID. 다시 다운로드할 때 revisionId로 보냅니다. 재발급 이력이 없으면 null입니다. */
+  latestRevisionId?: number | null;
+  /** 가장 최근 재발급 일시. 재발급본의 파일명 날짜에 사용합니다. 재발급 이력이 없으면 null입니다. */
+  latestIssuedAt?: string | null;
 }

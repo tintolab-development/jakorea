@@ -53,4 +53,5 @@ export interface PerformanceRecordResponse {
   correctionRequestId?: number;
   supersededByPerformanceRecordId?: number;
   correctionReason?: string;
+  educationGrade?: string;
 }

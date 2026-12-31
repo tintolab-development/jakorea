@@ -8,7 +8,7 @@
 import type { Ujat1365SemesterRegistrationFormColumn } from './ujat1365SemesterRegistrationFormColumn';
 
 export interface Ujat1365SemesterRegistrationFormColumns {
-  /** 해당 반기 PRE_EDUCATION(발대식) 일정. 없으면 null. */
+  /** 해당 반기 PRE_EDUCATION(발대식) 일정. 없으면 null. 발대식이 여러 개면 scheduleId는 null이고, 날짜가 모두 같을 때만 date를 채웁니다. */
   openingCeremony?: Ujat1365SemesterRegistrationFormColumn | null;
   /** 해당 반기의 하루 단위 교육일(schedule_kind EDUCATION/SESSION). 날짜 오름차순. 기간형 일정과 해단식(CLOSING)은 제외. */
   sessions?: Ujat1365SemesterRegistrationFormColumn[];

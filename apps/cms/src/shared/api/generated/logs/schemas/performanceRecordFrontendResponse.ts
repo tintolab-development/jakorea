@@ -51,4 +51,6 @@ export interface PerformanceRecordFrontendResponse {
   revisionNo?: number;
   latestRevision?: boolean;
   correctionRequestId?: string;
+  /** UJAT 정규 교육 실적의 학년(예: "3"). 학년별로 나누지 않는 실적과 학년 구분 이전에 만든 통합 실적은 null */
+  educationGrade?: string | null;
 }

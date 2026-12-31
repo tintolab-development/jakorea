@@ -16,6 +16,12 @@ export interface CertificateIssueRequest {
   participantId: number;
   /** 증명서 유형. COMPLETION | PARTICIPATION | INSTRUCTOR_ACTIVITY | VOLUNTEER_ACTIVITY | AUTO. 생략 또는 AUTO는 COMPLETION만 평가한다. 포털 자가 발급은 COMPLETION만 허용한다. PARTICIPATION은 409 MEMBER_PARTICIPATION_CERTIFICATE_SELF_ISSUE_NOT_ALLOWED. */
   certificateType?: CertificateIssueRequestCertificateType;
-  /** 발급 사유 코드 */
+  /** 발급 사유 코드. 필수이며 없으면 400 CERTIFICATE_ISSUE_REASON_REQUIRED */
   issueReason?: CertificateIssueRequestIssueReason;
+  /**
+     * 발급 창에서 확인을 누를 때마다 새로 만드는 값(UUID 권장). 이미 번호가 있는 증명서면 새 번호·발급일로 재발급합니다. 같은 값으로 다시 보내면 처음 결과를 돌려줍니다. 생략하면 이미 발급된 번호를 그대로 돌려줍니다.
+     * @minLength 0
+     * @maxLength 128
+     */
+  idempotencyKey?: string | null;
 }

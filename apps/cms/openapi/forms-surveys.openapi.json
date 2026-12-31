@@ -166,10 +166,6 @@
     },
     {
       "name": "기타 API",
-      "description": "GENERAL_ORGANIZATION 참여 기관의 실제 교육 일정 변경"
-    },
-    {
-      "name": "기타 API",
       "description": "일반 사용자 회원 포탈 회원가입 API. CMS 관리자 API와 분리된 public surface입니다."
     },
     {
@@ -191,6 +187,10 @@
     {
       "name": "CMS 콘텐츠",
       "description": "CMS 공지사항, FAQ, 카테고리 관리 API"
+    },
+    {
+      "name": "기타 API",
+      "description": "GENERAL_ORGANIZATION·1사1교 참여 기관의 실제 교육 일정 변경"
     },
     {
       "name": "기타 API",
@@ -10028,6 +10028,14 @@
               "COMPLETION"
             ],
             "example": "COMPLETION"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "발급 창에서 확인을 누를 때마다 새로 만드는 값(UUID 권장). 이미 번호가 있는 증명서면 새 번호·발급일로 재발급합니다. 같은 값으로 다시 보내면 처음 결과를 돌려줍니다. 생략하면 이미 발급된 번호를 그대로 돌려줍니다.",
+            "example": "0f6d2c1e-5b0a-4a55-9a43-6a3f3f0f1a10",
+            "maxLength": 128,
+            "minLength": 0,
+            "nullable": true
           }
         },
         "required": [
@@ -11677,6 +11685,86 @@
           }
         }
       },
+      "CertificateReissueRequest": {
+        "type": "object",
+        "description": "증명서 재발급 요청. 단순 재다운로드에는 사용하지 않습니다.",
+        "properties": {
+          "idempotencyKey": {
+            "type": "string",
+            "description": "재발급 버튼을 한 번 누를 때마다 새로 만드는 값(UUID 권장). 같은 값으로 다시 보내면 새로 발급하지 않고 처음 결과를 돌려줍니다.",
+            "example": "0f6d2c1e-5b0a-4a55-9a43-6a3f3f0f1a10",
+            "maxLength": 128,
+            "minLength": 0
+          },
+          "issueReason": {
+            "type": "string",
+            "description": "발급 사유 코드. 새 PDF의 발급목적에 인쇄됩니다. 허용 외 값은 400 CERTIFICATE_ISSUE_REASON_INVALID",
+            "enum": [
+              "INSTITUTION_SUBMISSION",
+              "EDUCATION_COMPLETION_PROOF",
+              "PERSONAL_ARCHIVE"
+            ],
+            "example": "INSTITUTION_SUBMISSION",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "idempotencyKey",
+          "issueReason"
+        ]
+      },
+      "CertificateReissueResponse": {
+        "type": "object",
+        "description": "증명서 재발급 1건. 원본 발급 건의 번호·발급일·PDF는 바뀌지 않습니다.",
+        "properties": {
+          "revisionId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "재발급 ID",
+            "example": 501
+          },
+          "issueId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "원본 발급 ID(certificate_issue.id)",
+            "example": 81001
+          },
+          "revisionNumber": {
+            "type": "integer",
+            "format": "int32",
+            "description": "원본 발급 건 안에서의 재발급 차수. 1부터 시작",
+            "example": 1
+          },
+          "serialNumber": {
+            "type": "string",
+            "description": "새 문서번호 YY-JA-XNNNNNN",
+            "example": "26-JA-C000018",
+            "pattern": "^\\d{2}-JA-[CPIV]\\d{6}$"
+          },
+          "issueReason": {
+            "type": "string",
+            "description": "선택한 발급 사유 코드",
+            "example": "INSTITUTION_SUBMISSION",
+            "nullable": true
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "재발급 일시. PDF 발급일과 파일명 날짜(YYMMDD, Asia/Seoul)에 사용합니다.",
+            "example": "2026-12-30T01:00:00Z"
+          },
+          "documentGenerated": {
+            "type": "boolean",
+            "description": "서버가 이 번호의 PDF를 만들어 보관하고 있으면 true. false면 번호만 확정된 상태이며 PDF는 아직 없습니다.",
+            "example": false
+          },
+          "reused": {
+            "type": "boolean",
+            "description": "같은 idempotencyKey로 이미 처리된 결과를 다시 돌려주면 true",
+            "example": false
+          }
+        }
+      },
       "CertificateIssueRequest": {
         "type": "object",
         "description": "회원 포털 증명서 발급 요청",
@@ -11703,12 +11791,20 @@
           },
           "issueReason": {
             "type": "string",
-            "description": "발급 사유 코드",
+            "description": "발급 사유 코드. 필수이며 없으면 400 CERTIFICATE_ISSUE_REASON_REQUIRED",
             "enum": [
               "INSTITUTION_SUBMISSION",
               "EDUCATION_COMPLETION_PROOF",
               "PERSONAL_ARCHIVE"
             ]
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "발급 창에서 확인을 누를 때마다 새로 만드는 값(UUID 권장). 이미 번호가 있는 증명서면 새 번호·발급일로 재발급합니다. 같은 값으로 다시 보내면 처음 결과를 돌려줍니다. 생략하면 이미 발급된 번호를 그대로 돌려줍니다.",
+            "example": "0f6d2c1e-5b0a-4a55-9a43-6a3f3f0f1a10",
+            "maxLength": 128,
+            "minLength": 0,
+            "nullable": true
           }
         },
         "required": [
@@ -17120,7 +17216,7 @@
         "properties": {
           "status": {
             "type": "string",
-            "description": "지급 상태 필터. 대량이체는 WAITING_PAYMENT만, 세금신고는 PAID만 허용하며 생략하면 각 유형의 그 상태로 처리합니다.",
+            "description": "지급 상태 필터. 대량이체는 생략(대기·완료 함께), WAITING_PAYMENT, PAID 중 하나이고 세금신고는 PAID만 허용합니다.",
             "example": "WAITING_PAYMENT",
             "maxLength": 80,
             "minLength": 0
@@ -17205,10 +17301,10 @@
             "maxItems": 5000,
             "minItems": 0
           },
-          "rawPrivacyApprovalValid": {
+          "dateRangeValid": {
             "type": "boolean"
           },
-          "dateRangeValid": {
+          "rawPrivacyApprovalValid": {
             "type": "boolean"
           }
         },
@@ -19027,7 +19123,7 @@
           },
           "status": {
             "type": "string",
-            "description": "COMPLETED=종료+출석(PRESENT/LATE), ABSENT=종료+결석/공결(ABSENT/EXCUSED), NOT_COMPLETED=종료 전이거나 출결 미기록(FE는 -)",
+            "description": "COMPLETED=종료+출석(PRESENT/LATE), ABSENT=종료+결석/공결(ABSENT/EXCUSED) 또는 활동 포기 이후 일정, NOT_COMPLETED=종료 전이거나 출결 미기록(FE는 -)",
             "enum": [
               "COMPLETED",
               "ABSENT",
@@ -19045,12 +19141,15 @@
         "properties": {
           "scheduleId": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "description": "발대식이 여러 개인 openingCeremony만 null",
+            "nullable": true
           },
           "date": {
             "type": "string",
             "description": "일정 시작일(Asia/Seoul)",
-            "example": "2026-11-06"
+            "example": "2026-11-06",
+            "nullable": true
           },
           "completed": {
             "type": "boolean",
@@ -19062,7 +19161,7 @@
         "type": "object",
         "properties": {
           "openingCeremony": {
-            "description": "해당 반기 PRE_EDUCATION(발대식) 일정. 없으면 null.",
+            "description": "해당 반기 PRE_EDUCATION(발대식) 일정. 없으면 null. 발대식이 여러 개면 scheduleId는 null이고, 날짜가 모두 같을 때만 date를 채웁니다.",
             "oneOf": [
               {
                 "$ref": "#/components/schemas/Ujat1365SemesterRegistrationFormColumn"
@@ -19153,10 +19252,10 @@
           },
           "givenUp": {
             "type": "boolean",
-            "description": "활동 포기 여부. 포기 이후 교육일은 출결이 없으므로 NOT_COMPLETED입니다."
+            "description": "활동 포기 여부. 포기 이후 종료된 본인 참여 대상 일정은 출결과 관계없이 ABSENT(0분)입니다."
           },
           "openingCeremony": {
-            "description": "columns.openingCeremony가 null이면 null.",
+            "description": "이 봉사자의 발대식(배정, 활동 지역, 단일 출석 순으로 판정). columns.openingCeremony가 null이거나 본인 발대식을 하나로 확정할 수 없으면 null.",
             "oneOf": [
               {
                 "$ref": "#/components/schemas/Ujat1365SemesterRegistrationFormCell"
@@ -22667,6 +22766,35 @@
           }
         }
       },
+      "PerformanceRebuildHeldTarget": {
+        "type": "object",
+        "properties": {
+          "programId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "scheduleId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "organizationApplicationId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "보류한 학교의 기관 신청 ID. 일정 전체를 보류하면 null",
+            "nullable": true
+          },
+          "reasonCode": {
+            "type": "string",
+            "description": "PRE_EDUCATION_ATTENDANCE_MISSING: 사전교육 출결 없음. CONFIRMED_CLASS_MISSING: 승인 기관 또는 확정 학급 없음. SCHEDULE_ROLE_UNRESOLVED: 일정 유형과 교육 단계가 서로 다름. STAFF_SCOPE_UNRESOLVED: 강사·봉사자의 학교 또는 학년을 확인할 수 없음",
+            "enum": [
+              "PRE_EDUCATION_ATTENDANCE_MISSING",
+              "CONFIRMED_CLASS_MISSING",
+              "SCHEDULE_ROLE_UNRESOLVED",
+              "STAFF_SCOPE_UNRESOLVED"
+            ]
+          }
+        }
+      },
       "PerformanceRebuildResponse": {
         "type": "object",
         "properties": {
@@ -22679,7 +22807,8 @@
             "format": "int64"
           },
           "rebuildStatus": {
-            "type": "string"
+            "type": "string",
+            "description": "COMPLETED: 대상을 모두 처리함. PARTIAL: 일부를 보류하고 나머지만 처리함(heldTargets 참고)"
           },
           "createdCount": {
             "type": "integer",
@@ -22688,6 +22817,13 @@
           "skippedCount": {
             "type": "integer",
             "format": "int32"
+          },
+          "heldTargets": {
+            "type": "array",
+            "description": "자료가 확정되지 않아 이번에 만들지 않은 UJAT 실적 대상. 기존 실적은 그대로 두며, 없으면 빈 배열",
+            "items": {
+              "$ref": "#/components/schemas/PerformanceRebuildHeldTarget"
+            }
           }
         }
       },
@@ -27675,14 +27811,14 @@
             "description": "마지막으로 프로그램을 수정한 CMS 관리자 화면 표시명. 생성 직후는 createdByName과 같다. PATCH마다 저장 관리자로 갱신. 이력 없으면 null.",
             "nullable": true
           },
-          "businessEndDate": {
-            "type": "string"
-          },
           "businessYear": {
             "type": "integer",
             "format": "int32"
           },
           "businessStartDate": {
+            "type": "string"
+          },
+          "businessEndDate": {
             "type": "string"
           }
         }
@@ -30005,6 +30141,39 @@
           }
         }
       },
+      "ApiResponseCertificateReissueResponse": {
+        "type": "object",
+        "description": "공통 API 응답 래퍼. 오류 응답에서는 success=false, data=null, message에는 사용자 표시용 한국어 문구를 담고, error에는 프론트 분기용 구조화 오류 정보를 담습니다.",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "요청 처리 성공 여부",
+            "example": false
+          },
+          "data": {
+            "$ref": "#/components/schemas/CertificateReissueResponse",
+            "description": "성공 응답 데이터. 오류 응답에서는 null입니다.",
+            "nullable": true
+          },
+          "message": {
+            "type": "string",
+            "description": "오류 또는 안내 메시지. 화면에 바로 표시할 수 있는 사용자용 한국어 문구입니다.",
+            "example": "현재 상태에서는 요청을 처리할 수 없습니다.",
+            "nullable": true
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorDetail",
+            "description": "구조화된 오류 정보. 성공 응답에서는 null입니다.",
+            "nullable": true
+          },
+          "detail": {
+            "type": "string",
+            "description": "RFC7807 detail과 같은 사용자 표시 문구. 오류에서만 채우며 message와 동일합니다.",
+            "example": "면접이 아직 종료되지 않았습니다.",
+            "nullable": true
+          }
+        }
+      },
       "CertificateDownloadLogRequest": {
         "type": "object",
         "description": "인증서 PDF 다운로드 이력 기록 요청",
@@ -30065,7 +30234,7 @@
       },
       "CertificateSerialAllocateRequest": {
         "type": "object",
-        "description": "인증서 고유번호(YY-JA-NNNNN) 발급 요청. 호출마다 새 번호를 할당합니다.",
+        "description": "인증서 고유번호(YY-JA-XNNNNNN) 발급 요청. 이미 발급된 대상이면 기존 번호를 돌려줍니다.",
         "properties": {
           "programId": {
             "type": "integer",
@@ -30102,13 +30271,21 @@
           },
           "issueReason": {
             "type": "string",
-            "description": "발급 사유 코드. 회원 포털 CertificateIssueRequest.issueReason과 같은 코드 체계(한글 별칭 기관 제출용·교육 이수 증빙용·개인 보관용도 허용). 생략하면 기존과 동일하게 사유 없이 발급합니다. 허용 외 값은 400 CERTIFICATE_ISSUE_REASON_INVALID. 이미 발급번호가 있는 재사용(reused=true)이면 기존 사유를 바꾸지 않습니다.",
+            "description": "발급 사유 코드. 회원 포털 CertificateIssueRequest.issueReason과 같은 코드 체계(한글 별칭 기관 제출용·교육 이수 증빙용·개인 보관용도 허용). 번호를 처음 발급할 때 필수이며 없으면 400 CERTIFICATE_ISSUE_REASON_REQUIRED(FORM_TEMPLATE 견본은 제외). 허용 외 값은 400 CERTIFICATE_ISSUE_REASON_INVALID. 이미 발급번호가 있는 재사용(reused=true)이면 기존 사유를 바꾸지 않습니다.",
             "enum": [
               "INSTITUTION_SUBMISSION",
               "EDUCATION_COMPLETION_PROOF",
               "PERSONAL_ARCHIVE"
             ],
             "example": "INSTITUTION_SUBMISSION",
+            "nullable": true
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "발급 창에서 확인을 누를 때마다 새로 만드는 값(UUID 권장). 이미 번호가 있는 증명서면 새 번호·발급일로 재발급합니다. 같은 값으로 다시 보내면 처음 결과를 돌려줍니다. 생략하면 이미 발급된 번호를 그대로 돌려줍니다.",
+            "example": "0f6d2c1e-5b0a-4a55-9a43-6a3f3f0f1a10",
+            "maxLength": 128,
+            "minLength": 0,
             "nullable": true
           }
         },
@@ -30122,9 +30299,9 @@
         "properties": {
           "serialNumber": {
             "type": "string",
-            "description": "YY-JA-NNNNN. 00000 금지. 형식이 틀리면 PDF를 만들지 말 것",
-            "example": "26-JA-00017",
-            "pattern": "^\\d{2}-JA-\\d{5}$"
+            "description": "신규 발급은 YY-JA-XNNNNNN(X: C 수료증, P 참가인증서, I 강사 활동인증서, V 봉사 활동인증서). 이전에 발급된 YY-JA-NNNNN은 그대로 돌려줍니다. FORM_TEMPLATE 견본은 번호 대신 견본(SAMPLE)입니다.",
+            "example": "26-JA-C000017",
+            "pattern": "^(\\d{2}-JA-(\\d{5}|[CPIV]\\d{6})|견본\\(SAMPLE\\))$"
           },
           "issueId": {
             "type": "integer",
@@ -30140,8 +30317,15 @@
           "issuedAt": {
             "type": "string",
             "format": "date-time",
-            "description": "certificate_issue 발급 일시. 기존 발급 건을 다시 받으면 최초 발급 일시입니다. PDF 발급일과 다운로드 파일명 날짜(YYMMDD, Asia/Seoul)에 사용합니다.",
+            "description": "certificate_issue 발급 일시. 기존 발급 건을 다시 받으면 최초 발급 일시, 재발급이면 재발급 일시입니다. PDF 발급일과 다운로드 파일명 날짜(YYMMDD, Asia/Seoul)에 사용합니다.",
             "example": "2026-11-10T01:00:00Z",
+            "nullable": true
+          },
+          "revisionId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "idempotencyKey를 보내 재발급된 경우의 재발급 ID. 최초 발급이거나 기존 번호를 돌려준 경우 null입니다.",
+            "example": 501,
             "nullable": true
           }
         },
@@ -30184,6 +30368,25 @@
             ],
             "example": "document-3",
             "minLength": 1
+          },
+          "issueReason": {
+            "type": "string",
+            "description": "발급 사유 코드. 번호를 처음 발급할 때 필수입니다(없으면 400 CERTIFICATE_ISSUE_REASON_REQUIRED). 이미 발급된 번호를 다시 받을 때는 생략할 수 있습니다.",
+            "enum": [
+              "INSTITUTION_SUBMISSION",
+              "EDUCATION_COMPLETION_PROOF",
+              "PERSONAL_ARCHIVE"
+            ],
+            "example": "INSTITUTION_SUBMISSION",
+            "nullable": true
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "발급 창에서 확인을 누를 때마다 새로 만드는 값(UUID 권장). 이미 번호가 있는 증명서면 새 번호·발급일로 재발급합니다. 같은 값으로 다시 보내면 처음 결과를 돌려줍니다. 생략하면 이미 발급된 번호를 그대로 돌려줍니다.",
+            "example": "0f6d2c1e-5b0a-4a55-9a43-6a3f3f0f1a10",
+            "maxLength": 128,
+            "minLength": 0,
+            "nullable": true
           }
         },
         "required": [
@@ -30246,6 +30449,14 @@
             "type": "string",
             "maxLength": 1000,
             "minLength": 0
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "발급 창에서 확인을 누를 때마다 새로 만드는 값(UUID 권장). 이미 번호가 있는 증명서면 새 번호·발급일로 재발급합니다. 같은 값으로 다시 보내면 처음 결과를 돌려줍니다. 생략하면 이미 발급된 번호를 그대로 돌려줍니다.",
+            "example": "0f6d2c1e-5b0a-4a55-9a43-6a3f3f0f1a10",
+            "maxLength": 128,
+            "minLength": 0,
+            "nullable": true
           }
         },
         "required": [
@@ -30281,6 +30492,14 @@
             "type": "string",
             "maxLength": 120,
             "minLength": 0
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "발급 창에서 확인을 누를 때마다 새로 만드는 값(UUID 권장). 이미 번호가 있는 증명서면 새 번호·발급일로 재발급합니다. 같은 값으로 다시 보내면 처음 결과를 돌려줍니다. 생략하면 이미 발급된 번호를 그대로 돌려줍니다.",
+            "example": "0f6d2c1e-5b0a-4a55-9a43-6a3f3f0f1a10",
+            "maxLength": 128,
+            "minLength": 0,
+            "nullable": true
           }
         },
         "required": [
@@ -33312,7 +33531,7 @@
           }
         }
       },
-      "ChangeRequest": {
+      "ProgramSameDateInstitutionScheduleChangeRequest": {
         "type": "object",
         "properties": {
           "fromDate": {
@@ -33329,7 +33548,7 @@
           "toDate"
         ]
       },
-      "ChangeResponse": {
+      "ProgramSameDateInstitutionScheduleChangeResponse": {
         "type": "object",
         "properties": {
           "programId": {
@@ -33422,6 +33641,96 @@
           },
           "textbookDeliveryStatus": {
             "type": "string"
+          }
+        }
+      },
+      "OrganizationEducationScheduleChangeItem": {
+        "type": "object",
+        "properties": {
+          "scheduleId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "educationDate": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "educationDate",
+          "scheduleId"
+        ]
+      },
+      "OrganizationEducationScheduleChangeRequest": {
+        "type": "object",
+        "properties": {
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrganizationEducationScheduleChangeItem"
+            },
+            "maxItems": 50,
+            "minItems": 0
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "changes",
+          "reason"
+        ]
+      },
+      "OrganizationEducationScheduleChangeResponse": {
+        "type": "object",
+        "properties": {
+          "programId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "participantId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "organizationApplicationId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrganizationEducationScheduleChangeResult"
+            }
+          }
+        }
+      },
+      "OrganizationEducationScheduleChangeResult": {
+        "type": "object",
+        "properties": {
+          "sourceScheduleId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "resolvedScheduleId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "educationDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cloned": {
+            "type": "boolean"
           }
         }
       },
@@ -33777,6 +34086,11 @@
           },
           "correctionRequestId": {
             "type": "string"
+          },
+          "educationGrade": {
+            "type": "string",
+            "description": "UJAT 정규 교육 실적의 학년(예: \"3\"). 학년별로 나누지 않는 실적과 학년 구분 이전에 만든 통합 실적은 null",
+            "nullable": true
           }
         }
       },
@@ -38736,6 +39050,22 @@
             "format": "date-time",
             "description": "기존 발급 건(existingIssueId)의 발급 일시. PDF 발급일과 다운로드 파일명 날짜(YYMMDD, Asia/Seoul)에 사용합니다. 발급 이력이 없으면 null입니다.",
             "example": "2026-11-10T01:00:00Z",
+            "nullable": true
+          },
+          "canReissue": {
+            "type": "boolean",
+            "description": "본인이 새 번호로 재발급할 수 있는지 여부. true면 발급 요청에 새 idempotencyKey와 발급 사유를 보냅니다."
+          },
+          "latestRevisionId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "가장 최근 재발급 ID. 다시 다운로드할 때 revisionId로 보냅니다. 재발급 이력이 없으면 null입니다.",
+            "nullable": true
+          },
+          "latestIssuedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "가장 최근 재발급 일시. 재발급본의 파일명 날짜에 사용합니다. 재발급 이력이 없으면 null입니다.",
             "nullable": true
           }
         }
@@ -52483,6 +52813,9 @@
           },
           "correctionReason": {
             "type": "string"
+          },
+          "educationGrade": {
+            "type": "string"
           }
         }
       },
@@ -57354,6 +57687,42 @@
           }
         }
       },
+      "ApiResponseListCertificateReissueResponse": {
+        "type": "object",
+        "description": "공통 API 응답 래퍼. 오류 응답에서는 success=false, data=null, message에는 사용자 표시용 한국어 문구를 담고, error에는 프론트 분기용 구조화 오류 정보를 담습니다.",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "요청 처리 성공 여부",
+            "example": false
+          },
+          "data": {
+            "type": "array",
+            "description": "성공 응답 데이터. 오류 응답에서는 null입니다.",
+            "items": {
+              "$ref": "#/components/schemas/CertificateReissueResponse"
+            },
+            "nullable": true
+          },
+          "message": {
+            "type": "string",
+            "description": "오류 또는 안내 메시지. 화면에 바로 표시할 수 있는 사용자용 한국어 문구입니다.",
+            "example": "현재 상태에서는 요청을 처리할 수 없습니다.",
+            "nullable": true
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorDetail",
+            "description": "구조화된 오류 정보. 성공 응답에서는 null입니다.",
+            "nullable": true
+          },
+          "detail": {
+            "type": "string",
+            "description": "RFC7807 detail과 같은 사용자 표시 문구. 오류에서만 채우며 message와 동일합니다.",
+            "example": "면접이 아직 종료되지 않았습니다.",
+            "nullable": true
+          }
+        }
+      },
       "CertificateEligibilityResponse": {
         "type": "object",
         "description": "증명서 발급 가능 여부 응답",
@@ -57827,6 +58196,26 @@
             "items": {
               "$ref": "#/components/schemas/AdminTermsAgreementResponse"
             }
+          },
+          "approvalNotificationCase": {
+            "type": "string",
+            "description": "승인 알림 CASE. CASE_1=아직 유효화·발송되지 않음, CASE_2=이미 유효화되었거나 외부 발송 단계 진입, NONE=승인 알림 이력 없음. GET 스냅샷이며 취소 API가 처리 시점에 다시 평가한다."
+          },
+          "approvalNotificationState": {
+            "type": "string",
+            "description": "승인 알림 상태. NONE|SCHEDULED|PENDING|PROCESSING|SENT|UNKNOWN. 여러 이벤트가 있으면 가장 진행된 상태를 반환한다. UNKNOWN은 외부 상태가 확인 불가이며 CASE_2로 취급한다."
+          },
+          "approvalNotificationScheduledAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "아직 도래하지 않은 승인 알림 available_at 중 가장 늦은 시각. 이전이 이미 발송된 재발송 예약이면 CASE_2와 함께 반환될 수 있다.",
+            "nullable": true
+          },
+          "approvalNotificationSentAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "승인 알림 외부 발송 sent_at 중 가장 늦은 시각. 없으면 null.",
+            "nullable": true
           }
         }
       },

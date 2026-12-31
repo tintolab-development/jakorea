@@ -11,7 +11,6 @@ export interface OrganizationEducationScheduleChangeResult {
   resolvedScheduleId?: number;
   educationDate?: string;
   startAt?: string;
-  /** @nullable */
-  endAt?: string | null;
+  endAt?: string;
   cloned?: boolean;
 }
