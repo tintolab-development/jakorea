@@ -23,6 +23,11 @@
     /* PFModal `.panel { max-height: 100% }`보다 우선 — 본문이 길어도 최대 880px, 넘치면 본문 스크롤 */
     max-height: min(880px, calc(100vh - 48px));
   }
+
+  /* 시안: 제목·아이콘이 오른쪽 로고(48)와 세로 가운데 */
+  .modal .header {
+    align-items: center;
+  }
 }
 
 /* PFModal 기본 X는 우측 로고와 겹친다. 닫기는 하단 버튼만 쓴다. */
