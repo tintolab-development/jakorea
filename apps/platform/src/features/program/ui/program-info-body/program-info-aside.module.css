@@ -31,13 +31,11 @@
   background: transparent;
 }
 
+/* Figma 14064:40408 — 로고 221×111 / 포스터 361×450 (테두리 안쪽 폭 359 기준 비율) */
 .bannerPlaceholderLogo {
   display: block;
-  width: auto;
-  max-width: 56%;
+  width: 61.6%;
   height: auto;
-  max-height: 28%;
-  object-fit: contain;
   pointer-events: none;
   user-select: none;
 }

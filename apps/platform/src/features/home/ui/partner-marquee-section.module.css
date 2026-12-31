@@ -235,9 +235,10 @@
   user-select: none;
 }
 
+/* Figma 13871:132058 — 로고 126×64 / 칸 300×110 */
 @media (--bp-pc-up) {
   .logo-placeholder-image {
-    height: 48px;
+    height: 64px;
   }
 }
 
