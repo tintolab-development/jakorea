@@ -78,7 +78,7 @@
 @media (--bp-pc-up) {
   /* 시안: 배경 높이 84px = 탭 60px + 위아래 12px. 고정 전 배치는 그대로 두도록 늘린 만큼 바깥 여백을 줄인다. */
   .root {
-    margin-block: calc(-1 * var(--spacing-4));
+    margin-block: calc(-1 * var(--spacing-12));
   }
 
   /* 시안: 탭 묶음은 본문보다 8px 안쪽에서 시작한다 (섹션 제목과 같은 선). */

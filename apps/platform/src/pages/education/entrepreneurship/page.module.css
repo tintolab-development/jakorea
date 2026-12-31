@@ -124,7 +124,7 @@
 
   .hero {
     gap: var(--spacing-20);
-    margin-bottom: var(--spacing-60);
+    margin-bottom: var(--spacing-64);
   }
 
   .heroTitleLine {

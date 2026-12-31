@@ -107,3 +107,15 @@
     aspect-ratio: auto;
   }
 }
+
+/* 시안: 오른쪽 작은 사진 2장에만 안쪽 그림자(번짐 100, 검정 4%) */
+@media (--bp-pc-up) {
+  .stackSide .frame::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    box-shadow: inset 0 0 100px 0 rgb(0 0 0 / 4%);
+  }
+}
