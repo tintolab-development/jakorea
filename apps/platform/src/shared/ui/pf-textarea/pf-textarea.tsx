@@ -1,5 +1,6 @@
 import {
   type ChangeEvent,
+  type CompositionEvent,
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
   type TextareaHTMLAttributes,
@@ -12,6 +13,7 @@ import { PFText } from '../pf-text'
 import resizeIconUrl from './icons/resize.svg'
 import { isCharCountMessage } from './is-char-count-message'
 import styles from './pf-textarea.module.css'
+import { useMaxLengthGuard } from './use-max-length-guard'
 
 export type PFTextareaSize = 'medium' | 'large' | 'xlarge' | 'mobile'
 export type PFTextareaVariant = 'default' | 'formPage'
@@ -69,8 +71,11 @@ export function PFTextarea({
   id,
   value,
   defaultValue,
+  maxLength,
   onChange,
   onValueChange,
+  onCompositionStart,
+  onCompositionEnd,
   className,
   style,
   ...props
@@ -81,6 +86,7 @@ export function PFTextarea({
   const isControlled = value !== undefined
   const [internalValue, setInternalValue] = useState(defaultValue?.toString() ?? '')
   const currentValue = isControlled ? value?.toString() ?? '' : internalValue
+  const maxLengthGuard = useMaxLengthGuard({ maxLength, currentLength: currentValue.length })
   const isFormPage = variant === 'formPage'
   const rootStyle = { ...toWidthStyle(width), ...style }
 
@@ -123,12 +129,24 @@ export function PFTextarea({
     .join(' ')
 
   const handleChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
+    maxLengthGuard.clipOnChange(event.target)
+
     if (!isControlled) {
       setInternalValue(event.target.value)
     }
 
     onValueChange?.(event.target.value)
     onChange?.(event)
+  }
+
+  const handleCompositionStart = (event: CompositionEvent<HTMLTextAreaElement>) => {
+    maxLengthGuard.startComposition(event.currentTarget)
+    onCompositionStart?.(event)
+  }
+
+  const handleCompositionEnd = (event: CompositionEvent<HTMLTextAreaElement>) => {
+    maxLengthGuard.endComposition(event.currentTarget)
+    onCompositionEnd?.(event)
   }
 
   const handleResizePointerDown = useCallback(
@@ -186,8 +204,11 @@ export function PFTextarea({
           required={required}
           rows={rows}
           {...props}
+          maxLength={maxLength}
           value={currentValue}
           onChange={handleChange}
+          onCompositionStart={handleCompositionStart}
+          onCompositionEnd={handleCompositionEnd}
         />
         <button
           className={styles.resizeHandle}

@@ -1,5 +1,6 @@
 import {
   type ChangeEvent,
+  type CompositionEvent,
   type CSSProperties,
   type FocusEvent,
   type InputHTMLAttributes,
@@ -10,6 +11,7 @@ import { PFText } from '../pf-text'
 import cancelIconUrl from './icons/cancel.svg'
 import searchIconUrl from './icons/search.svg'
 import { isCharCountMessage } from '../pf-textarea/is-char-count-message'
+import { useMaxLengthGuard } from '../pf-textarea/use-max-length-guard'
 import styles from './pf-text-input.module.css'
 
 type PFTextInputSize = 'medium' | 'large' | 'xlarge' | 'mobile'
@@ -33,6 +35,9 @@ type PFTextInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'size' | 'wi
   /** `<input>`에 추가 클래스 (plain·boxed 공통) */
   inputClassName?: string
 }
+
+/** 브라우저 기본 `maxLength` 가 적용되는 입력 종류 */
+const MAX_LENGTH_INPUT_TYPES = new Set(['text', 'search', 'url', 'tel', 'email', 'password'])
 
 function toWidthStyle(width: number | string | undefined): CSSProperties | undefined {
   if (width == null) return undefined
@@ -61,8 +66,11 @@ export function PFTextInput({
   id,
   value,
   defaultValue,
+  maxLength,
   onChange,
   onValueChange,
+  onCompositionStart,
+  onCompositionEnd,
   className,
   inputClassName,
   style,
@@ -77,6 +85,11 @@ export function PFTextInput({
   const [internalValue, setInternalValue] = useState(defaultValue?.toString() ?? '')
   const [isFocused, setIsFocused] = useState(false)
   const currentValue = isControlled ? value?.toString() ?? '' : internalValue
+  const maxLengthGuard = useMaxLengthGuard({
+    maxLength,
+    currentLength: currentValue.length,
+    enabled: type == null || MAX_LENGTH_INPUT_TYPES.has(type),
+  })
   const isPassword = type === 'password'
   // 비밀번호 필드는 값이 있고 선택(focus)된 상태에서만 삭제 아이콘을 보여 준다
   const shouldShowClearButton =
@@ -118,12 +131,24 @@ export function PFTextInput({
     .join(' ')
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+    maxLengthGuard.clipOnChange(event.target)
+
     if (!isControlled) {
       setInternalValue(event.target.value)
     }
 
     onValueChange?.(event.target.value)
     onChange?.(event)
+  }
+
+  const handleCompositionStart = (event: CompositionEvent<HTMLInputElement>) => {
+    maxLengthGuard.startComposition(event.currentTarget)
+    onCompositionStart?.(event)
+  }
+
+  const handleCompositionEnd = (event: CompositionEvent<HTMLInputElement>) => {
+    maxLengthGuard.endComposition(event.currentTarget)
+    onCompositionEnd?.(event)
   }
 
   const handleFocus = (event: FocusEvent<HTMLInputElement>) => {
@@ -170,8 +195,11 @@ export function PFTextInput({
           required={required}
           type={type}
           {...props}
+          maxLength={maxLength}
           value={currentValue}
           onChange={handleChange}
+          onCompositionStart={handleCompositionStart}
+          onCompositionEnd={handleCompositionEnd}
           onFocus={handleFocus}
           onBlur={handleBlur}
         />
@@ -185,8 +213,11 @@ export function PFTextInput({
             required={required}
             type={type}
             {...props}
+            maxLength={maxLength}
             value={currentValue}
             onChange={handleChange}
+            onCompositionStart={handleCompositionStart}
+            onCompositionEnd={handleCompositionEnd}
             onFocus={handleFocus}
             onBlur={handleBlur}
           />
