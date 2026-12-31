@@ -19,6 +19,7 @@ import { showAdminCommentSavedAlert } from '@/features/user/detail/lib/show-admi
 import { MemberAdminCommentModal } from '@/features/user/detail/ui/modal/member-admin-comment-modal'
 import type { UjatVolunteerPreferredRegion } from '@/features/program/ujat/model/ujat-volunteer-screening-constants'
 import { upsertAdminCommentByTargetRemote } from '@/features/program/general/api/admin-comments-api-client'
+import { cmsQueryKeys } from '@/shared/api/query-keys'
 import { queryKeys as ujatQueryKeys } from '@/features/program/ujat/api/query-keys'
 import {
   giveUpUjatVolunteerApplicationRemote,
@@ -156,6 +157,8 @@ export function UjatEducationProgressVolunteerDetailView({
     await queryClient.invalidateQueries({
       queryKey: ujatQueryKeys.allocationMatrixRoot(program.id),
     })
+    // 활동 지역·포기 여부가 바뀌면 인증서 발급 자격도 달라진다
+    await queryClient.invalidateQueries({ queryKey: cmsQueryKeys.certificates.all() })
   }, [applicationNumericId, detail.volunteerId, program.id, queryClient])
 
   const handleRequestActivityWithdraw = useCallback(() => {

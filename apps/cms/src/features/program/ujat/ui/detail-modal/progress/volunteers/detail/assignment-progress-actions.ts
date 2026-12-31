@@ -1,4 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
+import { cmsQueryKeys } from '@/shared/api/query-keys'
 import { toIsoLocalTime } from '@/shared/lib/attendance-arrival-time'
 import { getApiErrorCode } from '@/shared/lib/extract-api-error-message'
 import type { ProgramAttendanceCorrectionConfirmPayload } from '@/features/program/shared/lib/attendance-correction-types'
@@ -31,6 +32,8 @@ export function volunteerAssignmentInvalidationQueryKeys(input: {
     queryKeys.allocationMatrix(input.programId, input.educationRegionCode, input.semesterType),
     queryKeys.assignmentSubmissions(input.programId, input.educationRegionCode, input.semesterType),
     queryKeys.volunteer1365AttendanceAll(input.programId),
+    // 출결·배정이 바뀌면 인증서 발급 자격도 달라진다 — 발급 사전 확인이 이전 응답을 쓰지 않게 한다
+    cmsQueryKeys.certificates.all(),
   ] as const
 }
 

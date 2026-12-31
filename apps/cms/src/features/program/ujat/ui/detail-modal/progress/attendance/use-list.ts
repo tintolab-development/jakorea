@@ -22,6 +22,7 @@ import type { UjatInstitutionApplicationRegionKey } from '../../application-inst
 import type { EducationProgressHalfKey } from '../tabs'
 import { buildUjatAttendanceFilterFields } from './filter-fields'
 import { buildUjatAttendanceCorrectionBulkItem } from './attendance-correction-bulk'
+import { attendanceSaveInvalidationQueryKeys } from './save-invalidation'
 import {
   cloneAttendanceVolunteerRows,
   filterVisibleAttendanceVolunteers,
@@ -199,14 +200,11 @@ export function useUjatEducationProgressAttendance(
     },
     onSuccess: async () => {
       // 정정 결과는 재조회한 GET 응답으로만 표시한다 (refetch 완료 후 모달 닫힘)
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: ujatQueryKeys.allocationMatrix(programId, educationRegionCode, semesterType),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ujatQueryKeys.volunteer1365AttendanceAll(programId),
-        }),
-      ])
+      await Promise.all(
+        attendanceSaveInvalidationQueryKeys({ programId, educationRegionCode, semesterType }).map(
+          queryKey => queryClient.invalidateQueries({ queryKey })
+        )
+      )
     },
     onError: error => {
       showAlert({
