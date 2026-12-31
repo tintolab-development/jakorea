@@ -38,14 +38,19 @@ export function PortraitGuardianInfoModal({
 }: PortraitGuardianInfoModalProps) {
   const descriptionId = useId()
 
+  // 시안의 닫기(X)는 [취소]와 같다 — 처리 중에는 [취소]처럼 막는다
+  const handleClose = () => {
+    if (confirmLoading) return
+    onCancel()
+  }
+
   return (
     <PFModal
-      showCloseButton={false}
       open={open}
       size="md"
       title={PORTRAIT_GUARDIAN_INFO_COPY.title}
       ariaDescribedBy={descriptionId}
-      onClose={onCancel}
+      onClose={handleClose}
       mobilePlacement="full"
       closeOnEscape={!confirmLoading}
     >
@@ -54,7 +59,7 @@ export function PortraitGuardianInfoModal({
           <PFText
             as="p"
             typo="bd-md-rg"
-            color="neutral-cool-600"
+            color="neutral-warm-600"
             id={descriptionId}
             className={styles.description}
           >

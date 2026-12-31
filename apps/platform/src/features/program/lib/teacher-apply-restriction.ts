@@ -5,7 +5,7 @@
  * - 모든 프로그램의 봉사자 모집(`VOLUNTEER`)
  *
  * 위 모집은 교사 회원(교사 겸직 강사 포함)이 신청할 수 없고, 상세 [신청하기]에서
- * 「신청 대상이 아닙니다」 모달(`not-eligible`)로 막는다.
+ * 「신청 대상이 아니에요.」 모달(`not-eligible`)로 막는다.
  */
 export function isTeacherRestrictedApplication(input: {
   isTeacher: boolean

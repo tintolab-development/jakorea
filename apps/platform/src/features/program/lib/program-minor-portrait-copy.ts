@@ -23,5 +23,8 @@ export const PROGRAM_GUARDIAN_IDENTITY_COPY = {
 export const PROGRAM_GUARDIAN_INFO_DESCRIPTION =
   '보호자 본인인증이 완료됐어요. 프로그램 신청 회원과의 관계를 입력해 주세요.\n확인하면 보호자님이 초상권 수집·이용 동의서를 작성하는 화면으로 이동해요.'
 
+/** 2단계 확인 버튼 — 시안 09-2(13779:96295) */
+export const PROGRAM_GUARDIAN_INFO_CONFIRM_LABEL = '동의서 작성하기'
+
 export const PROGRAM_GUARDIAN_MISSING_MESSAGE =
   '등록된 보호자 정보를 확인할 수 없어요. 회원정보 수정에서 보호자 정보를 확인해 주세요.'

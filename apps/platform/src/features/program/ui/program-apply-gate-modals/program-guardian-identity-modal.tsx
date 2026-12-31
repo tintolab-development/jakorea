@@ -43,7 +43,7 @@ export function ProgramGuardianIdentityModal({
           <PFText
             as="p"
             typo="bd-md-rg"
-            color="neutral-cool-600"
+            color="neutral-warm-600"
             id={descriptionId}
             className={styles.description}
           >

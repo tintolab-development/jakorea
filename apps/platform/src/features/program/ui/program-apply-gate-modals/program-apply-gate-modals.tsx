@@ -13,6 +13,7 @@ import type {
 import type { ProgramMinorPortraitFlowProps } from '../../hooks/use-program-minor-portrait-gate'
 import type { ProgramApplyGateModalKind } from '../../lib/application-apply-gate'
 import {
+  PROGRAM_GUARDIAN_INFO_CONFIRM_LABEL,
   PROGRAM_GUARDIAN_INFO_DESCRIPTION,
   PROGRAM_MINOR_PORTRAIT_REQUIRED_COPY,
 } from '../../lib/program-minor-portrait-copy'
@@ -80,6 +81,7 @@ export function ProgramApplyGateModals({
           <PortraitGuardianInfoModal
             open={minorStep === 'info'}
             description={PROGRAM_GUARDIAN_INFO_DESCRIPTION}
+            confirmLabel={PROGRAM_GUARDIAN_INFO_CONFIRM_LABEL}
             guardianName={minorPortrait.guardianName}
             guardianPhone={minorPortrait.guardianPhone}
             relation={minorPortrait.relation}
@@ -102,9 +104,9 @@ export function ProgramApplyGateModals({
         <div className={styles.content}>
           <div className={`${styles.textBlock} ${PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS}`}>
             <PFText as="h2" typo="hl-lg" color="black" className={styles.title}>
-              신청 대상이 아닙니다.
+              신청 대상이 아니에요.
             </PFText>
-            <PFText as="p" typo="bd-md-rg" color="neutral-cool-600" className={styles.description}>
+            <PFText as="p" typo="bd-md-rg" color="neutral-warm-600" className={styles.description}>
               프로그램의 모집 대상을 확인해 주세요.
               {isTeacherNotEligible ? null : (
                 <>
@@ -115,12 +117,7 @@ export function ProgramApplyGateModals({
             </PFText>
           </div>
           <div className={styles.actions}>
-            <PFButton
-              type="button"
-              variant={isTeacherNotEligible ? 'tertiary' : 'secondary'}
-              size="xlarge"
-              onClick={onClose}
-            >
+            <PFButton type="button" variant="tertiary" size="xlarge" onClick={onClose}>
               닫기
             </PFButton>
             {isTeacherNotEligible ? null : (
@@ -142,14 +139,14 @@ export function ProgramApplyGateModals({
         <div className={styles.content}>
           <div className={`${styles.textBlock} ${PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS}`}>
             <PFText as="h2" typo="hl-lg" color="black" className={styles.title}>
-              이미 신청한 프로그램입니다
+              이미 신청한 프로그램이에요.
             </PFText>
-            <PFText as="p" typo="bd-md-rg" color="neutral-cool-600" className={styles.description}>
+            <PFText as="p" typo="bd-md-rg" color="neutral-warm-600" className={styles.description}>
               신청 내역은 마이페이지에서 확인할 수 있어요.
             </PFText>
           </div>
           <div className={styles.actions}>
-            <PFButton type="button" variant="secondary" size="xlarge" onClick={onClose}>
+            <PFButton type="button" variant="tertiary" size="xlarge" onClick={onClose}>
               닫기
             </PFButton>
             <PFButton type="button" variant="primary" size="xlarge" onClick={onViewApplications}>
@@ -252,14 +249,14 @@ export function ProgramApplyCompleteModal({
       <div className={styles.content}>
         <div className={`${styles.textBlock} ${PF_MODAL_FULL_PAGE_SCROLL_AREA_CLASS}`}>
           <PFText as="h2" typo="hl-lg" color="black" className={styles.title}>
-            신청이 완료되었어요
+            신청이 완료되었어요.
           </PFText>
-          <PFText as="p" typo="bd-md-rg" color="neutral-cool-600" className={styles.description}>
+          <PFText as="p" typo="bd-md-rg" color="neutral-warm-600" className={styles.description}>
             신청 내역은 마이페이지에서 확인할 수 있어요.
           </PFText>
         </div>
         <div className={styles.actions}>
-          <PFButton type="button" variant="secondary" size="xlarge" onClick={onClose}>
+          <PFButton type="button" variant="tertiary" size="xlarge" onClick={onClose}>
             닫기
           </PFButton>
           <PFButton type="button" variant="primary" size="xlarge" onClick={onViewApplications}>
@@ -279,7 +276,7 @@ export const programApplyGateConsentsPath = `${MYPAGE_SETTINGS_PATH}?tab=consent
  * 쿼리 키는 마이페이지 `APPLY_GATE_REQUIRED_CONSENTS_PARAM`('required')과 같다.
  */
 export function programApplyGateConsentsPathFor(
-  missingConsentTypes: readonly RequiredApplyConsentType[],
+  missingConsentTypes: readonly RequiredApplyConsentType[]
 ): string {
   if (missingConsentTypes.length === 0) return programApplyGateConsentsPath
   const params = new URLSearchParams({ tab: 'consents', required: missingConsentTypes.join(',') })

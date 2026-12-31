@@ -37,6 +37,13 @@
   width: 100%;
 }
 
+/* 시안 09-1(13779:98960): 제목→설명 8 */
+@media (--bp-pc-up) {
+  .content {
+    margin-top: var(--spacing-8);
+  }
+}
+
 @media (--bp-below-pc) {
   /* 전체 화면: 본문만 스크롤, 버튼 영역은 화면 하단 고정 (마이페이지 보호자 정보 입력 안내와 동일) */
   .content {

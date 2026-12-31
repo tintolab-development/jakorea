@@ -14,7 +14,7 @@ import type { PortalApplicationBlockedReason } from '../api/application-types'
 export type ProgramApplyGateModalKind = 'not-eligible' | 'already-applied' | 'required-consent'
 
 /**
- * Figma 「신청 대상이 아닙니다」 — 모집 대상·회원 유형·소속·강사 승인.
+ * Figma 「신청 대상이 아니에요.」 — 모집 대상·회원 유형·소속·강사 승인.
  * 폼 조회 403은 canApply 없이 code만 오므로, 이 사유는 canApply 생략이어도 모달이다.
  */
 const NOT_ELIGIBLE_BLOCKED_REASONS = new Set<PortalApplicationBlockedReason>([
