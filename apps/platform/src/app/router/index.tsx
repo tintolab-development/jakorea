@@ -144,7 +144,6 @@ export const router = createBrowserRouter([
         element: <TransparencyReportsPage type="audit" />,
       },
       { path: CAREERS_PATH, element: <CareersPage /> },
-      { path: IMPACT_STORIES_PATH, element: <ImpactStoriesPage /> },
     ],
   },
   {
@@ -154,6 +153,7 @@ export const router = createBrowserRouter([
       { path: '/notices', element: <NoticesPage /> },
       { path: '/about/directions', element: <DirectionsPage /> },
       { path: '/about/transparency', element: <TransparencyPage /> },
+      { path: IMPACT_STORIES_PATH, element: <ImpactStoriesPage /> },
     ],
   },
   {
